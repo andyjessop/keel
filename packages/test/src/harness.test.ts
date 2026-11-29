@@ -38,6 +38,7 @@ function createAppStore(options: TestStoreOptions<AppRouter>) {
           },
         },
       }).concat(api.middleware, options.router.middleware),
+    enhancers: (getDefault) => getDefault().concat(options.recorder.enhancer),
   });
 }
 
@@ -86,9 +87,26 @@ describe("createTestHarness", () => {
     expect(() => app.dispose()).toThrow(/didn't set up/);
   });
 
+  it("captures every action the store saw, with the final state", async () => {
+    const app = harness();
+    try {
+      await app.navigate("home");
+      expect(app.actions()).toContain("@@keel/router/COMMITTED");
+      const lines = app
+        .capture()
+        .split("\n")
+        .filter((line) => line.length > 0)
+        .map((line) => JSON.parse(line));
+      expect(lines.at(-1)?.s?.router?.current?.name).toBe("home");
+    } finally {
+      app.dispose();
+    }
+  });
+
   it("fails with the last assertion error when state never matches", async () => {
     const app = harness();
     try {
+      await app.navigateToUrl("/nowhere");
       await expect(
         app.expectState(
           (state) => {
@@ -96,7 +114,9 @@ describe("createTestHarness", () => {
           },
           { timeoutMs: 50 },
         ),
-      ).rejects.toThrow(/expected/);
+      ).rejects.toThrow(
+        /expected[\s\S]*The last \d+ actions[\s\S]*@@keel\/router/,
+      );
     } finally {
       app.dispose();
     }

@@ -21,6 +21,7 @@
   },
   "peerDependencies": {
     "@keel/live": "*",
-    "@keel/router": "*"
+    "@keel/router": "*",
+    "@keel/devtools": "*"
   }
 }

@@ -7,6 +7,7 @@
  * export const recorder = createReduxRecorder({ storageKey: "notes-recorder" });
  * // store.ts:  enhancers: (getDefault) => getDefault().concat(recorder.enhancer)
  * // main.tsx:  installRecorderHotkeys(recorder);
+ * //            if (import.meta.env.DEV) installDevtoolsGlobal(recorder);
  * ```
  */
 export {
@@ -14,6 +15,11 @@ export {
   type JadeDomNode,
   type JadeOptions,
 } from "./dom-to-jade.ts";
+export {
+  actionTypes,
+  installDevtoolsGlobal,
+  type KeelDevtoolsGlobal,
+} from "./global.ts";
 export { installRecorderHotkeys } from "./recorder-hotkeys.ts";
 export {
   createReduxRecorder,

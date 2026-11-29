@@ -1,3 +1,4 @@
+import type { ReduxRecorder } from "@keel/devtools";
 import { createLiveClient, type LiveClient } from "@keel/live/client";
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
 
@@ -11,6 +12,8 @@ export interface AppStoreOptions {
   origin?: string;
   fetch?: typeof globalThis.fetch;
   live?: LiveClient;
+  /** The test harness passes a recorder per test; the app uses its own otherwise. */
+  recorder?: ReduxRecorder;
 }
 
 /** The app's reducers. The state type comes from here, not from the store, so nothing is circular. */
@@ -41,7 +44,8 @@ export function createAppStore(options: AppStoreOptions = {}) {
         resolver.middleware,
         // Module middleware goes here, for modules that have reactions.
       ),
-    enhancers: (getDefault) => getDefault().concat(recorder.enhancer),
+    enhancers: (getDefault) =>
+      getDefault().concat((options.recorder ?? recorder).enhancer),
   });
 }
 

@@ -91,6 +91,8 @@ export interface ReduxRecorderOptions {
 export interface ReduxRecorder {
   readonly enhancer: StoreEnhancer;
   attachStore(getState: () => unknown): void;
+  /** The attached store's current state, or undefined before a store is attached. */
+  currentState(): unknown;
   isRecording(): boolean;
   status(): { recording: boolean; startedAt: number; lines: number };
   storageBroken(): boolean;
@@ -684,6 +686,7 @@ export function createReduxRecorder(
   return {
     enhancer,
     attachStore,
+    currentState: () => (getState === null ? undefined : getState()),
     isRecording: () => recording,
     status: () => ({ recording, startedAt, lines: log.length }),
     storageBroken: () => brokenStorage,

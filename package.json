@@ -9,12 +9,14 @@
     "apps/*"
   ],
   "scripts": {
-    "check": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build && npm run check:skills",
     "build": "npm run build --workspaces --if-present",
     "format": "biome format --write . && npm run format --workspaces --if-present",
-    "lint": "biome check --error-on-warnings biome.json tsconfig.base.json package.json vitest.workspace.ts && npm run lint --workspaces --if-present",
+    "lint": "biome check --error-on-warnings biome.json tsconfig.base.json package.json vitest.workspace.ts scripts && npm run lint --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "check:skills": "node scripts/check-skills.mjs",
+    "publish:skills": "node scripts/publish-skills.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.12",

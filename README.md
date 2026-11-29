@@ -1,0 +1,183 @@
+# Keel
+
+Keel is a framework for building single-page React applications in which the Redux store holds everything the application knows, and React only draws it. It is built for AI agents to work in as much as for people: an agent can find where anything lives, change it in the one right place, and prove the change works, without guessing.
+
+This README is the reference for the whole framework. It explains the ideas and how the parts fit together, and links to the [skills](.agents/skills/) for the detail. The skills are the single source of truth for the rules and procedures. Where this README and a skill differ, the skill is right, and this README should be fixed.
+
+## Contents
+
+1. [Why the name](#why-the-name)
+2. [Why Keel is built for agents](#why-keel-is-built-for-agents)
+3. [The idea](#the-idea)
+4. [What is in this repository](#what-is-in-this-repository)
+5. [How an application fits together](#how-an-application-fits-together)
+6. [Using Keel in an application](#using-keel-in-an-application)
+7. [The skills](#the-skills)
+8. [Working on Keel itself](#working-on-keel-itself)
+
+## Why the name
+
+A keel is the spine along the bottom of a hull that everything else is built onto. In this framework the store plays that part: routes, forms, server data and UI state all hang from it, and React is the superstructure on top.
+
+## Why Keel is built for agents
+
+An agent working on an application has three hard problems. It has to find where things are, in code it didn't write. It has to make a change that fits the code around it. And it has to know, rather than hope, that the change works. Most frameworks leave all three to judgement. Keel gives each one a mechanical answer.
+
+### Nothing has two possible homes
+
+In most React apps, the same piece of state could live in a component, a context, a store or the URL, and data could be fetched in an effect, a loader or a hook. Each choice is reasonable on its own, so a codebase ends up with all of them, and an agent has to read widely to find out which one this feature used.
+
+Keel removes the choice. Every kind of thing has exactly one place:
+
+| You are looking for | It is in |
+| --- | --- |
+| What a URL shows | `src/router.ts` names the route, `src/pages.ts` names its page, `src/requirements.ts` names what it needs first |
+| A piece of state | The slice key in `src/store.ts`, which names the module that owns it |
+| A server request | An endpoint injected by the module that owns that data |
+| Something that "just happens" | A listener in the owning module's middleware, listed in `src/store.ts` |
+| What one module offers another | That module's `public.ts`, and nothing else |
+| Shareable view state (sorting, filters, tabs) | The route's query |
+
+An agent follows these paths instead of searching ([`keel` skill, "Find your way around"](.agents/skills/keel/SKILL.md#find-your-way-around)). Because the answer is always the same, the agent also knows where its own change goes before it writes a line.
+
+### Strict rules keep every part the same shape
+
+Keel has fifteen numbered rules, K-01 to K-15, in [the root skill](.agents/skills/keel/SKILL.md#the-rules). They are strict on purpose. Strictness is what makes an agent's code look like the code already there, and what makes a review a matter of checking rules instead of weighing taste.
+
+The rules that can be checked by a machine are: `@keel/lint` fails the build when a module imports another's private files, when modules import each other in a cycle, when a thunk or listener sits outside a module, when a file is misnamed, when a design value is set inline, when an internal error code appears in the UI, or when code navigates by assigning `window.location`. TypeScript enforces more: every route has a page, navigation arguments match the route, and server responses are parsed by a schema rather than cast. What is left for review cites rule numbers, so a finding is "breaks K-02 at `note-list.tsx:14`", not an opinion.
+
+### Any behaviour can be tested in seconds, without a browser or a server
+
+All behaviour lives in the store, so the whole application runs in Node. A store test builds the app's production store with its real router, answers HTTP with Nock and live sockets with a fake client, navigates to a route, dispatches what the UI would dispatch, and waits for the state the user should see. There is no browser, no server and no mock store, and a test runs in milliseconds.
+
+That makes an integration test cheap enough to write on the fly. When an agent wants to know what happens if the session expires while a note is open, it doesn't have to reason through the code. It writes the scenario and runs it:
+
+```ts
+it("what happens when the note vanishes while it is open?", async () => {
+  const app = createAppTestHarness();
+  onTestFinished(() => app.dispose());
+  app.http.get("/api/session").reply(200, session);
+  app.live.push("/v1/live/notes", notes);
+
+  await app.navigate("notes.detail", { params: { noteId: "n1" } });
+  await app.expectState((state) => expect(selectRouteResolution(state)).toEqual({ status: "ready" }));
+
+  app.live.push("/v1/live/notes", { items: [notes.items[1]] });
+
+  await app.expectState((state) =>
+    expect(selectRouteResolution(state)).toMatchObject({ status: "failed", reason: "not-found" }),
+  );
+});
+```
+
+The harness is built so that failures explain themselves:
+
+- **A request the test didn't set up fails the test, naming the request,** such as `GET /api/notes`. A missing response can't quietly turn into a network error.
+- **When state never reaches what the test expects,** the error lists the last thirty actions the store saw, in order. That is usually enough to see where the flow went wrong.
+- **`app.actions()` and `app.capture()` return everything the store saw during the test:** each action with its payload, and the final state, in the same format as a browser capture.
+
+The [store tests skill](.agents/skills/keel-store-tests/SKILL.md) is the full guide, and `apps/notes` has a store test for every part of the framework.
+
+### Real browser sessions can be read as data
+
+Some bugs only show up in a real browser, in a real sequence of clicks. In a development build, Keel puts the store's history on `window`, so an agent driving a browser can read it directly:
+
+```js
+keel.actions()   // every action the store has seen, oldest first
+keel.capture()   // JSON Lines: each action with its payload, then the current state
+keel.state()     // the store's current state
+```
+
+After signing in and opening a note in the example app, `keel.actions()` reads as the story of the session: the signed-out session check is rejected and the router redirects to sign in; the sign-in form's fields change and validate; the sign-in request succeeds; the API cache is reset; the route's requirements start again; the live notes arrive; and the router commits the note's page. An agent doesn't have to infer what happened from the screen. It reads it.
+
+The same recorder is on keyboard shortcuts for people (Alt+Shift+R to record, Alt+Shift+C to copy), and it redacts values that look like secrets. A capture records the route, the actions in order and the state at each point, so it translates directly into a store test. The [reproduce skill](.agents/skills/keel-reproduce/SKILL.md) walks through that translation.
+
+### The loop
+
+These pieces add up to one working loop, which the skills follow for every kind of task:
+
+1. **Observe** the behaviour in a real browser, reading `keel.actions()` and `keel.state()`.
+2. **Reproduce** it as a store test, which fails for the reason observed.
+3. **Change** the store side, in the one place the rules say it goes, until the test passes.
+4. **Check** the rules with lint and types, and run the whole store suite.
+5. **Verify** in the browser again, and report how strong the evidence is.
+
+## The idea
+
+If a piece of state would matter to anyone other than the component currently showing it, it lives in the Redux store. That covers form values, open dialogs, the current route, filters, server data and whether a page is ready to show. React components read the small pieces of that state they draw, render them, and send the user's intentions back as actions. They don't own workflow state, fetch data or decide what happens next.
+
+The rest follows from that:
+
+- **The URL is part of the store.** The router keeps the browser's history and a Redux slice in step, and navigation is an action.
+- **What a route needs is declared, not coded.** Each route lists its requirements, such as "signed in" or "this note is in the list". The framework works out from the store whether the route is pending, ready, redirecting or failed, and the app renders from that one answer. If the data changes after the page shows, the answer changes with it.
+- **Server data lives in the store.** It arrives through RTK Query, parsed by a schema, including data pushed over WebSockets.
+- **Components read the store directly.** A component that needs store data selects it itself, so data is never passed down through components that don't use it, and a change re-renders only what shows it.
+- **Styling is CSS custom properties in cascade layers,** so a redesign never has to touch Redux.
+
+## What is in this repository
+
+| Path | What it is | Its guide |
+| --- | --- | --- |
+| `packages/router` | `@keel/router`: route definitions, typed navigation, query codecs, history. Route state is a Redux slice. | [README](packages/router/README.md) |
+| `packages/form` | `@keel/form`: form state as a slice, per-field selectors, validation and submission in middleware. | [README](packages/form/README.md) |
+| `packages/core` | `@keel/core`: the HTTP base query, the user-facing error gate, route resolution and `RouteView`. | [keel-endpoints](.agents/skills/keel-endpoints/SKILL.md), [keel-errors](.agents/skills/keel-errors/SKILL.md), [keel-requirements](.agents/skills/keel-requirements/SKILL.md) |
+| `packages/live` | `@keel/live`: the live wire format, shared with servers, and `liveQuery`. | [keel-live](.agents/skills/keel-live/SKILL.md) |
+| `packages/design-system` | `@keel/design-system`: CSS-first primitives, the `--ui-*` token contract and the cascade layer order. | [README](packages/design-system/README.md), [contracts](packages/design-system/docs/contracts.md), [theme](packages/design-system/docs/theme.md) |
+| `packages/test` | `@keel/test`: the store test harness. | [keel-store-tests](.agents/skills/keel-store-tests/SKILL.md) |
+| `packages/devtools` | `@keel/devtools`: the Redux recorder and the `keel` browser global. | [keel-reproduce](.agents/skills/keel-reproduce/SKILL.md) |
+| `packages/lint` | `@keel/lint`: the `keel-lint` command. | [keel-maintain](.agents/skills/keel-maintain/SKILL.md) |
+| `apps/starter` | Every root file of a Keel app, with no modules. New apps start as a copy of it. | [keel-start-app](.agents/skills/keel-start-app/SKILL.md) |
+| `apps/notes` | A complete example app using every part of the framework, with a development server. Every code shape the skills teach comes from here, and its tests prove them. | — |
+| `.agents/skills` | The Keel skills. | [The skills](#the-skills) |
+
+The packages ship TypeScript source, and apps compile them with Vite and Vitest. The router and form also build to `dist/`.
+
+## How an application fits together
+
+One page load, in order:
+
+1. `main.tsx` installs the devtools, creates the store with `createAppStore`, and renders `<App />`.
+2. `createAppStore` combines the module reducers with the router and API, and adds the API, router and resolver middleware plus each module's. It passes the outside world (origin, `fetch`, live socket client) as the thunk `extra`, which is how tests replace it.
+3. The router matches the URL and commits the route to the store.
+4. The resolver's middleware sees the commit, starts the route's requirements (and its parents'), and holds their subscriptions while the route stays committed.
+5. `App` renders `RouteView`, which shows a loading panel while the route is pending, a failure panel if a requirement failed, and the route's page when it is ready. A redirect is dispatched by the middleware.
+6. From then on, every interaction is a dispatched action, and React re-renders only where a selected value changed.
+
+The [`keel` skill's overview](.agents/skills/keel/overview.md) walks through this in more detail, and [`structure.md`](.agents/skills/keel/structure.md) explains each file in an app.
+
+## Using Keel in an application
+
+An application adds this repository as a git submodule at `keel/`, pinned to one commit, and lists `keel/packages/*` in its npm workspaces. The submodule's commit is the app's Keel version. Upgrading Keel means moving the submodule to a newer commit and following that commit's skills, which sit in the same checkout at `keel/.agents/skills/`.
+
+To start a new app, copy `apps/starter` and follow the [keel-start-app skill](.agents/skills/keel-start-app/SKILL.md).
+
+## The skills
+
+The skills are Keel's documentation for agents, and they are written to be read by people too. They are arranged in four layers, and each layer loads skills from the one below:
+
+| Layer | Skills | What they hold |
+| --- | --- | --- |
+| Root | [`keel`](.agents/skills/keel/SKILL.md) | The rules, how to find your way around an app, how to read framework files at the right commit, and which skill fits a task. Every other skill loads it first. |
+| Goals | [`keel-start-app`](.agents/skills/keel-start-app/SKILL.md), [`keel-build-feature`](.agents/skills/keel-build-feature/SKILL.md), [`keel-fix-bug`](.agents/skills/keel-fix-bug/SKILL.md), [`keel-change-presentation`](.agents/skills/keel-change-presentation/SKILL.md), [`keel-add-tests`](.agents/skills/keel-add-tests/SKILL.md), [`keel-refactor`](.agents/skills/keel-refactor/SKILL.md), [`keel-fix-performance`](.agents/skills/keel-fix-performance/SKILL.md), [`keel-review`](.agents/skills/keel-review/SKILL.md), [`keel-maintain`](.agents/skills/keel-maintain/SKILL.md), [`keel-framework-change`](.agents/skills/keel-framework-change/SKILL.md) | One per kind of work. A short sequence of steps, each loading a stage or capability skill. These are what an agent finds when it starts a task. |
+| Stages | [`keel-plan-slice`](.agents/skills/keel-plan-slice/SKILL.md), [`keel-store-tests`](.agents/skills/keel-store-tests/SKILL.md), [`keel-reproduce`](.agents/skills/keel-reproduce/SKILL.md), [`keel-verify`](.agents/skills/keel-verify/SKILL.md) | Procedures several goals share, written once so they mean the same thing everywhere. |
+| Capabilities | [`keel-modules`](.agents/skills/keel-modules/SKILL.md), [`keel-state`](.agents/skills/keel-state/SKILL.md), [`keel-routing`](.agents/skills/keel-routing/SKILL.md), [`keel-requirements`](.agents/skills/keel-requirements/SKILL.md), [`keel-endpoints`](.agents/skills/keel-endpoints/SKILL.md), [`keel-live`](.agents/skills/keel-live/SKILL.md), [`keel-forms`](.agents/skills/keel-forms/SKILL.md), [`keel-components`](.agents/skills/keel-components/SKILL.md), [`keel-styling`](.agents/skills/keel-styling/SKILL.md), [`keel-tables`](.agents/skills/keel-tables/SKILL.md), [`keel-errors`](.agents/skills/keel-errors/SKILL.md) | One per part of the framework: the rules that apply, a procedure per task, code shapes, how to test it and a review checklist. |
+
+**Each skill reads only what it needs.** A skill's `SKILL.md` holds what every use of it needs, and its other files hold what only some tasks need. Adding a route reads `keel-routing/routes.md` and never loads `navigation.md`. The rules live once, in the root skill, and every other skill cites them by number.
+
+**Skills point at the code, not copies of it.** Where a skill needs an exact API or a complete example, it points at the file with a `keel:` path, such as `keel:packages/form/src/index.ts` or `keel:apps/notes/src/store.ts`. A `keel:` path is a file in this repository at one exact commit, which the root skill's `keel-commit` records. In this repository that is `local`: the skills and the code are in the same commit, so they always match. When the skills are published to a skill library, the publish step records the commit they came from, and an agent reads `keel:` files at that commit and no other. Either way, the instructions an agent follows describe exactly the code it is running.
+
+**The skills are checked like code.** `npm run check:skills` validates every skill's frontmatter, every reference between skills, and every `keel:` path, and confirms that every skill is reachable from the root.
+
+The skills are in `.agents/skills`, and `.claude/skills` links to them, so Claude Code, Codex and Cursor all find the same set.
+
+## Working on Keel itself
+
+```sh
+npm install
+npm run check          # lint, typecheck, test and build every package and app, and check the skills
+npm run dev -w @keel/notes-example   # the example app with its development server, at http://localhost:5173
+```
+
+In the example app, sign in with any email and the password `keel`. Its development server keeps everything in memory and speaks the live wire format, so the whole framework can be exercised in a browser.
+
+Agent instructions for this repository are in [`.agents/AGENTS.md`](.agents/AGENTS.md); `AGENTS.md` and `CLAUDE.md` at the root link to it. Changing a package means updating the skills that describe it in the same change ([keel-framework-change](.agents/skills/keel-framework-change/SKILL.md)).

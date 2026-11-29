@@ -4,6 +4,11 @@
  * live sockets go to a fake client, and the origin is fixed. Any request a
  * test didn't set up fails the test.
  */
+import {
+  actionTypes,
+  createReduxRecorder,
+  type ReduxRecorder,
+} from "@keel/devtools";
 import { createFakeLiveClient, type FakeLiveClient } from "@keel/live/client";
 import type {
   NavigationResult,
@@ -24,6 +29,8 @@ export interface TestStoreOptions<Router> {
   readonly origin: string;
   readonly fetch: typeof globalThis.fetch;
   readonly live: FakeLiveClient;
+  /** A recorder for this test only. Pass its `enhancer` to the store, so `capture()` and `actions()` work. */
+  readonly recorder: ReduxRecorder;
 }
 
 interface HarnessStore {
@@ -70,6 +77,14 @@ export interface TestHarness<
   readonly http: nock.Scope;
   /** The fake live client: `push(path, data)`, `close(path, code)`, `isOpen(path)`. */
   readonly live: FakeLiveClient;
+  /**
+   * Everything the store has seen in this test, as JSON Lines in the same
+   * format as a browser capture: a legend, each action with its payload, and
+   * a final state snapshot. Secrets are redacted.
+   */
+  capture(): string;
+  /** The type of every action the store has seen in this test, in order. */
+  actions(): string[];
   /** Stops HTTP interception and closes sockets. Throws if any request went unanswered. */
   dispose(): void;
 }
@@ -92,13 +107,28 @@ export function createTestHarness<
   nock.emitter.on("no match", onNoMatch);
 
   const live = createFakeLiveClient();
+  const recorder = createReduxRecorder({
+    storage: null,
+    limits: { memoryLines: 20_000, retroActions: 20_000 },
+  });
   const router = config.createRouter();
   const store = config.createStore({
     router,
     origin: TEST_ORIGIN,
     fetch: globalThis.fetch.bind(globalThis),
     live,
+    recorder,
   });
+  const capture = (): string => recorder.captureNow().text;
+  const actions = (): string[] => actionTypes(capture());
+  const withRecentActions = (error: unknown): unknown => {
+    if (!(error instanceof Error)) {
+      return error;
+    }
+    const recent = actions().slice(-30);
+    error.message += `\n\nThe last ${recent.length} actions, oldest first (call app.capture() for payloads and state):\n${recent.map((type) => `  ${type}`).join("\n")}`;
+    return error;
+  };
   const dispatch = (action: unknown): unknown =>
     (store.dispatch as (a: unknown) => unknown)(action);
   const getState = (): ReturnType<Store["getState"]> =>
@@ -130,10 +160,10 @@ export function createTestHarness<
           reject(error);
         }
       };
-      const timer = setTimeout(
-        () => finish(attempt() ?? null),
-        options.timeoutMs ?? 2000,
-      );
+      const timer = setTimeout(() => {
+        const error = attempt();
+        finish(error === null ? null : withRecentActions(error));
+      }, options.timeoutMs ?? 2000);
       unsubscribe = store.subscribe(() => {
         if (unmatched.length > 0) {
           finish(unexpectedRequestError(unmatched));
@@ -158,6 +188,8 @@ export function createTestHarness<
     expectState,
     http: nock(TEST_ORIGIN),
     live,
+    capture,
+    actions,
     dispose() {
       live.closeAll();
       nock.emitter.removeListener("no match", onNoMatch);

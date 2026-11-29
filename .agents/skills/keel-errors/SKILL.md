@@ -1,0 +1,64 @@
+---
+name: keel-errors
+description: Writes the error messages users see in a Keel application, mapping request, live and validation failures into user-facing copy with appFailure and userFacingDetail, choosing fallbacks specific to each journey, showing request ids, and asserting copy in tests. Use only in a Keel application (one that depends on @keel/core) whenever a failure can reach the screen, or when the no-internal-ui-labels lint rule fails.
+---
+
+# User-facing errors
+
+## When you need this
+
+Use this skill whenever a failure can reach the screen: a request fails, a route can't resolve, a submission is refused. Load `../keel/SKILL.md` first if you haven't.
+
+## Rules
+
+- **K-12** Error text goes through `appFailure` or `userFacingDetail` with a fallback specific to the journey. Internal codes never reach the UI. Tests assert the text a user sees.
+
+## The gate
+
+`@keel/core/errors` has one gate, `userFacingDetail(raw, fallback)`. It returns the server's text when it reads as a sentence, and the fallback when it looks like an internal label: all capitals (`REQUEST_FAILED`), a socket label (`LIVE_SOCKET_CLOSED:4004`), a known token (`unauthenticated`), or empty. Its implementation and tests are `keel:packages/core/src/errors.ts` and `errors.test.ts`.
+
+Request failures arrive as a `RequestError`, a plain object `{ status, code, detail, requestId }` (`../keel-endpoints/SKILL.md`). `detail` holds the server's own sentence from a problem document, and is empty for network failures, bad responses and anything else without one, so those always get the fallback.
+
+Everything that puts error text into state goes through it:
+
+- **`appFailure(error, fallback)`** turns any failure into `{ detail, requestId }` for slice state. Use it in thunks, form `onSubmit` handlers and mutation error handling. Anything that isn't a `RequestError` gets the fallback and no request id.
+- **Requirement helpers** pass their `message` and the server's detail through it before returning `failed` (`../keel-requirements/helpers.md`).
+
+```ts
+} catch (error) {
+  return thunkApi.rejectWithValue(appFailure(error, "The note could not be archived."));
+}
+```
+
+The notes example uses it in `archiveNote` and both forms' `onSubmit`, and its store tests check both cases: a server sentence that is shown, and an internal code that becomes the fallback.
+
+Never put `error.message`, an RTK Query `error.data`, or a thrown string straight into state or props.
+
+## Choosing a fallback
+
+Write a fallback for each journey, saying what failed in the user's terms: "The notes could not be loaded.", "The note could not be archived.", "You could not be signed in." Never a generic "Something went wrong.", and never a code. Write validation messages as what to do: "Enter a name."
+
+## Request ids
+
+When the server returns a request id, it may be shown beside the message as a reference for support, such as "Reference: req-1a2b". Never show it in place of the message.
+
+## Not found is not an error
+
+A 404, or a live close with 4004, means the resource is gone. Route resolution reports it as `not-found` with resource-specific copy ("This note could not be found."), never as a load error.
+
+## Testing
+
+Assert the message a user would see, never the internal code. Fakes and test responses may use codes, but assertions on UI state may not. Cover at least one new failure path per change.
+
+The `no-internal-ui-labels` lint rule fails when a UI string contains an internal label. To fix it, replace the label with copy, or route the value through `userFacingDetail`.
+
+## Review checklist
+
+- Every new `rejectWithValue`, error field in state, and requirement message goes through `appFailure`, `userFacingDetail` or a requirement helper.
+- Each fallback names the journey.
+- No code or socket label appears in any UI string or assertion on UI state.
+- At least one new failure path has a test that asserts its copy.
+
+## Done
+
+Verify with `../keel-verify/SKILL.md`, producing at least one failure in the running app.

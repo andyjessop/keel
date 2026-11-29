@@ -1,4 +1,4 @@
-import { installRecorderHotkeys } from "@keel/devtools";
+import { installDevtoolsGlobal, installRecorderHotkeys } from "@keel/devtools";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Provider } from "react-redux";
@@ -10,6 +10,10 @@ import { createAppStore } from "./store.ts";
 
 // First, so a capture still works if boot fails later.
 installRecorderHotkeys(recorder);
+// In development, `keel.actions()`, `keel.capture()` and `keel.state()` let an agent read the store from the console.
+if (import.meta.env.DEV) {
+  installDevtoolsGlobal(recorder);
+}
 
 const root = document.getElementById("root");
 if (root === null) {

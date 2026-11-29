@@ -1,0 +1,51 @@
+# Thunks and listeners
+
+Both live in the module that owns the state (K-06). The `modular-effects` lint rule fails if `createAsyncThunk`, `createListenerMiddleware` or `startListening` appear outside `src/modules/`.
+
+## Thunks: asynchronous work the UI starts
+
+Use a thunk when a user action starts work that takes time and the module tracks its status, as `archiveNote` in `keel:apps/notes/src/modules/notes/redux/catalogue.ts` does:
+
+```ts
+export const archiveNote = createAsyncThunk<
+  void,
+  string,
+  { rejectValue: { detail: string; requestId: string | null } }
+>("notesUi/archive", async (id, thunkApi) => {
+  try {
+    await thunkApi.dispatch(notesApi.endpoints.archiveNote.initiate({ id })).unwrap();
+  } catch (error) {
+    return thunkApi.rejectWithValue(appFailure(error, "The note could not be archived."));
+  }
+});
+```
+
+The slice records `running` on `pending` and the failure on `rejected` (`slices.md`). For a single request whose status nothing else needs, use the endpoint's mutation hook in the component and skip the thunk.
+
+Thunks and endpoints get the store's `extra` (origin, `fetch`, live client). Never reach for `window`, the global `fetch` or a socket directly, because tests replace them through `extra`.
+
+## Listeners: reactions
+
+Use listener middleware for "when this happens, do that": reacting to another module's action, to a form's submission, to a route commit, or to a change in state. The module exports a function that builds it, as `createSessionMiddleware` in `keel:apps/notes/src/modules/session/redux.ts` does:
+
+```ts
+export function createSessionMiddleware(): Middleware {
+  const listeners = createListenerMiddleware();
+  listeners.startListening({
+    predicate: (action) => signInForm.actions.submissionSucceeded.match(action),
+    effect: (_action, listenerApi) => {
+      listenerApi.dispatch(api.util.resetApiState());
+      listenerApi.dispatch(router.replace("notes"));
+    },
+  });
+  return listeners.middleware;
+}
+```
+
+Match `@keel/form` actions with a `predicate` and the action creator's `match`, as above. Add the returned middleware to `src/store.ts` (`../keel-modules/store-wiring.md`). Only export middleware when the module has a reaction.
+
+Don't use a listener to load a route's data. That is what route requirements are for (`../keel-requirements/SKILL.md`).
+
+## When the signed-in user changes
+
+Data belonging to the previous user must not stay visible. When the user signs in or out, dispatch `api.util.resetApiState()`, as the session middleware above does. The resolver sees the reset and starts the current route's requirements again, so the page reloads its data for the new user. Modules that hold per-user UI state reset their slice on the same action, in their own middleware.
