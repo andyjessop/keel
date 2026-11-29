@@ -1,4 +1,4 @@
-import { describe, expect, it, onTestFinished } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { selectRouteResolution } from "../../requirements.ts";
 import { router } from "../../router.ts";
@@ -49,6 +49,33 @@ describe("the notes list", () => {
     await app.expectState((state) =>
       expect(selectNoteIds(state)).toEqual(["n1"]),
     );
+  });
+
+  it("reconnects the live list after the connection drops", async () => {
+    const app = signedIn();
+    await app.navigate("notes");
+    await app.expectState((state) =>
+      expect(selectRouteResolution(state)).toEqual({ status: "ready" }),
+    );
+    vi.useFakeTimers();
+    try {
+      app.live.close("/v1/live/notes", 1006);
+      await app.settle();
+      expect(app.live.isOpen("/v1/live/notes")).toBe(false);
+
+      // The first reconnection waits 250 ms. Move the clock past it, then let
+      // whatever that started finish before asserting.
+      vi.advanceTimersByTime(250);
+      await app.settle();
+      expect(app.live.isOpen("/v1/live/notes")).toBe(true);
+
+      app.live.push("/v1/live/notes", { items: [notes.items[1]] });
+      await app.expectState((state) =>
+        expect(selectNoteIds(state)).toEqual(["n2"]),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

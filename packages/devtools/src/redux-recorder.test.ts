@@ -172,6 +172,67 @@ describe("redux recorder", () => {
     expect(text).toContain("visible");
   });
 
+  it("redacts secret query parameters in URLs in actions, state, HTML and its own url fields", () => {
+    const location = globalThis as { location?: unknown };
+    const before = location.location;
+    location.location = {
+      pathname: "/reset-password",
+      search: "?token=page-secret-123&step=2",
+    };
+    try {
+      const recorder = createReduxRecorder({
+        storage: null,
+        now: createFakeNow(),
+      });
+      const store = makeStore(recorder);
+      recorder.attachStore(() => ({
+        ...store.getState(),
+        router: {
+          current: { url: "/reset-password?token=state-secret-1&step=2" },
+        },
+      }));
+
+      store.dispatch({
+        type: "test/navigated",
+        payload: {
+          url: "https://app.example/undo?email=a%40b.c&undo_token=action-secret-22#done",
+          link: "/callback#access_token=hash-secret-333&state=ok",
+          note: "Open /verify?api-key=text-secret-4444 to confirm",
+          plain: "a=b&c=d",
+          empty: "/reset?token=&step=1",
+        },
+      });
+
+      const text = recorder.captureNow(
+        'a(href="/reset?password=html-secret-55555") Reset',
+      ).text;
+      for (const secret of [
+        "page-secret-123",
+        "state-secret-1",
+        "action-secret-22",
+        "hash-secret-333",
+        "text-secret-4444",
+        "html-secret-55555",
+      ]) {
+        expect(text).not.toContain(secret);
+      }
+      expect(text).toContain("/reset-password?token=<r:15>&step=2");
+      expect(text).toContain("/reset-password?token=<r:14>&step=2");
+      expect(text).toContain(
+        "https://app.example/undo?email=a%40b.c&undo_token=<r:16>#done",
+      );
+      expect(text).toContain("#access_token=<r:15>&state=ok");
+      expect(text).toContain("/verify?api-key=<r:16> to confirm");
+      expect(text).toContain("/reset?password=<r:17>");
+      expect(text).toContain('"plain":"a=b&c=d"');
+      expect(text).toContain('"empty":"/reset?token=&step=1"');
+      const header = JSON.parse(text.split("\n")[0]) as { u?: string };
+      expect(header.u).toBe("/reset-password?token=<r:15>&step=2");
+    } finally {
+      location.location = before;
+    }
+  });
+
   it("marks truncation, depth and cycles instead of exploding", () => {
     const recorder = createReduxRecorder({
       storage: null,

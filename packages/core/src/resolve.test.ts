@@ -264,7 +264,7 @@ describe("route resolution", () => {
     });
   });
 
-  it("starts the route's requirements again after an API reset", async () => {
+  it("starts the route's requirements again after an API reset, and they finish", async () => {
     const app = setup({
       "/api/session": ok({ user: "ada" }),
       "/api/notes": ok({ ids: ["a"] }),
@@ -275,17 +275,80 @@ describe("route resolution", () => {
     );
     app.store.dispatch(app.api.util.resetApiState());
     await app.until(
-      () => app.requests.filter((path) => path === "/api/notes").length === 2,
+      () =>
+        app.store.getState().api.queries["session(undefined)"]?.status ===
+          "fulfilled" &&
+        app.store.getState().api.queries["notes(undefined)"]?.status ===
+          "fulfilled",
     );
     expect(app.requests.filter((path) => path === "/api/notes")).toHaveLength(
       2,
     );
-    await app.until(
-      () => app.resolver.select(app.store.getState()).status === "ready",
+    // RTK Query aborts every running query after a reset has passed through
+    // its middleware, so requirements restarted any earlier would be aborted,
+    // the session check would fail and the route would redirect to sign in.
+    expect(app.store.getState().api.queries["session(undefined)"]).toEqual(
+      expect.objectContaining({ status: "fulfilled", data: { user: "ada" } }),
     );
+    expect(app.store.getState().router.current?.name).toBe("notes");
     expect(app.resolver.select(app.store.getState())).toEqual({
       status: "ready",
     });
+  });
+
+  it("loads the route a navigation commits straight after an API reset, as signing in does", async () => {
+    const app = setup({
+      "/api/session": ok({ user: "ada" }),
+      "/api/notes": ok({ ids: ["a"] }),
+    });
+    await app.store.dispatch(app.router.navigate("signIn"));
+    app.store.dispatch(app.api.util.resetApiState());
+    const navigation = app.store.dispatch(app.router.replace("notes"));
+    await navigation;
+    await app.until(
+      () => app.resolver.select(app.store.getState()).status !== "pending",
+    );
+
+    expect(app.store.getState().router.current?.name).toBe("notes");
+    expect(app.resolver.select(app.store.getState())).toEqual({
+      status: "ready",
+    });
+    expect(app.requests.filter((path) => path === "/api/session")).toHaveLength(
+      1,
+    );
+  });
+
+  it("loads a failed route again after an API reset, as a Try again button does", async () => {
+    let notesUp = false;
+    const app = setup({
+      "/api/session": ok({ user: "ada" }),
+      "/api/notes": () =>
+        notesUp
+          ? ok({ ids: ["a"] })()
+          : new Response(JSON.stringify({ code: "DOWN" }), { status: 503 }),
+    });
+    await app.store.dispatch(app.router.navigate("notes"));
+    await app.until(
+      () => app.resolver.select(app.store.getState()).status === "failed",
+    );
+    expect(app.resolver.select(app.store.getState())).toMatchObject({
+      status: "failed",
+      reason: "unavailable",
+    });
+
+    notesUp = true;
+    app.store.dispatch(app.api.util.resetApiState());
+    expect(app.resolver.select(app.store.getState())).toEqual({
+      status: "pending",
+    });
+    await app.until(
+      () => app.resolver.select(app.store.getState()).status !== "pending",
+    );
+
+    expect(app.resolver.select(app.store.getState())).toEqual({
+      status: "ready",
+    });
+    expect(app.store.getState().router.current?.name).toBe("notes");
   });
 
   it("returns the same object while the resolution doesn't change", async () => {

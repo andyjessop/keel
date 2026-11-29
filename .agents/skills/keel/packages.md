@@ -15,7 +15,7 @@ Each package lives in `keel:packages/<name>`. Its `src/index.ts` (or the entry f
 | `@keel/live` | `@keel/live/wire` | Live frame types, `parseLiveWireFrame`, encoders, `LIVE_CLOSE`. Shared by client and server. | `keel:packages/live/src/wire.ts` |
 | | `@keel/live/client` | `liveQuery`, `createLiveClient`, `createFakeLiveClient`, `LiveClient`. | `keel:packages/live/src/query.ts` |
 | `@keel/design-system` | `@keel/design-system` | Primitives (`Button`, `TextField`, `Textarea`, `Stack`, `Typography`, `Table`, `Badge`, `Alert`, `Empty`, `CopyableCode` and more), `theme.css`, `styles.css`, the layer order and the `--ui-*` tokens. Menus, comboboxes, trees, charts and `DataTable` have their own subpaths. | `keel:packages/design-system/README.md`, `docs/contracts.md`, `docs/theme.md` |
-| `@keel/test` | `@keel/test` | `createTestHarness`, `TEST_ORIGIN`. | `keel:packages/test/src/index.ts` |
+| `@keel/test` | `@keel/test` | `createTestHarness`, `TEST_ORIGIN`, `DEFAULT_TIMEOUT_MS`. | `keel:packages/test/src/index.ts` |
 | `@keel/devtools` | `@keel/devtools` | `createReduxRecorder`, `installRecorderHotkeys`, `installDevtoolsGlobal` (the `keel` browser global), `actionTypes`. | `keel:packages/devtools/src/index.ts` |
 | `@keel/lint` | `keel-lint src` | Rules `module-layout`, `modular-effects`, `module-boundaries`, `no-inline-theme-style`, `no-internal-ui-labels`, `no-location-navigation`. | `keel:packages/lint/src/rules.mjs` |
 
