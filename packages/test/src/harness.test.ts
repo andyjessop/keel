@@ -103,6 +103,26 @@ describe("createTestHarness", () => {
     }
   });
 
+  it("records a departure instead of loading a document", async () => {
+    const app = harness();
+    try {
+      await app.navigate("home");
+      app.dispatch(
+        app.router.leave("https://billing.example/portal", {
+          history: "replace",
+        }),
+      );
+      expect(app.getState().router.departure).toEqual({
+        url: "https://billing.example/portal",
+        history: "replace",
+      });
+      expect(app.actions()).toContain("@@keel/router/LEAVE");
+      expect(app.getState().router.current?.name).toBe("home");
+    } finally {
+      app.dispose();
+    }
+  });
+
   it("fails with the last assertion error when state never matches", async () => {
     const app = harness();
     try {

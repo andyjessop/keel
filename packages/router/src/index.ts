@@ -392,6 +392,13 @@ export type MatchedRoute<Tree extends RouteTree<any>> = {
   [Name in RouteName<Tree>]: MatchedRouteForName<Tree, Name>
 }[RouteName<Tree>];
 
+/** A full document navigation the app asked for with `router.leave`. */
+export interface Departure {
+  /** The URL exactly as it was passed to `router.leave`. */
+  readonly url: string;
+  readonly history: 'push' | 'replace';
+}
+
 export interface RouterState<Tree extends RouteTree<any>> {
   readonly status: 'idle' | 'navigating';
   readonly current: MatchedRoute<Tree> | null;
@@ -399,6 +406,13 @@ export interface RouterState<Tree extends RouteTree<any>> {
   readonly blocked: MatchedRoute<Tree> | null;
   readonly error: string | null;
   readonly navigationId: number;
+  /**
+   * The last full document navigation the app asked for, or null. In a browser
+   * the document usually unloads straight afterwards, but a custom scheme or a
+   * download leaves the page in place. Without a browser nothing navigates, so
+   * this is how a store test sees that the app left.
+   */
+  readonly departure: Departure | null;
 }
 
 export interface BrowserPort {
@@ -412,6 +426,10 @@ export interface BrowserPort {
   back(): void;
   forward(): void;
   setTitle(title: string): void;
+  /** Loads `url` as a new document, adding a history entry (`location.assign`). */
+  assign(url: string): void;
+  /** Loads `url` as a new document in place of the current entry (`location.replace`). */
+  replaceDocument(url: string): void;
   addEventListener(type: 'popstate' | 'click', listener: EventListener): void;
   removeEventListener(type: 'popstate' | 'click', listener: EventListener): void;
 }
@@ -429,6 +447,8 @@ function createWindowBrowser(): BrowserPort | null {
     back() { window.history.back(); },
     forward() { window.history.forward(); },
     setTitle(title) { document.title = title; },
+    assign(url) { window.location.assign(url); },
+    replaceDocument(url) { window.location.replace(url); },
     addEventListener(type, listener) { window.addEventListener(type, listener); },
     removeEventListener(type, listener) { window.removeEventListener(type, listener); },
   };
@@ -439,6 +459,10 @@ export type HistoryMode = 'push' | 'replace' | 'none';
 export interface PatchQueryOptions {
   readonly history?: Exclude<HistoryMode, 'none'>;
 }
+export interface LeaveOptions {
+  /** `push` (the default) keeps the app in history, so Back returns to it; `replace` doesn't. */
+  readonly history?: 'push' | 'replace';
+}
 
 const ACTION = {
   navigate: '@@keel/router/NAVIGATE',
@@ -448,7 +472,15 @@ const ACTION = {
   blocked: '@@keel/router/BLOCKED',
   failed: '@@keel/router/FAILED',
   cancelled: '@@keel/router/CANCELLED',
+  leave: '@@keel/router/LEAVE',
 } as const;
+
+/** What `router.leave` returns: a plain action that the router's middleware performs, then passes on. */
+export type LeaveAction = {
+  readonly type: typeof ACTION.leave;
+  readonly routerKey: string;
+  readonly payload: Departure;
+};
 
 type NavigateAction<Tree extends RouteTree<any>> = {
   readonly type: typeof ACTION.navigate;
@@ -487,7 +519,7 @@ type InternalAction<Tree extends RouteTree<any>> =
   | { readonly type: typeof ACTION.failed; readonly routerKey: string; readonly payload: { readonly id: number; readonly error: string } }
   | { readonly type: typeof ACTION.cancelled; readonly routerKey: string; readonly payload: { readonly id: number } };
 
-export type RouterAction<Tree extends RouteTree<any>> = ExternalAction<Tree> | InternalAction<Tree>;
+export type RouterAction<Tree extends RouteTree<any>> = ExternalAction<Tree> | InternalAction<Tree> | LeaveAction;
 
 type OptionalRouteName<Tree extends RouteTree<any>> = {
   [Name in RouteName<Tree>]: RequiredKeys<RouteArgs<NodeForName<Tree, Name>>> extends never ? Name : never
@@ -667,6 +699,13 @@ export interface TypedRouter<Tree extends RouteTree<any>> {
     patch: QueryPatch<QueryOf<NodeForName<Tree, Name>>>,
     options?: PatchQueryOptions,
   ): PatchQueryActionForName<Tree, Name>;
+  /**
+   * Leaves the single-page app with a full document navigation to any URL:
+   * absolute, relative to the document's base URI, or a custom scheme. The
+   * middleware records it in `state.router.departure`, then loads the URL
+   * through the browser adapter. Without a browser nothing navigates.
+   */
+  leave(url: string, options?: LeaveOptions): LeaveAction;
   href<Name extends RouteName<Tree>>(name: Name, ...args: RouteArgsTuple<NodeForName<Tree, Name>>): string;
   match(url: string | URL): MatchedRoute<Tree> | null;
   back(): void;
@@ -678,12 +717,14 @@ export interface TypedRouter<Tree extends RouteTree<any>> {
     blocked(state: RouterState<Tree>): MatchedRoute<Tree> | null;
     status(state: RouterState<Tree>): RouterState<Tree>['status'];
     error(state: RouterState<Tree>): string | null;
+    departure(state: RouterState<Tree>): Departure | null;
     route<Name extends RouteName<Tree>>(name: Name): (state: RouterState<Tree>) => MatchedRouteForName<Tree, Name> | null;
   };
 
   readonly actionTypes: {
     readonly navigationBlocked: typeof ACTION.blocked;
     readonly navigationFailed: typeof ACTION.failed;
+    readonly left: typeof ACTION.leave;
   };
 
   destroy(): void;
@@ -740,6 +781,7 @@ export function createRouter<const Tree extends RouteTree<any>>(config: RouterCo
     blocked: null,
     error: null,
     navigationId: 0,
+    departure: null,
   };
 
   function getRuntimeRoute(name: string): CompiledRoute {
@@ -900,6 +942,10 @@ export function createRouter<const Tree extends RouteTree<any>>(config: RouterCo
         const payload = (action as Extract<InternalAction<Tree>, { type: typeof ACTION.cancelled }>).payload;
         if (payload.id !== state.navigationId) return state;
         return { ...state, status: 'idle', pending: null };
+      }
+      case ACTION.leave: {
+        const { url, history } = (action as LeaveAction).payload;
+        return { ...state, departure: { url, history } };
       }
       default:
         return state;
@@ -1151,6 +1197,17 @@ export function createRouter<const Tree extends RouteTree<any>>(config: RouterCo
     Promise.resolve(installedApi!.dispatch(action)).catch(() => undefined);
   };
 
+  function performLeave(next: (action: unknown) => unknown, action: LeaveAction): unknown {
+    if (destroyed) throw new Error('Router has been destroyed');
+    const result = next(action);
+    if (browser) {
+      const url = new URL(action.payload.url, browser.baseURI).href;
+      if (action.payload.history === 'replace') browser.replaceDocument(url);
+      else browser.assign(url);
+    }
+    return result;
+  }
+
   const middleware: Middleware<RouterDispatchExtension<Tree>> = (api) => {
     if (installed) throw new Error('Router middleware can only be installed once');
     installed = true;
@@ -1170,6 +1227,7 @@ export function createRouter<const Tree extends RouteTree<any>>(config: RouterCo
     }
     return (next) => (action) => {
       if (!isRecord(action) || action['routerKey'] !== routerKey) return next(action);
+      if (action['type'] === ACTION.leave) return performLeave(next, action as LeaveAction);
       if (action['type'] !== ACTION.navigate && action['type'] !== ACTION.patchQuery) return next(action);
       if (destroyed) return Promise.reject(new Error('Router has been destroyed'));
       return action['type'] === ACTION.navigate
@@ -1217,12 +1275,19 @@ export function createRouter<const Tree extends RouteTree<any>>(config: RouterCo
     };
   }
 
+  function leave(url: string, options: LeaveOptions = {}): LeaveAction {
+    // Fail here, where the app called it, rather than in the middleware.
+    new URL(url, baseURI);
+    return { type: ACTION.leave, routerKey, payload: { url, history: options.history ?? 'push' } };
+  }
+
   const selectors = {
     current: (state: RouterState<Tree>) => state.current,
     pending: (state: RouterState<Tree>) => state.pending,
     blocked: (state: RouterState<Tree>) => state.blocked,
     status: (state: RouterState<Tree>) => state.status,
     error: (state: RouterState<Tree>) => state.error,
+    departure: (state: RouterState<Tree>) => state.departure,
     route: <Name extends RouteName<Tree>>(name: Name) => (
       state: RouterState<Tree>,
     ): MatchedRouteForName<Tree, Name> | null =>
@@ -1253,12 +1318,14 @@ export function createRouter<const Tree extends RouteTree<any>>(config: RouterCo
     replace,
     navigateToUrl,
     patchQuery,
+    leave,
     href,
     match,
     selectors,
     actionTypes: {
       navigationBlocked: ACTION.blocked,
       navigationFailed: ACTION.failed,
+      left: ACTION.leave,
     },
     back: () => browser?.back(),
     forward: () => browser?.forward(),

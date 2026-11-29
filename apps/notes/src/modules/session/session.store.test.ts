@@ -3,7 +3,12 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import { selectRouteResolution } from "../../requirements.ts";
 import { notes, problem, session } from "../../test/fixtures.ts";
 import { createAppTestHarness } from "../../test/harness.ts";
-import { signInForm, signInFormTarget } from "./redux.ts";
+import {
+  selectSignOutError,
+  signInForm,
+  signInFormTarget,
+  signOut,
+} from "./redux.ts";
 
 function harness() {
   const app = createAppTestHarness();
@@ -94,5 +99,51 @@ describe("signing in", () => {
         "You could not be signed in.",
       );
     });
+  });
+});
+
+describe("signing out", () => {
+  async function signedInOnNotes() {
+    const app = harness();
+    app.http.get("/api/session").reply(200, session);
+    app.live.push("/v1/live/notes", notes);
+    await app.navigate("notes");
+    await app.expectState((state) =>
+      expect(selectRouteResolution(state)).toEqual({ status: "ready" }),
+    );
+    return app;
+  }
+
+  it("signs out, then loads a fresh sign-in page in place of this one", async () => {
+    const app = await signedInOnNotes();
+    app.http
+      .delete("/api/session")
+      .matchHeader("x-csrf-token", session.csrfToken)
+      .reply(204);
+
+    app.dispatch(signOut());
+
+    await app.expectState((state) => {
+      expect(state.router.departure).toEqual({
+        url: "/sign-in",
+        history: "replace",
+      });
+    });
+    expect(app.actions()).toContain("@@keel/router/LEAVE");
+  });
+
+  it("stays on the page and says so when signing out fails", async () => {
+    const app = await signedInOnNotes();
+    app.http
+      .delete("/api/session")
+      .reply(500, problem(500, "INTERNAL", "INTERNAL"));
+
+    app.dispatch(signOut());
+
+    await app.expectState((state) => {
+      expect(selectSignOutError(state)).toBe("You could not be signed out.");
+    });
+    expect(app.getState().router.departure).toBeNull();
+    expect(app.getState().router.current?.name).toBe("notes");
   });
 });

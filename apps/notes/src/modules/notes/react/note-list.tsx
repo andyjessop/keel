@@ -10,6 +10,7 @@ import type { FC } from "react";
 
 import { useAppDispatch, useAppSelector } from "../../../hooks.ts";
 import { router } from "../../../router.ts";
+import { SignOutButton, SignOutError } from "../../session/public.ts";
 import {
   archiveErrorDismissed,
   selectArchiveError,
@@ -68,7 +69,9 @@ export const NoteList: FC = () => {
         </Typography>
         <SortControl />
         <a href={router.href("newNote")}>New note</a>
+        <SignOutButton />
       </Stack>
+      <SignOutError />
       <ArchiveError />
       {ids.length === 0 ? (
         <Empty

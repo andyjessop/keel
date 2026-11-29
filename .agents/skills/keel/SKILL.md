@@ -49,7 +49,7 @@ Other Keel skills cite these by number. The numbers never change.
 - **K-04** Code is organised by business module under `src/modules/<name>/`, each with a Redux side and a React side, laid out as the `module-layout` lint rule requires.
 - **K-05** Modules import each other only through `public.ts`, and imports between modules never form a cycle.
 - **K-06** Thunks and listener middleware live in the module that owns the state. `store.ts` and the other root files only compose.
-- **K-07** There is one router, `@keel/router`. Navigation is a dispatched action, the route tree is data, each route has one page in `pages.ts`, and in-app navigation never touches `window.location`.
+- **K-07** There is one router, `@keel/router`. Navigation is a dispatched action, the route tree is data, each route has one page in `pages.ts`, and app code never touches `window.location`. Leaving the app with a full document load (to an external or app-scheme URL, a download, or a fresh copy of the app) is `router.leave`.
 - **K-08** What a route needs before its page renders is declared in `requirements.ts`, and the app renders from the resolver's `select`. Router guards are used only for decisions that need no data, such as confirming unsaved changes.
 - **K-09** Whether a resource exists is judged from the list that contains it, not from its detail request. A 404 means not found, never a load error.
 - **K-10** Each endpoint is injected by the module that owns it and parses its response with a Zod schema. Data from outside the app is never cast to a type.

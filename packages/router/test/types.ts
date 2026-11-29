@@ -2,6 +2,8 @@ import {
   createRoute,
   createRouter,
   q,
+  type Departure,
+  type LeaveAction,
   type MatchedRouteForName,
   type RouteName,
 } from '../src/index.js';
@@ -90,6 +92,12 @@ router.patchQuery('users.post', { view: 'scan' });
 router.patchQuery('users.post', { view: undefined });
 // @ts-expect-error patch history is only push or replace
 router.patchQuery('users.post', {}, { history: 'none' });
+
+const leaving: LeaveAction = router.leave('claude://oauth/callback', { history: 'replace' });
+const departure: Departure | null = router.selectors.departure(router.initialState);
+void [leaving, departure, router.leave('/sign-in')];
+// @ts-expect-error leave history is only push or replace
+router.leave('/sign-in', { history: 'none' });
 
 // @ts-expect-error unknown route
 router.navigate('user.post');

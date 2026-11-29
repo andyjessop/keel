@@ -47,6 +47,8 @@ class FakeBrowser {
     this.replaces = [];
     this.replaceStates = [];
     this.goCalls = [];
+    this.assigns = [];
+    this.documentReplaces = [];
     this.titles = [];
     this.backCount = 0;
     this.forwardCount = 0;
@@ -66,6 +68,8 @@ class FakeBrowser {
     this._href = new URL(url, this.baseURI).href;
     this._state = state;
   }
+  assign(url) { this.assigns.push(url); }
+  replaceDocument(url) { this.documentReplaces.push(url); }
   go(delta) { this.goCalls.push(delta); }
   back() { this.backCount += 1; }
   forward() { this.forwardCount += 1; }
@@ -908,6 +912,47 @@ test('middleware passes foreign actions through, installs once, cleans listeners
 });
 
 
+test('leave records the departure, then loads a new document through the browser', async () => {
+  const browser = new FakeBrowser('https://app.test/notes');
+  browser.baseURI = 'https://app.test/app/';
+  const router = createRouter({ routes: { home: route('/'), notes: route('/notes') }, browser });
+  const store = createTestStore(router);
+  await tick();
+  assert.equal(store.getState().router.current.name, 'notes');
+  assert.equal(router.selectors.departure(store.getState().router), null);
+  const pushesBefore = browser.pushes.length;
+
+  const action = router.leave('sign-in');
+  assert.deepEqual(action, { type: '@@keel/router/LEAVE', routerKey: 'router', payload: { url: 'sign-in', history: 'push' } });
+  assert.equal(action.type, router.actionTypes.left);
+  assert.equal(store.dispatch(action), action);
+  assert.deepEqual(browser.assigns, ['https://app.test/app/sign-in']);
+  assert.deepEqual(store.getState().router.departure, { url: 'sign-in', history: 'push' });
+
+  store.dispatch(router.leave('claude://oauth/callback?code=c1', { history: 'replace' }));
+  store.dispatch(router.leave('https://billing.example/portal', { history: 'push' }));
+  assert.deepEqual(browser.documentReplaces, ['claude://oauth/callback?code=c1']);
+  assert.deepEqual(browser.assigns, ['https://app.test/app/sign-in', 'https://billing.example/portal']);
+  assert.deepEqual(router.selectors.departure(store.getState().router), { url: 'https://billing.example/portal', history: 'push' });
+  // Leaving is not an in-app navigation: history and the current route are untouched.
+  assert.equal(browser.pushes.length, pushesBefore);
+  assert.equal(store.getState().router.current.name, 'notes');
+
+  assert.throws(() => router.leave('http://'), TypeError);
+  router.destroy();
+  assert.throws(() => store.dispatch(router.leave('/')), /destroyed/);
+  assert.equal(browser.assigns.length, 2);
+
+  const noBrowser = createRouter({ routes: { home: route('/') }, browser: null });
+  const noBrowserStore = createTestStore(noBrowser);
+  noBrowserStore.dispatch(noBrowser.leave('/sign-in', { history: 'replace' }));
+  assert.deepEqual(noBrowserStore.getState().router.departure, { url: '/sign-in', history: 'replace' });
+  const otherKey = { ...noBrowser.leave('/elsewhere'), routerKey: 'other' };
+  assert.equal(noBrowserStore.dispatch(otherKey), otherKey);
+  assert.deepEqual(noBrowserStore.getState().router.departure, { url: '/sign-in', history: 'replace' });
+  noBrowser.destroy();
+});
+
 test('anchor interception follows native browser navigation rules', async () => {
   const oldMouseEvent = globalThis.MouseEvent;
   const oldAnchor = globalThis.HTMLAnchorElement;
@@ -1069,10 +1114,16 @@ test('default browser absence, destroyed startup and rejected startup are safe',
 test('default browser port works against minimal DOM-like globals', async () => {
   const oldWindow = globalThis.window;
   const oldDocument = globalThis.document;
-  const calls = { push: [], pushStates: [], replace: [], replaceStates: [], go: [], title: '', add: [], remove: [], back: 0, forward: 0 };
+  const calls = { push: [], pushStates: [], replace: [], replaceStates: [], go: [], assign: [], documentReplace: [], title: '', add: [], remove: [], back: 0, forward: 0 };
   const listeners = new Map();
   globalThis.window = {
-    location: { href: 'https://dom.test/', origin: 'https://dom.test', host: 'dom.test' },
+    location: {
+      href: 'https://dom.test/',
+      origin: 'https://dom.test',
+      host: 'dom.test',
+      assign(url) { calls.assign.push(url); },
+      replace(url) { calls.documentReplace.push(url); },
+    },
     history: {
       state: null,
       pushState(state, _t, url) { calls.push.push(url); calls.pushStates.push(state); this.state = state; globalThis.window.location.href = new URL(url, 'https://dom.test/').href; },
@@ -1117,6 +1168,10 @@ test('default browser port works against minimal DOM-like globals', async () => 
     router.forward();
     assert.equal(calls.back, 1);
     assert.equal(calls.forward, 1);
+    store.dispatch(router.leave('/download'));
+    store.dispatch(router.leave('claude://done', { history: 'replace' }));
+    assert.deepEqual(calls.assign, ['https://dom.test/download']);
+    assert.deepEqual(calls.documentReplace, ['claude://done']);
     router.destroy();
     assert.deepEqual(calls.add.sort(), ['click', 'popstate']);
     assert.deepEqual(calls.remove.sort(), ['click', 'popstate']);

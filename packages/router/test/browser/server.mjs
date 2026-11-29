@@ -15,10 +15,17 @@ const types = new Map([
   ['.json', 'application/json; charset=utf-8'],
 ]);
 
-function safePath(pathname) {
+// In the Keel workspace, npm hoists dependencies to the repository root.
+const workspaceRoot = resolve(root, '../..');
+
+function safePath(pathname, base = root) {
   const decoded = decodeURIComponent(pathname);
-  const candidate = resolve(root, `.${normalize(decoded)}`);
-  return candidate === root || candidate.startsWith(`${root}${sep}`) ? candidate : null;
+  const candidate = resolve(base, `.${normalize(decoded)}`);
+  return candidate === base || candidate.startsWith(`${base}${sep}`) ? candidate : null;
+}
+
+function isFile(path) {
+  return Boolean(path) && existsSync(path) && statSync(path).isFile();
 }
 
 function sendFile(response, path) {
@@ -33,8 +40,13 @@ const server = createServer((request, response) => {
   try {
     const url = new URL(request.url ?? '/', `http://${request.headers.host ?? '127.0.0.1'}`);
     const candidate = safePath(url.pathname);
-    if (candidate && existsSync(candidate) && statSync(candidate).isFile()) {
+    if (isFile(candidate)) {
       sendFile(response, candidate);
+      return;
+    }
+    const hoisted = url.pathname.startsWith('/node_modules/') ? safePath(url.pathname, workspaceRoot) : null;
+    if (isFile(hoisted)) {
+      sendFile(response, hoisted);
       return;
     }
 

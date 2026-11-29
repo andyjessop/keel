@@ -44,7 +44,7 @@ An agent follows these paths instead of searching ([`keel` skill, "Find your way
 
 Keel has fifteen numbered rules, K-01 to K-15, in [the root skill](.agents/skills/keel/SKILL.md#the-rules). They are strict on purpose. Strictness is what makes an agent's code look like the code already there, and what makes a review a matter of checking rules instead of weighing taste.
 
-The rules that can be checked by a machine are: `@keel/lint` fails the build when a module imports another's private files, when modules import each other in a cycle, when a thunk or listener sits outside a module, when a file is misnamed, when a design value is set inline, when an internal error code appears in the UI, or when code navigates by assigning `window.location`. TypeScript enforces more: every route has a page, navigation arguments match the route, and server responses are parsed by a schema rather than cast. What is left for review cites rule numbers, so a finding is "breaks K-02 at `note-list.tsx:14`", not an opinion.
+The rules that can be checked by a machine are: `@keel/lint` fails the build when a module imports another's private files, when modules import each other in a cycle, when a thunk or listener sits outside a module, when a file is misnamed, when a design value is set inline, when an internal error code appears in the UI, or when code navigates through `window.location` (leaving the app for another document goes through `router.leave`). TypeScript enforces more: every route has a page, navigation arguments match the route, and server responses are parsed by a schema rather than cast. What is left for review cites rule numbers, so a finding is "breaks K-02 at `note-list.tsx:14`", not an opinion.
 
 ### Any behaviour can be tested in seconds, without a browser or a server
 
@@ -118,7 +118,7 @@ The rest follows from that:
 
 | Path | What it is | Its guide |
 | --- | --- | --- |
-| `packages/router` | `@keel/router`: route definitions, typed navigation, query codecs, history. Route state is a Redux slice. | [README](packages/router/README.md) |
+| `packages/router` | `@keel/router`: route definitions, typed navigation, query codecs, history, and leaving the app with a full document load. Route state is a Redux slice. | [README](packages/router/README.md) |
 | `packages/form` | `@keel/form`: form state as a slice, per-field selectors, validation and submission in middleware. | [README](packages/form/README.md) |
 | `packages/core` | `@keel/core`: the HTTP base query, the user-facing error gate, route resolution and `RouteView`. | [keel-endpoints](.agents/skills/keel-endpoints/SKILL.md), [keel-errors](.agents/skills/keel-errors/SKILL.md), [keel-requirements](.agents/skills/keel-requirements/SKILL.md) |
 | `packages/live` | `@keel/live`: the live wire format, shared with servers, and `liveQuery`. | [keel-live](.agents/skills/keel-live/SKILL.md) |

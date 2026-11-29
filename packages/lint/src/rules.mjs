@@ -290,7 +290,7 @@ export async function noInternalUiLabels(src) {
 const LOCATION_NAVIGATION =
   /\blocation\.(?:assign|replace)\s*\(|\blocation(?:\.href)?\s*=(?!=)/g;
 
-/** In-app navigation goes through the router, never `window.location`. */
+/** Navigation goes through the router, never `window.location`: in-app routes with navigate or replace, and full document loads with leave. */
 export async function noLocationNavigation(src) {
   /** @type {Violation[]} */
   const violations = [];
@@ -304,7 +304,7 @@ export async function noLocationNavigation(src) {
         file: relative,
         line: lineOf(source, match.index ?? 0),
         message:
-          "Navigate with router.navigate or router.replace, not window.location.",
+          "Navigate with router.navigate or router.replace, and leave the app with router.leave, not window.location.",
       });
     }
   }

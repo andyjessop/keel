@@ -43,7 +43,10 @@ export interface HarnessConfig<
   Tree extends RouteTree,
   Store extends HarnessStore,
 > {
-  /** Creates the app's router with `browser: null`. */
+  /**
+   * Creates the app's router with `browser: null`, so nothing loads a real
+   * document: `router.leave` only sets `state.router.departure`.
+   */
   readonly createRouter: () => TypedRouter<Tree>;
   /** The app's production store factory. */
   readonly createStore: (options: TestStoreOptions<TypedRouter<Tree>>) => Store;
