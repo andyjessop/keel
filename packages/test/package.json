@@ -1,0 +1,26 @@
+{
+  "name": "@keel/test",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The store test harness for Keel apps: the production store and router in Node, with HTTP and live data faked at the boundary.",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "format": "biome format --write --no-errors-on-unmatched .",
+    "lint": "biome check --error-on-warnings --no-errors-on-unmatched .",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "nock": "^14.0.0"
+  },
+  "peerDependencies": {
+    "@keel/live": "*",
+    "@keel/router": "*"
+  }
+}

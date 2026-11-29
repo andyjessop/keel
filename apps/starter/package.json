@@ -1,0 +1,26 @@
+{
+  "name": "@keel/starter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The starting point for a new Keel app: every root file, no modules. Copy this folder to start an app.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "format": "biome format --write --no-errors-on-unmatched .",
+    "lint": "biome check --error-on-warnings --no-errors-on-unmatched . && keel-lint src",
+    "test": "npm run typecheck && vitest run --passWithNoTests && vitest run --config vitest.store.config.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@keel/core": "*",
+    "@keel/design-system": "*",
+    "@keel/devtools": "*",
+    "@keel/live": "*",
+    "@keel/router": "*"
+  },
+  "devDependencies": {
+    "@keel/lint": "*",
+    "@keel/test": "*"
+  }
+}

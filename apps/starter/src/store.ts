@@ -1,0 +1,49 @@
+import { createLiveClient, type LiveClient } from "@keel/live/client";
+import { combineReducers, configureStore } from "@reduxjs/toolkit";
+
+import { api } from "./api.ts";
+import { recorder } from "./recorder.ts";
+import { resolver } from "./requirements.ts";
+import { type AppRouter, router } from "./router.ts";
+
+export interface AppStoreOptions {
+  router?: AppRouter;
+  origin?: string;
+  fetch?: typeof globalThis.fetch;
+  live?: LiveClient;
+}
+
+/** The app's reducers. The state type comes from here, not from the store, so nothing is circular. */
+export function createRootReducer(instance: AppRouter) {
+  return combineReducers({
+    router: instance.reducer,
+    [api.reducerPath]: api.reducer,
+    // Module reducers go here.
+  });
+}
+
+export type AppRootState = ReturnType<ReturnType<typeof createRootReducer>>;
+
+export function createAppStore(options: AppStoreOptions = {}) {
+  const instance = options.router ?? router;
+  const extra = {
+    // No fallback: tests pass the origin, and the browser has a window.
+    origin: options.origin ?? window.location.origin,
+    fetch: options.fetch ?? globalThis.fetch.bind(globalThis),
+    live: options.live ?? createLiveClient(globalThis.WebSocket),
+  };
+  return configureStore({
+    reducer: createRootReducer(instance),
+    middleware: (getDefault) =>
+      getDefault({ thunk: { extraArgument: extra } }).concat(
+        api.middleware,
+        instance.middleware,
+        resolver.middleware,
+        // Module middleware goes here, for modules that have reactions.
+      ),
+    enhancers: (getDefault) => getDefault().concat(recorder.enhancer),
+  });
+}
+
+export type AppStore = ReturnType<typeof createAppStore>;
+export type AppDispatch = AppStore["dispatch"];

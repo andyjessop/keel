@@ -1,0 +1,12 @@
+@layer app {
+  .session-sign-in {
+    --session-form-width: 24rem;
+    max-inline-size: var(--session-form-width);
+    margin-inline: auto;
+    padding-block: var(--ui-space-8);
+  }
+
+  .session-fields {
+    --ui-stack-gap: var(--ui-space-4);
+  }
+}

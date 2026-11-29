@@ -1,0 +1,23 @@
+{
+  "name": "@keel/devtools",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Developer tools for Keel apps: the keyboard-driven Redux recorder.",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "format": "biome format --write --no-errors-on-unmatched .",
+    "lint": "biome check --error-on-warnings --no-errors-on-unmatched .",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "peerDependencies": {
+    "@reduxjs/toolkit": "^2.12.0",
+    "zod": "^4.0.0"
+  }
+}

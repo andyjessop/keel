@@ -1,0 +1,45 @@
+import { Button } from "@keel/design-system";
+import { type FC, memo } from "react";
+
+import { useAppDispatch, useAppSelector } from "../../../hooks.ts";
+import { router } from "../../../router.ts";
+import {
+  archiveNote,
+  selectIsArchiving,
+  selectNoteTitle,
+  selectNoteUpdatedAt,
+} from "../redux/catalogue.ts";
+
+const updated = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+
+/** One row. It receives only the note's id and selects everything it shows. */
+export const NoteRow: FC<{ id: string }> = memo(function noteRow({ id }) {
+  const dispatch = useAppDispatch();
+  const title = useAppSelector((state) => selectNoteTitle(state, id)) ?? "";
+  const updatedAt = useAppSelector((state) => selectNoteUpdatedAt(state, id));
+  const archiving = useAppSelector((state) => selectIsArchiving(state, id));
+  return (
+    <tr>
+      <td>
+        <a href={router.href("notes.detail", { params: { noteId: id } })}>
+          {title}
+        </a>
+      </td>
+      <td className="notes-updated">
+        {updatedAt ? updated.format(new Date(updatedAt)) : null}
+      </td>
+      <td className="notes-actions">
+        <Button
+          className="ui-icon-button"
+          variant="outline"
+          tone="danger"
+          aria-label={`Archive ${title}`}
+          disabled={archiving}
+          onClick={() => void dispatch(archiveNote(id))}
+        >
+          ×
+        </Button>
+      </td>
+    </tr>
+  );
+});
