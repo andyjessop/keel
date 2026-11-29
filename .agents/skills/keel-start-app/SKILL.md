@@ -23,7 +23,8 @@ Use it to create a new app on Keel. The result has no modules: no sign-in, sessi
 4. **Copy the starter** from `keel:apps/starter` into the app's folder. It is every root file of a Keel app, as `../keel/structure.md` describes, with one store test. Then:
    - rename the package in its `package.json`, and the title in `index.html`;
    - give the recorder's `storageKey` in `src/recorder.ts` the app's name;
-   - in `tsconfig.json` and `biome.json`, change `../../` to the path of the repository root.
+   - in `tsconfig.json` and `biome.json`, change `../../` to the path of the repository root;
+   - keep `testTimeout` in `vitest.store.config.ts` well above the test harness's wait (`../keel-store-tests/SKILL.md`), so a failing store test reports its own assertion.
 5. **Install and run the gates:** `npm install`, then in the app's folder `npm run lint`, `npm run test` and `npm run build`. All must pass before any module is added.
 6. **See the first test fail.** Break the router's `fallback` in `src/router.ts`, run `npm run test` to watch `not-found.store.test.ts` fail, then restore it (`../keel-store-tests/SKILL.md`).
 7. **Add the app's theme** if it has its own look (`../keel-styling/themes.md`). Otherwise it uses the design system's default.

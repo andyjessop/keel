@@ -2,7 +2,7 @@
 name: keel
 description: Entry point for any work in a Keel application, a React single-page app whose state lives in Redux and which is built on the @keel/* packages. Holds Keel's rules (K-01 to K-15), how to read the framework's own files at the right commit, how to find your way around a Keel app, and which Keel skill fits the task. Load it first for any task in a project that depends on @keel/core, or in the Keel repository itself, including answering questions about how the app works. Not for other React or Redux projects.
 metadata:
-  keel-version: "0.1"
+  keel-version: "0.2"
   keel-commit: local
 ---
 

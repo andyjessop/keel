@@ -21,6 +21,39 @@ const SERIALISE_MAX_CHARS = 400_000;
 const SENSITIVE_KEY =
   /token|secret|password|passphrase|credential|authoriz|cookie|api[-_]?key|privatekey/i;
 
+// One `name=value` pair of a URL's query or fragment, wherever a URL appears
+// in a string: `?a=1`, `&a=1` or `#a=1` (OAuth puts tokens in the fragment).
+// The value stops at the next pair, whitespace or a quote, so a URL inside a
+// sentence or an HTML attribute is redacted without eating what follows.
+const URL_PARAMETER = /([?&#])([^=&#?\s"'<>]+)=([^&#\s"'<>]*)/g;
+
+/**
+ * Replaces the value of every URL query or fragment parameter whose name looks
+ * secret (the same rule as for keys) with an "<r:N>" marker, so a reset or
+ * sign-in link held in state, an action or the address bar can't leak its
+ * one-time token. The rest of the URL is kept, so the capture still shows
+ * which page it was.
+ */
+function redactUrlSecrets(text: string): string {
+  if (!text.includes("=")) {
+    return text;
+  }
+  return text.replace(
+    URL_PARAMETER,
+    (whole, mark: string, name: string, value: string) => {
+      let decoded = name;
+      try {
+        decoded = decodeURIComponent(name);
+      } catch {
+        // A malformed escape: judge the name as written.
+      }
+      return value !== "" && SENSITIVE_KEY.test(decoded)
+        ? `${mark}${name}=<r:${value.length}>`
+        : whole;
+    },
+  );
+}
+
 const KNOWN_ACTION_KEYS = new Set(["type", "payload", "meta", "error"]);
 
 const LEGEND = {
@@ -36,7 +69,7 @@ const LEGEND = {
   u: "url",
   w: "window id",
   ev: "load,recStart,recStop,pagehide,capture,clear",
-  mk: "<r:N> redacted string of length N; <+N> N more chars dropped; <cut> size cap; <deep> depth cap; <cycle> circular; <fn> <sym> <Map:N> <Set:N> structural markers; NaN/Infinity as strings; 123n BigInt",
+  mk: "<r:N> redacted string, or secret URL parameter value, of length N; <+N> N more chars dropped; <cut> size cap; <deep> depth cap; <cycle> circular; <fn> <sym> <Map:N> <Set:N> structural markers; NaN/Infinity as strings; 123n BigInt",
 } as const;
 
 export interface RecorderLimits {
@@ -132,7 +165,7 @@ function currentUrl(): string | undefined {
   ).location;
   return location === undefined
     ? undefined
-    : `${location.pathname}${location.search}`;
+    : redactUrlSecrets(`${location.pathname}${location.search}`);
 }
 
 interface SerialiseContext {
@@ -154,7 +187,7 @@ function serialisePrimitive(value: unknown): string | undefined {
   if (value === null || typeof value !== "object") {
     switch (typeof value) {
       case "string":
-        return JSON.stringify(truncateText(value));
+        return JSON.stringify(truncateText(redactUrlSecrets(value)));
       case "number":
         return Number.isFinite(value)
           ? String(value)
@@ -308,7 +341,7 @@ function stateLine(state: unknown, at: number): string {
 }
 
 function htmlLine(html: string, at: number): string {
-  return `{"h":${JSON.stringify(html)},"t":${at}}`;
+  return `{"h":${JSON.stringify(redactUrlSecrets(html))},"t":${at}}`;
 }
 
 function lineTime(text: string): number | undefined {

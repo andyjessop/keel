@@ -22,7 +22,13 @@ export const createAppTestHarness = () =>
   createTestHarness({ createRouter: createTestRouter, createStore: createAppStore });
 ```
 
-The harness calls the app's own `createAppStore` with a router made by `createTestRouter` (no browser), the fixed origin `http://keel.test`, a `fetch` that Nock intercepts, a fake live client, and a recorder for this test only. So the test runs the production store, with only the outside world replaced. No test can reach the network: a request nothing was set up to answer fails the test. The harness object has:
+The harness calls the app's own `createAppStore` with a router made by `createTestRouter` (no browser), the fixed origin `http://keel.test`, a `fetch` that Nock intercepts, a fake live client, and a recorder for this test only. So the test runs the production store, with only the outside world replaced. No test can reach the network, and the server's side of the conversation must match exactly:
+
+- A request nothing was set up to answer fails the test. The harness notices it in this store's own `fetch`, so a request from another test's store is never blamed on this one.
+- A response set up on `http` that the app never asked for fails the test when the harness is disposed, so a test can't pass before the request it set up has happened. Mark a response `.optionally()` when the app may or may not ask for it.
+- Once the harness is disposed, its store can no longer reach the network: a request it makes late (a requirement still loading, a refetch on a timer) fails inside that store, as if the network had gone, and never reaches the next test.
+
+The harness object has:
 
 | Member | Does |
 | --- | --- |
@@ -30,12 +36,15 @@ The harness calls the app's own `createAppStore` with a router made by `createTe
 | `navigateToUrl(url)` | The same for a raw URL, as if the user typed it. Use it for unknown addresses and malformed query strings. |
 | `dispatch(action)` | The store's dispatch. |
 | `getState()` | The current state. |
-| `expectState(assertion, { timeoutMs? })` | Re-runs `assertion(state)` after every dispatch until it passes. After the timeout (default 2 seconds) it fails with the last assertion error plus the last thirty actions the store saw. It fails straight away if the app made a request nothing answered. |
+| `expectState(assertion, { timeoutMs? })` | Re-runs `assertion(state)` after every dispatch until it passes. After the timeout (default 10 seconds of real time, even while the test fakes timers) it fails with the last assertion error plus the last thirty actions the store saw. It fails straight away if the app made a request nothing answered. |
+| `settle({ timeoutMs? })` | Waits until every request the store started has had its reply and been handled, and nothing new has started for several turns of the event loop. It turns the real event loop, so it works while the test fakes timers. After the timeout (default 10 seconds of real time) it fails, naming the requests still waiting. |
 | `http` | A Nock scope for the test origin, such as `app.http.get("/api/notes").reply(200, body)`. |
 | `live` | The fake live client: `push(path, data)`, `close(path, code)`, `isOpen(path)`. |
 | `actions()` | The type of every action the store has seen in this test, in order. |
-| `capture()` | Every action with its payload, and the current state, as JSON Lines in the same format as a browser capture (`../keel-reproduce/recorder.md`). |
-| `dispose()` | Stops interception, closes sockets, and throws if any request went unanswered. |
+| `capture()` | Every action with its payload, and the current state, as JSON Lines in the same format as a browser capture (`../keel-reproduce/recorder.md`), with secrets redacted the same way. |
+| `dispose()` | Stops interception, closes sockets and cuts the store off from the network. Throws if any request went unanswered, or if a response set up on `http` was never asked for. |
+
+Both waits return the moment their condition holds, so the ten-second limit only decides how long a broken test takes to fail, and a busy CI machine can't fail a sound one. To change the default for every test, pass `timeoutMs` to `createTestHarness` in `src/test/harness.ts`. Keep `testTimeout` in `vitest.store.config.ts` well above it (the starter sets 30 seconds), so a failure ends with the assertion's own message rather than Vitest's timeout.
 
 Because the router has no browser, nothing in a store test loads a real document. When the app leaves with `router.leave`, assert `state.router.departure`, which holds the URL and history mode it asked for (`../keel-routing/navigation.md`).
 
@@ -81,7 +90,7 @@ A test that has never failed proves nothing. For every new test, break the behav
 
 ## Never
 
-- Sleep, poll in a loop, or flush microtasks to wait. Use `expectState`.
+- Sleep, poll in a loop, or flush microtasks to wait. Use `expectState`, or `settle` after moving a fake clock.
 - Use a mock store, build a store by hand, or copy the middleware list.
 - Render components or use DOM libraries in a store test.
 - Let a request reach the network.
@@ -92,7 +101,7 @@ A test that has never failed proves nothing. For every new test, break the behav
 
 | File | Read it when |
 | --- | --- |
-| `server-responses.md` | You need error responses, a response held back to observe a loading state, a sequence of responses, request body checks, or live snapshots and closes. |
+| `server-responses.md` | You need error responses, a response held back to observe a loading state, a sequence of responses, a response the app may not ask for, request body checks, live snapshots and closes, or fake timers. |
 
 Testing route resolution outcomes is in `../keel-requirements/testing.md`. Testing forms is in `../keel-forms/testing.md`.
 

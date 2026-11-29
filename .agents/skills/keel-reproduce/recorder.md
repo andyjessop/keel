@@ -1,6 +1,6 @@
 # The devtools recorder
 
-`@keel/devtools` records what the store sees. It sits outside Redux and React: a store enhancer taps the actions the reducers receive, and the recorder never dispatches, subscribes or renders. It records actions, state snapshots and, for people's captures, a compact snapshot of the page's HTML. It always keeps a window of recent actions in memory, so you can capture after the fact, and it can also make a recording that survives page reloads. Values under keys that look like secrets are redacted.
+`@keel/devtools` records what the store sees. It sits outside Redux and React: a store enhancer taps the actions the reducers receive, and the recorder never dispatches, subscribes or renders. It records actions, state snapshots and, for people's captures, a compact snapshot of the page's HTML. It always keeps a window of recent actions in memory, so you can capture after the fact, and it can also make a recording that survives page reloads. Secrets are redacted in two ways. A string under a key whose name looks secret (`token`, `password`, `secret`, `apiKey`, `cookie` and the like) is replaced whole. And in any recorded string that holds a URL, whether in an action, the state, the HTML snapshot or the recorder's own `u` fields (which come from the address bar), the value of each query or fragment parameter whose name looks secret is replaced, by the same rule: `/reset-password?token=abc123&step=2` is recorded as `/reset-password?token=<r:6>&step=2`, so the capture still shows which page it was.
 
 An app creates one recorder in `src/recorder.ts`, passes its `enhancer` to the store, and installs it in `src/main.tsx`, as `keel:apps/starter/src/main.tsx` does. The store tests' harness gives each test its own recorder, so `app.actions()` and `app.capture()` in a test produce the same format as the browser.
 
@@ -41,8 +41,8 @@ A capture is JSON Lines. The first line is a legend that names each short key. T
 | `t` | Time, epoch milliseconds |
 | `e` | Event: `load`, `recStart`, `recStop`, `pagehide`, `capture`, `clear` |
 
-`<r:N>` is a redacted string of length N, `<+N>` means N characters were dropped, `<cut>` means the size cap was hit, and `<deep>` means the depth cap was hit.
+`<r:N>` is a redacted string, or a redacted URL parameter value, of length N. `<+N>` means N characters were dropped, `<cut>` means the size cap was hit, and `<deep>` means the depth cap was hit.
 
 To turn a capture into a test, read it in order. The router's `@@keel/router/COMMITTED` actions show each navigation, with the route in the payload. The `api/executeQuery` and `api/executeMutation` actions show requests and their outcomes, which become `app.http` set-up; `api/queries/queryResultPatched` shows a live snapshot, which becomes `app.live.push`. The remaining actions, the ones the UI dispatched (form actions, module actions), become `app.dispatch` calls. The last `s` shows the state the test should assert against.
 
-Never paste a capture anywhere outside the bug report without reading it first. Redaction covers the usual key names, not every secret.
+Never paste a capture anywhere outside the bug report without reading it first. Redaction covers the usual key and URL parameter names, not every secret: a secret under an ordinary name, or inside free text that isn't a URL parameter, is recorded as it is.

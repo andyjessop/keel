@@ -289,6 +289,16 @@ function isApiReset(action: unknown): boolean {
   return typeof type === "string" && type.endsWith("/resetApiState");
 }
 
+/**
+ * Runs `task` in a microtask: after the dispatch in progress, and every
+ * middleware it passes through, has returned, but before any timer or I/O.
+ * A resolved promise is used rather than `queueMicrotask`, because a test
+ * that fakes timers can fake `queueMicrotask` too, but never promises.
+ */
+function afterThisDispatch(task: () => void): void {
+  void Promise.resolve().then(task);
+}
+
 interface RouterSlice {
   readonly current: ResolvedRoute | null;
 }
@@ -401,20 +411,42 @@ export function createResolver<State>(config: {
       }
     };
 
-    return (next) => (action) => {
-      const result = next(action);
+    const resync = (): void => {
       const route = routerState(api.getState() as State).current;
-      const reset = isApiReset(action);
-      if (reset) {
-        // The API dropped every subscription; start the route's needs again.
-        held.clear();
-      }
-      if (route !== lastRoute || reset) {
+      if (route !== lastRoute) {
         lastRoute = route;
         redirected = null;
         sync(route);
       }
       followRedirect();
+    };
+
+    // True from an API reset until the route's needs have been started again.
+    let restartPending = false;
+
+    return (next) => (action) => {
+      const result = next(action);
+      if (isApiReset(action)) {
+        // The API dropped every subscription, so forget them now. Start the
+        // route's needs again only once the reset has left RTK Query's own
+        // middleware, which runs its handlers after this middleware returns:
+        // one of them aborts every running query, and would abort any started
+        // here. Until then nothing is started, so a navigation dispatched in
+        // the meantime is picked up by the restart too.
+        held.clear();
+        lastRoute = undefined;
+        if (!restartPending) {
+          restartPending = true;
+          afterThisDispatch(() => {
+            restartPending = false;
+            resync();
+          });
+        }
+        return result;
+      }
+      if (!restartPending) {
+        resync();
+      }
       return result;
     };
   };

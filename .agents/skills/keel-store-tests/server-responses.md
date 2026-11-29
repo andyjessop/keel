@@ -57,6 +57,18 @@ app.http.get("/api/notes").reply(503, problem503);
 app.http.get("/api/notes").reply(200, { items: [] });
 ```
 
+Every response you set up must be asked for before the test ends, or `dispose` fails and names it. That is what proves the retry happened. Wait for its outcome with `expectState` before the test ends.
+
+## A response the app may not ask for
+
+When whether the app asks depends on something the test doesn't control, mark the response optional, and `dispose` won't fail if it is never used:
+
+```ts
+app.http.get("/api/notes").optionally().reply(200, { items: [] });
+```
+
+Use this rarely. A test that knows whether the request should happen should require it.
+
 ## Checking what was sent
 
 Match the request body or headers to prove the app sent the right thing. The request only matches if the body matches, so a wrong body fails the test as an unexpected request:
@@ -85,8 +97,23 @@ app.live.push("/v1/live/notes", { items: [] });       // every note disappears
 app.live.close("/v1/live/notes", 4004);              // the resource is gone
 ```
 
-Close codes 4001, 4003 and 4004 mean unauthenticated, forbidden and not found. Other codes are treated as drops and reconnect with backoff. To test reconnection without waiting, use Vitest's fake timers for that test only and advance them past the backoff delay.
+Close codes 4001, 4003 and 4004 mean unauthenticated, forbidden and not found. Other codes are treated as drops and reconnect with backoff. To test reconnection without waiting, use Vitest's fake timers for that test only and advance them past the backoff delay, as "reconnects the live list after the connection drops" in `keel:apps/notes/src/modules/notes/notes.store.test.ts` does:
+
+```ts
+vi.useFakeTimers();
+try {
+  app.live.close("/v1/live/notes", 1006);
+  await app.settle();
+  expect(app.live.isOpen("/v1/live/notes")).toBe(false);
+
+  vi.advanceTimersByTime(250);
+  await app.settle();
+  expect(app.live.isOpen("/v1/live/notes")).toBe(true);
+} finally {
+  vi.useRealTimers();
+}
+```
 
 ## Time
 
-Use `vi.useFakeTimers()` only for debounce, polling or reconnection backoff, and advance the clock explicitly. Restore real timers in the same test.
+Use `vi.useFakeTimers()` only for debounce, polling or reconnection backoff, and advance the clock explicitly. Start faking after the route is ready, so the set-up runs on real timers. After each move of the clock, `await app.settle()`: what the move started (a reconnection, a polling request and its reply) then finishes before the test asserts or moves the clock again, however slowly the machine answers. The harness's own limits use real time, so `expectState` and `settle` still fail with their own messages while the clock is fake. Restore real timers in the same test.

@@ -72,7 +72,8 @@ it("what happens when the note vanishes while it is open?", async () => {
 
 The harness is built so that failures explain themselves:
 
-- **A request the test didn't set up fails the test, naming the request,** such as `GET /api/notes`. A missing response can't quietly turn into a network error.
+- **A request the test didn't set up fails the test, naming the request,** such as `GET /api/notes`. A missing response can't quietly turn into a network error. Only the test whose store made the request is blamed, and a finished test's store can no longer reach the network.
+- **A response the test set up that the app never asked for fails the test too,** so a test can't pass before the request it set up has happened.
 - **When state never reaches what the test expects,** the error lists the last thirty actions the store saw, in order. That is usually enough to see where the flow went wrong.
 - **`app.actions()` and `app.capture()` return everything the store saw during the test:** each action with its payload, and the final state, in the same format as a browser capture.
 
@@ -90,7 +91,7 @@ keel.state()     // the store's current state
 
 After signing in and opening a note in the example app, `keel.actions()` reads as the story of the session: the signed-out session check is rejected and the router redirects to sign in; the sign-in form's fields change and validate; the sign-in request succeeds; the API cache is reset; the route's requirements start again; the live notes arrive; and the router commits the note's page. An agent doesn't have to infer what happened from the screen. It reads it.
 
-The same recorder is on keyboard shortcuts for people (Alt+Shift+R to record, Alt+Shift+C to copy), and it redacts values that look like secrets. A capture records the route, the actions in order and the state at each point, so it translates directly into a store test. The [reproduce skill](.agents/skills/keel-reproduce/SKILL.md) walks through that translation.
+The same recorder is on keyboard shortcuts for people (Alt+Shift+R to record, Alt+Shift+C to copy), and it redacts values that look like secrets, including secret parameters in URLs such as a reset link's `?token=`. A capture records the route, the actions in order and the state at each point, so it translates directly into a store test. The [reproduce skill](.agents/skills/keel-reproduce/SKILL.md) walks through that translation.
 
 ### The loop
 
