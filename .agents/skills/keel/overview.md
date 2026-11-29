@@ -16,14 +16,14 @@ The rest follows from that:
 
 ## One page load, start to finish
 
-This example assumes the app has a `session` module and a `skills` module, like the `session` and `notes` modules of `keel:apps/notes`.
+This follows the notes example, `keel:apps/notes`, which has a `session` module and a `notes` module.
 
 1. **Boot.** `src/main.tsx` creates the store and renders `<App />` inside a react-redux `Provider`. If the app uses the devtools recorder, it is installed first, so a capture still works when boot fails.
 2. **Store creation.** `src/store.ts` calls `configureStore` with `createRootReducer`, which combines the router, API and module reducers. It adds the framework's middleware (the API, router and resolver middleware) plus each module's. It passes an `extra` object holding the outside world (the origin, `fetch` and the live socket client) to every thunk and endpoint, which is what lets tests replace them.
-3. **The router commits the first route.** The router matches the browser's URL and commits it to `state.router`. Opening `/skills/abc` commits the route `skills.detail` with `params.skillId = "abc"`.
-4. **Route resolution starts what the route needs.** The resolution middleware sees the commit and looks up the requirements for `skills.detail` in `src/requirements.ts`, including those inherited from `skills`. Say they are "signed in", "the skills list is loaded" and "skill `abc` is in that list". It starts each underlying query and holds the subscription for as long as the route stays committed.
+3. **The router commits the first route.** The router matches the browser's URL and commits it to `state.router`. Opening `/notes/n1` commits the route `notes.detail` with `params.noteId = "n1"`.
+4. **Route resolution starts what the route needs.** The resolution middleware sees the commit and looks up the requirements for `notes.detail` in `src/requirements.ts`, including those inherited from `notes`: "signed in", "the notes list is loaded" and "note `n1` is in that list". It starts each underlying query and holds the subscription for as long as the route stays committed.
 5. **The app renders from one selector.** `App` renders `RouteView`, which reads the resolver's `select`. It checks each requirement against current state, in order. While any is still loading, the answer is `pending` and a loading panel shows. If one says the user must go elsewhere, the answer is `redirect` and the middleware replaces the route. If one fails, the answer is `failed` with a reason and a message, and an outcome panel shows. When all are ready, the answer is `ready` and the page mapped in `src/pages.ts` renders.
-6. **Data stays current.** A live query's WebSocket stays open while the route is committed, and snapshots update the store. If the skill is deleted while the user is looking at it, its existence check fails and the resolution becomes `failed` with no extra code.
+6. **Data stays current.** A live query's WebSocket stays open while the route is committed, and snapshots update the store. If the note is deleted while the user is looking at it, its existence check fails and the resolution becomes `failed` with no extra code.
 7. **Interaction is dispatch.** Typing dispatches `fieldChanged`, submitting dispatches `submit` or a thunk, and clicking an in-app link is intercepted by the router and becomes a navigation, which starts again from step 3. React re-renders only where a selected value changed.
 
 ## Where each idea is explained in full
