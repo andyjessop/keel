@@ -37,6 +37,8 @@ The harness calls the app's own `createAppStore` with a router made by `createTe
 | `capture()` | Every action with its payload, and the current state, as JSON Lines in the same format as a browser capture (`../keel-reproduce/recorder.md`). |
 | `dispose()` | Stops interception, closes sockets, and throws if any request went unanswered. |
 
+Because the router has no browser, nothing in a store test loads a real document. When the app leaves with `router.leave`, assert `state.router.departure`, which holds the URL and history mode it asked for (`../keel-routing/navigation.md`).
+
 The implementation and its own tests are `keel:packages/test/src/index.ts` and `harness.test.ts`.
 
 ## The shape of every store test

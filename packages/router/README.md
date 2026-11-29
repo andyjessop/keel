@@ -151,6 +151,25 @@ router.patchQuery(
 
 The patch commits one complete matched route. Redux observers never see intermediate per-query-field states.
 
+## Leave the app
+
+Sometimes the app has to load a whole new document instead of changing route: to discard the store and any third-party scripts after the signed-in user changes, to hand a result to a URL the server returned (which may be an app scheme such as `claude://`), to start a download from another origin, or to open an external page such as a billing portal. `leave` is the one way to do that, so application code never touches `window.location`:
+
+```ts
+dispatch(router.leave('/sign-in', { history: 'replace' }));
+dispatch(router.leave(server.redirectUrl));          // history defaults to 'push'
+```
+
+`leave(url, { history })` returns a plain action. Any URL is allowed: absolute, relative, or a custom scheme. The middleware passes the action on, so reducers, listeners and recorders see it, and `state.router.departure` becomes `{ url, history }` with the URL exactly as given. Then it resolves the URL against the browser's base URI and loads it through the browser adapter: `assign` for `'push'`, which keeps the app in history so Back returns to it, and `replaceDocument` for `'replace'`, which doesn't. Leaving is not an in-app navigation: it doesn't run guards or change `current`, and it leaves an in-flight navigation alone.
+
+With `browser: null` nothing navigates, which is what store tests want. They see the departure in state, and the `@@keel/router/LEAVE` action (`router.actionTypes.left`) among the dispatched actions:
+
+```ts
+expect(store.getState().router.departure).toEqual({ url: '/sign-in', history: 'replace' });
+```
+
+In a browser the document usually unloads straight after, but a custom scheme or a download leaves the page in place, so `departure` is the last departure the app asked for, not proof that the page has gone.
+
 ## Guard semantics
 
 `shouldNavigate` is a check on **navigation attempts**.
@@ -340,6 +359,7 @@ The middleware owns:
 - typed `patchQuery`
 - document titles
 - supersession and guard cancellation
+- full document loads for `leave`
 
 Fetching, subscriptions, analytics, loading state, and application workflows belong to ordinary Redux modules.
 
@@ -353,6 +373,7 @@ type RouterState = {
   blocked: MatchedRoute | null;
   error: string | null;
   navigationId: number;
+  departure: { url: string; history: 'push' | 'replace' } | null;
 };
 ```
 
@@ -407,6 +428,8 @@ Index children are deliberately disallowed. A URL should never ambiguously mean 
 Normal same-origin left-clicks are intercepted. Native browser behaviour is preserved for modified clicks, downloads, external origins, non-HTTP(S) links, `rel="external"`, targets other than `_self`, and clicks to the current URL.
 
 `back()` and `forward()` delegate to browser history.
+
+The default browser adapter wraps `window.history`, `window.location` and `document`. A custom `BrowserPort` implements the same members, including `assign(url)` and `replaceDocument(url)`, which `leave` calls with an absolute URL.
 
 ### Denied Back/Forward
 
@@ -500,6 +523,7 @@ The unit suite covers, among other things:
 - rapid historical traversals while async guards are pending
 - untracked/foreign history metadata fallback
 - browser click semantics, teardown, and startup races
+- `leave` recording its departure and loading a document by assign or replace, with and without a browser
 
 After those behaviours are asserted, the Node coverage gate additionally requires:
 
@@ -528,7 +552,7 @@ npx playwright install
 npm run test:e2e
 ```
 
-The browser suite runs the built package against a real Redux store and local HTTP origin. It covers deep links, anchor interception, inherited guards, query defaults, atomic query patches, patch-vs-navigation supersession, preserved Back/Forward stacks after denied history attempts, rapid async history traversal, fallbacks, titles, and native `_blank` behaviour.
+The browser suite runs the built package against a real Redux store and local HTTP origin. It covers deep links, anchor interception, inherited guards, query defaults, atomic query patches, patch-vs-navigation supersession, preserved Back/Forward stacks after denied history attempts, rapid async history traversal, fallbacks, titles, native `_blank` behaviour, and leaving the app with a full document load.
 
 GitHub Actions runs Playwright independently on Chromium, Firefox, and WebKit.
 

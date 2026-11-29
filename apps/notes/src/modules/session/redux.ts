@@ -1,6 +1,7 @@
 import { appFailure } from "@keel/core/errors";
 import { defineForm, type FormState } from "@keel/form";
 import {
+  createAsyncThunk,
   createListenerMiddleware,
   createSlice,
   type Middleware,
@@ -31,21 +32,64 @@ export const sessionApi = api.injectEndpoints({
         schema: sessionSchema,
       }),
     }),
+    signOut: build.mutation<undefined, void>({
+      query: () => ({ path: "/api/session", method: "DELETE" }),
+    }),
   }),
 });
+
+export type SignOutStatus =
+  | { status: "idle" }
+  | { status: "running" }
+  | { status: "failed"; detail: string };
 
 export interface SessionState {
   /** Kept here so the API's base query can read it without importing this module. */
   csrfToken: string | null;
+  signOut: SignOutStatus;
 }
 
-const initialState: SessionState = { csrfToken: null };
+const initialState: SessionState = {
+  csrfToken: null,
+  signOut: { status: "idle" },
+};
+
+/**
+ * Signs out, then loads a fresh sign-in page. A new document drops the whole
+ * store, every cached response and open socket, so nothing from this session
+ * stays in memory. It replaces the history entry, so Back doesn't return to it.
+ */
+export const signOut = createAsyncThunk<
+  void,
+  void,
+  { rejectValue: { detail: string } }
+>("session/signOut", async (_arg, thunkApi) => {
+  try {
+    await thunkApi.dispatch(sessionApi.endpoints.signOut.initiate()).unwrap();
+  } catch (error) {
+    return thunkApi.rejectWithValue(
+      appFailure(error, "You could not be signed out."),
+    );
+  }
+  thunkApi.dispatch(
+    router.leave(router.href("signIn"), { history: "replace" }),
+  );
+});
 
 const sessionSlice = createSlice({
   name: "session",
   initialState,
   reducers: {},
   extraReducers: (builder) => {
+    builder.addCase(signOut.pending, (state) => {
+      state.signOut = { status: "running" };
+    });
+    builder.addCase(signOut.rejected, (state, action) => {
+      state.signOut = {
+        status: "failed",
+        detail: action.payload?.detail ?? "You could not be signed out.",
+      };
+    });
     builder.addMatcher(
       sessionApi.endpoints.session.matchFulfilled,
       (state, action) => {
@@ -67,6 +111,16 @@ export const selectUserName = (
   state: Parameters<typeof selectSession>[0],
 ): string | null => selectSession(state).data?.user.name ?? null;
 const selectSession = sessionApi.endpoints.session.select();
+
+export const selectSigningOut = (state: { session: SessionState }): boolean =>
+  state.session.signOut.status === "running";
+
+export const selectSignOutError = (state: {
+  session: SessionState;
+}): string | null =>
+  state.session.signOut.status === "failed"
+    ? state.session.signOut.detail
+    : null;
 
 export interface SignInValues {
   email: string;

@@ -117,9 +117,9 @@ describe("keel-lint", () => {
     expect(
       await check({ "a.ts": 'window.location.assign("/x");' }),
     ).toHaveLength(1);
-    expect(
-      await check({ "a.ts": 'window.location.href = "/x";' }),
-    ).toHaveLength(1);
+    expect(await check({ "a.ts": 'window.location.href = "/x";' })).toEqual([
+      expect.stringContaining("router.leave"),
+    ]);
     expect(
       await check({
         "a.ts": "const o = window.location.origin; if (location.href === o) {}",

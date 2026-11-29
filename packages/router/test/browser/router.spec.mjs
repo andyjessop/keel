@@ -199,3 +199,29 @@ test('non-self targets preserve native browser behaviour', async ({ page, contex
   await expect(page).toHaveURL(/\/$/);
   expect((await current(page)).name).toBe('home');
 });
+
+test('leave loads a new document, pushing or replacing the history entry', async ({ page }) => {
+  await page.evaluate(() => { window.__sameDocument = true; });
+  const startLength = await page.evaluate(() => history.length);
+
+  // A relative URL resolves against the base URI, and push keeps the app in history.
+  await page.evaluate(() => window.__routerTest.leave('users/U1/posts/P1?view=post'));
+  await expect(page).toHaveURL(/\/users\/U1\/posts\/P1\?view=post$/);
+  await waitReady(page);
+  expect(await page.evaluate(() => window.__sameDocument)).toBeUndefined();
+  expect(await page.evaluate(() => history.length)).toBe(startLength + 1);
+  expect((await current(page)).name).toBe('users.post');
+
+  // Replace loads the new document in place of the current entry.
+  await page.evaluate(() => { window.__sameDocument = true; });
+  await page.evaluate(() => window.__routerTest.leave('/404', { history: 'replace' }));
+  await expect(page).toHaveURL(/\/404$/);
+  await waitReady(page);
+  expect(await page.evaluate(() => window.__sameDocument)).toBeUndefined();
+  expect(await page.evaluate(() => history.length)).toBe(startLength + 1);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await waitReady(page);
+  expect((await current(page)).name).toBe('home');
+});

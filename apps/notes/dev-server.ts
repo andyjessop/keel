@@ -94,6 +94,15 @@ async function handleSession(
       : send(res, 401, problem(401, "UNAUTHENTICATED", ""));
     return;
   }
+  if (req.method === "DELETE") {
+    if (req.headers["x-csrf-token"] !== CSRF) {
+      send(res, 403, problem(403, "CSRF", ""));
+      return;
+    }
+    signedIn = false;
+    send(res, 204);
+    return;
+  }
   const body = await readJson(req);
   if (body.password !== "keel") {
     send(

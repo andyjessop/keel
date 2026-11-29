@@ -8,7 +8,13 @@ import {
 import type { FC } from "react";
 
 import { useAppDispatch, useAppSelector } from "../../hooks.ts";
-import { signInForm, signInFormTarget } from "./redux.ts";
+import {
+  selectSigningOut,
+  selectSignOutError,
+  signInForm,
+  signInFormTarget,
+  signOut,
+} from "./redux.ts";
 import "./session.css";
 
 const EmailField: FC = () => {
@@ -93,4 +99,23 @@ export const SignInPage: FC = () => {
       </form>
     </Stack>
   );
+};
+
+export const SignOutButton: FC = () => {
+  const dispatch = useAppDispatch();
+  const signingOut = useAppSelector(selectSigningOut);
+  return (
+    <Button
+      variant="ghost"
+      disabled={signingOut}
+      onClick={() => dispatch(signOut())}
+    >
+      Sign out
+    </Button>
+  );
+};
+
+export const SignOutError: FC = () => {
+  const error = useAppSelector(selectSignOutError);
+  return error ? <Alert tone="danger">{error}</Alert> : null;
 };

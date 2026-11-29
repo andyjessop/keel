@@ -6,7 +6,7 @@ Each package lives in `keel:packages/<name>`. Its `src/index.ts` (or the entry f
 
 | Package | Import from | What it provides | Its own docs |
 | --- | --- | --- | --- |
-| `@keel/router` | `@keel/router` | `createRouter`, `route`, `createRoute`, query codecs (`q`), `navigateToUrl`, `RouteName`, `RouterState`, `TypedRouter`. Route state is a Redux slice. | `keel:packages/router/README.md` |
+| `@keel/router` | `@keel/router` | `createRouter`, `route`, `createRoute`, query codecs (`q`), `navigateToUrl`, `leave`, `RouteName`, `RouterState`, `Departure`, `TypedRouter`. Route state is a Redux slice. | `keel:packages/router/README.md` |
 | `@keel/form` | `@keel/form` | `defineForm`, `FormState`, per-field selectors, validation and submission in middleware. | `keel:packages/form/README.md` |
 | `@keel/core` | `@keel/core/http` | `keelBaseQuery`, `KeelRequest`, `RequestError`, `requestError`, `isRequestError`. | `keel:packages/core/src/http.ts` |
 | | `@keel/core/errors` | `appFailure`, `userFacingDetail`, `RequestError`. | `keel:packages/core/src/errors.ts` |

@@ -61,6 +61,7 @@ window.__routerTest = {
   clearGuardLog: () => { guardLog.length = 0; },
   setAllowed: (allowed) => store.dispatch({ type: 'APP/SET_ALLOWED', allowed }),
   setGuardDelay: (milliseconds) => { guardDelay = milliseconds; },
+  leave: (url, options) => store.dispatch(router.leave(url, options)),
   patchPostQuery: (patch, options) => store.dispatch(router.patchQuery('users.post', patch, options)),
   navigatePost: (userId, postId, view = 'post') => store.dispatch(router.navigate('users.post', {
     params: { userId, postId },
