@@ -1,0 +1,277 @@
+[
+  [
+    "Autocomplete",
+    "4",
+    "Filtering coordination without prescribing one popup pattern"
+  ],
+  [
+    "Breadcrumbs",
+    "2",
+    "Current-location semantics and ordinary links"
+  ],
+  [
+    "Button",
+    "1 or 3",
+    "Normalised press and host-owned pending operations"
+  ],
+  [
+    "Calendar",
+    "4",
+    "Single or multiple dates and calendar navigation"
+  ],
+  [
+    "Checkbox",
+    "1 to 3",
+    "Mixed presentation and separate field and control parts"
+  ],
+  [
+    "CheckboxGroup",
+    "2 or 3",
+    "Group value and nonempty required selection"
+  ],
+  [
+    "ColorArea",
+    "4",
+    "Two-channel geometry and adjustment"
+  ],
+  [
+    "ColorField",
+    "3 or 4",
+    "Hexadecimal or channel editing and commit"
+  ],
+  [
+    "ColorPicker",
+    "Value owner",
+    "Shared colour synchronisation with no mandatory root element"
+  ],
+  [
+    "ColorSlider",
+    "4",
+    "One-channel geometry and adjustment"
+  ],
+  [
+    "ColorSwatch",
+    "1 or 2",
+    "Colour display and accessible naming"
+  ],
+  [
+    "ColorSwatchPicker",
+    "4",
+    "Colour collection and selection"
+  ],
+  [
+    "ColorWheel",
+    "4",
+    "Hue geometry and adjustment"
+  ],
+  [
+    "ComboBox",
+    "4",
+    "Independent query and selected values with popup navigation"
+  ],
+  [
+    "DateField",
+    "4",
+    "Segmented date editing and explicit date types"
+  ],
+  [
+    "DatePicker",
+    "4",
+    "Field calendar and popup coordination"
+  ],
+  [
+    "DateRangePicker",
+    "4",
+    "Paired date fields and range calendar"
+  ],
+  [
+    "Disclosure",
+    "2 to 4",
+    "Native disclosure or coordinated custom expansion"
+  ],
+  [
+    "DisclosureGroup",
+    "3 or 4",
+    "Single or multiple expanded items"
+  ],
+  [
+    "DropZone",
+    "4",
+    "Accessible drop and clipboard reception"
+  ],
+  [
+    "FileTrigger",
+    "3",
+    "Native file chooser enhancement"
+  ],
+  [
+    "Form",
+    "2 or 3",
+    "Submission validation and reset ownership"
+  ],
+  [
+    "GridList",
+    "4",
+    "Selection and navigation with interactive item content"
+  ],
+  [
+    "Group",
+    "2 or 3",
+    "Semantic grouping and optional interaction observation"
+  ],
+  [
+    "Link",
+    "1 or 3",
+    "Navigation and optional router integration"
+  ],
+  [
+    "ListBox",
+    "4",
+    "Single or multiple selection with collection navigation"
+  ],
+  [
+    "Menu",
+    "4",
+    "Actions selection groups submenus and context triggers"
+  ],
+  [
+    "Meter",
+    "1",
+    "Named scalar measurement"
+  ],
+  [
+    "Modal",
+    "3 or 4",
+    "Modal overlay and Dialog parts"
+  ],
+  [
+    "NavigationTree",
+    "4",
+    "Hierarchical current-route navigation"
+  ],
+  [
+    "NumberField",
+    "1 or 3 to 4",
+    "Locale parsing edit buffer and commit policy"
+  ],
+  [
+    "Popover",
+    "2 to 4",
+    "Visibility placement and dismissal"
+  ],
+  [
+    "PreviewTrigger",
+    "4",
+    "Interactive hover focus and long-press preview"
+  ],
+  [
+    "ProgressBar",
+    "1",
+    "Determinate or indeterminate operation display"
+  ],
+  [
+    "RadioGroup",
+    "2 or 3 to 4",
+    "Nullable single selection and group validation"
+  ],
+  [
+    "RangeCalendar",
+    "4",
+    "Draft range constraints and commit policy"
+  ],
+  [
+    "SearchField",
+    "3",
+    "Query clear and submit behaviour"
+  ],
+  [
+    "Select",
+    "1 or 4",
+    "Native simple case or custom single and multiple selection"
+  ],
+  [
+    "Separator",
+    "1",
+    "Orientation and semantic division"
+  ],
+  [
+    "Sheet",
+    "4",
+    "Swipe snap stacking and overlay coordination"
+  ],
+  [
+    "Slider",
+    "1 or 4",
+    "Native scalar case or coordinated multiple thumbs"
+  ],
+  [
+    "Switch",
+    "1 to 3",
+    "Boolean switching and separated field parts"
+  ],
+  [
+    "Table",
+    "2 or 4",
+    "Static data or interactive grid sorting resizing and hierarchy"
+  ],
+  [
+    "Tabs",
+    "4",
+    "Focus activation and panel presence"
+  ],
+  [
+    "TagGroup",
+    "4",
+    "Focusable tags selection and removal"
+  ],
+  [
+    "TextField",
+    "1 to 3",
+    "Native editing with label validation and field state"
+  ],
+  [
+    "TimeField",
+    "4",
+    "Segmented time editing"
+  ],
+  [
+    "Toast",
+    "Service and viewport",
+    "Queue admission timer pause and announcements"
+  ],
+  [
+    "ToggleButton",
+    "3",
+    "Persistent selection separate from press"
+  ],
+  [
+    "ToggleButtonGroup",
+    "4",
+    "Grouped selection and keyboard navigation"
+  ],
+  [
+    "TokenField",
+    "5",
+    "Mixed text and token editor model"
+  ],
+  [
+    "Toolbar",
+    "2 or 4",
+    "Visual group or coordinated toolbar focus"
+  ],
+  [
+    "Tooltip",
+    "3 or 4",
+    "Text description with delay and dismissal"
+  ],
+  [
+    "Tree",
+    "4",
+    "Hierarchical expansion selection and actions"
+  ],
+  [
+    "Virtualizer",
+    "5",
+    "Specialist layout and item rendering"
+  ]
+]

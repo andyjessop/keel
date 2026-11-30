@@ -6,3 +6,4 @@ playwright-report/
 *.tsbuildinfo
 *.log
 .DS_Store
+packages/design-system/tests/browser/build/

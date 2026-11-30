@@ -1,0 +1,98 @@
+/**
+ * Public DOM state projection: `data-ui-ready`, `data-ui-activity`,
+ * `data-ui-result` and the space-separated `data-ui-state` tokens. These are
+ * read-only outputs derived from accepted machine state and native
+ * observations. They are never commands and never the source of truth.
+ */
+import type { LifetimeControls } from './controller';
+
+export const STATE_TOKENS = [
+    'disabled',
+    'readonly',
+    'invalid',
+    'empty',
+    'stale',
+    'open',
+    'expanded',
+    'selected',
+    'checked',
+    'mixed',
+    'pressed',
+    'highlighted',
+    'current',
+    'dirty',
+    'touched',
+] as const;
+export type StateToken = (typeof STATE_TOKENS)[number];
+
+export type Activity = 'idle' | 'loading' | 'working';
+export type Result = 'none' | 'success' | 'error' | 'cancelled';
+
+/**
+ * Family extension attributes. These are separate attributes, never additions
+ * to the common token list. Each has one documented owner family or service.
+ */
+export const STATE_EXTENSIONS = {
+    /** Actual placement side of a positioned popup. Owner: shared positioning. */
+    'data-ui-placement': ['top', 'bottom', 'left', 'right'],
+    /** Presence phase while an exit or entry is in progress. Owner: shared presence. */
+    'data-ui-transition': ['entering', 'exiting'],
+    /** An item or surface that is the source of an active drag. Owner: shared drag and drop. */
+    'data-ui-dragging': ['true'],
+    /** Current drop position on a target. Owner: shared drag and drop. */
+    'data-ui-drop-target': ['on', 'before', 'after', 'root'],
+    /** A column or panel being resized. Owner: table. */
+    'data-ui-resizing': ['true'],
+    /** Position of a date in a selected range. Owner: range-calendar. */
+    'data-ui-range': ['start', 'end', 'middle', 'single'],
+    /** Orientation of a composite. */
+    'data-ui-orientation': ['horizontal', 'vertical'],
+    /** Focus-visible modality on a composite whose DOM focus stays elsewhere. Owner: shared modality. */
+    'data-ui-focus-visible': ['true'],
+    /** An item outside the current calendar month or otherwise unavailable but present. */
+    'data-ui-outside': ['true'],
+    /** An item or date that cannot be selected but can still be focused. */
+    'data-ui-unavailable': ['true'],
+} as const satisfies Record<string, readonly string[]>;
+export type StateExtension = keyof typeof STATE_EXTENSIONS;
+
+export function validToken(token: string): token is StateToken {
+    return (STATE_TOKENS as readonly string[]).includes(token);
+}
+
+/** Serialise tokens in canonical order. Unknown tokens throw. */
+export function serialiseTokens(tokens: Iterable<StateToken | false | null | undefined>): string | null {
+    const set = new Set<string>();
+    for (const token of tokens) {
+        if (!token) continue;
+        if (!validToken(token)) throw new Error(`Unknown data-ui-state token ${token}`);
+        set.add(token);
+    }
+    const ordered = STATE_TOKENS.filter((token) => set.has(token));
+    return ordered.length ? ordered.join(' ') : null;
+}
+
+/** Project the token set on `el`. An empty set removes the attribute. */
+export function projectTokens(
+    life: LifetimeControls,
+    el: Element,
+    tokens: Iterable<StateToken | false | null | undefined>,
+): void {
+    life.attr(el, 'data-ui-state', serialiseTokens(tokens));
+}
+
+export function projectActivity(life: LifetimeControls, el: Element, activity: Activity, result: Result): void {
+    life.attr(el, 'data-ui-activity', activity);
+    life.attr(el, 'data-ui-result', result);
+}
+
+export function projectExtension<K extends StateExtension>(
+    life: LifetimeControls,
+    el: Element,
+    name: K,
+    value: (typeof STATE_EXTENSIONS)[K][number] | null,
+): void {
+    if (value !== null && !(STATE_EXTENSIONS[name] as readonly string[]).includes(value))
+        throw new Error(`Invalid ${name} value ${value}`);
+    life.attr(el, name, value);
+}

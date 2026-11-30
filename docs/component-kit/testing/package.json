@@ -1,0 +1,13 @@
+{
+  "name": "keel-browser-contract-reference",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test --config playwright.config.js",
+    "test:chromium": "playwright test --config playwright.config.js --project chromium",
+    "browsers": "playwright install chromium firefox webkit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

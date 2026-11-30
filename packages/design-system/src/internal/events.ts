@@ -1,0 +1,60 @@
+/**
+ * The central registry of Keel component events. Every custom event a
+ * component dispatches is named here, with its cancellation rule, so two
+ * families can never invent different names for the same capability.
+ *
+ * All events bubble and are composed. A family contract specifies the exact
+ * detail type, reasons and ordering for the events it uses.
+ */
+export const UI_EVENTS = {
+    /** Cancelable request to change the family's primary committed value. `{value, reason, originalEvent?, ...}` */
+    'ui-value-request': { cancelable: true },
+    /** Non-cancelable notice that the committed value actually changed after acceptance. `{value, reason}` */
+    'ui-value-change': { cancelable: false },
+    /** Cancelable request to change query or edit text, separate from committed value. `{value, reason, originalEvent?}` */
+    'ui-input-request': { cancelable: true },
+    /** Cancelable request to change the expansion channel. `{value, key?, expanded?, reason, originalEvent?}` */
+    'ui-expanded-request': { cancelable: true },
+    /** Cancelable request to move a controlled focus value (for example a calendar's focused date). */
+    'ui-focus-request': { cancelable: true },
+    /** Cancelable request to change a sort descriptor. `{value: {column, direction}, reason, originalEvent?}` */
+    'ui-sort-request': { cancelable: true },
+    /** Cancelable host-intent request to open or close a surface. `{value: boolean, reason, originalEvent?}` */
+    'ui-open-request': { cancelable: true },
+    /** Non-cancelable observation of actual visibility. `{open}` */
+    'ui-open-change': { cancelable: false },
+    /** One completed activation of an enabled action with stable identity. `{id?, key?, ...}` */
+    'ui-action': { cancelable: false },
+    /** Press phases from the shared press service. `{phase: 'start'|'end'|'up'|'change', pointerType, pressed?}` */
+    'ui-press': { cancelable: false },
+    /** Cancelable request to remove items (tags, tokens). `{keys, reason, originalEvent?}` */
+    'ui-remove-request': { cancelable: true },
+    /** The host should load more items. `{reason}` */
+    'ui-load-more': { cancelable: false },
+    /** Files chosen by a file trigger. `{files, reason}` */
+    'ui-files': { cancelable: false },
+    /** Drag and drop session notifications. Detail shapes are in the drag-and-drop contract. */
+    'ui-drag-start': { cancelable: true },
+    'ui-drag-move': { cancelable: false },
+    'ui-drag-end': { cancelable: false },
+    'ui-drop-enter': { cancelable: false },
+    'ui-drop-move': { cancelable: false },
+    'ui-drop-exit': { cancelable: false },
+    /** Cancelable drop or reorder request. The host decides what moving data means. */
+    'ui-drop': { cancelable: true },
+    /** Column resize phases. `{phase: 'start'|'resize'|'end', widths}` */
+    'ui-column-resize': { cancelable: false },
+    /** Toast queue or viewport snapshot for host rendering. */
+    'ui-toast-change': { cancelable: false },
+    /** Read-only host-rendering descriptor. `{view, revision, reason}` */
+    'ui-view-change': { cancelable: false },
+} as const satisfies Record<string, { cancelable: boolean }>;
+
+export type UiEventName = keyof typeof UI_EVENTS;
+
+/** Dispatch a registered event from `target`. Returns false when a cancelable event was cancelled. */
+export function emit(target: EventTarget, name: UiEventName, detail: unknown): boolean {
+    const spec = UI_EVENTS[name];
+    if (!spec) throw new Error(`Unregistered Keel event ${String(name)}`);
+    return target.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true, cancelable: spec.cancelable }));
+}

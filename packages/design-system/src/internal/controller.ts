@@ -1,3 +1,11 @@
+/**
+ * Attachment ownership shared by every controller: the direct handle shape,
+ * instance boundaries, part queries and conditional restoration of the
+ * attributes, styles and properties a controller writes.
+ */
+import { acquire } from './resources';
+import { createScope, type Scope } from './scope';
+
 export interface Controller<Options> {
     update: (options: Options) => void;
     refresh: () => void;
@@ -12,15 +20,43 @@ export interface Visibility {
     show: (invoker?: HTMLElement) => void;
     hide: () => void;
 }
+export type ChangeHandler<T> = ((request: T) => boolean) | ((request: T) => void);
+
 const attachments = new WeakMap<HTMLElement, Set<string>>();
-const rootSelector = '[data-ui-root],ui-menu,ui-popover,ui-tooltip,ui-tabs,ui-tree,ui-combobox,ui-dialog,ui-toast';
-export function owned(root: HTMLElement, selector: string): HTMLElement[] {
-    return Array.from(root.querySelectorAll<HTMLElement>(selector)).filter((el) => el.closest(rootSelector) === root);
+
+/** True for an element that starts its own component instance boundary. */
+export function isInstanceRoot(element: Element): boolean {
+    return element.hasAttribute('data-ui-root') || element.localName.startsWith('ui-');
 }
-export function part(root: HTMLElement, name: string): HTMLElement {
-    const found = owned(root, `[data-ui-part="${name}"]`);
-    if (found.length !== 1 || !found[0]) throw new Error(`Expected one ${name} part in ${root.localName}`);
+
+/**
+ * The nearest instance root that contains `element`, excluding `element` itself.
+ * Part queries use this so a nested component's parts never leak to its ancestor.
+ */
+export function boundaryOf(element: Element, root: Element): Element | null {
+    for (let node = element.parentElement; node; node = node.parentElement) {
+        if (node === root) return root;
+        if (isInstanceRoot(node)) return node;
+    }
+    return null;
+}
+
+/** Descendants of `root` matching `selector` that belong to this instance. */
+export function owned<T extends HTMLElement = HTMLElement>(root: HTMLElement, selector: string): T[] {
+    return Array.from(root.querySelectorAll<T>(selector)).filter((el) => boundaryOf(el, root) === root);
+}
+/** Exactly one owned part, or throw a descriptive error. */
+export function part<T extends HTMLElement = HTMLElement>(root: HTMLElement, name: string): T {
+    const found = owned<T>(root, `[data-ui-part="${name}"]`);
+    if (found.length !== 1 || !found[0])
+        throw new Error(`Expected one ${name} part in ${root.localName}, found ${found.length}`);
     return found[0];
+}
+/** Zero or one owned part. Duplicates throw. */
+export function optionalPart<T extends HTMLElement = HTMLElement>(root: HTMLElement, name: string): T | null {
+    const found = owned<T>(root, `[data-ui-part="${name}"]`);
+    if (found.length > 1) throw new Error(`Expected at most one ${name} part in ${root.localName}`);
+    return found[0] ?? null;
 }
 export function enabled(el: HTMLElement): boolean {
     return !el.matches(':disabled,[disabled],[aria-disabled="true"]');
@@ -28,71 +64,109 @@ export function enabled(el: HTMLElement): boolean {
 export function unmodified(event: KeyboardEvent): boolean {
     return !event.altKey && !event.ctrlKey && !event.metaKey && !event.isComposing;
 }
-export interface LifetimeControls {
-    attr: (el: HTMLElement, name: string, value: string | null) => void;
-    listen: (target: EventTarget, type: string, handler: (event: Event) => void, capture?: boolean) => void;
-    destroy: () => void;
-    cleanup: Array<() => void>;
-    readonly alive: boolean;
+/**
+ * Write controller-owned text only when it differs. Some engines report a
+ * mutation for an identical write, which would otherwise wake observers.
+ */
+export function setText(el: Element, text: string): void {
+    if (el.textContent !== text) el.textContent = text;
 }
-/** Attribute restoration is conditional: later host writes always win. */
+/** Write a controller-owned form value only when it differs. */
+export function setValue(el: HTMLInputElement | HTMLTextAreaElement | HTMLOutputElement | HTMLSelectElement, value: string): void {
+    if (el.value !== value) el.value = value;
+}
+
+export function requireId(el: HTMLElement): string {
+    if (!el.id) throw new Error(`${el.localName} part requires a stable ID`);
+    return el.id;
+}
+
+interface Written {
+    /** null means the attribute or property was absent before the first write. */
+    before: string | null;
+    beforePriority: string;
+    last: string | null;
+}
+
+export interface LifetimeControls extends Scope {
+    /** Write an owned attribute (null removes it). Restored on destroy only if unchanged since. */
+    attr: (el: Element, name: string, value: string | null) => void;
+    /**
+     * Write an owned inline style property. Only functional geometry listed in the
+     * family's style ownership table may be written. Restored with its original
+     * priority on destroy if the current value still equals the last write.
+     */
+    style: (el: HTMLElement | SVGElement, property: string, value: string | null) => void;
+    /** Legacy cleanup list. Prefer `defer`. */
+    cleanup: Array<() => void>;
+}
+
+/**
+ * Start an attachment of behaviour `kind` on `root`. The root must be connected
+ * and must not already carry the same behaviour.
+ */
 export function lifetime(root: HTMLElement, kind: string): LifetimeControls {
     if (!root.isConnected) throw new Error(`attach${kind} requires a connected root`);
     const set = attachments.get(root) ?? new Set<string>();
     if (set.has(kind)) throw new Error(`${kind} is already attached`);
     set.add(kind);
     attachments.set(root, set);
-    const cleanup: (() => void)[] = [];
-    const writes = new Map<HTMLElement, Map<string, { before: string | null; last: string | null }>>();
-    let alive = true;
-    function attr(el: HTMLElement, name: string, value: string | null): void {
-        if (!alive) return;
-        const fields = writes.get(el) ?? new Map<string, { before: string | null; last: string | null }>();
+    const releaseAttachment = acquire('attachments', kind);
+    const scope = createScope(kind, root);
+    const attrs = new Map<Element, Map<string, Written>>();
+    const styles = new Map<HTMLElement | SVGElement, Map<string, Written>>();
+    const cleanup: Array<() => void> = [];
+
+    function attr(el: Element, name: string, value: string | null): void {
+        if (!scope.alive) return;
+        const fields = attrs.get(el) ?? new Map<string, Written>();
         const old = fields.get(name);
-        fields.set(name, { before: old?.before ?? (old ? null : el.getAttribute(name)), last: value });
-        writes.set(el, fields);
+        fields.set(name, { before: old ? old.before : el.getAttribute(name), beforePriority: '', last: value });
+        attrs.set(el, fields);
         if (el.getAttribute(name) === value) return;
         if (value === null) el.removeAttribute(name);
         else el.setAttribute(name, value);
     }
-    attr(root, 'data-ui-root', kind);
-    function listen(target: EventTarget, type: string, handler: (event: Event) => void, capture = false): void {
-        target.addEventListener(type, handler, capture);
-        cleanup.push(() => {
-            target.removeEventListener(type, handler, capture);
+    function style(el: HTMLElement | SVGElement, property: string, value: string | null): void {
+        if (!scope.alive) return;
+        const fields = styles.get(el) ?? new Map<string, Written>();
+        const old = fields.get(property);
+        const current = el.style.getPropertyValue(property);
+        fields.set(property, {
+            before: old ? old.before : current === '' ? null : current,
+            beforePriority: old ? old.beforePriority : el.style.getPropertyPriority(property),
+            last: value,
         });
+        styles.set(el, fields);
+        if (value === null) el.style.removeProperty(property);
+        else el.style.setProperty(property, value);
+        if (el.getAttribute('style') === '') el.removeAttribute('style');
     }
-    function destroy(): void {
-        if (!alive) return;
-        alive = false;
-        cleanup.reverse().forEach((fn) => {
-            fn();
-        });
-        for (const [el, fields] of writes) {
+    scope.defer(() => {
+        for (const fn of cleanup.reverse()) fn();
+        cleanup.length = 0;
+        for (const [el, fields] of attrs) {
             for (const [name, { before, last }] of fields) {
                 if (el.getAttribute(name) !== last) continue;
                 if (before === null) el.removeAttribute(name);
                 else el.setAttribute(name, before);
             }
         }
-        writes.clear();
-        cleanup.length = 0;
+        attrs.clear();
+        for (const [el, fields] of styles) {
+            for (const [property, { before, beforePriority, last }] of fields) {
+                const now = el.style.getPropertyValue(property);
+                if ((now === '' ? null : now) !== last) continue;
+                if (before === null) el.style.removeProperty(property);
+                else el.style.setProperty(property, before, beforePriority);
+            }
+            if (el.getAttribute('style') === '') el.removeAttribute('style');
+        }
+        styles.clear();
         set.delete(kind);
         if (!set.size) attachments.delete(root);
-    }
-    return {
-        attr,
-        listen,
-        destroy,
-        cleanup,
-        get alive() {
-            return alive;
-        },
-    };
+        releaseAttachment();
+    });
+    attr(root, 'data-ui-root', kind);
+    return Object.assign(scope, { attr, style, cleanup });
 }
-export function requireId(el: HTMLElement): string {
-    if (!el.id) throw new Error(`${el.localName} part requires a stable ID`);
-    return el.id;
-}
-
-export type ChangeHandler<T> = ((request: T) => boolean) | ((request: T) => void);

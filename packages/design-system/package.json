@@ -179,7 +179,9 @@
     "format": "biome format --write --no-errors-on-unmatched .",
     "lint": "biome check --error-on-warnings --no-errors-on-unmatched .",
     "test": "npm run typecheck",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build:browser": "vite build -c vite.browser.config.ts",
+    "test:browser": "npm run build:browser && playwright test -c playwright.config.js"
   },
   "peerDependencies": {
     "react": "^19.0.0",
@@ -193,5 +195,9 @@
   },
   "devDependencies": {
     "uplot": "^1.6.32"
+  },
+  "dependencies": {
+    "@internationalized/date": "3.12.4",
+    "@internationalized/number": "3.6.9"
   }
 }

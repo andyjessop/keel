@@ -1,0 +1,336 @@
+/**
+ * Shared press interaction (capability K02).
+ *
+ * The native `click` event stays the single activation authority: it already
+ * covers mouse, touch, pen, Enter, Space, assistive-technology and programmatic
+ * activation, and it is what submits forms. This service adds the press phases
+ * around it (start, end, up and pressed changes), suppresses activation while
+ * disabled or pending, suppresses repeated Enter activations and identifies the
+ * input modality of each activation.
+ *
+ * Flat machine: idle | pointer-inside | pointer-outside | keyboard.
+ *   idle           --POINTER_DOWN-->   pointer-inside (start, change true)
+ *   pointer-inside --POINTER_LEAVE-->  pointer-outside (change false)
+ *   pointer-outside--POINTER_ENTER-->  pointer-inside (change true)
+ *   pointer-*      --POINTER_UP-->     idle (up if inside, end, change false)
+ *   pointer-*      --POINTER_CANCEL--> idle (end, change false)
+ *   idle           --KEY_DOWN-->       keyboard (start, change true)
+ *   keyboard       --KEY_UP|BLUR-->    idle (up when released, end, change false)
+ *   any            --CLICK-->          activation when permitted, else suppressed
+ *   any            --UPDATE disabled|pending--> idle (press ends, no activation)
+ *   any            --DESTROY-->        stopped (listeners released)
+ * POINTER_UP over the target without a prior start reports `up` only.
+ */
+import { accept, createOwner, defineMachine, ignore, reject } from './machine';
+import type { Scope } from './scope';
+
+export type PointerKind = 'mouse' | 'pen' | 'touch' | 'keyboard' | 'virtual';
+export type PressPhase = 'start' | 'end' | 'up' | 'change';
+
+export interface PressDetail {
+    readonly phase: PressPhase;
+    readonly pointerType: PointerKind;
+    /** Present for `change`. */
+    readonly pressed?: boolean;
+    readonly shiftKey: boolean;
+    readonly ctrlKey: boolean;
+    readonly metaKey: boolean;
+    readonly altKey: boolean;
+}
+
+export interface ActivationDetail {
+    readonly pointerType: PointerKind;
+    readonly originalEvent: MouseEvent;
+}
+
+export interface PressOptions {
+    /** Suppresses press and activation. Native disabled already blocks clicks. */
+    readonly disabled?: boolean;
+    /** Keeps focus and keyboard reachability but suppresses activation and new presses. */
+    readonly pending?: boolean;
+    /** Prevent pointer presses from moving focus to the target. */
+    readonly preventFocusOnPress?: boolean;
+    readonly onPhase?: (detail: PressDetail) => void;
+    /** One permitted activation. */
+    readonly onActivate?: (detail: ActivationDetail) => void;
+}
+
+export interface PressHandle {
+    update: (options: PressOptions) => void;
+    readonly pressed: boolean;
+    destroy: () => void;
+}
+
+type State = 'idle' | 'pointer-inside' | 'pointer-outside' | 'keyboard' | 'stopped';
+interface Context {
+    readonly options: PressOptions;
+    readonly pointerId: number | null;
+    readonly pointerType: PointerKind;
+    readonly key: string | null;
+    /** Modality of the most recent press, used to label the following click. */
+    readonly lastModality: PointerKind | null;
+}
+interface Modifiers {
+    shiftKey: boolean;
+    ctrlKey: boolean;
+    metaKey: boolean;
+    altKey: boolean;
+}
+type Event =
+    | ({ type: 'POINTER_DOWN'; pointerId: number; pointerType: PointerKind } & Modifiers)
+    | ({ type: 'POINTER_ENTER' } & Modifiers)
+    | ({ type: 'POINTER_LEAVE' } & Modifiers)
+    | ({ type: 'POINTER_UP'; pointerId: number; pointerType: PointerKind; inside: boolean } & Modifiers)
+    | ({ type: 'POINTER_CANCEL' } & Modifiers)
+    | ({ type: 'KEY_DOWN'; key: string; repeat: boolean } & Modifiers)
+    | ({ type: 'KEY_UP'; key: string } & Modifiers)
+    | { type: 'BLUR' }
+    | { type: 'CLICK'; event: MouseEvent }
+    | { type: 'UPDATE'; options: PressOptions }
+    | { type: 'DESTROY' };
+type Effect =
+    | { type: 'phase'; detail: PressDetail }
+    | { type: 'activate'; detail: ActivationDetail }
+    | { type: 'suppress'; event: MouseEvent }
+    | { type: 'track' }
+    | { type: 'untrack' }
+    | { type: 'release' };
+
+const blocked = (o: PressOptions): boolean => Boolean(o.disabled || o.pending);
+const mods = (e: Partial<Modifiers>): Modifiers => ({
+    shiftKey: Boolean(e.shiftKey),
+    ctrlKey: Boolean(e.ctrlKey),
+    metaKey: Boolean(e.metaKey),
+    altKey: Boolean(e.altKey),
+});
+const phase = (p: PressPhase, pointerType: PointerKind, m: Modifiers, pressed?: boolean): Effect => ({
+    type: 'phase',
+    detail: pressed === undefined ? { phase: p, pointerType, ...m } : { phase: p, pointerType, pressed, ...m },
+});
+const pressKey = (key: string): boolean => key === 'Enter' || key === ' ';
+const none: Modifiers = { shiftKey: false, ctrlKey: false, metaKey: false, altKey: false };
+
+function endPress(context: Context, m: Modifiers, up: boolean): Effect[] {
+    const effects: Effect[] = [];
+    if (up) effects.push(phase('up', context.pointerType, m));
+    effects.push(phase('end', context.pointerType, m), phase('change', context.pointerType, m, false), { type: 'untrack' });
+    return effects;
+}
+
+const pressMachine = defineMachine<State, Context, Event, Effect>({
+    id: 'press',
+    states: ['idle', 'pointer-inside', 'pointer-outside', 'keyboard', 'stopped'],
+    any: {
+        UPDATE: (s, e) => {
+            const context = { ...s.context, options: e.options };
+            if (s.state !== 'idle' && blocked(e.options))
+                return accept('idle', { ...context, pointerId: null, key: null }, ...endPress(s.context, none, false));
+            return accept(s.state, context);
+        },
+        CLICK: (s, e) => {
+            if (blocked(s.context.options)) return accept(s.state, s.context, { type: 'suppress', event: e.event });
+            const pointerType: PointerKind =
+                e.event.detail === 0 && s.context.lastModality !== 'keyboard' ? 'virtual' : (s.context.lastModality ?? 'virtual');
+            return accept(s.state, { ...s.context, lastModality: null }, { type: 'activate', detail: { pointerType, originalEvent: e.event } });
+        },
+        DESTROY: (s) => {
+            const ending = s.state === 'idle' ? [] : endPress(s.context, none, false);
+            return accept('stopped', s.context, ...ending, { type: 'release' });
+        },
+        POINTER_UP: (s, e) =>
+            e.inside && !blocked(s.context.options)
+                ? accept(s.state, s.context, phase('up', e.pointerType, mods(e)))
+                : ignore(s, 'release without a press on this target'),
+    },
+    on: {
+        idle: {
+            POINTER_DOWN: (s, e) =>
+                blocked(s.context.options)
+                    ? reject(s, s.context.options.pending ? 'pending' : 'disabled')
+                    : accept(
+                          'pointer-inside',
+                          { ...s.context, pointerId: e.pointerId, pointerType: e.pointerType, lastModality: e.pointerType },
+                          { type: 'track' },
+                          phase('start', e.pointerType, mods(e)),
+                          phase('change', e.pointerType, mods(e), true),
+                      ),
+            KEY_DOWN: (s, e) => {
+                if (!pressKey(e.key)) return ignore(s, 'not a press key');
+                if (blocked(s.context.options)) return reject(s, 'blocked');
+                if (e.repeat) return ignore(s, 'repeat');
+                return accept(
+                    'keyboard',
+                    { ...s.context, key: e.key, pointerType: 'keyboard', lastModality: 'keyboard' },
+                    phase('start', 'keyboard', mods(e)),
+                    phase('change', 'keyboard', mods(e), true),
+                );
+            },
+        },
+        'pointer-inside': {
+            POINTER_LEAVE: (s, e) => accept('pointer-outside', s.context, phase('change', s.context.pointerType, mods(e), false)),
+            POINTER_UP: (s, e) =>
+                e.pointerId === s.context.pointerId
+                    ? accept('idle', { ...s.context, pointerId: null }, ...endPress(s.context, mods(e), true))
+                    : ignore(s, 'another pointer'),
+            POINTER_CANCEL: (s, e) =>
+                accept('idle', { ...s.context, pointerId: null, lastModality: null }, ...endPress(s.context, mods(e), false)),
+        },
+        'pointer-outside': {
+            POINTER_ENTER: (s, e) => accept('pointer-inside', s.context, phase('change', s.context.pointerType, mods(e), true)),
+            POINTER_UP: (s, e) =>
+                e.pointerId === s.context.pointerId
+                    ? accept('idle', { ...s.context, pointerId: null, lastModality: null }, phase('end', s.context.pointerType, mods(e)), {
+                          type: 'untrack',
+                      })
+                    : ignore(s, 'another pointer'),
+            POINTER_CANCEL: (s, e) =>
+                accept('idle', { ...s.context, pointerId: null, lastModality: null }, phase('end', s.context.pointerType, mods(e)), {
+                    type: 'untrack',
+                }),
+        },
+        keyboard: {
+            KEY_DOWN: (s, e) => (e.repeat || e.key === s.context.key ? ignore(s, 'repeat') : ignore(s, 'another key')),
+            KEY_UP: (s, e) =>
+                e.key === s.context.key ? accept('idle', { ...s.context, key: null }, ...endPress(s.context, mods(e), true)) : ignore(s, 'another key'),
+            BLUR: (s) => accept('idle', { ...s.context, key: null, lastModality: null }, ...endPress(s.context, none, false)),
+        },
+        stopped: {
+            UPDATE: (s) => ignore(s, 'stopped'),
+            CLICK: (s) => ignore(s, 'stopped'),
+            DESTROY: (s) => ignore(s, 'stopped'),
+            POINTER_UP: (s) => ignore(s, 'stopped'),
+        },
+    },
+});
+
+function pointerKind(type: string): PointerKind {
+    return type === 'touch' || type === 'pen' ? type : 'mouse';
+}
+
+function inside(target: Element, event: PointerEvent): boolean {
+    const rect = target.getBoundingClientRect();
+    return event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
+}
+
+/**
+ * Attach press handling to `target`. Listeners are acquired through `scope`, so
+ * destroying the owning attachment releases them. Activation remains the native
+ * click; the click is cancelled (no form submission, no action) while blocked.
+ */
+export function attachPress(target: HTMLElement, scope: Scope, initial: PressOptions): PressHandle {
+    const tracking = { scope: undefined as Scope | undefined };
+    // A tracked release is seen by the document listener first (capture phase).
+    const handled = new WeakSet<globalThis.Event>();
+    const owner = createOwner(
+        pressMachine,
+        { state: 'idle', context: { options: initial, pointerId: null, pointerType: 'mouse', key: null, lastModality: null } },
+        {
+            owner: scope.owner,
+            run(effect, self) {
+                const { options } = self.snapshot.context;
+                switch (effect.type) {
+                    case 'phase':
+                        options.onPhase?.(effect.detail);
+                        return;
+                    case 'activate':
+                        options.onActivate?.(effect.detail);
+                        return;
+                    case 'suppress':
+                        effect.event.preventDefault();
+                        effect.event.stopImmediatePropagation();
+                        return;
+                    case 'track': {
+                        tracking.scope?.destroy();
+                        const child = scope.child('press');
+                        tracking.scope = child;
+                        const doc = target.ownerDocument;
+                        child.listen(doc, 'pointermove', (event) => {
+                            const e = event as PointerEvent;
+                            if (e.pointerId !== self.snapshot.context.pointerId) return;
+                            const over = inside(target, e);
+                            const state = self.snapshot.state;
+                            if (over && state === 'pointer-outside') self.send({ type: 'POINTER_ENTER', ...mods(e) });
+                            if (!over && state === 'pointer-inside') self.send({ type: 'POINTER_LEAVE', ...mods(e) });
+                        });
+                        child.listen(
+                            doc,
+                            'pointerup',
+                            (event) => {
+                                const e = event as PointerEvent;
+                                handled.add(e);
+                                self.send({
+                                    type: 'POINTER_UP',
+                                    pointerId: e.pointerId,
+                                    pointerType: pointerKind(e.pointerType),
+                                    inside: inside(target, e),
+                                    ...mods(e),
+                                });
+                            },
+                            true,
+                        );
+                        child.listen(doc, 'pointercancel', (event) => {
+                            const e = event as PointerEvent;
+                            if (e.pointerId === self.snapshot.context.pointerId) self.send({ type: 'POINTER_CANCEL', ...mods(e) });
+                        });
+                        return;
+                    }
+                    case 'untrack':
+                        tracking.scope?.destroy();
+                        tracking.scope = undefined;
+                        return;
+                    case 'release':
+                        tracking.scope?.destroy();
+                        tracking.scope = undefined;
+                        self.stop();
+                        return;
+                    default:
+                        return;
+                }
+            },
+        },
+    );
+    const local = scope.child('press-target');
+    local.listen(target, 'pointerdown', (event) => {
+        const e = event as PointerEvent;
+        if (!e.isPrimary || e.button !== 0) return;
+        owner.send({ type: 'POINTER_DOWN', pointerId: e.pointerId, pointerType: pointerKind(e.pointerType), ...mods(e) });
+    });
+    local.listen(target, 'mousedown', (event) => {
+        if (owner.snapshot.context.options.preventFocusOnPress) event.preventDefault();
+    });
+    local.listen(target, 'pointerup', (event) => {
+        const e = event as PointerEvent;
+        // A release that began elsewhere: the document listener is not tracking.
+        if (!handled.has(e) && owner.snapshot.state === 'idle')
+            owner.send({ type: 'POINTER_UP', pointerId: e.pointerId, pointerType: pointerKind(e.pointerType), inside: true, ...mods(e) });
+    });
+    local.listen(target, 'keydown', (event) => {
+        const e = event as KeyboardEvent;
+        if (e.isComposing) return;
+        if (e.repeat && e.key === 'Enter') e.preventDefault();
+        owner.send({ type: 'KEY_DOWN', key: e.key, repeat: e.repeat, ...mods(e) });
+    });
+    local.listen(target, 'keyup', (event) => {
+        const e = event as KeyboardEvent;
+        owner.send({ type: 'KEY_UP', key: e.key, ...mods(e) });
+    });
+    local.listen(target, 'blur', () => {
+        owner.send({ type: 'BLUR' });
+    });
+    local.listen(target, 'click', (event) => {
+        owner.send({ type: 'CLICK', event: event as MouseEvent });
+    });
+    return {
+        update(options) {
+            if (owner.alive) owner.send({ type: 'UPDATE', options });
+        },
+        get pressed() {
+            return owner.snapshot.state === 'pointer-inside' || owner.snapshot.state === 'keyboard';
+        },
+        destroy() {
+            if (!owner.alive) return;
+            owner.send({ type: 'DESTROY' });
+            local.destroy();
+        },
+    };
+}
