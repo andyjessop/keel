@@ -485,17 +485,27 @@
       "evidence": []
     },
     "modal": {
-      "state": "pending",
-      "taskId": null,
-      "attemptId": null,
+      "state": "running",
+      "taskId": "a562ccf72ca29fa21",
+      "attemptId": "modal-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "fb38710dc443f878d2d40fdfee2d4f770e04b487",
+      "owner": "sonnet-high worker",
       "dependencies": [],
-      "allowedPaths": [],
+      "allowedPaths": [
+        "packages/design-system/src/behaviours/dialog/",
+        "packages/design-system/src/elements/dialog.ts",
+        "packages/design-system/tests/browser/modal.spec.js",
+        "packages/design-system/docs/components/modal.md",
+        "packages/design-system/docs/implementation/contracts/modal.md",
+        "packages/design-system/docs/implementation/reports/modal.json",
+        "packages/design-system/src/react/dialog.tsx",
+        "packages/design-system/src/react/confirm-dialog.tsx"
+      ],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "phase": "contract-drafting"
     },
     "navigation-tree": {
       "state": "pending",
