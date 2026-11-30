@@ -1,85 +1,129 @@
-import { attachCombobox, type ComboboxOptions } from '../behaviours/combobox';
-import { register } from './register';
-import { observeParts, recoverProperty, emit, type ElementController } from './lifecycle';
+/**
+ * `ui-combobox`: the thin light-DOM adapter around the ComboBox controller.
+ * All behaviour lives in `behaviours/combobox`; this class maps scalar
+ * attributes to options, callbacks to DOM events and commands to the handle.
+ */
+import {
+    attachCombobox,
+    type ComboBoxHandle,
+    type ComboBoxOptions,
+    comboBoxPartsComplete,
+    comboBoxStructure,
+    type FocusStrategy,
+    publicValue,
+    type ValidationResult,
+} from '../behaviours/combobox';
+import { emit, register, UiElement } from './base';
 
-export class ComboboxElement extends HTMLElement {
-    static observedAttributes = ['disabled', 'value', 'input-value', 'default-open'];
-    private connected = false;
-    private controller: ElementController<ComboboxOptions> | undefined;
-    private stop: (() => void) | undefined;
-    private configuration: ComboboxOptions = { options: [] };
-    get options(): ComboboxOptions {
-        return this.configuration;
+export class UiComboboxElement extends UiElement<ComboBoxOptions, ComboBoxHandle> {
+    static override attributeOptions = {
+        'selection-mode': { key: 'selectionMode', type: { enum: ['single', 'multiple'] } },
+        'default-value': { key: 'defaultValue', type: 'string' },
+        'default-input-value': { key: 'defaultInputValue', type: 'string' },
+        'validation-behavior': { key: 'validationBehavior', type: { enum: ['native', 'aria'] } },
+        'form-value': { key: 'formValue', type: { enum: ['key', 'text'] } },
+        'menu-trigger': { key: 'menuTrigger', type: { enum: ['input', 'focus', 'manual'] } },
+        filter: { key: 'filter', type: { enum: ['host', 'contains'] } },
+        result: { key: 'result', type: { enum: ['none', 'success', 'error', 'cancelled'] } },
+        name: { key: 'name', type: 'string' },
+        form: { key: 'form', type: 'string' },
+        'value-placeholder': { key: 'valuePlaceholder', type: 'string' },
+        disabled: { key: 'disabled', type: 'boolean' },
+        readonly: { key: 'readOnly', type: 'boolean' },
+        required: { key: 'required', type: 'boolean' },
+        invalid: { key: 'invalid', type: 'boolean' },
+        'allows-custom-value': { key: 'allowsCustomValue', type: 'boolean' },
+        'allows-empty-collection': { key: 'allowsEmptyCollection', type: 'boolean' },
+        'focus-wrap': { key: 'shouldFocusWrap', type: 'boolean' },
+        'auto-focus': { key: 'autoFocus', type: 'boolean' },
+        loading: { key: 'loading', type: 'boolean' },
+        stale: { key: 'stale', type: 'boolean' },
+        'scroll-offset': { key: 'scrollOffset', type: 'number' },
+    } as const;
+    static override observedSubtreeAttributes = ['data-ui-text', 'data-ui-disabled', 'aria-disabled', 'hidden', 'data-ui-content', 'data-ui-key'];
+
+    protected readonly family = 'combobox';
+
+    protected partsComplete(): boolean {
+        return comboBoxPartsComplete(this);
     }
-    set options(value: ComboboxOptions) {
-        this.configuration = value;
-        this.reconcile();
+    protected structure(): readonly unknown[] {
+        return comboBoxStructure(this);
     }
-    connectedCallback(): void {
-        recoverProperty(this, 'options');
-        this.connected = true;
-        this.stop = observeParts(
-            this,
-            () => ['input', 'popup', 'status'].every((name) => this.querySelector(`[data-ui-part="${name}"]`)),
-            () => {
-                this.reconcile();
+    protected attachController(options: ComboBoxOptions): ComboBoxHandle {
+        return attachCombobox(this, options);
+    }
+    protected eventOptions(): Partial<ComboBoxOptions> {
+        return {
+            onValueRequest: (request) => emit(this, 'ui-value-request', request),
+            onValueChange: (change) => {
+                emit(this, 'ui-value-change', change);
             },
-        );
-    }
-    disconnectedCallback(): void {
-        this.connected = false;
-        const state = this.controller?.getState?.();
-        if (state && this.configuration.value === undefined && !this.hasAttribute('value'))
-            this.configuration = {
-                ...this.configuration,
-                defaultValue: state.value,
-                defaultInputValue: state.inputValue,
-            };
-        this.stop?.();
-        this.stop = undefined;
-        this.controller?.destroy();
-        this.controller = undefined;
-    }
-    adoptedCallback(): void {
-        this.disconnectedCallback();
-        if (this.isConnected) this.connectedCallback();
-    }
-    attributeChangedCallback(name: string): void {
-        if (!this.connected) return;
-        if (name === 'disabled') this.configuration = { ...this.configuration, disabled: this.hasAttribute(name) };
-        if (name === 'value') this.configuration = { ...this.configuration, value: this.getAttribute(name) };
-        if (name === 'input-value')
-            this.configuration = { ...this.configuration, inputValue: this.getAttribute(name) ?? '' };
-        this.reconcile();
-    }
-    private reconcile(): void {
-        if (
-            !this.connected ||
-            !this.isConnected ||
-            !['input', 'popup', 'status'].every((name) => this.querySelector(`[data-ui-part="${name}"]`))
-        )
-            return;
-        const options: ComboboxOptions = {
-            ...this.configuration,
-            onOpenChange: (open: boolean) => emit(this, 'ui-open-change', { open }),
-            onValueChange: (request) => emit(this, 'ui-value-request', request, true),
-            onInputValueChange: (request) => emit(this, 'ui-input-request', request, true),
-            disabled: this.configuration.disabled ?? this.hasAttribute('disabled'),
-            ...(this.configuration.value === undefined && this.hasAttribute('value')
-                ? { value: this.getAttribute('value') }
-                : {}),
-            ...(this.configuration.inputValue === undefined && this.hasAttribute('input-value')
-                ? { inputValue: this.getAttribute('input-value') ?? '' }
-                : {}),
+            onInputRequest: (request) => emit(this, 'ui-input-request', request),
+            onOpenChange: (open, trigger) => {
+                emit(this, 'ui-open-change', open ? { open, trigger } : { open });
+            },
+            onLoadMore: (detail) => {
+                emit(this, 'ui-load-more', detail);
+            },
+            onViewChange: (change) => {
+                emit(this, 'ui-view-change', change);
+            },
         };
-        if (this.controller) this.controller.update(options);
-        else this.controller = attachCombobox(this, options);
     }
-    show(): void {
-        this.controller?.show?.();
+    /** An uncontrolled committed value, the reset baseline and the query survive disconnect and reconnect. */
+    protected override preserve(handle: ComboBoxHandle, options: ComboBoxOptions): Partial<ComboBoxOptions> {
+        const keys = (value: unknown): string[] => (Array.isArray(value) ? [...value] : value === null || value === undefined ? [] : [String(value)]);
+        const out: Partial<ComboBoxOptions> = {};
+        if (options.value === undefined && options.selectedKey === undefined) {
+            out.restoredValue = keys(handle.value);
+            const baseline = options.defaultValue !== undefined ? keys(options.defaultValue) : options.defaultSelectedKey !== undefined ? keys(options.defaultSelectedKey) : undefined;
+            if (!baseline) out.restoredBaseline = options.restoredBaseline ?? [];
+        }
+        if (options.inputValue === undefined) out.restoredInputValue = handle.inputValue;
+        return out;
+    }
+
+    show(focus?: FocusStrategy): void {
+        this.handle?.show(focus);
     }
     hide(): void {
-        this.controller?.hide?.();
+        this.handle?.hide();
+    }
+    toggle(focus?: FocusStrategy): void {
+        this.handle?.toggle(focus);
+    }
+    override focus(options?: FocusOptions): void {
+        this.handle?.focus(options);
+    }
+    clear(): void {
+        this.handle?.clear();
+    }
+    remove(key?: string): void {
+        if (key === undefined) super.remove();
+        else this.handle?.remove(key);
+    }
+    get value(): string | null | string[] {
+        return this.handle?.value ?? publicValue(this.options.selectionMode === 'multiple' ? 'multiple' : 'single', []);
+    }
+    get inputValue(): string {
+        return this.handle?.inputValue ?? '';
+    }
+    get isOpen(): boolean {
+        return this.handle?.isOpen ?? false;
+    }
+    get isEmpty(): boolean {
+        return this.handle?.isEmpty ?? true;
+    }
+    get selectedText(): string {
+        return this.handle?.selectedText ?? '';
+    }
+    get composing(): boolean {
+        return this.handle?.composing ?? false;
+    }
+    validation(): ValidationResult | null {
+        return this.handle?.validation() ?? null;
     }
 }
-register('ui-combobox', ComboboxElement);
+
+register('ui-combobox', UiComboboxElement);
