@@ -7,8 +7,8 @@
   "branch": "comp/switch",
   "contract": {
     "path": "packages/design-system/docs/implementation/contracts/switch.md",
-    "sha256": null,
-    "state": "drafting"
+    "sha256": "8a1bbf1868dbb08c888994fc2b4bd0125db8fba7d2e258087aeade23d76ec15d",
+    "state": "frozen"
   },
   "conventions": {
     "path": "packages/design-system/docs/implementation/conventions.md",
