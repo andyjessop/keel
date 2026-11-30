@@ -6,7 +6,7 @@
   "sharedRulesSha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851",
   "baseCommit": "9a36016c8dfcaba480860f5a4f8887f9db0d65c9",
   "integrationBaseCommit": "a9d6ae0 (components/implementation, contains the frozen tabs contract and D-052)",
-  "resultCommit": null,
+  "resultCommit": "15fda9016306d2e4520ef822c55ee67497357037 (implementation, spec and documentation; a following commit records this hash in the report only)",
   "status": "review",
   "changedPaths": [
     "packages/design-system/src/behaviours/tabs/index.ts",
