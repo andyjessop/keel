@@ -341,7 +341,7 @@
     },
     "disclosure-group": {
       "state": "running",
-      "taskId": null,
+      "taskId": "a500d66b6a0c9d377",
       "attemptId": "disclosure-group-1",
       "contractSha256": null,
       "baseCommit": "c5af4f00170e124a489b3531ac055f3c68168640",
