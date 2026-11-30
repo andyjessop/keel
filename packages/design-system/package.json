@@ -308,6 +308,26 @@
       "types": "./src/elements/grid-list.ts",
       "@workspace/source": "./src/elements/grid-list.ts",
       "default": "./src/elements/grid-list.ts"
+    },
+    "./behaviours/switch": {
+      "types": "./src/behaviours/switch/index.ts",
+      "@workspace/source": "./src/behaviours/switch/index.ts",
+      "default": "./src/behaviours/switch/index.ts"
+    },
+    "./elements/switch": {
+      "types": "./src/elements/switch.ts",
+      "@workspace/source": "./src/elements/switch.ts",
+      "default": "./src/elements/switch.ts"
+    },
+    "./behaviours/radio-group": {
+      "types": "./src/behaviours/radio-group/index.ts",
+      "@workspace/source": "./src/behaviours/radio-group/index.ts",
+      "default": "./src/behaviours/radio-group/index.ts"
+    },
+    "./elements/radio-group": {
+      "types": "./src/elements/radio-group.ts",
+      "@workspace/source": "./src/elements/radio-group.ts",
+      "default": "./src/elements/radio-group.ts"
     }
   },
   "files": [

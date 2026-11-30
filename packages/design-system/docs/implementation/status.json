@@ -716,7 +716,7 @@
       "evidence": []
     },
     "radio-group": {
-      "state": "contract-ready",
+      "state": "integrated",
       "taskId": "a5ab992cf59124a52",
       "attemptId": null,
       "contractSha256": "07782e4d36a4536ab9cbc661e76cfa9027ac860f28355d0dacdf76a3107eade3",
@@ -726,10 +726,13 @@
         "form"
       ],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "6ee3b96",
       "integrationCommit": null,
-      "evidence": [],
-      "contractRevision": 1
+      "evidence": [
+        "worker report: 117 per engine; integrated run switch+radio-group+checkbox+checkbox-group+form 738 per engine in chromium and firefox; webkit 736 with two lost-pointer failures (D-039: RADIO-GROUP-004 required case, SWITCH-012 repeat case), each then 10/10 alone"
+      ],
+      "contractRevision": 2,
+      "phase": "integrated"
     },
     "range-calendar": {
       "state": "integrated",
@@ -849,7 +852,7 @@
       "evidence": []
     },
     "switch": {
-      "state": "contract-ready",
+      "state": "integrated",
       "taskId": "aeeef24cf5660f100",
       "attemptId": null,
       "contractSha256": "8a1bbf1868dbb08c888994fc2b4bd0125db8fba7d2e258087aeade23d76ec15d",
@@ -859,10 +862,13 @@
         "form"
       ],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "f959257",
       "integrationCommit": null,
-      "evidence": [],
-      "contractRevision": 1
+      "evidence": [
+        "worker report: 68 per engine; integrated run switch+radio-group+checkbox+checkbox-group+form 738 per engine in chromium and firefox; webkit 736 with two lost-pointer failures (D-039: RADIO-GROUP-004 required case, SWITCH-012 repeat case), each then 10/10 alone"
+      ],
+      "contractRevision": 2,
+      "phase": "integrated"
     },
     "table": {
       "state": "pending",
