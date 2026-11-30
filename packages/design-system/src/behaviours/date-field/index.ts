@@ -21,6 +21,7 @@ import { DateFormatter, isDateValue, parseDateValue, toIso, type Calendar, type 
 import { isControlModifier } from '../../internal/navigation';
 import {
     builtinErrors,
+    erasOf,
     committableValue,
     constrainedValue,
     createModel,
@@ -36,7 +37,7 @@ import { createRenderer } from './renderer';
 import { dateString } from './strings';
 
 export type { Granularity, SegmentView } from './model';
-export { builtinErrors, committableValue, constrainedValue, createModel, IncompleteDate, segmentsOf } from './model';
+export { builtinErrors, committableValue, constrainedValue, createModel, erasOf, IncompleteDate, segmentsOf } from './model';
 /** Value classes, so a host or a test can build DateValue objects for the value channel. */
 export { CalendarDate, CalendarDateTime, parseDate, ZonedDateTime } from '../../internal/date';
 
@@ -352,6 +353,8 @@ export function attachDateField(root: HTMLElement, initial: DateFieldOptions = {
     let lastView: ViewChange | null = null;
     let pendingFocus: string | null = null;
     let enteredKeys = '';
+    let focusedKey: string | null = null;
+    let lastOrder: string[] = [];
     let stopped = false;
     let initialised = false;
 
@@ -487,6 +490,7 @@ export function attachDateField(root: HTMLElement, initial: DateFieldOptions = {
     /** Writes the displayed text, ARIA and state onto the host's nodes. Runs after every visible change. */
     function project(): void {
         if (stopped) return;
+        lastOrder = editable().map((segment) => segment.key);
         const value = shownValue();
         const iso = isoOf(value);
         if (carrier.value !== iso) carrier.value = iso;
@@ -592,6 +596,7 @@ export function attachDateField(root: HTMLElement, initial: DateFieldOptions = {
     function edit(candidate: IncompleteDate, key: string, reason: ValueReason, advance: boolean, event: Event): void {
         if (opts.disabled || opts.readOnly) return;
         owner.send({ type: 'EDIT', candidate, key, reason, advance, originalEvent: event, model });
+        if (!stopped) formField.edited();
         finish();
     }
 
@@ -606,22 +611,7 @@ export function attachDateField(root: HTMLElement, initial: DateFieldOptions = {
         const segment = segmentOf(key);
         if (!segment?.editable) return;
         if (input.inputType === 'deleteContentBackward' || input.inputType === 'deleteContentForward') {
-            if (segment.isPlaceholder) {
-                const keys = editable().map((s) => s.key);
-                const previous = keys[keys.indexOf(key) - 1];
-                if (previous) queueFocus(previous);
-                return;
-            }
-            if (segment.type === 'dayPeriod' || segment.type === 'era') {
-                edit(startBuffer().clear(segment.type), key, 'clear', false, event);
-                return;
-            }
-            const text = segment.text.slice(0, -1);
-            const parsed = Number(text);
-            enteredKeys = text;
-            const current = startBuffer();
-            const candidate = text.length === 0 || parsed === 0 ? current.clear(segment.type as EditableType) : current.set(segment.type as EditableType, parsed, model.placeholder);
-            edit(candidate, key, 'clear', false, event);
+            deleteFrom(key, event);
             return;
         }
         if (input.inputType !== 'insertText' || !input.data) return;
@@ -633,7 +623,14 @@ export function attachDateField(root: HTMLElement, initial: DateFieldOptions = {
             edit(startBuffer().set('dayPeriod', hit, model.placeholder), key, 'input', true, event);
             return;
         }
-        if (segment.type === 'era' || !/^[0-9]+$/.test(text)) return;
+        if (segment.type === 'era') {
+            // Source useDateSegment: the first letters of an era name select that era, then focus moves on.
+            const typed = text.toLowerCase();
+            const matched = erasOf(model).find((entry) => entry.formatted.toLowerCase().startsWith(typed));
+            if (matched) edit(startBuffer().set('era', matched.era, model.placeholder), key, 'input', true, event);
+            return;
+        }
+        if (!/^[0-9]+$/.test(text)) return;
         const max = segment.maxValue;
         const newValue = enteredKeys + text;
         const numberValue = Number(newValue);
@@ -641,6 +638,29 @@ export function attachDateField(root: HTMLElement, initial: DateFieldOptions = {
         const advance = max !== null && (Number(`${numberValue}0`) > max || newValue.length >= String(max).length);
         enteredKeys = advance ? '' : newValue;
         edit(startBuffer().set(segment.type as EditableType, segmentValue, model.placeholder), key, 'input', advance, event);
+    }
+
+    /** Backspace or Delete (source useDateSegment backspace): remove a digit, or clear the segment. */
+    function deleteFrom(key: string, event: Event): void {
+        const segment = segmentOf(key);
+        if (!segment?.editable) return;
+        if (segment.isPlaceholder) {
+            const keys = editable().map((s) => s.key);
+            const previous = keys[keys.indexOf(key) - 1];
+            if (previous) queueFocus(previous);
+            return;
+        }
+        if (segment.type === 'dayPeriod' || segment.type === 'era') {
+            edit(startBuffer().clear(segment.type), key, 'clear', false, event);
+            return;
+        }
+        const text = segment.text.slice(0, -1);
+        const parsed = Number(text);
+        enteredKeys = text;
+        const current = startBuffer();
+        const candidate = text.length === 0 || parsed === 0 ? current.clear(segment.type as EditableType) : current.set(segment.type as EditableType, parsed, model.placeholder);
+        edit(candidate, key, 'clear', false, event);
+        return;
     }
 
     function startsWithCi(marker: string, text: string): boolean {
@@ -653,6 +673,13 @@ export function attachDateField(root: HTMLElement, initial: DateFieldOptions = {
         if (event.key === 'Enter') {
             // Source parity: a segment does not submit the form (A-3).
             event.preventDefault();
+            return;
+        }
+        if (event.key === 'Backspace' || event.key === 'Delete') {
+            // Source useDateSegment keyboard shortcuts: Backspace and Delete edit from keydown, so the native deletion is prevented.
+            if (isControlModifier(event) || event.altKey || event.isComposing) return;
+            event.preventDefault();
+            if (!opts.disabled && !opts.readOnly) deleteFrom(keyOf(target), event);
             return;
         }
         const kind = EDIT_KEYS[event.key];
@@ -705,8 +732,27 @@ export function attachDateField(root: HTMLElement, initial: DateFieldOptions = {
         return current.getSegmentLimits(type)?.maxValue ?? 0;
     }
 
+    /** Focus recovery when the focused segment is removed: the previous editable segment, else the next (source useDateSegment cleanup). */
+    function recoverFocus(): void {
+        if (focusedKey === null || segmentNode(focusedKey) !== null) return;
+        // Focus moved elsewhere in the page: nothing to recover.
+        const active = root.ownerDocument.activeElement;
+        if (active !== null && active !== root.ownerDocument.body && !root.contains(active)) {
+            focusedKey = null;
+            return;
+        }
+        const order = lastOrder;
+        const index = order.indexOf(focusedKey);
+        focusedKey = null;
+        if (index < 0) return;
+        const target = [...order.slice(0, index)].reverse().find((key) => segmentNode(key) !== null) ?? order.slice(index + 1).find((key) => segmentNode(key) !== null);
+        if (target !== undefined) queueFocus(target);
+    }
+
     function onFocusIn(event: FocusEvent): void {
-        if (isSegment(event.target)) enteredKeys = '';
+        if (!isSegment(event.target)) return;
+        enteredKeys = '';
+        focusedKey = keyOf(event.target);
     }
 
     function onFocusOut(event: FocusEvent): void {
@@ -772,6 +818,7 @@ export function attachDateField(root: HTMLElement, initial: DateFieldOptions = {
         initialised = true;
         publishIfStructureChanged('init');
         project();
+        formField.refresh();
         if (opts.autoFocus) {
             const first = editable()[0];
             if (first) queueFocus(first.key);
@@ -806,7 +853,9 @@ export function attachDateField(root: HTMLElement, initial: DateFieldOptions = {
                     node?.focus();
                 }
             }
+            recoverFocus();
             project();
+            formField.refresh();
         },
         destroy(): void {
             if (stopped) return;

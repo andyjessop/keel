@@ -557,10 +557,13 @@ export interface SegmentView {
 export function segmentsOf(model: FieldModel, buffer: IncompleteDate | null, displayNames?: { of(type: string): string | undefined }): SegmentView[] {
     const display = displayOf(model, buffer);
     const dateValue = display.toValue(model.calendarValue ?? model.placeholder).toDate(model.displayTimeZone ?? 'UTC');
-    const parts = model.dateFormatter.formatToParts(dateValue);
+    // Source useDateFieldState showEra: a Gregorian BC date adds the era segment.
+    const showEra = model.calendar.identifier === 'gregory' && display.era === 'BC';
+    const formatter = showEra ? new DateFormatter(model.locale, getFormatOptions({ ...model.formatOptions, showEra: true })) : model.dateFormatter;
+    const parts = formatter.formatToParts(dateValue);
     const numbers = numberFormatter(model.locale, { useGrouping: false });
     const twoDigits = numberFormatter(model.locale, { useGrouping: false, minimumIntegerDigits: 2 });
-    const resolved = model.dateFormatter.resolvedOptions();
+    const resolved = formatter.resolvedOptions();
     const texts = parts.map((part) => {
         if (part.type === 'year' || part.type === 'month' || part.type === 'day' || part.type === 'hour') {
             const raw = (display as unknown as Record<string, number | null>)[part.type] ?? 0;
@@ -609,6 +612,26 @@ export function segmentsOf(model: FieldModel, buffer: IncompleteDate | null, dis
     });
     void is12;
     return out;
+}
+
+/** The era names a user can type (source useDateSegment eras): the common prefix is removed. */
+export function erasOf(model: FieldModel): Array<{ era: string; formatted: string }> {
+    const date = toCalendar(new CalendarDate(1, 1, 1), model.calendar);
+    const formatter = new DateFormatter(model.locale, { year: 'numeric', era: 'narrow', timeZone: 'UTC' });
+    const eras = model.calendar.getEras().map((era) => {
+        const eraDate = date.set({ year: 1, month: 1, day: 1, era } as never).toDate('UTC');
+        return { era, formatted: formatter.formatToParts(eraDate).find((part) => part.type === 'era')?.value ?? era };
+    });
+    const prefix = commonPrefixLength(eras.map((entry) => entry.formatted));
+    return eras.map((entry) => ({ era: entry.era, formatted: entry.formatted.slice(prefix) }));
+}
+
+function commonPrefixLength(strings: string[]): number {
+    const sorted = [...strings].sort();
+    const first = sorted[0] ?? '';
+    const last = sorted[sorted.length - 1] ?? '';
+    for (let i = 0; i < first.length; i++) if (first[i] !== last[i]) return i;
+    return 0;
 }
 
 function placeholderText(type: string, value: string, locale: string): string {

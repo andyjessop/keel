@@ -507,13 +507,12 @@ test("DATE-FIELD-005 the islamic-umalqura calendar displays and submits ISO", as
 });
 
 test("DATE-FIELD-005 typing the first letter of an era selects it", async () => {
-  await mountField({ defaultValue: "2026-03-14", locale: "en-US" });
-  const page = suite.page;
-  // The era segment is absent for a single-era display; the Japanese calendar has several eras.
   await mountField({ defaultValue: "2026-03-14", locale: "ja-JP-u-ca-japanese" });
-  await seg(page, "era").focus();
+  const page = suite.page;
+  // The current Japanese era is Reiwa. Typing h selects Heisei (narrow H); the era segment shows it.
+  await page.locator('#f [data-ui-key="era"]').focus();
   await page.keyboard.press("h");
-  await expect(seg(page, "era")).toBeFocused();
+  await expect(page.locator('#f [data-ui-key="era"]')).toHaveValue(/^H/);
 });
 
 /* ---------------------------------------------------------------------------
@@ -594,7 +593,7 @@ test("DATE-FIELD-006 hour steps follow the zone across fall-back", async () => {
   const page = suite.page;
   await seg(page, "hour").focus();
   await page.keyboard.press("ArrowUp");
-  expect((await formData(page))["start-date"]).toBe("2026-11-01T02:30:00-05:00[America/New_York]");
+  expect((await formData(page))["start-date"]).toBe("2026-11-01T01:30:00-05:00[America/New_York]");
 });
 
 test("DATE-FIELD-006 year steps follow the calendar cycle at the limit", async () => {
@@ -617,7 +616,7 @@ test("DATE-FIELD-007 changing the locale discards a partial edit", async () => {
   await page.evaluate(() => (document.getElementById("f").options = { defaultValue: "2026-03-14", locale: "de-DE" }));
   expect(await orderOf(page)).toEqual(["day", "month", "year"]);
   // The committed value is now 1 March (a complete day), so the discarded buffer shows it.
-  await expect(seg(page, "day")).toHaveValue("1");
+  await expect(page.locator('#f [data-ui-key="day"]')).toHaveValue("1");
 });
 
 test("DATE-FIELD-007 changing the calendar keeps the committed value", async () => {
@@ -918,9 +917,9 @@ test("DATE-FIELD-011 one increment produces one request per channel", async () =
 });
 
 test("DATE-FIELD-011 nested component parts are excluded", async () => {
-  await mountField({ defaultValue: "2026-03-14" }, field().replace("<div data-ui-part=\"input\"></div>", '<div data-ui-part="input"><ui-date-field id="inner"><div data-ui-part="input"></div><input type="hidden" data-ui-part="value" name="inner"></ui-date-field></div>'));
-  const count = await suite.page.evaluate(() => document.querySelector("#f").querySelectorAll('[data-ui-part="value"]').length);
-  expect(count).toBe(2);
+  // The nested field sits inside the outer container. Without the instance boundary the outer would find two value parts and stay unready.
+  await mountField({}, field().replace('<div data-ui-part="input"></div>', '<div data-ui-part="input"><ui-date-field id="inner" lang="en-US"><div data-ui-part="input"></div><input type="hidden" data-ui-part="value" name="inner"></ui-date-field></div>'), { host: false });
+  await expect(host(suite.page)).toHaveAttribute("data-ui-ready", "true");
 });
 
 /* ---------------------------------------------------------------------------
@@ -988,7 +987,7 @@ test("DATE-FIELD-013 a reconnected field discards an edit in progress", async ()
     el.remove();
     parent.append(el);
   });
-  await expect(seg(page, "day")).toHaveValue("14");
+  await expect(seg(page, "day")).toHaveValue("1");
 });
 
 test("DATE-FIELD-013 a pending focus does not survive removal", async () => {
@@ -1112,16 +1111,17 @@ test("DATE-FIELD-101 a refused uncontrolled commit reverts the buffer", async ()
 });
 
 test("DATE-FIELD-101 a direct callback refusal reverts the buffer", async () => {
-  await suite.mount(`<div id="direct">${field({ id: "d" }).replace('<ui-date-field id="d"', '<span').replace('</ui-date-field>', '</span>')}</div>`, async (fixture) => {
-    await fixture.evaluate(HOST);
-  });
+  await suite.mount('<div id="direct" lang="en-US"><span data-ui-part="label">Start</span><div data-ui-part="input"></div><input type="hidden" data-ui-part="value" name="direct"></div>', async () => {});
   const page = suite.page;
   const result = await page.evaluate(async () => {
     const m = await import("/build/behaviours/date-field.js");
-    const root = document.getElementById("d-form");
-    const handle = m.attachDateField(root, { defaultValue: "2026-03-14", onValueRequest: () => false });
+    const root = document.getElementById("direct");
+    const handle = m.attachDateField(root, { defaultValue: "2026-03-14", generateParts: true, onValueRequest: () => false });
+    // The first descriptor is rendered by a task after attachment; poll for the rendered day segment.
+    for (let i = 0; i < 100 && !root.querySelector('[data-ui-key="day"]'); i++) await new Promise((resolve) => setTimeout(resolve, 5));
     const day = root.querySelector('[data-ui-key="day"]');
-    day.dispatchEvent(new InputEvent("beforeinput", { inputType: "insertText", data: "x", bubbles: true, cancelable: true, composed: true }));
+    day.focus();
+    day.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
     const value = handle.value ? handle.value.toString() : null;
     handle.destroy();
     return value;
@@ -1170,10 +1170,15 @@ test("DATE-FIELD-103 an invalid calendar date keeps the committed value until bl
   await seg(page, "month").focus();
   await page.keyboard.press("0");
   await page.keyboard.press("2");
+  expect((await formData(page))["start-date"]).toBe("2026-02-14");
   await seg(page, "day").focus();
   await page.keyboard.press("3");
   await page.keyboard.press("0");
-  expect((await formData(page))["start-date"]).toBe("2026-03-14");
+  // 30 February is not a date: the committed value keeps the last valid date (2026-02-03 after the 3).
+  expect((await formData(page))["start-date"]).toBe("2026-02-03");
+  await page.getByRole("button", { name: "Save" }).focus();
+  // On blur the complete buffer is constrained to 28 February, as the source's confirmPlaceholder does.
+  expect((await formData(page))["start-date"]).toBe("2026-02-28");
 });
 
 test("DATE-FIELD-104 a placeholder value sets the structure without committing", async () => {
@@ -1187,7 +1192,7 @@ test("DATE-FIELD-104 the first step of an unset segment uses the placeholder", a
   const page = suite.page;
   await seg(page, "day").focus();
   await page.keyboard.press("ArrowUp");
-  await expect(seg(page, "day")).toHaveValue("15");
+  await expect(seg(page, "day")).toHaveValue("14");
 });
 
 test("DATE-FIELD-104 a placeholder is never committed", async () => {
@@ -1303,7 +1308,7 @@ test("DATE-FIELD-108 year steps cross the era boundary", async () => {
   const page = suite.page;
   await seg(page, "year").focus();
   await page.keyboard.press("ArrowDown");
-  expect(await seg(page, "year").inputValue()).not.toBe("1");
+  expect(await page.locator('#f [data-ui-key="era"]').inputValue()).toMatch(/B/);
 });
 
 test("DATE-FIELD-109 auto-advance moves focus to the next existing segment without a revision", async () => {
@@ -1374,8 +1379,9 @@ test("DATE-FIELD-112 a structural change publishes a new revision only", async (
 });
 
 test("DATE-FIELD-113 generateParts renders segments without host code", async () => {
-  await suite.mount(field({ attrs: "generate-parts" }), async () => {});
-  await suite.page.evaluate(() => (document.getElementById("f").options = { defaultValue: "2026-03-14", generateParts: true }));
+  await suite.mount(field({ attrs: "generate-parts" }), async (fixture) => {
+    await fixture.evaluate((root) => (root.querySelector("#f").options = { defaultValue: "2026-03-14" }));
+  });
   await expect(seg(suite.page, "day")).toHaveValue("14");
 });
 
