@@ -1,0 +1,837 @@
+{
+  "schemaVersion": 1,
+  "states": [
+    "pending",
+    "contract-ready",
+    "running",
+    "review",
+    "integrated",
+    "verified",
+    "blocked",
+    "failed"
+  ],
+  "conventionsSha256": "87e11f8ff61ab3304fcd2e805399413e4bcfe5b2a83ff5ad3ee9cd3a1934f010",
+  "sharedRulesSha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851",
+  "browserContractSha256": "f58627c7a064cddb5e73d2c8c163a416bdd227a42198a71206a4b0dfcd167149",
+  "families": {
+    "autocomplete": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "breadcrumbs": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "link"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "button": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "calendar": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "button"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "checkbox": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "form"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "checkbox-group": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "checkbox",
+        "form"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "color-area": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "color-swatch",
+        "form"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "color-field": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "color-swatch",
+        "number-field",
+        "text-field"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "color-picker": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "color-area",
+        "color-field",
+        "color-slider",
+        "color-swatch-picker",
+        "color-wheel"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "color-slider": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "color-area",
+        "color-swatch",
+        "slider"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "color-swatch": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "color-swatch-picker": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "color-swatch",
+        "listbox"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "color-wheel": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "color-area",
+        "color-swatch"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "combobox": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "form",
+        "listbox",
+        "popover"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "date-field": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "form",
+        "text-field"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "date-picker": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "calendar",
+        "date-field",
+        "modal",
+        "popover"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "date-range-picker": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "date-field",
+        "modal",
+        "popover",
+        "range-calendar"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "disclosure": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "disclosure-group": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "disclosure"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "drop-zone": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "file-trigger": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "button"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "form": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "grid-list": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "drop-zone"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "group": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "link": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "listbox": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "drop-zone"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "menu": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "popover"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "meter": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "modal": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "navigation-tree": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "link",
+        "tree"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "number-field": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "button",
+        "group",
+        "text-field"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "popover": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "preview-trigger": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "popover"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "progress-bar": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "radio-group": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "form"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "range-calendar": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "calendar"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "search-field": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "button",
+        "text-field"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "select": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "form",
+        "listbox",
+        "popover"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "separator": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "sheet": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "modal"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "slider": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "form"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "switch": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "form"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "table": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "drop-zone",
+        "virtualizer"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "tabs": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "tag-group": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "text-field": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "form"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "time-field": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "date-field",
+        "form"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "toast": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "toggle-button": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "button"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "toggle-button-group": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "toggle-button"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "token-field": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "toolbar": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "tooltip": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "popover"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "tree": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "drop-zone",
+        "virtualizer"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    },
+    "virtualizer": {
+      "state": "pending",
+      "taskId": null,
+      "attemptId": null,
+      "contractSha256": null,
+      "baseCommit": null,
+      "owner": null,
+      "dependencies": [
+        "drop-zone"
+      ],
+      "allowedPaths": [],
+      "resultCommit": null,
+      "integrationCommit": null,
+      "evidence": []
+    }
+  }
+}

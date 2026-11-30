@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "decisions": [
+    {
+      "id": "D-001",
+      "title": "Kit location",
+      "decision": "The implementation kit is copied unchanged to docs/component-kit so workers and later readers can read the contracts, audit and API catalogue at a stable path.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": []
+    },
+    {
+      "id": "D-002",
+      "title": "Browser build for tests",
+      "decision": "The suite runs against a plain Vite/Rolldown production build of every element and behaviour entry (vite.browser.config.ts), served statically. A dev server was rejected: HMR, an injected client script and on-demand transforms would make the page and timing differ from what consumers load.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": []
+    },
+    {
+      "id": "D-003",
+      "title": "Resource ledger",
+      "decision": "Every counted resource goes through src/internal/resources.ts, stored on globalThis under Symbol.for('keel.ui.resources.v1') so two bundled copies in one realm report one set of counts. Tests read it through /build/testing/diagnostics.js; reading never disposes.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": []
+    },
+    {
+      "id": "D-004",
+      "title": "Element lifecycle owner is not counted",
+      "decision": "An element's lifecycle machine persists while the element is detached (it holds the explicit options snapshot) and holds no resource itself; its observer and controller are counted through scopes. Counting it would make every created-but-removed element look like a leak.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": []
+    },
+    {
+      "id": "D-005",
+      "title": "Announcements use host-supplied live regions",
+      "decision": "No component injects a live region into the document body. Families that announce require a persistent, initially empty status part inside the component, present before the first announcement. The harness forbids body changes, and a host-owned region keeps naming, styling and DOM ancestry under the host's control.",
+      "authority": "orchestrator",
+      "kind": "new-policy",
+      "affects": [
+        "*-K17"
+      ]
+    },
+    {
+      "id": "D-006",
+      "title": "Press activation authority",
+      "decision": "The native click remains the single activation authority for press (covers mouse, touch, keyboard, AT and programmatic activation and form submission). The press service adds start/end/up/change phases, suppresses activation and submission while disabled or pending, and suppresses repeated Enter activations. Difference from React Aria usePress: for Enter, activation happens on keydown (native) before press up/end; React Aria fires onPress on keyup. Recorded as a compatibility difference for families using press.",
+      "authority": "orchestrator",
+      "kind": "compatibility-difference",
+      "affects": [
+        "BUTTON-001",
+        "BUTTON-002"
+      ]
+    },
+    {
+      "id": "D-007",
+      "title": "Internationalised date and number libraries",
+      "decision": "Adopt @internationalized/date 3.12.4 and @internationalized/number 3.6.9 (Apache-2.0, framework-independent, no React; only dependency @swc/helpers). They provide calendar systems, time zones and locale-aware number parsing that the date, time, number and colour families require. Size impact is measured in the final report.",
+      "authority": "orchestrator",
+      "kind": "dependency",
+      "affects": [
+        "*-K19",
+        "*-K20"
+      ]
+    },
+    {
+      "id": "D-008",
+      "title": "Shared capabilities owned by families",
+      "decision": "Drag and drop (src/internal/dnd.ts) is assigned to drop-zone, virtual layout (src/internal/virtual.ts) to virtualizer, and the colour value model (src/internal/color.ts) to color-swatch. Each interface is frozen in that family's contract and reviewed centrally before dependants start; dependants consume it and do not fork it. Added dependency edges: listbox, grid-list, table, tree, virtualizer -> drop-zone; table, tree -> virtualizer; colour families -> color-swatch.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": []
+    },
+    {
+      "id": "D-009",
+      "title": "Legacy Vitest browser specs",
+      "decision": "The design-system package's existing *.spec.ts(x) files are Vitest browser-mode specs whose provider (vitest-browser-react) was never installed; the package test script only typechecked. They never ran and are not evidence. They are left in place and are superseded by the Playwright suite for DOM behaviour.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": []
+    },
+    {
+      "id": "D-010",
+      "title": "Self-induced mutations",
+      "decision": "Firefox reports a childList mutation when an <output>'s value is set to its current value. The element base discards mutation records produced synchronously by its own reconciliation (takeRecords) and controllers write owned text/values only on change (setText/setValue). Found by the foundation suite: without it Firefox looped forever.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": []
+    },
+    {
+      "id": "D-011",
+      "title": "Element side effects",
+      "decision": "package.json sideEffects now includes ./src/elements/*.ts. Before the change a minified production consumer of any element entry tree-shook the registration to an empty bundle (demonstrated by scripts/check-registration.mjs).",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": []
+    },
+    {
+      "id": "D-012",
+      "title": "CI",
+      "decision": "The repository had no CI. A GitHub Actions workflow runs npm ci, installs the pinned Playwright browsers and runs npm run check, which now includes the browser suite.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": []
+    },
+    {
+      "id": "D-013",
+      "title": "Modal paths",
+      "decision": "The modal family owns the Dialog part and maps onto the existing dialog implementation: src/behaviours/dialog, src/elements/dialog.ts, tag ui-dialog. Spec file modal.spec.js. No second modal owner is created.",
+      "authority": "kit repository-integration.md",
+      "kind": "routine",
+      "affects": []
+    },
+    {
+      "id": "D-014",
+      "title": "Registered events",
+      "decision": "Beyond the kit's vocabulary the registry adds ui-value-change, ui-expanded-request, ui-focus-request, ui-sort-request, ui-open-request, ui-press, ui-remove-request, ui-load-more, ui-files, ui-drag-start/move/end, ui-drop-enter/move/exit, ui-drop and ui-column-resize. Families may not dispatch unregistered names (emit throws).",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": []
+    },
+    {
+      "id": "D-015",
+      "title": "State extensions",
+      "decision": "Extension attributes: data-ui-placement, data-ui-transition, data-ui-dragging, data-ui-drop-target, data-ui-resizing, data-ui-range, data-ui-orientation, data-ui-focus-visible, data-ui-outside, data-ui-unavailable. They are separate attributes, never data-ui-state tokens.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": []
+    },
+    {
+      "id": "D-016",
+      "title": "Longhand geometry",
+      "decision": "Controllers write longhand style properties only. A shorthand (inset, margin, overflow) cannot be restored conditionally once its longhands change; the foundation suite caught inset failing to restore.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": []
+    },
+    {
+      "id": "D-017",
+      "title": "WebKit pointer focus",
+      "decision": "WebKit does not focus a button on mouse click. Cases assert focus retention through keyboard paths and record the engine difference instead of assuming Chromium behaviour.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": []
+    },
+    {
+      "id": "D-018",
+      "title": "Native visibility authority",
+      "decision": "Native popover/dialog visibility is authoritative. Families whose React Aria source allows controlled isOpen map it to ui-open-request (host intent) plus ui-open-change (actual visibility); browser dismissal is not vetoable. Recorded per family as a compatibility difference.",
+      "authority": "kit shared-rules.md section 8 (existing Keel decision)",
+      "kind": "compatibility-difference",
+      "affects": []
+    },
+    {
+      "id": "D-019",
+      "title": "Tabs manual activation default",
+      "decision": "Keel tabs keep manual activation as the default; automatic activation is implemented and selectable. React Aria defaults to automatic.",
+      "authority": "kit contract-compilation.md (existing Keel decision)",
+      "kind": "compatibility-difference",
+      "affects": []
+    },
+    {
+      "id": "D-020",
+      "title": "Toast queue policy",
+      "decision": "Keel's existing toast policies (three visible, newest first, 5000 ms default, errors and actionable toasts persist) remain the defaults; the source capabilities are implemented and differences recorded in the toast contract.",
+      "authority": "kit contract-compilation.md (existing Keel decision)",
+      "kind": "compatibility-difference",
+      "affects": []
+    },
+    {
+      "id": "D-021",
+      "title": "Contract drafting by family workers",
+      "decision": "Each family worker first drafts its frozen contract from the brief, the API slice and the conventions, then stops. The orchestrator reviews, amends, hashes and freezes it before any implementation starts. The worker cannot approve its own omissions.",
+      "authority": "orchestrator",
+      "kind": "process",
+      "affects": []
+    }
+  ]
+}
