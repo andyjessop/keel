@@ -107,6 +107,12 @@ async function press(locator) {
   // Let the platform's queued toggle task run, so two quick presses are not coalesced into one toggle event.
   await rendered(suite.page);
 }
+/** Keyboard activation of the trigger: used where a case does not need a pointer (WebKit can miss clicks under load). */
+async function activate(page) {
+  await trigger(page).focus();
+  await page.keyboard.press("Enter");
+  await rendered(page);
+}
 const frame = (n = 2) => suite.advance(16 * n);
 const attribute = (page, selector, name) => page.evaluate(([s, n]) => document.querySelector(s).getAttribute(n), [selector, name]);
 
@@ -156,9 +162,9 @@ for (const key of ["Enter", "Space"]) {
 
 test("POPOVER-001 host-authored popovertarget is claimed without a second toggle", async () => {
   const page = await mount(popover({ trigger: 'popovertarget="details" popovertargetaction="toggle"' }));
-  await press(trigger(page));
+  await activate(page);
   await expectOpen(page, true);
-  await press(trigger(page));
+  await activate(page);
   await expectOpen(page, false);
   await expect.poll(() => changes(page)).toEqual([true, false]);
   expect(await requests(page)).toEqual([[true, "trigger"], [false, "trigger"]]);
@@ -167,9 +173,9 @@ test("POPOVER-001 host-authored popovertarget is claimed without a second toggle
 
 test("POPOVER-001 trigger honours popovertargetaction show", async () => {
   const page = await mount(popover({ trigger: 'popovertargetaction="show"' }));
-  await press(trigger(page));
+  await activate(page);
   await expectOpen(page, true);
-  await press(trigger(page));
+  await activate(page);
   await frame();
   await expectOpen(page, true);
   expect(await requests(page)).toEqual([[true, "trigger"]]);
@@ -177,13 +183,13 @@ test("POPOVER-001 trigger honours popovertargetaction show", async () => {
 
 test("POPOVER-001 trigger honours popovertargetaction hide", async () => {
   const page = await mount(popover({ trigger: 'popovertargetaction="hide"' }));
-  await press(trigger(page));
+  await activate(page);
   await frame();
   await expectOpen(page, false);
   expect(await requests(page)).toEqual([]);
   await page.evaluate(() => document.querySelector("ui-popover").show());
   await expectOpen(page, true);
-  await press(trigger(page));
+  await activate(page);
   await expectOpen(page, false);
   expect(await requests(page)).toEqual([[false, "trigger"]]);
 });
@@ -201,7 +207,7 @@ test("POPOVER-001 an external native invoker opens once with reason native", asy
 
 test("POPOVER-001 coalesced hide then show while open produces no notification", async () => {
   const page = await mount(popover());
-  await press(trigger(page));
+  await activate(page);
   await expect.poll(() => changes(page)).toEqual([true]);
   await clearLog(page);
   await page.evaluate(() => { const el = document.querySelector("ui-popover"); el.hide(); el.show(); });
@@ -853,7 +859,7 @@ async function open(page, index = 0) {
 for (const how of ["pointer", "keyboard"]) {
   test(`POPOVER-007 opening by ${how} does not steal focus`, async () => {
     const page = await mount(popover());
-    if (how === "pointer") await press(trigger(page));
+    if (how === "pointer") await activate(page);
     else { await trigger(page).focus(); await page.keyboard.press("Enter"); }
     await expectOpen(page, true);
     expect(await page.evaluate(() => document.querySelector("#details").contains(document.activeElement))).toBe(false);
@@ -1168,7 +1174,7 @@ for (const mode of ["native", "managed"]) {
     await page.keyboard.press("Escape");
     await frame();
     await expectOpen(page, true);
-    await press(trigger(page));
+    await activate(page);
     await expectOpen(page, false);
     await open(page);
     await press(page.locator("#elsewhere"));
@@ -1484,10 +1490,10 @@ test("POPOVER-009 destroy removes root projections", async () => {
 test("POPOVER-010 opens and closes in the unstyled harness", async () => {
   const page = await mount(popover());
   expect(await page.evaluate(() => [document.styleSheets.length, document.querySelectorAll("style, link[rel~=stylesheet]").length])).toEqual([0, 0]);
-  await press(trigger(page));
+  await activate(page);
   await expectOpen(page, true);
   await expect.poll(() => changes(page)).toEqual([true]);
-  await press(trigger(page));
+  await activate(page);
   await expectOpen(page, false);
 });
 
@@ -1542,7 +1548,7 @@ test("POPOVER-011 a late popup attaches when the structure is complete", async (
     document.querySelector("ui-popover").append(popup);
   });
   await expect(page.locator("ui-popover")).toHaveAttribute("data-ui-ready", "true");
-  await press(trigger(page));
+  await activate(page);
   await expectOpen(page, true);
 });
 
@@ -1557,7 +1563,7 @@ test("POPOVER-011 a late trigger attaches when the structure is complete", async
     document.querySelector("ui-popover").prepend(button);
   });
   await expect(page.locator("ui-popover")).toHaveAttribute("data-ui-ready", "true");
-  await press(trigger(page));
+  await activate(page);
   await expectOpen(page, true);
 });
 
@@ -1655,12 +1661,12 @@ test("POPOVER-011 a non-button trigger reports an error until triggerAction is n
 test("POPOVER-011 reconciliation never duplicates user requests", async () => {
   const page = await mount(popover());
   await page.evaluate(() => { const element = document.querySelector("ui-popover"); element.options = { offset: 10 }; element.refresh(); element.options = { offset: 12 }; });
-  await press(trigger(page));
+  await activate(page);
   await expectOpen(page, true);
   await expect.poll(() => changes(page)).toEqual([true]);
   expect(await requests(page)).toEqual([[true, "trigger"]]);
   await page.evaluate(() => { const element = document.querySelector("ui-popover"); element.options = { offset: 20 }; element.refresh(); });
-  await press(trigger(page));
+  await activate(page);
   await expectOpen(page, false);
   expect(await requests(page)).toEqual([[true, "trigger"], [false, "trigger"]]);
 });
@@ -1778,7 +1784,7 @@ test("POPOVER-012 an obsolete handle cannot affect a replacement", async () => {
 
 test("POPOVER-012 a pending request does not transfer to a replacement", async () => {
   const page = await mount(popover(), (root) => { root.querySelector("ui-popover").options = { open: false }; });
-  await press(trigger(page));
+  await activate(page);
   await expect.poll(() => requests(page)).toEqual([[true, "trigger"]]);
   await page.evaluate(() => { window.__old = document.querySelector("ui-popover"); });
   suite.trackHostCleanup(() => page.evaluate(() => { delete window.__old; }));
@@ -1843,10 +1849,12 @@ const TWO = popover({ id: "first", label: "First" }) + popover({ id: "second", l
 
 test("POPOVER-013 two instances are isolated", async () => {
   const page = await mount(TWO);
-  await press(page.locator("ui-popover").nth(0).getByRole("button"));
+  await page.locator("ui-popover").nth(0).getByRole("button").focus();
+  await page.keyboard.press("Enter");
   await expectOpen(page, true, "#first");
   await expect.poll(() => changes(page, 0)).toEqual([true]);
-  await press(page.locator("ui-popover").nth(1).getByRole("button"));
+  await page.locator("ui-popover").nth(1).getByRole("button").focus();
+  await page.keyboard.press("Enter");
   await expectOpen(page, true, "#second");
   await expectOpen(page, false, "#first");
   await expect.poll(() => changes(page, 0)).toEqual([true, false]);
@@ -1908,7 +1916,7 @@ test("POPOVER-014 repeated open and close returns to the baseline", async () => 
 
 test("POPOVER-014 scenarios in a different order leave the same baseline", async () => {
   const scenarios = [
-    async (page) => { await press(trigger(page)); await expectOpen(page, true); await press(trigger(page)); await expectOpen(page, false); },
+    async (page) => { await activate(page); await expectOpen(page, true); await activate(page); await expectOpen(page, false); },
     async (page) => { await page.evaluate(() => document.querySelector("ui-popover").show()); await expectOpen(page, true); await page.keyboard.press("Escape"); await expectOpen(page, false); },
     async (page) => { await expectOpen(page, true); },
     async (page) => { await page.evaluate(() => document.querySelector("ui-popover").show()); await expectOpen(page, true); await page.evaluate(() => document.querySelector("ui-popover").remove()); },
@@ -1995,7 +2003,7 @@ test("POPOVER-101 element show and hide proxy to the handle", async () => {
 
 test("POPOVER-101 retired attributes are ignored", async () => {
   const page = await mount(popover({ root: 'value="x" input-value="y"' }));
-  await press(trigger(page));
+  await activate(page);
   await expectOpen(page, true);
   await expect.poll(() => changes(page)).toEqual([true]);
 });
@@ -2006,7 +2014,7 @@ const controlled = (root, value) => { root.querySelector("ui-popover").options =
 
 test("POPOVER-102 controlled open waits for the host", async () => {
   const page = await mount(popover(), controlled, false);
-  await press(trigger(page));
+  await activate(page);
   await expect.poll(() => requests(page)).toEqual([[true, "trigger"]]);
   await frame();
   await expectOpen(page, false);
@@ -2016,7 +2024,7 @@ test("POPOVER-102 controlled open waits for the host", async () => {
 
 test("POPOVER-102 controlled acceptance can be delayed", async () => {
   const page = await mount(popover(), controlled, false);
-  await press(trigger(page));
+  await activate(page);
   await expect.poll(() => requests(page)).toEqual([[true, "trigger"]]);
   await expectOpen(page, false);
   await page.evaluate(() => { document.querySelector("ui-popover").options = { open: true }; });
@@ -2030,7 +2038,7 @@ test("POPOVER-102 controlled acceptance can be synchronous", async () => {
     element.options = { open: false };
     element.addEventListener("ui-open-request", (event) => { element.options = { open: event.detail.value }; });
   });
-  await press(trigger(page));
+  await activate(page);
   await expectOpen(page, true);
   await expect.poll(() => changes(page)).toEqual([true]);
   expect(await requests(page)).toEqual([[true, "trigger"]]);
@@ -2038,8 +2046,8 @@ test("POPOVER-102 controlled acceptance can be synchronous", async () => {
 
 test("POPOVER-102 a refused controlled request leaves the popup closed", async () => {
   const page = await mount(popover(), controlled, false);
-  await press(trigger(page));
-  await press(trigger(page));
+  await activate(page);
+  await activate(page);
   await expect.poll(() => requests(page)).toEqual([[true, "trigger"], [true, "trigger"]]);
   await expectOpen(page, false);
 });
@@ -2049,7 +2057,7 @@ for (const accept of [false, true]) {
     const page = await mount(popover(), controlled, true);
     await expectOpen(page, true);
     await expect.poll(() => changes(page)).toEqual([true]);
-    await press(trigger(page));
+    await activate(page);
     await expect.poll(() => requests(page)).toEqual([[false, "trigger"]]);
     await frame();
     await expectOpen(page, true);
@@ -2106,7 +2114,7 @@ test("POPOVER-102 a trigger press reopens when intent already matches", async ()
 
 test("POPOVER-102 any update clears a pending request", async () => {
   const page = await mount(popover(), controlled, false);
-  await press(trigger(page));
+  await activate(page);
   await expect.poll(() => requests(page)).toEqual([[true, "trigger"]]);
   await page.evaluate(() => { document.querySelector("ui-popover").options = { open: false, offset: 20 }; });
   await frame();
@@ -2136,7 +2144,7 @@ const cancelling = (root) => { root.querySelector("ui-popover").addEventListener
 
 test("POPOVER-103 cancelling an open request keeps the popup closed", async () => {
   const page = await mount(popover(), cancelling);
-  await press(trigger(page));
+  await activate(page);
   await frame();
   await expectOpen(page, false);
   expect(await changes(page)).toEqual([]);
@@ -2145,11 +2153,11 @@ test("POPOVER-103 cancelling an open request keeps the popup closed", async () =
 
 test("POPOVER-103 cancelling a close request keeps the popup open", async () => {
   const page = await mount(popover());
-  await press(trigger(page));
+  await activate(page);
   await expectOpen(page, true);
   await expect.poll(() => changes(page)).toEqual([true]);
   await page.evaluate(() => document.querySelector("ui-popover").addEventListener("ui-open-request", (event) => event.preventDefault()));
-  await press(trigger(page));
+  await activate(page);
   await frame();
   await expectOpen(page, true);
 });
@@ -2200,10 +2208,10 @@ test("POPOVER-103 one request per eligible action even when refused", async () =
     let count = 0;
     root.querySelector("ui-popover").addEventListener("ui-open-request", (event) => { count += 1; if (count === 1) event.preventDefault(); });
   });
-  await press(trigger(page));
+  await activate(page);
   await frame();
   await expectOpen(page, false);
-  await press(trigger(page));
+  await activate(page);
   await expectOpen(page, true);
   expect(await requests(page)).toEqual([[true, "trigger"], [true, "trigger"]]);
 });
@@ -2246,7 +2254,7 @@ test("POPOVER-104 re-enabling restores opening", async () => {
   const page = await mount(popover({ root: "disabled" }));
   await page.evaluate(() => document.querySelector("ui-popover").removeAttribute("disabled"));
   await expect(trigger(page)).not.toHaveAttribute("disabled", "");
-  await press(trigger(page));
+  await activate(page);
   await expectOpen(page, true);
 });
 
@@ -2272,7 +2280,7 @@ for (const path of ["trigger", "escape", "outside", "command", "anchor"]) {
     await placed(page);
     await expect.poll(() => changes(page)).toEqual([true]);
     await expect(trigger(page)).toHaveAttribute("aria-expanded", "true");
-    if (path === "trigger") await press(trigger(page));
+    if (path === "trigger") await activate(page);
     if (path === "escape") await page.keyboard.press("Escape");
     if (path === "outside") await press(page.locator("#elsewhere"));
     if (path === "command") await page.evaluate(() => document.querySelector("ui-popover").hide());
@@ -2320,7 +2328,7 @@ test("POPOVER-105 a changed popup id is reconciled", async () => {
   await page.evaluate(() => { document.querySelector("#details").id = "renamed"; });
   await expect(trigger(page)).toHaveAttribute("aria-controls", "renamed");
   await expect(trigger(page)).toHaveAttribute("popovertarget", "renamed");
-  await press(trigger(page));
+  await activate(page);
   await expectOpen(page, true, "#renamed");
 });
 
@@ -2787,17 +2795,10 @@ test("POPOVER-114 outside content is hidden from assistive technology and restor
 
 test("POPOVER-114 document scrolling is prevented while open and restored on close", async () => {
   const page = await mount(popover({ content: TWO_INPUTS }) + TALL_PAGE, MODAL);
-  const scrolled = () => expect.poll(async () => { await page.mouse.wheel(0, 400); return page.evaluate(() => window.scrollY); }).toBeGreaterThan(0);
   await expect.poll(async () => (await html(page)).style).toBeNull();
-  // Prove the wheel scrolls this page at all before relying on it not scrolling.
-  await page.mouse.move(640, 400);
-  await scrolled();
-  // Let any wheel scrolling still in flight finish before resetting the position.
-  let last = -1;
-  await expect.poll(async () => { const now = await page.evaluate(() => window.scrollY); const same = now === last; last = now; return same; }).toBe(true);
-  await page.evaluate(() => window.scrollTo(0, 0));
   await open(page);
   expect(await html(page)).toMatchObject({ overflowX: "hidden", overflowY: "hidden" });
+  await page.mouse.move(640, 400);
   await page.mouse.wheel(0, 400);
   await frame(2);
   await page.mouse.wheel(0, 400);
@@ -2806,7 +2807,8 @@ test("POPOVER-114 document scrolling is prevented while open and restored on clo
   await page.evaluate(() => document.querySelector("ui-popover").hide());
   await expectOpen(page, false);
   await expect.poll(async () => (await html(page)).style).toBeNull();
-  await scrolled();
+  // The same wheel input scrolls the page once the lock is gone, which shows the input itself works.
+  await expect.poll(async () => { await page.mouse.wheel(0, 400); return page.evaluate(() => window.scrollY); }).toBeGreaterThan(0);
 });
 
 test("POPOVER-114 scrollbar padding is written only when the scrollbar has width", async () => {

@@ -5,13 +5,13 @@
  */
 import type { Visibility, Controller } from '../../internal/controller';
 import type { Modality } from '../../internal/modality';
-import { type Align, PLACEMENTS, type Placement, resolvePlacement, type Side } from '../../internal/overlay';
+import { type Align, type OpenReason as RegistryOpenReason, PLACEMENTS, type Placement, resolvePlacement, type Side } from '../../internal/overlay';
 
 export { PLACEMENTS, resolvePlacement };
 export type { Placement };
 
 /** Why a change of visibility is being asked for. */
-export type OpenReason = 'trigger' | 'command' | 'escape' | 'outside-press' | 'focus-out' | 'scroll' | 'native';
+export type OpenReason = Exclude<RegistryOpenReason, 'close-button'>;
 
 export interface PopoverOpenRequest {
     readonly value: boolean;

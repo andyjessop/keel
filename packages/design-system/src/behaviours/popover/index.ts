@@ -15,8 +15,11 @@ import {
     attachPosition,
     hideOutside,
     isOpen,
+    isTopmostModal,
     type Placed,
     type Positioning,
+    preventScroll,
+    registerModal,
     restoreFocus,
     tabbables,
 } from '../../internal/overlay';
@@ -68,7 +71,6 @@ export {
 
 const ARROW_PROPERTIES = ['position', 'top', 'right', 'bottom', 'left'] as const;
 const POPUP_CUSTOM_PROPERTIES = ['--ui-trigger-width', '--ui-trigger-anchor-point'] as const;
-const SCROLL_LOCK_PROPERTIES = ['overflow-x', 'overflow-y', 'padding-right'] as const;
 /** How long after a resize a scroll is treated as part of that resize rather than a user scroll. */
 const RESIZE_QUIET_MS = 500;
 
@@ -105,7 +107,6 @@ export function attachPopover(root: HTMLElement, initial: PopoverOptions = {}): 
 
     const doc = root.ownerDocument;
     const win = doc.defaultView as Window;
-    const html = doc.documentElement;
     const modality = observeModality(life, doc);
     const presenceScope = life.child('presence');
 
@@ -240,6 +241,8 @@ export function attachPopover(root: HTMLElement, initial: PopoverOptions = {}): 
             scope.listen(doc, 'keydown', (event) => {
                 const key = event as KeyboardEvent;
                 if (key.defaultPrevented || key.isComposing || innerOverlayOpen()) return;
+                // A modal popover yields Escape and Tab to a modal surface opened above it.
+                if (modal && !isTopmostModal(popup)) return;
                 if (key.key === 'Escape' && (managed || options().keyboardDismissDisabled)) {
                     self.send({ type: 'ESCAPE', generation, event: key });
                 } else if (key.key === 'Tab' && modal) {
@@ -256,7 +259,7 @@ export function attachPopover(root: HTMLElement, initial: PopoverOptions = {}): 
                 const was = started;
                 started = null;
                 const target = outside(event);
-                if (!was || !target || !allowed(target)) return;
+                if (!was || !target || !allowed(target) || (modal && !isTopmostModal(popup))) return;
                 self.send({ type: 'OUTSIDE', generation, event });
             }, true);
         }
@@ -271,8 +274,9 @@ export function attachPopover(root: HTMLElement, initial: PopoverOptions = {}): 
         }
         if (modal) {
             const keep = [popup, trigger, ...(anchorOf() === trigger ? [] : [anchorOf()])];
+            registerModal(scope, popup);
             hideOutside(scope, keep);
-            lockScroll();
+            preventScroll(scope, doc);
         } else {
             let resizing = false;
             let cancelQuiet: () => void = () => undefined;
@@ -298,7 +302,6 @@ export function attachPopover(root: HTMLElement, initial: PopoverOptions = {}): 
     function stopDismissal(): void {
         dismissal?.destroy();
         dismissal = undefined;
-        life.restoreStyles(html, SCROLL_LOCK_PROPERTIES);
     }
 
     /** Wrap Tab and Shift+Tab inside the popup (source FocusScope containment). */
@@ -319,14 +322,6 @@ export function attachPopover(root: HTMLElement, initial: PopoverOptions = {}): 
             event.preventDefault();
             first.focus({ preventScroll: true });
         }
-    }
-
-    function lockScroll(): void {
-        const scrollbar = win.innerWidth - html.clientWidth;
-        const padding = Number.parseFloat(win.getComputedStyle(html).paddingRight) || 0;
-        life.style(html, 'overflow-x', 'hidden');
-        life.style(html, 'overflow-y', 'hidden');
-        if (scrollbar > 0) life.style(html, 'padding-right', `${padding + scrollbar}px`);
     }
 
     // ----------------------------------------------------------------- focus
