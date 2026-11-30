@@ -116,7 +116,19 @@ const setOptions = (build, arg, index = 0) =>
 
 const tokens = async (id) => (await read(id)).state;
 
-/** Submit by clicking the Save button. Returns how many submit events the form has received since the last call. */
+/**
+ * Activate a button from the keyboard: focus it, then press Enter. A key press on a focused
+ * button is a trusted user activation that submits or resets the form exactly as a pointer
+ * click does. The cases that are about pointer behaviour (a label click, the trusted reset
+ * click) still click. Playwright's WebKit pointer path occasionally computes a non-finite
+ * click point under load and never reaches the page; keyboard input does not use it.
+ */
+async function activate(name) {
+  await page().getByRole("button", { name }).focus();
+  await page().keyboard.press("Enter");
+}
+
+/** Submit by activating the Save button. Returns how many submit events the form has received since the last call. */
 async function clickSubmit() {
   await page().evaluate(() => {
     window.__submits = 0;
@@ -135,7 +147,7 @@ async function clickSubmit() {
       })
       .catch(() => undefined),
   );
-  await page().getByRole("button", { name: "Save" }).click();
+  await activate("Save");
   return page().evaluate(() => window.__submits);
 }
 
@@ -174,7 +186,7 @@ test("FORM-001 post with urlencoded encoding sends the action, method and entrie
   await suite.mount(enhanced(FILLED, { formAttrs: 'action="/__form/save" method="post" target="sink"' }) + frame);
   await ready();
   await fillBoth();
-  await page().getByRole("button", { name: "Save" }).click();
+  await activate("Save");
   await expect.poll(() => requests.length).toBe(1);
   expect(requests[0].method).toBe("POST");
   expect(requests[0].url.pathname).toBe("/__form/save");
@@ -187,7 +199,7 @@ test("FORM-001 get appends the entries to the action query", async () => {
   await suite.mount(enhanced(FILLED, { formAttrs: 'action="/__form/search" method="get" target="sink"' }) + frame);
   await ready();
   await fillBoth();
-  await page().getByRole("button", { name: "Save" }).click();
+  await activate("Save");
   await expect.poll(() => requests.length).toBe(1);
   expect(requests[0].method).toBe("GET");
   expect(requests[0].url.search).toBe("?email=ada%40example.com&name=Ada&intent=save");
@@ -201,13 +213,13 @@ test("FORM-001 multipart and text-plain encodings reach the request", async () =
   );
   await ready();
   await fillBoth();
-  await page().getByRole("button", { name: "Save" }).click();
+  await activate("Save");
   await expect.poll(() => requests.length).toBe(1);
   expect(requests[0].type).toContain("multipart/form-data; boundary=");
   expect(requests[0].body).toContain('name="email"');
   expect(requests[0].body).toContain("ada@example.com");
   await page().evaluate(() => document.getElementById("f").setAttribute("enctype", "text/plain"));
-  await page().getByRole("button", { name: "Save" }).click();
+  await activate("Save");
   await expect.poll(() => requests.length).toBe(2);
   expect(requests[1].type).toContain("text/plain");
   expect(requests[1].body).toContain("email=ada@example.com");
@@ -220,7 +232,7 @@ test("FORM-001 target selects the browsing context that receives the response", 
   await ready();
   const top = page().url();
   await fillBoth();
-  await page().getByRole("button", { name: "Save" }).click();
+  await activate("Save");
   await expect.poll(() => requests.length).toBe(1);
   await expect(page().frameLocator('iframe[name="sink"]').locator("p")).toHaveText("received");
   expect(page().url()).toBe(top);
@@ -235,7 +247,7 @@ test("FORM-001 the clicked submitter name and value are submitted", async () => 
   await ready();
   await fillBoth();
   const outcome = nextSubmit();
-  await page().getByRole("button", { name: "Draft" }).click();
+  await activate("Draft");
   const { entries } = await outcome;
   expect(entries).toEqual([
     ["email", "ada@example.com"],
@@ -265,7 +277,7 @@ test("FORM-001 an external submit button associated by form attribute submits wi
   await ready();
   await fillBoth();
   const outcome = nextSubmit();
-  await page().getByRole("button", { name: "Outside" }).click();
+  await activate("Outside");
   const { entries, submitter } = await outcome;
   expect(submitter).toBe("outside");
   expect(entries).toEqual([
@@ -286,7 +298,7 @@ test("FORM-001 submitter form overrides win over the form facilities", async () 
   );
   await ready();
   await fillBoth();
-  await page().getByRole("button", { name: "Override" }).click();
+  await activate("Override");
   await expect.poll(() => requests.length).toBe(1);
   expect(requests[0].method).toBe("GET");
   expect(requests[0].url.pathname).toBe("/__form/override");
@@ -707,7 +719,7 @@ test("FORM-004 reset clears server errors and the old snapshot cannot reappear",
   });
   await suite.mount(TWO, opts(() => ({ validationErrors: window.__errors })));
   await ready();
-  await page().getByRole("button", { name: "Reset" }).click();
+  await activate("Reset");
   await expect.poll(async () => (await read("email")).invalid).toBeNull();
   expect((await read("name")).invalid).toBeNull();
   expect(await page().locator("ui-form").evaluate((el) => el.remainingServerErrors())).toEqual({});
@@ -784,7 +796,7 @@ test("FORM-005 reset restores defaults and clears display, dirty and touched", a
   const edited = await read("user");
   expect(edited.invalid).toBe("true");
   expect(edited.state.split(" ")).toEqual(expect.arrayContaining(["invalid", "empty", "dirty", "touched"]));
-  await page().getByRole("button", { name: "Reset" }).click();
+  await activate("Reset");
   await expect.poll(async () => (await read("user")).state).toBeNull();
   const after = await read("user");
   expect(after).toMatchObject({ value: "Ada", invalid: null });
@@ -833,7 +845,7 @@ test("FORM-005 a host-assigned value is sampled on refresh and reset restores th
   expect(await tokens("user")).toBeNull(); // not observed until refresh
   await page().locator("ui-form").evaluate((el) => el.refresh());
   expect((await tokens("user")).split(" ")).toEqual(["empty", "dirty"]);
-  await page().getByRole("button", { name: "Reset" }).click();
+  await activate("Reset");
   await expect.poll(() => tokens("user")).toBeNull();
   expect((await read("user")).value).toBe("Ada");
 });
@@ -856,7 +868,7 @@ test("FORM-005 changing the default value moves the baseline", async () => {
   await page().evaluate(() => {
     document.getElementById("user").value = "typed";
   });
-  await page().getByRole("button", { name: "Reset" }).click();
+  await activate("Reset");
   await expect.poll(async () => (await read("user")).value).toBe("Base");
   expect(await tokens("user")).toBeNull();
 });
@@ -869,7 +881,7 @@ test("FORM-005 a cancelled reset leaves values and re-samples dirty", async () =
   await page().evaluate(() => {
     document.getElementById("f").addEventListener("reset", (event) => event.preventDefault());
   });
-  await page().getByRole("button", { name: "Reset" }).click();
+  await activate("Reset");
   // Display clears as it does in the source; the value was not restored, so dirty and empty stay.
   await expect.poll(async () => (await read("user")).invalid).toBeNull();
   const after = await read("user");
@@ -883,7 +895,7 @@ test("FORM-005 a host-controlled invalid survives reset", async () => {
   await ready();
   expect((await read("user")).invalid).toBe("true");
   await page().getByLabel("User").fill("x");
-  await page().getByRole("button", { name: "Reset" }).click();
+  await activate("Reset");
   await expect.poll(async () => (await read("user")).value).toBe("Ada");
   expect((await read("user")).invalid).toBe("true");
 });
@@ -942,7 +954,7 @@ test("FORM-005 a manual source clears server errors only when the host commits",
     const accepted = await read("c");
     expect(accepted.invalid).toBeNull();
     expect(accepted.state).toContain("dirty");
-    await page().getByRole("button", { name: "Reset" }).click();
+    await activate("Reset");
     await expect.poll(async () => (await read("c")).state ?? "").not.toContain("dirty");
   } finally {
     await destroyDirect();
@@ -1741,7 +1753,7 @@ test("FORM-013 the family dispatches no value or input request", async () => {
   await commit("User", "");
   await commit("User", "Grace");
   await clickSubmit();
-  await page().getByRole("button", { name: "Reset" }).click();
+  await activate("Reset");
   await expect.poll(async () => (await read("user")).value).toBe("Ada");
   await setOptions(() => ({ validationErrors: { user: "x" } }));
   await page().locator("ui-form").evaluate((el) => el.refresh());
@@ -2031,7 +2043,8 @@ test("FORM-015 two forms with the same field names stay independent", async () =
   expect((await read("a-name")).invalid).toBe("true");
   expect((await read("b-name")).invalid).toBeNull();
   await page().getByLabel("Second name").fill("typed");
-  await page().locator("button[type=reset]").first().click();
+  await page().locator("button[type=reset]").first().focus();
+  await page().keyboard.press("Enter");
   await expect.poll(async () => (await read("a-name")).invalid).toBeNull();
   expect((await read("b-name")).value).toBe("typed");
   const ids = await page().evaluate(() => [...document.querySelectorAll('[data-ui-part="error"]')].map((el) => el.id));
@@ -2142,7 +2155,7 @@ const SCENARIOS = [
     await suite.mount(enhanced(ADA));
     await ready();
     await commit("User", "");
-    await page().getByRole("button", { name: "Reset" }).click();
+    await activate("Reset");
     await expect.poll(async () => (await read("user")).state).toBeNull();
   }],
   ["FORM-004 server errors", async () => {
@@ -2477,7 +2490,7 @@ test("FORM-103 the form never infers activity or result from submit", async () =
   await ready();
   expect(await clickSubmit()).toBe(1);
   await commit("User", "Grace");
-  await page().getByRole("button", { name: "Reset" }).click();
+  await activate("Reset");
   const found = await page().evaluate(() => [...document.querySelectorAll("#fixture *")].flatMap((el) => el.getAttributeNames().filter((n) => n === "data-ui-activity" || n === "data-ui-result").map((n) => `${el.localName}:${n}`)));
   expect(found).toEqual([]);
 });
