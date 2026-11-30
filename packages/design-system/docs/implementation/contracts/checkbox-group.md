@@ -896,3 +896,16 @@ Frozen by the orchestrator on 2026-11-30 against integration commit 5cadd1f. The
 - **A-3.** CG-03 to CG-13 are approved as written.
 - **A-4.** SD-1 and SD-3 to SD-11 are recorded compatibility differences, not user-approved deviations.
 - **A-5.** Measure the section 5.7 engine facts first and return a contract issue if one fails. Use `pointerPress`/`pointerPressAt` (D-047). Before implementing: delete your untracked draft, merge the integration branch and confirm the hash.
+
+## Orchestrator correction (revision 2)
+
+Recorded at integration of `839c3ba` (form group mode `26e62eb`), after reviewing the worker's report.
+
+- **A-R2-1 (role on a marked surface).** Accepted. The controller writes `role="group"` on whichever non-fieldset element is the group surface (the root, or a `[data-ui-part="group"]` marker) when the host set no role, and restores it on destroy. Restricting it to the root would leave a marked `div` with no group semantics.
+- **A-R2-2 (listener order).** Accepted as a documented boundary. The order `ui-value-request`, `ui-value-change`, `input`, `change` holds for listeners on ancestors of the group host. A listener on the host itself, registered before attach, runs before the group's delegated listener. CHECKBOX-GROUP-104 observes from an ancestor.
+- **A-R2-3 (`mixed` token).** Accepted. The item's `mixed` token is read from the native `indeterminate` property after each click, on commit and on `refresh()`. Setting `indeterminate` from script raises no event, so a host that does so calls `refresh()`. The consumer doc states this.
+- **A-R2-4 (case strength, orchestrator edits).** Three cases were rewritten at integration so that they can fail:
+  - CHECKBOX-GROUP-101 "a field wrapper around a group is reported by ui-form" now asserts the exact report, `Expected one input part in div, found 0`, instead of an always-true count.
+  - CHECKBOX-GROUP-114 "ui-press is dispatched on the item" now asserts the keyboard phase sequence `start, change, up, end, change` and that every event targets the item and is bubbling, composed and not cancelable.
+  - CHECKBOX-GROUP-005 "a controlled value without a matching item is preserved" now asserts the value, the checked items and the FormData directly.
+- **A-R2-5 (remaining weak evidence).** CHECKBOX-GROUP-013 repeatability relies on the harness's resource-ledger and error checks; that is the shared evidence model for repeatability and is accepted as such.

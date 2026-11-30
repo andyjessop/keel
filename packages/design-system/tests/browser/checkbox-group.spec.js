@@ -692,7 +692,10 @@ test("CHECKBOX-GROUP-005 a controlled value without a matching item is preserved
   expect((await requestsOf())[0]).toBe("request:input:email,fax,sms:sms:true");
   await insertItem("fax");
   await refresh();
-  expect(await checkedOf()).toEqual(["email", "sms", "fax"].filter((v) => v !== "sms" || true).sort((a, b) => ["email", "sms", "push", "fax"].indexOf(a) - ["email", "sms", "push", "fax"].indexOf(b)));
+  // The accepted value still names "fax"; once an item with that value exists it is checked and submitted.
+  expect((await read()).value).toEqual(["email", "fax", "sms"]);
+  expect(await checkedOf()).toEqual(["email", "sms", "fax"]);
+  expect(await formData()).toEqual([["channels", "email"], ["channels", "sms"], ["channels", "fax"]]);
 });
 
 test("CHECKBOX-GROUP-005 a duplicate item value is reported and recovers", async () => {
@@ -1563,7 +1566,8 @@ test("CHECKBOX-GROUP-101 direct attachment twice throws", async () => {
 test("CHECKBOX-GROUP-101 a field wrapper around a group is reported by ui-form", async () => {
   await mountG(inUiForm(`<div data-ui-part="field">${grp()}</div>`));
   await ready();
-  expect((await errorsMatching(/./)).length).toBeGreaterThanOrEqual(0);
+  // ui-form consumes the wrapper and reports that it holds no single input part (recorded limit CG-12).
+  expect(await errorsMatching(/./)).toEqual(["Expected one input part in div, found 0"]);
   await space("sms");
   expect((await read()).value).toEqual(["sms"]);
 });
@@ -2222,18 +2226,18 @@ test("CHECKBOX-GROUP-114 a read-only group still reports press", async () => {
 test("CHECKBOX-GROUP-114 ui-press is dispatched on the item", async () => {
   await mountG(grp());
   await ready();
-  const shape = await host("g").evaluate((el) => {
-    const out = [];
-    el.querySelector("input[value=sms]").addEventListener("ui-press", (e) => out.push({ target: e.target.value, bubbles: e.bubbles, composed: e.composed, cancelable: e.cancelable }), { once: true });
-    el.querySelector("input[value=sms]").focus();
-    return out;
+  await host("g").evaluate((el) => {
+    window.__cgPress = [];
+    el.addEventListener("ui-press", (e) =>
+      window.__cgPress.push({ target: e.target.value, bubbles: e.bubbles, composed: e.composed, cancelable: e.cancelable, phase: e.detail.phase, pointerType: e.detail.pointerType, key: e.detail.key }),
+    );
   });
-  expect(shape).toEqual([]);
   await item("sms").focus();
   await page().keyboard.down("Space");
   await page().keyboard.up("Space");
-  const events = await host("g").evaluate((el) => el.__log.filter((e) => e.startsWith("press:")).length);
-  expect(events).toBeGreaterThan(0);
+  const events = await page().evaluate(() => window.__cgPress);
+  expect(events.map((e) => e.phase)).toEqual(["start", "change", "up", "end", "change"]);
+  for (const e of events) expect(e).toMatchObject({ target: "sms", bubbles: true, composed: true, cancelable: false, pointerType: "keyboard", key: " " });
 });
 
 // ---------------------------------------------------------------------------

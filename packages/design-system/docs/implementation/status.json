@@ -118,7 +118,7 @@
       "contractRevision": 1
     },
     "checkbox-group": {
-      "state": "contract-ready",
+      "state": "integrated",
       "taskId": "a8c09ec279dd441d2",
       "attemptId": "checkbox-group-1",
       "contractSha256": "2c0c6e1c4942e88c06e47463d15c21422ee622900671bd1aea442d53073e1fa6",
@@ -139,11 +139,13 @@
         "packages/design-system/tests/browser/form.spec.js",
         "packages/design-system/docs/components/form.md"
       ],
-      "resultCommit": null,
+      "resultCommit": "839c3ba",
       "integrationCommit": null,
-      "evidence": [],
-      "phase": "implementation",
-      "contractRevision": 1
+      "evidence": [
+        "worker report 839c3ba: 197 cases per engine; integrated run form+text-field+checkbox+select+checkbox-group 976 per engine, exit 0"
+      ],
+      "phase": "integrated",
+      "contractRevision": 2
     },
     "color-area": {
       "state": "pending",
@@ -844,7 +846,7 @@
       "attemptId": null,
       "contractSha256": null,
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "form"
       ],

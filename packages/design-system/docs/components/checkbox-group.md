@@ -66,7 +66,7 @@ While `required` is true and the value is empty, the first enabled item gets the
 
 ## State
 
-Root `data-ui-state` tokens: `disabled`, `readonly`, `invalid`, `empty` (no accepted value), `dirty` (set difference from the baseline), `touched` (an edit, then focus leaving the group). Per item: `pressed` on its wrapping label (or the input itself) while a pointer or Space press is in progress (not for Enter), and `mixed` on the input while a host-set `indeterminate` is true. The group never writes or clears `indeterminate`; the platform clears it on click.
+Root `data-ui-state` tokens: `disabled`, `readonly`, `invalid`, `empty` (no accepted value), `dirty` (set difference from the baseline), `touched` (an edit, then focus leaving the group). Per item: `pressed` on its wrapping label (or the input itself) while a pointer or Space press is in progress (not for Enter), and `mixed` on the input while a host-set `indeterminate` is true. The group never writes or clears `indeterminate`; the platform clears it on click. Setting `indeterminate` from script raises no event, so call `refresh()` afterwards to update the `mixed` token.
 
 ## Direct attachment
 
