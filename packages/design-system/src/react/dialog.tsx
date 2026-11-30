@@ -1,18 +1,23 @@
 'use client';
 import { useId, useImperativeHandle, useLayoutEffect, useRef, type ReactNode, type Ref } from 'react';
-import { attachDialog, type DialogOptions } from '../behaviours/dialog';
+import { attachDialog, type DialogHandle, type DialogOptions } from '../behaviours/dialog';
 import { Button } from '../native/controls';
 import { Icon } from '../native/display';
-import type { Controller, Visibility } from '../internal/controller';
+import type { Visibility } from '../internal/controller';
 
-export interface DialogProps extends DialogOptions {
+/** The legacy controller options. The richer controller options are not part of the React API. */
+type LegacyDialogOptions = Pick<DialogOptions, 'defaultOpen' | 'onOpenChange' | 'onCancel' | 'initialFocus' | 'backdropDismiss'>;
+
+export interface DialogProps extends LegacyDialogOptions {
     title: ReactNode;
     description?: ReactNode;
     children?: ReactNode;
     footer?: ReactNode;
     className?: string;
     closeLabel?: string;
-    /** When set, the host owns open state; dismiss UI calls onOpenChange(false) and open drives show/hide. */
+    /** Dismiss UI calls onOpenChange(false) only; the host decides by changing `open`. */
+    controlled?: boolean;
+    /** When set, the host owns open state; dismiss UI calls onOpenChange(false) and `open` drives the dialog. */
     open?: boolean;
     invokerId?: string;
     ref?: Ref<Visibility>;
@@ -27,41 +32,41 @@ export const Dialog = ({
     open,
     invokerId,
     ref,
+    controlled: controlledProp,
+    onOpenChange,
     ...options
 }: DialogProps): ReactNode => {
     const id = useId();
     const root = useRef<HTMLDialogElement>(null);
-    const handle = useRef<(Controller<DialogOptions> & Visibility) | null>(null);
-    const controlled = options.controlled ?? open !== undefined;
-    const latest = useRef({ ...options, controlled });
-    latest.current = { ...options, controlled };
+    const handle = useRef<DialogHandle | null>(null);
+    const controlled = controlledProp ?? open !== undefined;
+    const snapshot = (): DialogOptions => {
+        const invoker = invokerId ? document.getElementById(invokerId) : null;
+        const base: DialogOptions = { ...options, invoker: invoker instanceof HTMLElement ? invoker : null };
+        // Controlled: the host answers dismissal requests by changing `open`. Uncontrolled: actual visibility.
+        if (controlled) {
+            return {
+                ...base,
+                open: open ?? true,
+                onOpenRequest: (request) => {
+                    onOpenChange?.(request.value);
+                },
+            };
+        }
+        return { ...base, onOpenChange };
+    };
+    const latest = useRef(snapshot);
+    latest.current = snapshot;
     useLayoutEffect(() => {
-        if (root.current) handle.current = attachDialog(root.current, latest.current);
+        if (root.current) handle.current = attachDialog(root.current, latest.current());
         return () => {
             handle.current?.destroy();
             handle.current = null;
         };
     }, []);
     useLayoutEffect(() => {
-        handle.current?.update(latest.current);
-        const api = handle.current;
-        if (!api) return;
-        if (open !== undefined) {
-            if (open) {
-                const invoker = invokerId ? document.getElementById(invokerId) : null;
-                api.show(invoker instanceof HTMLElement ? invoker : undefined);
-            } else {
-                api.hide();
-            }
-            return;
-        }
-        if (!controlled) return;
-        const invoker = invokerId ? document.getElementById(invokerId) : null;
-        api.show(invoker instanceof HTMLElement ? invoker : undefined);
-        return () => {
-            api.hide();
-        };
-    }, [open, invokerId, controlled]);
+        handle.current?.update(latest.current());
+    }, [open, invokerId, controlled, onOpenChange, options.defaultOpen, options.onCancel, options.initialFocus, options.backdropDismiss]);
     useImperativeHandle(
         ref,
         () => ({ show: (invoker) => handle.current?.show(invoker), hide: () => handle.current?.hide() }),
