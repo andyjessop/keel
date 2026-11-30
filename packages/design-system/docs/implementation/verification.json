@@ -91,6 +91,18 @@
       "duration": "2.5m",
       "families": [],
       "gate": "check:suite passed"
+    },
+    {
+      "date": "2026-11-30",
+      "integrationCommit": "cd8671b",
+      "command": "KEEL_BROWSER_WORKERS=4 npm run test:browser",
+      "exit": 1,
+      "passed": 4547,
+      "failed": 1,
+      "failedCases": [
+        "[webkit] MODAL-103 the outside-press reason comes from its documented source"
+      ],
+      "diagnosis": "Outside press not delivered under load (load average 11-14); passes 140/140 alone. Modal spec to adopt the shared delivery-checked pointer helpers (D-047). Families with every case passing in this run: color-swatch, drop-zone, form, button, popover."
     }
   ]
 }

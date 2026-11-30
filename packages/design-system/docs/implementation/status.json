@@ -509,7 +509,7 @@
       "evidence": []
     },
     "modal": {
-      "state": "contract-ready",
+      "state": "integrated",
       "taskId": "a562ccf72ca29fa21",
       "attemptId": "modal-1",
       "contractSha256": "608efbaf2e1a4714c7f79a30ed0589d8263428b9a5322d5c83cf7beae9aa79fe",
@@ -526,10 +526,10 @@
         "packages/design-system/src/react/dialog.tsx",
         "packages/design-system/src/react/confirm-dialog.tsx"
       ],
-      "resultCommit": null,
+      "resultCommit": "d453062",
       "integrationCommit": null,
       "evidence": [],
-      "phase": "implementation",
+      "phase": "integration",
       "contractRevision": 1,
       "implementationBase": "d55bf02"
     },
