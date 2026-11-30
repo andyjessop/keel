@@ -783,7 +783,7 @@
    "command": "KEEL_TEST_PORT=43222 KEEL_TEST_OUTPUT=test-results/gl-<engine> npx playwright test -c playwright.config.js tests/browser/grid-list.spec.js tests/browser/listbox.spec.js tests/browser/drop-zone.spec.js --workers=1 --project=<engine>, one engine at a time",
    "cwd": "packages/design-system",
    "exit": 0,
-   "result": "chromium 1094 passed, firefox 1094 passed, webkit 1094 passed (before one test was merged into another in GRID-LIST-005, which was then re-run alone in all three engines: 10 passed each)"
+   "result": "chromium 1095 passed, firefox 1095 passed, webkit 1093 passed and 2 failed (GRID-LIST-113 the grid adds nothing to the form and LISTBOX-001 default selections of several and absent keys: 'No pointerdown reached the target in 4 real mouse presses', D-039); both passed when re-run alone in webkit"
   }
  ],
  "browserResults": [
@@ -800,7 +800,7 @@
     "skipped": 0
    },
    "drop-zone": {
-    "passed": 216,
+    "passed": 218,
     "failed": 0,
     "skipped": 0
    }
@@ -818,7 +818,7 @@
     "skipped": 0
    },
    "drop-zone": {
-    "passed": 216,
+    "passed": 218,
     "failed": 0,
     "skipped": 0
    }
@@ -836,7 +836,7 @@
     "skipped": 0
    },
    "drop-zone": {
-    "passed": 216,
+    "passed": 218,
     "failed": 0,
     "skipped": 0
    }
@@ -875,7 +875,7 @@
   "Observed: lifetime() words the duplicate-attachment error 'grid-list is already attached' (kind string), the contract text says 'GridList is already attached'."
  ],
  "contractIssues": [
-  "CI-1 (shared dnd.ts): fixed in the module. A keyboard session now ignores the release of a key that went down before the session began (the Enter that produced the affordance click). New case DROP-ZONE-004 'Enter on the affordance starts a session that survives the key release'; every existing drop-zone case passes unmodified. The grid's handle workaround is removed: a drag started from the handle is a virtual session (Tab to the first target, arrows, Enter; request reason 'virtual').",
+  "CI-1 (shared dnd.ts): fixed in the module. A keyboard session ignores the release of a key that went down before the session began, and an affordance (or source) click that Enter or Space produced starts a KEYBOARD session (key down on the source or affordance marks the click; the mark is cleared in the task after the release), while a click with no key behind it stays virtual. DROP-ZONE-004 cases: Enter starts a keyboard session that survives the release and drops with reason keyboard; Space starts a keyboard session; click() after another key is virtual. The existing virtual-click cases pass unmodified. The grid's handle workaround is removed: GRID-LIST-010 and 110 expect the keyboard flow again.",
   "CI-2: recorded as an observation (D-036 stands). CI-3: WebKit engine difference. Error wording accepted.",
   "CI-4 (observation): in WebKit a real mouse drag of a row is preceded by a click with detail 0 that toggles the pressed row into the selection, so the keys passed to getItems include the dragged row (GRID-LIST-010 asserts that engine difference explicitly)."
  ],
@@ -903,5 +903,5 @@
   "Real Firefox native row drags are exercised only through the sim-dt twin.",
   "Matrix and case counts are now equal per requirement (422 per engine). GRID-LIST-107 RTL hit testing asserts the hovered key and the mirrored geometry (first row rightmost, 'before' at its right edge). 009 modifier cases assert the dispatched click's flags only (G-8)."
  ],
- "notes": "Do not describe the family as verified. Last per-engine run: grid-list 423 (one test since merged), listbox 455 and drop-zone 216 passed in each of chromium, firefox and webkit, run one engine at a time. An earlier webkit run lost pointer input in three grid-list or listbox cases (D-039); they passed alone."
+ "notes": "Do not describe the family as verified. Last per-engine runs (one engine at a time, after every edit including the GRID-LIST-005 merge): grid-list 422, listbox 455, drop-zone 218 per engine; webkit lost pointer input in two cases under load (D-039) that passed alone."
 }

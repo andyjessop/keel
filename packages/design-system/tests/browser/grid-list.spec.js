@@ -1369,8 +1369,7 @@ test('GRID-LIST-010 keyboard drag from the handle reorders through ui-drop', asy
   await mount(dndBox(richRows()), { code: DND_OPTIONS() });
   await focusSel('#fixture [data-ui-key="alpha"] [data-ui-part="drag-handle"]');
   await press('Enter');
-  // A drag started from the handle is a virtual session: Tab moves to the first target, then the arrows navigate.
-  await press('Tab');
+  // A drag started from the handle with a key is a keyboard session: it moves to the first target, the arrows navigate.
   await press('ArrowDown');
   await press('Enter');
   await ended();
@@ -1378,7 +1377,7 @@ test('GRID-LIST-010 keyboard drag from the handle reorders through ui-drop', asy
   expect(order.indexOf('ui-drag-start')).toBeLessThan(order.indexOf('ui-drop'));
   expect(order.indexOf('ui-drop')).toBeLessThan(order.indexOf('ui-drop-exit', order.indexOf('ui-drop')));
   expect(order.at(-1)).toBe('ui-drag-end');
-  expect((await ofType('ui-drop')).detail).toMatchObject({ route: 'reorder', reason: 'virtual', isInternal: true, keys: ['alpha'] });
+  expect((await ofType('ui-drop')).detail).toMatchObject({ route: 'reorder', reason: 'keyboard', isInternal: true, keys: ['alpha'] });
   expect(await ev(() => [...window.__kit.box().querySelectorAll('[data-ui-part=item]')].map((e) => e.dataset.uiKey))).toEqual(['alpha', 'beta', 'gamma', 'delta', 'epsilon']);
   expect(await ev(() => window.__kit.box().querySelector('[data-ui-part=status]').textContent)).toContain('Drop complete');
 });
@@ -3198,7 +3197,6 @@ test('GRID-LIST-110 drag projections come from the shared module', async () => {
   await mount(dndBox(richRows()), { code: DND_OPTIONS() });
   await focusSel('#fixture [data-ui-key="alpha"] [data-ui-part="drag-handle"]');
   await press('Enter');
-  await press('Tab');
   await expect.poll(() => ev(() => [document.querySelectorAll('[data-ui-dragging]').length, document.querySelectorAll('[data-ui-drop-target]').length])).toEqual([1, 1]);
   await press('Escape');
   await expect.poll(() => ev(() => document.querySelectorAll('[data-ui-dragging], [data-ui-drop-target]').length)).toBe(0);
