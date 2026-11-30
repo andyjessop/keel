@@ -872,3 +872,14 @@ Frozen by the orchestrator on 2026-11-30 against integration commit f2edb6d. The
 - **A-8 (source questions).** The `pointercancel` handling and the form-reset ordering listed in section 0 are answerable from the pinned source: read `useMove.ts`, `useSliderState.ts` and `useFormReset` and follow them; cite the lines in the report. They are not orchestrator decisions.
 - **A-9.** All SD items are recorded compatibility differences, not user-approved deviations. Total the matrix rows (11.1 and 11.2) and state the number in the report; every row gets a case whose title starts with its requirement ID. `for` and other ARIA reference lists use `life.tokens` (D-068). Use `pointerPress`/`pointerPressAt` (D-047); run engines one at a time with one worker (D-048) on port 43240.
 - **A-10.** Before implementing: delete your untracked draft, merge `components/implementation` into `comp/slider`, and confirm the frozen hash.
+
+## Orchestrator correction (revision 2)
+
+Recorded at integration of `9a4e1f4`.
+
+- **A-R2-1 (names).** Where the text above says `ui-change-end`, `onChangeEnd` or `formattedValue(key)`, read `ui-value-commit` (D-069), `onValueCommit` and `formattedThumb(key)`.
+- **A-R2-2 (source lines).** `useMove.ts` 205 to 213 (listener at 227) ends a drag on `pointercancel`, and `useSliderState.ts` 326 to 327 fires `onChangeEnd`; lost capture and disabling mid-drag end the session the same way, recorded as a difference. `useFormReset.ts` 22 to 26 resets synchronously inside the `reset` event; Keel reconciles a task later (D-023), recorded as a difference.
+- **A-R2-3 (takeovers, every engine).** Shift+Arrow, PageUp, PageDown, and Left and Right in RTL. Plain arrows, Home and End stay native.
+- **A-R2-4 (C-106).** A thumb `pointerdown` always prevents the native range drag, including presses the controller ignores; otherwise a visible native input would move on its own.
+- **A-R2-5 (C-117).** After a reorder that contradicts ascending values, values are normalised by `restrictValues` as the source does (SLIDER-117, SLIDER-118).
+- **A-R2-6 (engine fact).** Firefox fires no `change` when a refused key step restores the last committed value; SLIDER-111 asserts that any `change` carries the accepted value and records the difference.

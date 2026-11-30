@@ -845,7 +845,7 @@
       "evidence": []
     },
     "slider": {
-      "state": "contract-ready",
+      "state": "integrated",
       "taskId": "a3e9b1f02246d7645",
       "attemptId": null,
       "contractSha256": "9dc8c68096312ee891a1dbe272b9f5660c717daca84610b9fdc57513cf240d55",
@@ -855,10 +855,13 @@
         "form"
       ],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "9a4e1f4",
       "integrationCommit": null,
-      "evidence": [],
-      "contractRevision": 1
+      "evidence": [
+        "worker report: 124 per engine with form 164, exit 0 (process revision 2)"
+      ],
+      "contractRevision": 2,
+      "phase": "integrated"
     },
     "switch": {
       "state": "integrated",

@@ -358,6 +358,16 @@
       "types": "./src/elements/group.ts",
       "@workspace/source": "./src/elements/group.ts",
       "default": "./src/elements/group.ts"
+    },
+    "./behaviours/slider": {
+      "types": "./src/behaviours/slider/index.ts",
+      "@workspace/source": "./src/behaviours/slider/index.ts",
+      "default": "./src/behaviours/slider/index.ts"
+    },
+    "./elements/slider": {
+      "types": "./src/elements/slider.ts",
+      "@workspace/source": "./src/elements/slider.ts",
+      "default": "./src/elements/slider.ts"
     }
   },
   "files": [
