@@ -1047,3 +1047,20 @@ test("FOUNDATION-043 replacing a structural part keeps the uncontrolled value", 
   await expect(page.getByLabel("Count")).toHaveText("2");
   expect((await readResources(page)).totals.attachments).toBe(1);
 });
+
+test("FOUNDATION-044 scanCollection reads legacy key attributes in priority order", async () => {
+  await suite.mount(`<div id="list"><button data-ui-part="tab" data-ui-key="a">A</button><button data-ui-part="tab" data-ui-value="b">B</button><button data-ui-part="tab" data-ui-key="c" data-ui-value="ignored">C</button></div>`);
+  const result = await suite.page.evaluate(async (url) => {
+    const { scanCollection } = await import(url);
+    const root = document.getElementById("list");
+    const keys = scanCollection(root, '[data-ui-part="tab"]', undefined, { keyAttributes: ["data-ui-key", "data-ui-value"] }).map((item) => item.key);
+    let error = "";
+    try {
+      scanCollection(root, '[data-ui-part="tab"]');
+    } catch (caught) {
+      error = caught.message;
+    }
+    return { keys, error };
+  }, INTERNALS);
+  expect(result).toEqual({ keys: ["a", "b", "c"], error: "div item requires a non-empty data-ui-key" });
+});

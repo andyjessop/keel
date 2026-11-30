@@ -39,6 +39,12 @@ export interface ScanOptions {
      * writes `aria-disabled` itself passes a classifier that ignores its own write.
      */
     readonly isDisabled?: (element: HTMLElement) => boolean;
+    /**
+     * Attributes read for an item's key, in priority order. Default
+     * `['data-ui-key']`. Families with a legacy identity attribute pass it
+     * second (for example tabs: `['data-ui-key', 'data-ui-value']`).
+     */
+    readonly keyAttributes?: readonly string[];
 }
 
 export function scanCollection(
@@ -48,11 +54,12 @@ export function scanCollection(
     options: ScanOptions = {},
 ): CollectionItem[] {
     const isDisabled = options.isDisabled ?? itemDisabled;
+    const keyAttributes = options.keyAttributes?.length ? options.keyAttributes : ['data-ui-key'];
     const items = owned(root, selector);
     const seen = new Set<string>();
     return items.map((element) => {
-        const key = element.getAttribute('data-ui-key');
-        if (!key) throw new CollectionError(`${root.localName} item requires a non-empty data-ui-key`);
+        const key = keyAttributes.map((name) => element.getAttribute(name)).find((value) => !!value) ?? null;
+        if (!key) throw new CollectionError(`${root.localName} item requires a non-empty ${keyAttributes.join(' or ')}`);
         if (seen.has(key)) throw new CollectionError(`${root.localName} has duplicate data-ui-key "${key}"`);
         seen.add(key);
         const section = element.parentElement?.closest<HTMLElement>(sectionSelector);

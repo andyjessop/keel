@@ -487,6 +487,16 @@
       "affects": [
         "DISCLOSURE-008"
       ]
+    },
+    {
+      "id": "D-052",
+      "title": "scanCollection key attributes",
+      "decision": "ScanOptions.keyAttributes (default ['data-ui-key']) lets a family accept a legacy identity attribute as a lower-priority alias (tabs: data-ui-key, then data-ui-value). Requested by tabs (T-01); proved by FOUNDATION-044.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "TABS-*"
+      ]
     }
   ]
 }
