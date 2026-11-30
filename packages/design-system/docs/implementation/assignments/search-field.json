@@ -7,8 +7,8 @@
   "branch": "comp/search-field",
   "contract": {
     "path": "packages/design-system/docs/implementation/contracts/search-field.md",
-    "sha256": null,
-    "state": "drafting"
+    "sha256": "a1195de21bdd3bc4fa4ad7d8b3f241d998457e5f8c914d7da4d394b69d9b2989",
+    "state": "frozen"
   },
   "conventions": {
     "path": "packages/design-system/docs/implementation/conventions.md",
@@ -65,7 +65,10 @@
     "packages/design-system/tests/browser/search-field.spec.js",
     "packages/design-system/docs/components/search-field.md",
     "packages/design-system/docs/implementation/contracts/search-field.md",
-    "packages/design-system/docs/implementation/reports/search-field.json"
+    "packages/design-system/docs/implementation/reports/search-field.json",
+    "packages/design-system/src/behaviours/search-field/strings.ts",
+    "packages/design-system/src/behaviours/text-field/",
+    "packages/design-system/tests/browser/text-field.spec.js"
   ],
   "forbiddenSharedPaths": [
     "package.json",

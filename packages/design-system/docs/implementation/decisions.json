@@ -652,6 +652,17 @@
         "toolbar",
         "toggle-button-group"
       ]
+    },
+    {
+      "id": "D-067",
+      "title": "Search-field submit request and text-field clear reason",
+      "decision": "Register ui-submit-request (cancelable; {value, originalEvent}). Source useSearchField consumes Enter and calls onSubmit when the host supplied it, else lets the browser submit natively; a cancelled ui-submit-request (or onSubmitRequest returning false) is the Keel equivalent of supplying onSubmit, so the controller then prevents the default and stops propagation. Text-field gains the additive reason 'clear' and an optional reason on propose (text-field revision 2), implemented by the search-field worker with the text-field spec unchanged.",
+      "authority": "orchestrator",
+      "kind": "shared-service",
+      "affects": [
+        "search-field",
+        "text-field"
+      ]
     }
   ]
 }

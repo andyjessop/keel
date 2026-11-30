@@ -759,12 +759,12 @@
       "contractRevision": 2
     },
     "search-field": {
-      "state": "pending",
-      "taskId": null,
+      "state": "contract-ready",
+      "taskId": "a41294ff6619a8e64",
       "attemptId": null,
-      "contractSha256": null,
+      "contractSha256": "a1195de21bdd3bc4fa4ad7d8b3f241d998457e5f8c914d7da4d394b69d9b2989",
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "button",
         "text-field"
@@ -772,7 +772,8 @@
       "allowedPaths": [],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "contractRevision": 1
     },
     "select": {
       "state": "verified",
@@ -939,7 +940,7 @@
         "verification.json run at 2c4d0ca"
       ],
       "phase": "verified",
-      "contractRevision": 1,
+      "contractRevision": 2,
       "implementationBase": "35be224"
     },
     "time-field": {

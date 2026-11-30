@@ -881,3 +881,7 @@ Frozen by the orchestrator on 2026-11-30 against integration commit 35be224. The
 - **A-5.** The remaining SD-1 to SD-11 and D-1 to D-5 are recorded as orchestrator-classified compatibility differences, not user-approved deviations. Keep the 205-case matrix; do not trim generated finite variants.
 - **A-6.** Under heavy machine load WebKit pointer input can be lost (decisions D-039, D-043); prefer keyboard and `fill` input except where a requirement is about the pointer.
 - **A-7.** Before implementing: delete your untracked draft of this contract, then `git merge --ff-only components/implementation`.
+
+## Orchestrator extension (revision 2)
+
+- **A-R2-1 (D-067).** Additive: `TextFieldReason` gains `'clear'`, and the handle's `propose(value, reason?)` takes an optional reason (default `'input'`). It exists for search-field's clear button and Escape. Nothing else changes: every existing TEXT-FIELD case passes unmodified, and one new TEXT-FIELD case proves the reason reaches `ui-value-request` and `ui-value-change`.
