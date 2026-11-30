@@ -340,19 +340,27 @@
       "contractRevision": 2
     },
     "disclosure-group": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "disclosure-group-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "c5af4f00170e124a489b3531ac055f3c68168640",
+      "owner": "sonnet-medium worker",
       "dependencies": [
         "disclosure"
       ],
-      "allowedPaths": [],
+      "allowedPaths": [
+        "packages/design-system/src/behaviours/disclosure-group/",
+        "packages/design-system/src/elements/disclosure-group.ts",
+        "packages/design-system/tests/browser/disclosure-group.spec.js",
+        "packages/design-system/docs/components/disclosure-group.md",
+        "packages/design-system/docs/implementation/contracts/disclosure-group.md",
+        "packages/design-system/docs/implementation/reports/disclosure-group.json"
+      ],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "phase": "contract-drafting"
     },
     "drop-zone": {
       "state": "verified",
