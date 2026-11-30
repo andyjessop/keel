@@ -793,8 +793,6 @@ export function attachGridList(root: HTMLElement, initial: GridListOptions = {})
     let lastError: unknown = null;
     let inputKind: PointerKind = 'mouse';
     let rootIntent = false;
-    /** The key (Enter or Space) pressed on a drag handle whose release starts the keyboard drag (OB-7). */
-    let handleKey: string | null = null;
 
     const hostDisabled = (el: HTMLElement): boolean =>
         el.matches(':disabled,[disabled],[data-ui-disabled]') || (el.getAttribute('aria-disabled') === 'true' && !ownedDisabled.has(el));
@@ -1914,14 +1912,6 @@ export function attachGridList(root: HTMLElement, initial: GridListOptions = {})
             return;
         }
 
-        if (where.kind === 'interactive' && hit && where.control?.getAttribute('data-ui-part') === 'drag-handle' && (e.key === ' ' || e.key === 'Enter') && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && sources.has(hit.key)) {
-            // The shared module starts a virtual drag from the handle's click, and the release of Enter then cancels it:
-            // start a keyboard drag on release instead (contract observation OB-7).
-            e.preventDefault();
-            handleKey = e.key;
-            return;
-        }
-
         if (where.kind === 'row' && hit && (e.key === ' ' || e.key === 'Enter') && !e.defaultPrevented) {
             const policy = itemPolicy(policyCtx(), hit.key);
             if ((e.key === ' ' && policy.pressable) || (e.key === 'Enter' && policy.hasAction)) e.preventDefault();
@@ -1985,15 +1975,6 @@ export function attachGridList(root: HTMLElement, initial: GridListOptions = {})
             const target = typeText(c, e.key);
             if (handled(list.send({ type: 'TYPE', target }))) consume();
         }
-    });
-    life.listen(root, 'keyup', (event) => {
-        const e = event as KeyboardEvent;
-        if (handleKey === null || e.key !== handleKey) return;
-        handleKey = null;
-        const where = locate(e.target);
-        if (where.kind !== 'interactive' || where.control?.getAttribute('data-ui-part') !== 'drag-handle') return;
-        e.preventDefault();
-        sources.get(where.hit.key)?.handle.start('keyboard');
     });
     life.listen(root, 'mousedown', (event) => {
         const e = event as MouseEvent;

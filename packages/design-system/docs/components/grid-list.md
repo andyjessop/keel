@@ -34,7 +34,7 @@ It follows the same collection model as `ui-listbox` (request protocol, `data-ui
 | `cell` | Exactly one inside every row, and inside `empty`. The component writes `role="gridcell"`; you supply the element. |
 | `label`, `description` | Optional text slots. The description joins the row's name. |
 | `selection-checkbox` | An `input[type=checkbox]` in the cell. The component writes its `checked`, names it "Select" plus the row, and disables it when the row cannot be selected. It always toggles. |
-| `drag-handle` | A `button` in the cell. Enter or Space on it starts a keyboard drag. |
+| `drag-handle` | A `button` in the cell. Enter or Space on it starts a drag session; Tab moves to the first target, the arrows navigate and Enter drops. |
 | `link` | An `a[href]` in the cell. The row's action opens it (see Links). |
 | `section`, `header` | A section needs a unique `data-ui-key` (`role="rowgroup"`). Sections do not nest. The header is presentational and names the section. |
 | `empty`, `load-more`, `status` | At most one of each; see Loading and Announcements. |

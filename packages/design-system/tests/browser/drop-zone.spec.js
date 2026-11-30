@@ -1002,6 +1002,18 @@ test('DROP-ZONE-004 virtual click on the affordance starts a drag (virtual)', as
   await run(() => document.querySelector('#source').click());
 });
 
+test('DROP-ZONE-004 Enter on the affordance starts a session that survives the key release', async () => {
+  await mountPage(SOURCE('', AFFORDANCE) + ZONE());
+  await configure('#source', () => ({ affordance: true }));
+  await run(() => document.querySelector('[data-ui-part="affordance"]').focus());
+  await key('Enter');
+  expect((await log('#source')).map((entry) => entry.type)).toEqual(['ui-drag-start']);
+  expect(await attr('#source', 'data-ui-dragging')).toBe('true');
+  expect((await log('#source')).filter((entry) => entry.type === 'ui-drag-end')).toEqual([]);
+  await key('Escape');
+  expect((await dragEnd()).detail).toMatchObject({ reason: 'cancel' });
+});
+
 test('DROP-ZONE-004 virtual click on a target drops (virtual)', async () => {
   await mountPage(SOURCE('', AFFORDANCE) + ZONE());
   await configure('#source', () => ({ affordance: true }));

@@ -1436,9 +1436,14 @@ function acquireService(doc: Document): Service {
         const send = (event: SEvent): void => {
             service.owner.send(event);
         };
+        // Keys pressed while this session is active. The release of a key that went down before the session began (the
+        // Enter that clicked an affordance, whose click arrives on key down) belongs to the start, not to the session.
+        const down = new Set<string>();
         const key = (phase: 'down' | 'up') => (raw: Event) => {
             const e = raw as KeyboardEvent;
             suppress(e);
+            if (phase === 'down') down.add(e.key);
+            else if (!down.delete(e.key)) return;
             const session = service.owner.snapshot.context.session;
             if (!session || service.owner.snapshot.state !== 'keyboard') return;
             const sample = sampleOf(service);

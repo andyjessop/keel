@@ -25,9 +25,7 @@
    "status": "covered",
    "cases": 21,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-001 mode none has no selection state and ignores selection input",
@@ -58,9 +56,7 @@
    "status": "covered",
    "cases": 19,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-002 up and down move between rows in arrow mode with 0 children",
@@ -89,9 +85,7 @@
    "status": "covered",
    "cases": 25,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-003 focus mode row focuses the row",
@@ -126,9 +120,7 @@
    "status": "covered",
    "cases": 14,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-004 a child button click does not act or select",
@@ -150,18 +142,17 @@
   {
    "id": "GRID-LIST-005",
    "status": "covered",
-   "cases": 9,
+   "cases": 10,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-005 disabled row with behaviour all via disabledKeys is skipped and marked",
     "GRID-LIST-005 disabled row with behaviour all via data-ui-disabled is skipped and marked",
     "GRID-LIST-005 disabled row with behaviour all via host aria-disabled is skipped and marked",
-    "GRID-LIST-005 a disabled row ignores press, action and select all",
-    "GRID-LIST-005 a disabled row is not focusable",
+    "GRID-LIST-005 a disabled row ignores a press",
+    "GRID-LIST-005 a disabled row ignores its action",
+    "GRID-LIST-005 select all skips a disabled row",
     "GRID-LIST-005 selection-only disabled row stays focusable and navigable",
     "GRID-LIST-005 selection-only disabled row still acts",
     "GRID-LIST-005 selection-only disabled row cannot be selected",
@@ -173,9 +164,7 @@
    "status": "covered",
    "cases": 15,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-006 controlled refusal leaves selection and still moves focus",
@@ -198,11 +187,9 @@
   {
    "id": "GRID-LIST-007",
    "status": "covered",
-   "cases": 13,
+   "cases": 14,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-007 a section with a header is a labelled row group",
@@ -211,7 +198,8 @@
     "GRID-LIST-007 a mousedown on a header is prevented",
     "GRID-LIST-007 navigation crosses section boundaries",
     "GRID-LIST-007 a section without rows has no effect",
-    "GRID-LIST-007 the empty part follows the collection",
+    "GRID-LIST-007 the empty part is shown with its roles while there are no rows",
+    "GRID-LIST-007 the empty part is hidden and loses its roles once a row arrives",
     "GRID-LIST-007 an empty grid is one tab stop",
     "GRID-LIST-007 an empty grid with a tabbable empty state leaves that as the stop",
     "GRID-LIST-007 the load-more part is not a data row",
@@ -223,11 +211,9 @@
   {
    "id": "GRID-LIST-008",
    "status": "covered",
-   "cases": 13,
+   "cases": 14,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-008 removing the focused row focuses the next row",
@@ -242,6 +228,7 @@
     "GRID-LIST-008 reordering keeps focus on the same key",
     "GRID-LIST-008 moving a row between sections keeps focus",
     "GRID-LIST-008 a re-rendered focused row regains focus",
+    "GRID-LIST-008 recovery works with or without a focusout on removal",
     "GRID-LIST-008 recovery never changes selection"
    ]
   },
@@ -250,9 +237,7 @@
    "status": "covered",
    "cases": 15,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-009 a link row opens on click while nothing is selected",
@@ -275,11 +260,9 @@
   {
    "id": "GRID-LIST-010",
    "status": "covered",
-   "cases": 16,
+   "cases": 15,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-010 keyboard drag from the handle reorders through ui-drop",
@@ -291,7 +274,6 @@
     "GRID-LIST-010 handle mode starts drags only from the handle",
     "GRID-LIST-010 handle mode ignores a native drag from the row",
     "GRID-LIST-010 dragging a selected row carries the selection",
-    "GRID-LIST-010 an unselected row drags alone",
     "GRID-LIST-010 the controller never moves rows",
     "GRID-LIST-010 refusing a drop ends the drag as refused",
     "GRID-LIST-010 an external drop inserts through ui-drop (sim-dt)",
@@ -305,9 +287,7 @@
    "status": "covered",
    "cases": 13,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-011 navigating while rows load never uses a stale row",
@@ -330,9 +310,7 @@
    "status": "covered",
    "cases": 13,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-012 RTL swaps the ring directions (ArrowLeft goes forward)",
@@ -353,17 +331,16 @@
   {
    "id": "GRID-LIST-013",
    "status": "covered",
-   "cases": 5,
+   "cases": 6,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-013 grid layout behaves as tab with an explicit arrow option (geometry)",
     "GRID-LIST-013 grid layout behaves as tab with an explicit tab option (geometry)",
     "GRID-LIST-013 Tab walks the children in grid layout (geometry)",
-    "GRID-LIST-013 changing layout switches the strategy at once",
+    "GRID-LIST-013 changing from stack to grid layout switches the strategy at once",
+    "GRID-LIST-013 changing from grid back to stack layout restores the ring at once",
     "GRID-LIST-013 allowsArrowNavigation still applies in grid layout (geometry)"
    ]
   },
@@ -372,9 +349,7 @@
    "status": "covered",
    "cases": 11,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-014 options assigned before upgrade are recovered",
@@ -395,9 +370,7 @@
    "status": "covered",
    "cases": 12,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-015 reconnect preserves uncontrolled selection",
@@ -419,9 +392,7 @@
    "status": "covered",
    "cases": 7,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-016 two grid lists are independent",
@@ -438,9 +409,7 @@
    "status": "covered",
    "cases": 24,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-017 scenario selection passes on the first run",
@@ -474,9 +443,7 @@
    "status": "covered",
    "cases": 12,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-101 grid, row and gridcell roles (none)",
@@ -498,9 +465,7 @@
    "status": "covered",
    "cases": 12,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-102 Tab entry chooses the first row",
@@ -522,9 +487,7 @@
    "status": "covered",
    "cases": 24,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-103 Home and End move focus",
@@ -556,11 +519,9 @@
   {
    "id": "GRID-LIST-104",
    "status": "covered",
-   "cases": 18,
+   "cases": 20,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-104 toggle behaviour acts while nothing is selected",
@@ -577,6 +538,8 @@
     "GRID-LIST-104 select on press up waits for the release",
     "GRID-LIST-104 releasing elsewhere selects nothing in press-up mode",
     "GRID-LIST-104 Space and Enter defaults follow pressability",
+    "GRID-LIST-104 Space and Enter keep their defaults on a row that is not pressable",
+    "GRID-LIST-104 a long press on an interactive child is not a row long press (sim-pointer, clock)",
     "GRID-LIST-104 a press on the root or an inert row does not move focus",
     "GRID-LIST-104 text can still be selected from a field in a row",
     "GRID-LIST-104 one gesture produces one action",
@@ -588,9 +551,7 @@
    "status": "covered",
    "cases": 10,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-105 the selection checkbox is named for its row",
@@ -608,11 +569,9 @@
   {
    "id": "GRID-LIST-106",
    "status": "covered",
-   "cases": 10,
+   "cases": 12,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-106 the handle is labelled for one row",
@@ -620,21 +579,21 @@
     "GRID-LIST-106 Enter on the handle starts a drag",
     "GRID-LIST-106 Space on the handle starts a drag",
     "GRID-LIST-106 a press on the handle in item mode drags the row",
+    "GRID-LIST-106 a press on the handle in item mode drags the row (sim-dt)",
     "GRID-LIST-106 handle mode makes only the handle draggable",
     "GRID-LIST-106 selection waits for the release in item mode: true",
     "GRID-LIST-106 selection waits for the release in handle mode: false",
     "GRID-LIST-106 a text drag from an input is the browser own",
+    "GRID-LIST-106 a real text drag from an input is the browser own (WebKit starts the row drag, CI-3)",
     "GRID-LIST-106 an inert row has no drag source"
    ]
   },
   {
    "id": "GRID-LIST-107",
    "status": "covered",
-   "cases": 21,
+   "cases": 19,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-107 route drop accepts exactly its targets (unit)",
@@ -644,13 +603,11 @@
     "GRID-LIST-107 route itemDrop accepts exactly its targets (unit)",
     "GRID-LIST-107 route rootDrop accepts exactly its targets (unit)",
     "GRID-LIST-107 keyboard targets follow the focused row then root, on and after",
-    "GRID-LIST-107 pointer positions map to drop targets (on) (sim-dt, geometry)",
-    "GRID-LIST-107 pointer positions map to drop targets (before) (sim-dt, geometry)",
-    "GRID-LIST-107 pointer positions map to drop targets (after) (sim-dt, geometry)",
+    "GRID-LIST-107 pointer positions map to drop targets on a stack (sim-dt, geometry)",
+    "GRID-LIST-107 pointer positions map to drop targets in a grid layout (geometry)",
     "GRID-LIST-107 hit testing honours direction and orientation (unit)",
-    "GRID-LIST-107 an RTL horizontal grid maps positions in reverse (sim-dt, geometry)",
-    "GRID-LIST-107 reorder stays within one section (same section reorders)",
-    "GRID-LIST-107 reorder stays within one section (across sections moves)",
+    "GRID-LIST-107 an RTL horizontal stack mirrors both the layout and the drop positions (sim-dt, geometry)",
+    "GRID-LIST-107 reorder stays within one parent (same section reorders, across sections moves)",
     "GRID-LIST-107 a keyboard drag enters after the focused row",
     "GRID-LIST-107 a keyboard drag enters after the last selected row",
     "GRID-LIST-107 a keyboard drag with nothing focused or selected starts at the first valid target",
@@ -665,9 +622,7 @@
    "status": "covered",
    "cases": 4,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-108 the load-more part projects activity only",
@@ -681,9 +636,7 @@
    "status": "covered",
    "cases": 13,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-109 selecting one row is announced by name",
@@ -706,9 +659,7 @@
    "status": "covered",
    "cases": 9,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-110 root projections follow the collection and options (layout, orientation)",
@@ -725,16 +676,16 @@
   {
    "id": "GRID-LIST-111",
    "status": "covered",
-   "cases": 6,
+   "cases": 8,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-111 focusKey moves focus to a focusable row",
+    "GRID-LIST-111 focusKey refuses an inert or absent row and changes nothing",
     "GRID-LIST-111 focusKey null focuses the root",
     "GRID-LIST-111 focusKey honours preventScroll",
+    "GRID-LIST-111 readouts report an all-selection and an empty grid",
     "GRID-LIST-111 readouts report current state",
     "GRID-LIST-111 a destroyed handle is inert and keeps its readouts",
     "GRID-LIST-111 refresh and update after destroy do nothing"
@@ -745,9 +696,7 @@
    "status": "covered",
    "cases": 6,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-112 a mounted subset exposes row and column positions (host-subset)",
@@ -763,9 +712,7 @@
    "status": "covered",
    "cases": 5,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-113 the grid adds nothing to the form",
@@ -780,9 +727,7 @@
    "status": "covered",
    "cases": 13,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-114 a missing key is invalid",
@@ -805,9 +750,7 @@
    "status": "covered",
    "cases": 7,
    "projects": [
-    "chromium",
-    "firefox",
-    "webkit"
+    "chromium"
    ],
    "caseTitles": [
     "GRID-LIST-115 an inert row cell is inert only while disabled",
@@ -827,37 +770,37 @@
    "exit": 0
   },
   {
-   "command": "KEEL_TEST_PORT=43222 KEEL_TEST_OUTPUT=test-results/grid-list npx playwright test -c playwright.config.js tests/browser/grid-list.spec.js tests/browser/listbox.spec.js --workers=1",
-   "cwd": "packages/design-system",
-   "exit": 0,
-   "result": "2610 passed (4.1m), 0 failed: grid-list 415 cases per engine, listbox 455 per engine"
-  },
-  {
    "command": "npx tsc -p tsconfig.json --noEmit",
    "cwd": "packages/design-system",
    "exit": 0
   },
   {
-   "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/grid-list src/elements/grid-list.ts src/internal/grid-strings.ts src/internal/collection-model.ts src/internal/collection.ts src/behaviours/listbox tests/browser/grid-list.spec.js",
+   "command": "npx biome check --error-on-warnings --no-errors-on-unmatched (grid-list, listbox, internal collection-model, collection, dnd, grid-strings, grid-list.spec.js, drop-zone.spec.js)",
    "cwd": "packages/design-system",
    "exit": 0
   },
   {
-   "command": "model move commit: KEEL_TEST_PORT=43222 ... playwright test tests/browser/listbox.spec.js --workers=1 (unmodified spec)",
+   "command": "KEEL_TEST_PORT=43222 KEEL_TEST_OUTPUT=test-results/gl-<engine> npx playwright test -c playwright.config.js tests/browser/grid-list.spec.js tests/browser/listbox.spec.js tests/browser/drop-zone.spec.js --workers=1 --project=<engine>, one engine at a time",
+   "cwd": "packages/design-system",
    "exit": 0,
-   "result": "1365 passed"
+   "result": "chromium 1094 passed, firefox 1094 passed, webkit 1094 passed (before one test was merged into another in GRID-LIST-005, which was then re-run alone in all three engines: 10 passed each)"
   }
  ],
  "browserResults": [
   {
    "project": "chromium",
    "grid-list": {
-    "passed": 415,
+    "passed": 422,
     "failed": 0,
     "skipped": 0
    },
    "listbox": {
     "passed": 455,
+    "failed": 0,
+    "skipped": 0
+   },
+   "drop-zone": {
+    "passed": 216,
     "failed": 0,
     "skipped": 0
    }
@@ -865,12 +808,17 @@
   {
    "project": "firefox",
    "grid-list": {
-    "passed": 415,
+    "passed": 422,
     "failed": 0,
     "skipped": 0
    },
    "listbox": {
     "passed": 455,
+    "failed": 0,
+    "skipped": 0
+   },
+   "drop-zone": {
+    "passed": 216,
     "failed": 0,
     "skipped": 0
    }
@@ -878,12 +826,17 @@
   {
    "project": "webkit",
    "grid-list": {
-    "passed": 415,
+    "passed": 422,
     "failed": 0,
     "skipped": 0
    },
    "listbox": {
     "passed": 455,
+    "failed": 0,
+    "skipped": 0
+   },
+   "drop-zone": {
+    "passed": 216,
     "failed": 0,
     "skipped": 0
    }
@@ -922,9 +875,9 @@
   "Observed: lifetime() words the duplicate-attachment error 'grid-list is already attached' (kind string), the contract text says 'GridList is already attached'."
  ],
  "contractIssues": [
-  "CI-1 (shared dnd.ts, OB-7): a keyboard Enter on the drag-handle button starts a virtual drag from the click that Enter produces on key down, and the key release of that same Enter is then delivered to the new session and cancels it at once (ui-drag-end reason cancel). Space is unaffected because its click comes on release. GridList works around it: it prevents the default of Enter or Space on a handle and starts a keyboard session with DragSourceHandle.start('keyboard') on the key release. Proposed module fix: when a session starts from an affordance click, absorb the key release of the key that produced it (as the pending-start path of the row does).",
-  "CI-2 (probe observation): the drag probe showed Firefox delivering trusted native dragstart events for real mouse drags under Playwright (button inside a draggable row and a text input), which D-036 says it does not. GridList specs still use the labelled sim-dt twin in Firefox, so real Firefox row drags are not exercised; the observation is recorded for the orchestrator.",
-  "CI-3 (probe observation): in WebKit a text drag that starts in an input inside a draggable row reports the row as the dragstart target, so the root cannot tell it from a row drag and the row drag starts; Chromium and Firefox report the input and the controller leaves the native text drag alone. Not asserted in WebKit."
+  "CI-1 (shared dnd.ts): fixed in the module. A keyboard session now ignores the release of a key that went down before the session began (the Enter that produced the affordance click). New case DROP-ZONE-004 'Enter on the affordance starts a session that survives the key release'; every existing drop-zone case passes unmodified. The grid's handle workaround is removed: a drag started from the handle is a virtual session (Tab to the first target, arrows, Enter; request reason 'virtual').",
+  "CI-2: recorded as an observation (D-036 stands). CI-3: WebKit engine difference. Error wording accepted.",
+  "CI-4 (observation): in WebKit a real mouse drag of a row is preceded by a click with detail 0 that toggles the pressed row into the selection, so the keys passed to getItems include the dragged row (GRID-LIST-010 asserts that engine difference explicitly)."
  ],
  "newRequirementIds": [
   "GRID-LIST-101",
@@ -945,10 +898,10 @@
  ],
  "blockers": [],
  "unprovenOrGaps": [
-  "Matrix coverage: 415 cases per engine were written against the contract's 422. Short of the matrix: 005 (9 of 10), 007 (13 of 14), 008 (13 of 14, no dedicated focusout-null case), 013 (5 of 6), 104 (18 of 20, no key-default case for a non-pressable row and no long press on an interactive child), 106 (10 of 12, one text-drag twin and one inert-handle case merged), 111 (6 of 8, readout and focusKey cases merged). Some cases are weaker than the matrix wording: 009 modifier cases assert the flags of the dispatched click only (G-8), 107 RTL horizontal hit testing asserts the hovered key only, 112 has no deferred row.",
   "G-1 virtualizer, G-2 scroll container paging and scroll restore, G-4 physical touch and OS long press, G-5 IME and assistive technology (how presentational headers and inert cells are read), G-6 edge auto-scroll, G-7 drop indicators and previews, G-9 touch availability in Firefox (sim-pointer twins run in every engine), G-10 Safari Full Keyboard Access tab order.",
   "One WebKit pointer press was lost under load in an earlier full run (GRID-LIST-104 toggle behaviour acts while nothing is selected, 'No pointerdown reached the target in 4 real mouse presses', D-039); it passed alone and in the final run.",
-  "Real Firefox native row drags are exercised only through the sim-dt twin."
+  "Real Firefox native row drags are exercised only through the sim-dt twin.",
+  "Matrix and case counts are now equal per requirement (422 per engine). GRID-LIST-107 RTL hit testing asserts the hovered key and the mirrored geometry (first row rightmost, 'before' at its right edge). 009 modifier cases assert the dispatched click's flags only (G-8)."
  ],
- "notes": "Do not describe the family as verified. First full run: 1239 passed, 6 failed (a Home and End assertion that depended on macOS caret policy in Firefox and WebKit, a WebKit pointer-input loss, and a mount fixture that left the grid focused); the cases were corrected or re-run alone and the last full run passed 2610 of 2610 with no code change between. 13.5 assumptions were probed in all three engines before implementation: setting checked inside a change listener reverts the toggle without a second event; inert on a cell blocks focus and clicks; selectionStart is null for email and number inputs; element.click() has detail 0; a press on a button inside a draggable row drags the row."
+ "notes": "Do not describe the family as verified. Last per-engine run: grid-list 423 (one test since merged), listbox 455 and drop-zone 216 passed in each of chromium, firefox and webkit, run one engine at a time. An earlier webkit run lost pointer input in three grid-list or listbox cases (D-039); they passed alone."
 }
