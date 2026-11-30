@@ -925,3 +925,33 @@ Frozen by the orchestrator on 2026-11-30 against integration commit 5c05a3c. The
 - **A-6.** G-4 to G-12 and G-14 to G-21 are approved as recommended. G-7 follows the listbox precedent (a request only for a real change) and G-16 keeps the source's focus-only arrows in single mode (P-16), both recorded as differences. G-10: adoption is group-level only; a standalone toggle attachment on an item makes the collection invalid.
 - **A-7.** P-1 to P-18 are recorded compatibility differences. Adjust the matrix for A-1 and A-2 (the tab-stop and Home/End rows follow the brief) before writing cases, and state the final total. Cases 005k to 005q re-verify toggle-button cases 005 and 006 against this group. Run engines one at a time with one worker (D-048) on port 43249.
 - **A-8.** Before implementing: delete your untracked draft, merge `components/implementation` into `comp/toggle-button-group`, and confirm the frozen hash.
+
+## Matrix revision 2 (worker, for amendments A-1, A-2 and A-4)
+
+Recorded by the worker in Phase B before any case was written. The body above is the frozen revision 1 text, kept for the record. Where this section and the body differ, this section governs.
+
+**Model applied.** Roving tab stop (A-1): exactly one enabled item has `tabindex="0"`, the last focused enabled item, else the first selected enabled item, else the first enabled item. Every other item has `tabindex="-1"`. The group owns `tabindex` on items and restores it conditionally on destroy. Arrow keys move focus over the group's own registered items, skipping native-disabled items, without wrapping. Home and End move focus to the first and last enabled item. Page keys are not handled (A-2). Tab leaves the group, and the focused item is the only Tab stop. Keyboard re-entry lands on the roving item. No focus memory is kept outside the roving item, and no modality is read (A-5: K04 is listed, but nothing reads the modality service, because keyboard re-entry is native once the roving tab stop is correct).
+
+**Recorded differences from the source (SD, A-1 and A-2).** SD-1: the source's toolbar keeps every enabled item in the native tab order and uses a Tab hop with memory (`useToolbar.ts` 96-107, 126-146). SD-2: the source does not handle Home or End (`useToolbar.ts` 78-111). Both replace P-14 and P-15 of the body.
+
+**Superseded rows, rewritten or removed.**
+
+| ID | Change |
+| --- | --- |
+| 002h | Rewritten: exactly one enabled item has `tabindex="0"` (roving), others `-1`. A host `tabindex` is restored on destroy (see 011h). |
+| 002i | Rewritten: Home and End move to the first and last enabled item and are prevented. |
+| 002j | Rewritten: PageUp and PageDown are not handled. Focus is unchanged and the key is not prevented. |
+| 002k | Rewritten: Tab from outside enters at the roving item. |
+| 002l | Rewritten: after an arrow move, the new item is the roving item, and Tab leaves the group from it. |
+| 002m | Rewritten: Shift+Tab from the roving item leaves the group backwards. |
+| 002n | Rewritten: keyboard re-entry lands on the last focused (roving) item. |
+| 002o | Rewritten: pointer focus on an item makes it the roving item. |
+| 002r | Rewritten: a nested item in a plain wrapper takes its registered position. A focusable that is not an item is not part of the arrow walk. |
+| 002u | New: when every item is disabled, no item has `tabindex="0"`. |
+| 005a | Rewritten: removing the focused item moves focus to `body`, and the roving item is recomputed from the remaining items. |
+| 005i | Rewritten: a replacement with the same key does not inherit the roving item. The roving item falls back to the first selected, else the first enabled. |
+| 010e | Rewritten: disconnect clears the roving item. Reconnect uses the fallback rule. |
+| 011h | New: destroy restores a host `tabindex` that the group overwrote, when the group's write is still in place. |
+| 107 | Rewritten: script focus on item B makes B the roving item. |
+
+**Totals after revision 2.** 001: 12. 002: 21. 003: 20. 004: 10. 005: 17. 006: 9. 007: 11. 008: 10. 009: 5. 010: 8. 011: 8. 012: 4. Requirements 001 to 012: 135 rows. Requirements 101 to 119: 30 rows (101: 3; 102: 6; 103: 1; 104: 4; 105 to 119 with 110 split: 16). **Total: 165 rows.** Cases 005k to 005q re-verify toggle-button cases 005 and 006 against the real group.
