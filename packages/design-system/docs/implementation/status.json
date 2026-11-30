@@ -1008,10 +1008,10 @@
       "evidence": []
     },
     "tooltip": {
-      "state": "running",
+      "state": "contract-ready",
       "taskId": "ad20cb7c2e615780c",
       "attemptId": "tooltip-1",
-      "contractSha256": null,
+      "contractSha256": "bfb91a30c55227bec7e0abed0e1a2e4252f47612b47a6fdfa34c37ef4ecaf0c5",
       "baseCommit": "170f29e6287c488d413230ff3893eb059d9b46b5",
       "owner": "sonnet-medium worker",
       "dependencies": [
@@ -1025,12 +1025,14 @@
         "packages/design-system/docs/implementation/contracts/tooltip.md",
         "packages/design-system/docs/implementation/reports/tooltip.json",
         "packages/design-system/src/react/tooltip.tsx",
-        "packages/design-system/src/react/instant.tsx"
+        "packages/design-system/src/react/instant.tsx",
+        "packages/design-system/src/internal/warmup.ts"
       ],
       "resultCommit": null,
       "integrationCommit": null,
       "evidence": [],
-      "phase": "contract-drafting"
+      "phase": "implementation",
+      "contractRevision": 1
     },
     "tree": {
       "state": "pending",
