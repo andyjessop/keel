@@ -7,8 +7,8 @@
   "branch": "comp/virtualizer",
   "contract": {
     "path": "packages/design-system/docs/implementation/contracts/virtualizer.md",
-    "sha256": null,
-    "state": "drafting"
+    "sha256": "20f6d3ea0196fd62f4b0d13c4fa73dea300db547320be451e7e3719c6dc636a6",
+    "state": "frozen"
   },
   "conventions": {
     "path": "packages/design-system/docs/implementation/conventions.md",
