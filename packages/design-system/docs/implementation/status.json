@@ -69,7 +69,7 @@
       "state": "integrated",
       "taskId": "a343b83e610b57045",
       "attemptId": "calendar-1",
-      "contractSha256": "0b8a6dc81ee0ee02ddcf23f8121b5a2a3434a7eb99a405cd9b37f64d40486b49",
+      "contractSha256": "680d47c10004989f802174b9e6f0ff4a0c86b51a7a7bf95966bce3e8217014e0",
       "baseCommit": "0a84c908a567594bb403ae0d89b055874411de14",
       "owner": "sonnet-high worker",
       "dependencies": [
@@ -87,7 +87,7 @@
       "integrationCommit": null,
       "evidence": [],
       "phase": "integration",
-      "contractRevision": 2
+      "contractRevision": 3
     },
     "checkbox": {
       "state": "contract-ready",
@@ -707,7 +707,10 @@
         "packages/design-system/tests/browser/range-calendar.spec.js",
         "packages/design-system/docs/components/range-calendar.md",
         "packages/design-system/docs/implementation/contracts/range-calendar.md",
-        "packages/design-system/docs/implementation/reports/range-calendar.json"
+        "packages/design-system/docs/implementation/reports/range-calendar.json",
+        "packages/design-system/src/behaviours/calendar/",
+        "packages/design-system/tests/browser/calendar.spec.js",
+        "packages/design-system/docs/components/calendar.md"
       ],
       "resultCommit": null,
       "integrationCommit": null,

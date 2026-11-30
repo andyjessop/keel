@@ -1337,3 +1337,10 @@ Recorded by the orchestrator on 2026-11-30 under contract change control, from t
 
 - **R2-1 (CAL-IMPL-1, CALENDAR-004).** Source parity, checked against the pinned `useCalendarCell.ts` (an invalid cell that is not disabled has `isSelected = true`): a selected date that becomes unavailable stays selected and is shown invalid; the committed value is unchanged. The orchestrator changed `model.ts` and the CALENDAR-004 case at integration (decision D-059).
 - **R2-2.** CAL-IMPL-2 to CAL-IMPL-5 and the listed implementation differences (click reason from a keydown flag, `generateParts` fixed per attachment, the counted document `focusin` listener, the two one-task deferrals, heading era honouring `format.era`) are accepted as reported.
+
+## Orchestrator extension (revision 3)
+
+Recorded by the orchestrator on 2026-11-30 under contract change control, for RangeCalendar (its contract issue RC-01).
+
+- **R3-1.** An additive, default-off overlay surface is added to `behaviours/calendar` exactly as specified in section 12.1 of `contracts/range-calendar.md`: `CalendarOptions.externalSelection` and `CalendarOptions.overlay` (`CalendarOverlay`: `highlight`, `committed`, `anchor`, `invalid`, `invalidRange`, `min`, `max`, `isDateUnavailable`, `prompt`), `handle.setOverlay(overlay | null)` (no epoch bump, no request), `handle.moveFocus(iso, reason, originalEvent?)` (ordinary request protocol), `onFocusChange({value, iso, reason, visibleStart})`, `CalendarView.selection`, `CalendarCellView.range` and `CalendarCellView.prompt`, `projectCells` writing `data-ui-range` and `aria-description` only when an overlay supplies them, and the overlay's bounds and availability applied wherever the calendar reads min, max and availability.
+- **R3-2.** With no overlay, behaviour is unchanged: all existing CALENDAR cases must pass unmodified. New cases CALENDAR-114 to CALENDAR-119 protect the extension for dependants. The change is implemented by the range-calendar worker under this revision (single writer; the calendar worker has finished).
