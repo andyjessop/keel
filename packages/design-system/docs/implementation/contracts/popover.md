@@ -1049,3 +1049,7 @@ Frozen by the orchestrator on 2026-11-30 against integration commit 039dae5. The
 - **A-9.** All other P-n and B-n items are recorded as orchestrator-classified compatibility differences or breaking changes, not user-approved deviations.
 - **A-10.** `suite.consumeBrowserErrors(pattern)` is async (decision D-026).
 - **A-11.** Before implementing: delete your untracked draft of this contract, then `git merge --ff-only components/implementation`.
+
+## Orchestrator correction (revision 2)
+
+- **A-12 (D-064).** `TRIGGER_TYPES` (and the `data-ui-trigger` vocabulary) gains `tooltip`, appended last so existing values keep their order. Tooltip reuses the popover's trigger relationship with `triggerType: "tooltip"`. POPOVER-112 now expects `["popover", "menu", "select", "combobox", "dialog", "date-picker", "preview", "tooltip"]`. No other popover behaviour changes.

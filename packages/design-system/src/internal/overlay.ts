@@ -249,7 +249,7 @@ export function isTopmostModal(surface: Element): boolean {
 }
 
 /** The registry-wide reasons for `ui-open-request`. Families use the subset they can produce. */
-export const OPEN_REASONS = ['trigger', 'command', 'escape', 'outside-press', 'focus-out', 'close-button', 'scroll', 'native'] as const;
+export const OPEN_REASONS = ['trigger', 'command', 'escape', 'outside-press', 'focus-out', 'close-button', 'scroll', 'native', 'hover', 'focus', 'leave', 'blur', 'press'] as const;
 export type OpenReason = (typeof OPEN_REASONS)[number];
 
 export type Side = 'top' | 'bottom' | 'left' | 'right';

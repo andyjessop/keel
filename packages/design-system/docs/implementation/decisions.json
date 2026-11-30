@@ -606,6 +606,38 @@
         "CALENDAR-114",
         "RANGE-CALENDAR-*"
       ]
+    },
+    {
+      "id": "D-063",
+      "title": "Press filter and grid-list shared surfaces",
+      "decision": "PressOptions.accepts(event) filters the raw events a press handles, so a collection row ignores presses that start in interactive children (grid-list GL-02; FOUNDATION-047). Grid-list may move listbox's pure collection model into src/internal/collection-model.ts (with CollectionSource lifted into collection.ts) on condition that listbox passes unchanged, and owns src/internal/grid-strings.ts. Collection vocabulary adds cell, selection-checkbox, drag-handle and link parts. A separate focusables module is declined in favour of overlay.tabbables.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "GRID-LIST-*",
+        "LISTBOX-*"
+      ]
+    },
+    {
+      "id": "D-064",
+      "title": "Tooltip shared registrations and defaults",
+      "decision": "OPEN_REASONS adds hover, focus, leave, blur and press; data-ui-trigger and popover TRIGGER_TYPES add tooltip. Tooltip owns the per-document warm-up service src/internal/warmup.ts. Keel keeps its documented tooltip defaults (delay 500 ms, closeDelay 100 ms, placement bottom start) as recorded differences from the source (1500 ms, 500 ms, top).",
+      "authority": "orchestrator (existing Keel defaults)",
+      "kind": "compatibility-difference",
+      "affects": [
+        "TOOLTIP-*"
+      ]
+    },
+    {
+      "id": "D-065",
+      "title": "Field group mode",
+      "decision": "attachField gains an additive group option (form contract revision 2) so CheckboxGroup reuses field validation, server errors and reset over several native items with one validity carrier and an ARIA surface. Implemented by the checkbox-group worker; form, text-field, checkbox and select must pass unmodified.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "FORM-111",
+        "CHECKBOX-GROUP-*"
+      ]
     }
   ]
 }

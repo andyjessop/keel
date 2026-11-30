@@ -1,0 +1,656 @@
+{
+  "schemaVersion": 1,
+  "familyId": "tooltip",
+  "attemptId": "tooltip-1",
+  "contractSha256": "bfb91a30c55227bec7e0abed0e1a2e4252f47612b47a6fdfa34c37ef4ecaf0c5",
+  "sharedRulesSha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851",
+  "baseCommit": "170f29e6287c488d413230ff3893eb059d9b46b5",
+  "integrationBaseCommit": "52cabe5 (components/implementation merged into comp/tooltip)",
+  "resultCommit": null,
+  "status": "review",
+  "changedPaths": [
+    "packages/design-system/src/internal/warmup.ts",
+    "packages/design-system/src/behaviours/tooltip/index.ts",
+    "packages/design-system/src/behaviours/tooltip/machine.ts",
+    "packages/design-system/src/behaviours/tooltip/options.ts",
+    "packages/design-system/src/elements/tooltip.ts",
+    "packages/design-system/src/react/tooltip.tsx",
+    "packages/design-system/src/react/instant.tsx",
+    "packages/design-system/tests/browser/tooltip.spec.js",
+    "packages/design-system/docs/components/tooltip.md",
+    "packages/design-system/docs/implementation/reports/tooltip.json"
+  ],
+  "requirements": [
+    {
+      "id": "TOOLTIP-001",
+      "projects": {
+        "chromium": {
+          "cases": 14,
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 14,
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 14,
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 14
+    },
+    {
+      "id": "TOOLTIP-002",
+      "projects": {
+        "chromium": {
+          "cases": 13,
+          "passed": 13,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 13,
+          "passed": 13,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 13,
+          "passed": 13,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 13
+    },
+    {
+      "id": "TOOLTIP-003",
+      "projects": {
+        "chromium": {
+          "cases": 4,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 4,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 4,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 4
+    },
+    {
+      "id": "TOOLTIP-004",
+      "projects": {
+        "chromium": {
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 7
+    },
+    {
+      "id": "TOOLTIP-005",
+      "projects": {
+        "chromium": {
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 9
+    },
+    {
+      "id": "TOOLTIP-006",
+      "projects": {
+        "chromium": {
+          "cases": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 8
+    },
+    {
+      "id": "TOOLTIP-007",
+      "projects": {
+        "chromium": {
+          "cases": 10,
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 10,
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 10,
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 10
+    },
+    {
+      "id": "TOOLTIP-008",
+      "projects": {
+        "chromium": {
+          "cases": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 8
+    },
+    {
+      "id": "TOOLTIP-009",
+      "projects": {
+        "chromium": {
+          "cases": 10,
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 10,
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 10,
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 10
+    },
+    {
+      "id": "TOOLTIP-010",
+      "projects": {
+        "chromium": {
+          "cases": 14,
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 14,
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 14,
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 14
+    },
+    {
+      "id": "TOOLTIP-011",
+      "projects": {
+        "chromium": {
+          "cases": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 8
+    },
+    {
+      "id": "TOOLTIP-012",
+      "projects": {
+        "chromium": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 6
+    },
+    {
+      "id": "TOOLTIP-013",
+      "projects": {
+        "chromium": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 6
+    },
+    {
+      "id": "TOOLTIP-014",
+      "projects": {
+        "chromium": {
+          "cases": 3,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 3,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 3,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 3
+    },
+    {
+      "id": "TOOLTIP-101",
+      "projects": {
+        "chromium": {
+          "cases": 5,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 5,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 5,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 5
+    },
+    {
+      "id": "TOOLTIP-102",
+      "projects": {
+        "chromium": {
+          "cases": 14,
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 14,
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 14,
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 14
+    },
+    {
+      "id": "TOOLTIP-103",
+      "projects": {
+        "chromium": {
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 7
+    },
+    {
+      "id": "TOOLTIP-104",
+      "projects": {
+        "chromium": {
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 9
+    },
+    {
+      "id": "TOOLTIP-105",
+      "projects": {
+        "chromium": {
+          "cases": 3,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 3,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 3,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 3
+    },
+    {
+      "id": "TOOLTIP-106",
+      "projects": {
+        "chromium": {
+          "cases": 4,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 4,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 4,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 4
+    },
+    {
+      "id": "TOOLTIP-107",
+      "projects": {
+        "chromium": {
+          "cases": 5,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 5,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 5,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 5
+    },
+    {
+      "id": "TOOLTIP-108",
+      "projects": {
+        "chromium": {
+          "cases": 5,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 5,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 5,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 5
+    },
+    {
+      "id": "TOOLTIP-109",
+      "projects": {
+        "chromium": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 6
+    }
+  ],
+  "commands": [
+    {
+      "command": "cd packages/design-system && npm run build:browser",
+      "exitStatus": 0
+    },
+    {
+      "command": "KEEL_TEST_PORT=43252 KEEL_TEST_OUTPUT=test-results/tooltip npx playwright test -c playwright.config.js tests/browser/tooltip.spec.js --workers=1 --project=chromium",
+      "exitStatus": 0
+    },
+    {
+      "command": "... --project=firefox",
+      "exitStatus": 0
+    },
+    {
+      "command": "... --project=webkit",
+      "exitStatus": 0
+    },
+    {
+      "command": "npx tsc -p tsconfig.json --noEmit",
+      "exitStatus": 0
+    },
+    {
+      "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/tooltip src/elements/tooltip.ts src/internal/warmup.ts src/react/tooltip.tsx src/react/instant.tsx tests/browser/tooltip.spec.js",
+      "exitStatus": 0
+    }
+  ],
+  "browserResults": [
+    {
+      "project": "chromium",
+      "cases": 178,
+      "passed": 178,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "workers": 1
+    },
+    {
+      "project": "firefox",
+      "cases": 178,
+      "passed": 178,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "workers": 1
+    },
+    {
+      "project": "webkit",
+      "cases": 178,
+      "passed": 178,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "workers": 1
+    }
+  ],
+  "resourceChecks": [
+    "Every case runs expectReleased through the harness after fixture removal (all counted resource kinds back to baseline).",
+    "TOOLTIP-009 reads the ledger with members attached (one warmup service and its cool-down timer) and after removal (zero).",
+    "TOOLTIP-008 compares lateCallbacks before and after removed timers.",
+    "TOOLTIP-014 compares ledger totals across repeated and reversed passes on one page."
+  ],
+  "sourceDifferences": [
+    "SD-01..SD-18, P-01..P-12 and B-01..B-14 as recorded in contract section 10 and the orchestrator's amendments A-4; implemented as frozen."
+  ],
+  "contractIssues": [
+    "CI-1 (machine detail, no contract change needed): an uncontrolled-pointer rest. After a fixture replacement or reconnect a resting pointer over the new trigger is a genuine hover in every engine that re-dispatches pointer events (Firefox did in TOOLTIP-008); the cases move the replacement away or stop short of the new delay. Recorded so the contract's TOOLTIP-008 wording 'no open from the old timer' is read as 'not from the old timer'.",
+    "CI-2: a controlled host that withdraws its intent while a show is in flight (request answered true then false synchronously) leaves the popup natively open for one task; the machine's closed|OBSERVED(open) row now hides it again (instant) when intent is false. This row is not in the frozen table; it is an addition within the 'race remnant' row's guard.",
+    "CI-3: TOOLTIP-106 anchor loss is exercised by removing a custom `anchor` element, not by hiding the trigger: the shared positioning service detects removal and clipping but a display:none trigger raises no observer event (the popover suite likewise tests removal and clipping). The contract row said 'hidden'; the case covers the removal path."
+  ],
+  "blockers": [],
+  "evidenceGaps": [
+    "G-01 trusted pen input (labelled simulation)",
+    "G-02 trusted touch only in chromium and webkit (firefox runs the labelled simulation in the same case)",
+    "G-03 layout-induced hover re-evaluation (labelled simulation)",
+    "G-04 screen-reader behaviour is manual",
+    "G-05 pinch zoom and virtual keyboard",
+    "G-06 CSS-driven exit animation represented by Web Animations"
+  ],
+  "notes": "U-1 and U-5 were exercised implicitly (real mouse movement yields enter then move in all three engines; touchscreen.tap ran in chromium and webkit). U-2 is simulation only. The orchestrator verifies this result on the integration tree."
+}
