@@ -46,7 +46,20 @@ export interface FieldSource<V> {
     isEmpty?(value: V): boolean;
 }
 
+/**
+ * Group mode (form contract revision 2): one field over several native controls
+ * (for example the items of a checkbox group).
+ */
+export interface FieldGroup {
+    /** Receives `aria-invalid` and the owned `aria-labelledby`/`aria-describedby` tokens. The root or inside it. */
+    readonly surface: HTMLElement;
+    /** The current controls in tree order, re-read on every observation. May be empty. */
+    items(): readonly (HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement)[];
+}
+
 export interface FieldOptions<V = string> extends FieldSettings<V> {
+    /** Group mode. Fixed for an attachment; changes in `update` are ignored. */
+    group?: FieldGroup;
     /** Default `[control.name]` when non-empty. Server errors are looked up by every name. */
     names?: readonly string[];
     /** Default: the native control's value and defaultValue. */

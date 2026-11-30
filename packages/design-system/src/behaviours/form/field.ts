@@ -36,11 +36,26 @@ import {
     reportHostError,
     snapshotValidity,
 } from './native';
-import type { FieldHandle, FieldOptions, FieldSource, ValidationBehavior, ValidationResult } from './types';
+import type { FieldHandle, FieldOptions, FieldSource, ValidationBehavior, ValidationResult, ValidityDetails } from './types';
+
+const NO_DETAILS: ValidityDetails = {
+    badInput: false,
+    customError: false,
+    patternMismatch: false,
+    rangeOverflow: false,
+    rangeUnderflow: false,
+    stepMismatch: false,
+    tooLong: false,
+    tooShort: false,
+    typeMismatch: false,
+    valueMissing: false,
+    valid: true,
+};
 
 const DEFAULT_CONFIG: FormConfig = { behaviour: 'native', errors: undefined, snapshotId: 0, cleared: new Set() };
 
 export interface FieldParts {
+    /** The `input` part. In group mode the controls come from `FieldGroup.items()` and this is a placeholder never used. */
     control: FieldControl;
     label: HTMLElement | null;
     description: HTMLElement | null;
@@ -48,7 +63,15 @@ export interface FieldParts {
 }
 
 /** Find the field's parts. Throws a descriptive error for a structure that cannot be managed. */
-export function discoverParts(root: HTMLElement): FieldParts {
+export function discoverParts(root: HTMLElement, grouped = false): FieldParts {
+    if (grouped) {
+        return {
+            control: undefined as unknown as FieldControl,
+            label: optionalPart(root, 'label'),
+            description: optionalPart(root, 'description'),
+            error: optionalPart(root, 'error'),
+        };
+    }
     const control = part(root, 'input');
     if (!isFieldControl(control)) throw new Error(`The input part of a field must be a native input, textarea or select, not <${control.localName}>`);
     return {
@@ -106,21 +129,37 @@ export function hasHostContent(error: Element | null): boolean {
 export function attachField<V = string>(root: HTMLElement, initial: FieldOptions<V> = {}): FieldHandle<V> {
     assertFieldOptions(initial);
     const life = lifetime(root, 'form-field');
+    const group = initial.group;
+    if (group && !root.contains(group.surface)) {
+        life.destroy();
+        throw new TypeError('group.surface must be the root or inside it');
+    }
     let found: FieldParts;
     try {
-        found = discoverParts(root);
+        found = discoverParts(root, !!group);
     } catch (error: unknown) {
         life.destroy();
         throw error;
     }
-    const { control } = found;
+    const grouped = !!group;
+    /** The control that carries validity: the input part, or in group mode the first item that is not disabled. */
+    const carrierOf = (): FieldControl | null => {
+        if (!group) return found.control;
+        for (const item of group.items()) if (!disabledByForm(item)) return item;
+        return null;
+    };
+    /** The control that decides the form: the input part, or the first item. */
+    const anchorOf = (): FieldControl | null => (group ? (group.items()[0] ?? null) : found.control);
+    const isItem = (target: EventTarget | null): target is FieldControl =>
+        !!group && !!target && (group.items() as readonly unknown[]).includes(target);
+    const surface: HTMLElement = group ? group.surface : found.control;
     let { label, description, error } = found;
     const doc = root.ownerDocument;
-    const fallback = nativeSource(control);
+    const fallback: FieldSource<unknown> = group ? { value: () => '', baseline: () => '' } : nativeSource(found.control);
 
     // --- parts: IDs, text ownership ------------------------------------------------
     const isNativeLabel = (el: HTMLElement | null): boolean =>
-        !!el && el.localName === 'label' && (el as HTMLLabelElement).control === control;
+        !!el && el.localName === 'label' && !grouped && (el as HTMLLabelElement).control === found.control;
     const ensureId = (el: HTMLElement | null): void => {
         if (el && !el.id) life.attr(el, 'id', generateId(doc, 'form'));
     };
@@ -156,7 +195,8 @@ export function attachField<V = string>(root: HTMLElement, initial: FieldOptions
     let formScope: Scope | undefined;
     let member: FormMember | undefined;
     const bindForm = (): boolean => {
-        const next = formOf(control);
+        const anchor = anchorOf();
+        const next = anchor ? formOf(anchor) : null;
         if (formScope?.alive && next === form) return false;
         formScope?.destroy();
         formScope = undefined;
@@ -177,7 +217,7 @@ export function attachField<V = string>(root: HTMLElement, initial: FieldOptions
         scope.listen(form, 'reset', () => {
             if (owner.alive) owner.send({ type: 'RESET_SEEN' });
         });
-        observeFormReset(scope, control, () => {
+        observeFormReset(scope, anchor ?? root, () => {
             if (owner.alive) owner.send({ type: 'RESET' });
         });
         return true;
@@ -186,22 +226,37 @@ export function attachField<V = string>(root: HTMLElement, initial: FieldOptions
 
     // --- native listeners ---------------------------------------------------------
     const native = (): boolean => owner.snapshot.context.settings.events === 'native';
-    life.listen(control, 'input', () => {
-        if (native()) owner.send({ type: 'EDITED' });
+    // Single control: listen on it. Group mode: delegate on the root for events whose target is an item.
+    const eventHost: EventTarget = group ? root : found.control;
+    const mine = (event: Event): boolean => !group || isItem(event.target);
+    life.listen(eventHost, 'input', (event) => {
+        if (native() && mine(event)) owner.send({ type: 'EDITED' });
     });
-    life.listen(control, 'change', () => {
-        if (native()) owner.send({ type: 'COMMITTED' });
+    life.listen(eventHost, 'change', (event) => {
+        if (native() && mine(event)) owner.send({ type: 'COMMITTED' });
     });
-    life.listen(control, 'focusout', () => {
-        if (native()) owner.send({ type: 'BLURRED' });
+    life.listen(eventHost, 'focusout', (event) => {
+        if (!native() || !mine(event)) return;
+        // Moving between items of a group is not leaving the group.
+        if (group) {
+            const next = (event as FocusEvent).relatedTarget;
+            if (next instanceof Node && group.surface.contains(next)) return;
+        }
+        owner.send({ type: 'BLURRED' });
     });
-    life.listen(control, 'invalid', (event) => {
-        if (!native()) return;
-        const prevented = event.defaultPrevented;
-        // The browser's own bubble is replaced by the ARIA display; aria mode leaves native behaviour alone.
-        if (behaviourOf(owner.snapshot.context) === 'native') event.preventDefault();
-        owner.send({ type: 'INVALID', first: !prevented && !!form && firstInvalid(form) === control });
-    });
+    life.listen(
+        eventHost,
+        'invalid',
+        (event) => {
+            if (!native() || !mine(event)) return;
+            const prevented = event.defaultPrevented;
+            // The browser's own bubble is replaced by the ARIA display; aria mode leaves native behaviour alone.
+            if (behaviourOf(owner.snapshot.context) === 'native') event.preventDefault();
+            const target = event.target as Element;
+            owner.send({ type: 'INVALID', first: !prevented && !!form && firstInvalid(form) === target });
+        },
+        group ? { capture: true } : undefined,
+    );
 
     // --- projection ---------------------------------------------------------------
     let previous: FieldRelations = {};
@@ -210,7 +265,7 @@ export function attachField<V = string>(root: HTMLElement, initial: FieldOptions
 
     const project = (c: Ctx): void => {
         const shown = display(c);
-        life.attr(control, 'aria-invalid', shown.isInvalid ? 'true' : null);
+        life.attr(surface, 'aria-invalid', shown.isInvalid ? 'true' : null);
         let show = false;
         if (error) {
             if (c.hostContent) {
@@ -222,7 +277,7 @@ export function attachField<V = string>(root: HTMLElement, initial: FieldOptions
             life.attr(error, 'hidden', show ? null : '');
         }
         const relations: FieldRelations = { label, description, error, invalid: show };
-        projectFieldRelations(life, control, relations, previous);
+        projectFieldRelations(life, surface, relations, previous);
         previous = relations;
         const o = c.observed;
         if (!o) return;
@@ -238,6 +293,15 @@ export function attachField<V = string>(root: HTMLElement, initial: FieldOptions
         projectTokens(life, root, tokens);
     };
 
+    // The control that currently holds the custom validity message (it moves with the carrier in group mode).
+    let customOn: FieldControl | null = group ? null : found.control;
+    const moveCustom = (next: FieldControl | null): void => {
+        if (next === customOn) return;
+        customOn?.setCustomValidity('');
+        next?.setCustomValidity(lastCustom);
+        customOn = next;
+    };
+
     const observe = (cause: Cause): void => {
         const ctx = owner.snapshot.context;
         const { source, validate } = ctx.settings;
@@ -245,21 +309,30 @@ export function attachField<V = string>(root: HTMLElement, initial: FieldOptions
         // Read the native constraint state with custom validity momentarily cleared; no event fires for this.
         let observed: Omit<Observed, 'client'>;
         let value: unknown;
-        control.setCustomValidity('');
+        const carrier = carrierOf();
+        moveCustom(carrier);
+        const defaultNames = (): string[] => {
+            if (!group) return found.control.name ? [found.control.name] : [];
+            const names: string[] = [];
+            for (const item of group.items()) if (item.name && !names.includes(item.name)) names.push(item.name);
+            return names;
+        };
+        carrier?.setCustomValidity('');
         try {
             value = source.value();
             observed = {
                 value,
                 baseline: source.baseline(),
-                disabled: disabledByForm(control),
-                readOnly: 'readOnly' in control && control.readOnly,
-                details: snapshotValidity(control.validity),
-                nativeMessage: control.validationMessage,
-                names: ctx.settings.names ?? (control.name ? [control.name] : []),
+                // A group whose items are all disabled is barred like a disabled control; an empty group is not.
+                disabled: carrier ? disabledByForm(carrier) : !!group && group.items().length > 0,
+                readOnly: !!carrier && 'readOnly' in carrier && carrier.readOnly,
+                details: carrier ? snapshotValidity(carrier.validity) : NO_DETAILS,
+                nativeMessage: carrier?.validationMessage ?? '',
+                names: ctx.settings.names ?? defaultNames(),
                 attr: behaviourAttribute(root),
             };
         } finally {
-            control.setCustomValidity(lastCustom);
+            carrier?.setCustomValidity(lastCustom);
         }
         const { equals = defaultEquals } = source;
         let client: readonly string[] = [];
@@ -288,7 +361,9 @@ export function attachField<V = string>(root: HTMLElement, initial: FieldOptions
                 observe(effect.cause);
                 return;
             case 'syncValidity': {
-                if (disabledByForm(control)) return;
+                const carrier = carrierOf();
+                moveCustom(carrier);
+                if (!carrier || disabledByForm(carrier)) return;
                 const c = self.snapshot.context;
                 let message = '';
                 if (behaviourOf(c) === 'native') {
@@ -296,7 +371,7 @@ export function attachField<V = string>(root: HTMLElement, initial: FieldOptions
                     if (custom.isInvalid) message = custom.validationErrors.join(' ') || 'Invalid value.';
                 }
                 if (message !== lastCustom) {
-                    control.setCustomValidity(message);
+                    carrier.setCustomValidity(message);
                     lastCustom = message;
                 }
                 return;
@@ -326,10 +401,10 @@ export function attachField<V = string>(root: HTMLElement, initial: FieldOptions
                 return;
             }
             case 'focusControl':
-                control.focus();
+                carrierOf()?.focus();
                 return;
             case 'release':
-                if (lastCustom) control.setCustomValidity('');
+                if (lastCustom) customOn?.setCustomValidity('');
                 lastCustom = '';
                 restoreText();
                 life.destroy();
@@ -340,7 +415,7 @@ export function attachField<V = string>(root: HTMLElement, initial: FieldOptions
         }
     };
 
-    const settings = toSettings(initial as FieldOptions<unknown>, control, fallback);
+    const settings = toSettings(initial as FieldOptions<unknown>, found.control, fallback);
     owner = createOwner(
         fieldMachine,
         { state: 'pristine', context: initialContext(settings, member?.config() ?? DEFAULT_CONFIG, hasHostContent(error)) },
@@ -358,12 +433,12 @@ export function attachField<V = string>(root: HTMLElement, initial: FieldOptions
     const handle: FieldHandle<V> = {
         update(options) {
             assertFieldOptions(options);
-            if (owner.alive) owner.send({ type: 'OPTIONS', settings: toSettings(options as FieldOptions<unknown>, control, fallback) });
+            if (owner.alive) owner.send({ type: 'OPTIONS', settings: toSettings(options as FieldOptions<unknown>, found.control, fallback) });
         },
         refresh() {
             if (!owner.alive) return;
-            const next = discoverParts(root);
-            if (next.control !== control) throw new Error('The input part was replaced; attach the field again');
+            const next = discoverParts(root, grouped);
+            if (!grouped && next.control !== found.control) throw new Error('The input part was replaced; attach the field again');
             if (next.error !== error) restoreText();
             ({ label, description, error } = next);
             ensureIds();

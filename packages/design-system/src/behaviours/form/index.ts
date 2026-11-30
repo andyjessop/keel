@@ -30,6 +30,7 @@ export function observeFormValidation(
     return () => member.config().behaviour;
 }
 export type {
+    FieldGroup,
     FieldHandle,
     FieldOptions,
     FieldSettings,

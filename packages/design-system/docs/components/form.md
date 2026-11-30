@@ -150,6 +150,23 @@ field.validation();
 
 A consumer with a controlled value uses `events: 'manual'` and calls `commit()` only after it accepts the request, so a refused edit never clears a server error. The family itself dispatches no value or input request.
 
+### Group mode
+
+One field can cover several native controls, for example the checkboxes of a group. Pass `group` and no `input` part is needed:
+
+```js
+const field = attachField(root, {
+  group: { surface: fieldsetOrRoot, items: () => checkboxes },   // items is re-read on every observation
+  source: { value: () => selectedValues, baseline: () => defaultValues },
+});
+```
+
+- Events: `input`, `change` and `focusout` are taken by delegation on the root, and `invalid` in the capture phase, only for targets in `items()`. Moving focus between items does not count as leaving (`touched`); only focus leaving `surface` does.
+- Validity: the carrier is the first item that is not `:disabled`, found again at every observation. Custom validity sits on it and moves when the carrier changes. With no enabled item the field is barred like a disabled control (empty groups are not).
+- ARIA: `aria-invalid` and the owned `aria-labelledby`/`aria-describedby` tokens go on `surface`, never on the items.
+- Names default to the unique non-empty `name`s of the items; the form is the one the first item belongs to; a blocked native submit focuses the carrier.
+- `group` is fixed for an attachment. Without it nothing changes.
+
 ## Limits
 
 - `validate` is synchronous. A function that throws, or returns a promise, is reported with `reportError` and counts as valid. Asynchronous results arrive through `fields[name].invalid` and `validationErrors`.

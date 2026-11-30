@@ -2994,3 +2994,203 @@ test("FORM-110 a new options assignment supersedes the preserved server errors",
   expect((await read("email")).error.text).toBe("Again");
   expect((await read("name")).error.text).toBe("Again too");
 });
+
+// ---------------------------------------------------------------------------
+// FORM-111 field group mode (contract revision 2): one field over several controls
+// ---------------------------------------------------------------------------
+
+const GROUP = `<form id="f"><div id="grp">
+  <span data-ui-part="label" id="gl">Pick</span>
+  <fieldset data-ui-part="surface" id="surface">
+    <input type="checkbox" name="c" value="a" id="ia" aria-label="A">
+    <input type="checkbox" name="c" value="b" id="ib" aria-label="B">
+    <input type="checkbox" name="d" value="z" id="iz" aria-label="Z">
+  </fieldset>
+  <span data-ui-part="description" id="gd">Help</span>
+  <span data-ui-part="error" hidden></span></div><input id="outside" name="o">${SUBMIT}</form>`;
+
+/** attachField in group mode; the accepted "value" is the array of checked values. */
+async function attachGroup(options = "{}") {
+  await importBehaviour();
+  await page().evaluate((optionsSource) => {
+    const root = document.getElementById("grp");
+    const items = () => [...root.querySelectorAll("input[type=checkbox]")];
+    const extra = new Function(`return (${optionsSource})`)();
+    window.__calls = [];
+    window.__field = window.__form.attachField(root, {
+      group: { surface: document.getElementById("surface"), items },
+      source: {
+        value: () => items().filter((i) => i.checked).map((i) => i.value),
+        baseline: () => [],
+        equals: (a, b) => a.length === b.length && a.every((v) => b.includes(v)),
+      },
+      ...extra,
+    });
+    window.__destroy = [...(window.__destroy ?? []), window.__field];
+  }, options);
+  suite.trackHostCleanup(() => page().evaluate(() => { delete window.__field; delete window.__calls; }).catch(() => undefined));
+}
+
+const groupState = () =>
+  page().evaluate(() => {
+    const el = (id) => document.getElementById(id);
+    return {
+      surface: { invalid: el("surface").getAttribute("aria-invalid"), labelled: el("surface").getAttribute("aria-labelledby"), described: el("surface").getAttribute("aria-describedby") },
+      items: ["ia", "ib", "iz"].map((id) => ({ invalid: el(id)?.getAttribute("aria-invalid") ?? null, described: el(id)?.getAttribute("aria-describedby") ?? null, message: el(id)?.validationMessage ?? "" })),
+      root: el("grp").getAttribute("data-ui-state"),
+      error: { hidden: el("grp").querySelector("[data-ui-part=error]").hidden, text: el("grp").querySelector("[data-ui-part=error]").textContent },
+      active: document.activeElement?.id,
+    };
+  });
+
+const NEEDS_B = "{ validate: (v) => { window.__calls.push([...v]); return v.includes('b') ? true : 'Choose B'; } }";
+
+test("FORM-111 a group attaches without an input part and projects on its surface", async () => {
+  await suite.mount(GROUP);
+  try {
+    await attachGroup(NEEDS_B);
+    await page().locator("#ia").check();
+    const state = await groupState();
+    expect(state.surface.invalid).toBe("true");
+    expect(state.surface.labelled).toBe("gl");
+    expect(state.surface.described).toContain("gd");
+    expect(state.items.every((i) => i.invalid === null && i.described === null)).toBe(true);
+    expect(state.error).toEqual({ hidden: false, text: "Choose B" });
+    expect(state.root).toContain("invalid");
+    await page().locator("#ib").check();
+    expect((await groupState()).surface.invalid).toBeNull();
+  } finally {
+    await destroyDirect();
+  }
+});
+
+test("FORM-111 group mode listens to its items only", async () => {
+  await suite.mount(GROUP);
+  try {
+    await attachGroup(NEEDS_B);
+    const before = await page().evaluate(() => window.__calls.length);
+    await page().evaluate(() => document.getElementById("outside").dispatchEvent(new Event("input", { bubbles: true })));
+    expect(await page().evaluate(() => window.__calls.length)).toBe(before);
+    await page().locator("#ia").check();
+    expect(await page().evaluate(() => window.__calls.length)).toBeGreaterThan(before);
+  } finally {
+    await destroyDirect();
+  }
+});
+
+test("FORM-111 custom validity sits on the first enabled item and moves with it", async () => {
+  await suite.mount(GROUP);
+  try {
+    await attachGroup(NEEDS_B);
+    let state = await groupState();
+    expect(state.items.map((i) => i.message !== "")).toEqual([true, false, false]);
+    await page().evaluate(() => { document.getElementById("ia").disabled = true; window.__field.refresh(); });
+    state = await groupState();
+    expect(state.items.map((i) => i.message !== "")).toEqual([false, true, false]);
+    await page().evaluate(() => { document.getElementById("ib").remove(); window.__field.refresh(); });
+    state = await groupState();
+    expect(state.items[0].message).toBe("");
+    expect(state.items[2].message).not.toBe("");
+  } finally {
+    await destroyDirect();
+  }
+});
+
+test("FORM-111 a blocked submit focuses the carrier and does not bubble the browser message", async () => {
+  await suite.mount(GROUP);
+  try {
+    await attachGroup(NEEDS_B);
+    const submitted = await page().evaluate(() => {
+      let fired = false;
+      document.getElementById("f").addEventListener("submit", (e) => { fired = true; e.preventDefault(); });
+      document.getElementById("f").requestSubmit();
+      return fired;
+    });
+    expect(submitted).toBe(false);
+    expect((await groupState()).active).toBe("ia");
+    expect((await groupState()).surface.invalid).toBe("true");
+  } finally {
+    await destroyDirect();
+  }
+});
+
+test("FORM-111 touched counts only when focus leaves the group", async () => {
+  await suite.mount(GROUP);
+  try {
+    await attachGroup(NEEDS_B);
+    await page().locator("#ia").focus();
+    await page().keyboard.press("Space");
+    // WebKit on macOS keeps checkboxes out of plain Tab order (D-043).
+    await page().keyboard.press(test.info().project.name === "webkit" ? "Alt+Tab" : "Tab");
+    expect((await groupState()).active).toBe("ib");
+    expect((await groupState()).root).not.toContain("touched");
+    await page().locator("#outside").focus();
+    expect((await groupState()).root).toContain("touched");
+  } finally {
+    await destroyDirect();
+  }
+});
+
+test("FORM-111 server errors reach a group under any of its item names", async () => {
+  await suite.mount(GROUP);
+  await importBehaviour();
+  try {
+    await page().evaluate(() => {
+      const form = document.getElementById("f");
+      window.__destroy = [window.__form.attachForm(form, { validationErrors: { d: "Server says no" } })];
+    });
+    await attachGroup("{}");
+    const state = await groupState();
+    expect(state.error).toEqual({ hidden: false, text: "Server says no" });
+    expect(state.surface.invalid).toBe("true");
+    await page().locator("#ia").check();
+    await page().evaluate(() => document.getElementById("ia").dispatchEvent(new Event("change", { bubbles: true })));
+    expect((await groupState()).surface.invalid).toBeNull();
+  } finally {
+    await destroyDirect();
+  }
+});
+
+test("FORM-111 an empty group is valid and a group of disabled items is barred", async () => {
+  await suite.mount(GROUP);
+  try {
+    await attachGroup(NEEDS_B);
+    await page().evaluate(() => { for (const i of document.querySelectorAll("#grp input[type=checkbox]")) i.disabled = true; window.__field.refresh(); });
+    expect((await groupState()).root).toContain("disabled");
+    await page().evaluate(() => { for (const i of document.querySelectorAll("#grp input[type=checkbox]")) i.remove(); window.__field.refresh(); });
+    const state = await groupState();
+    expect(state.root ?? "").not.toContain("disabled");
+    expect(await page().evaluate(() => document.getElementById("f").checkValidity())).toBe(true);
+  } finally {
+    await destroyDirect();
+  }
+});
+
+test("FORM-111 destroying a group field clears validity and its writes", async () => {
+  await suite.mount(GROUP);
+  try {
+    await attachGroup(NEEDS_B);
+    await page().locator("#ia").check();
+    await destroyDirect();
+    const state = await groupState();
+    expect(state.surface).toEqual({ invalid: null, labelled: null, described: null });
+    expect(state.items.every((i) => i.message === "")).toBe(true);
+    expect(state.root).toBeNull();
+  } finally {
+    await destroyDirect();
+  }
+});
+
+test("FORM-111 group mode rejects a surface outside the root", async () => {
+  await suite.mount(GROUP);
+  await importBehaviour();
+  const message = await page().evaluate(() => {
+    try {
+      window.__form.attachField(document.getElementById("grp"), { group: { surface: document.getElementById("outside"), items: () => [] } });
+      return null;
+    } catch (error) {
+      return error.constructor.name;
+    }
+  });
+  expect(message).toBe("TypeError");
+});
