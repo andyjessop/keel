@@ -7,8 +7,8 @@
   "branch": "comp/date-field",
   "contract": {
     "path": "packages/design-system/docs/implementation/contracts/date-field.md",
-    "sha256": null,
-    "state": "drafting"
+    "sha256": "e0ff1417c545fde0976d5a61ac41126d2a3240f348a963f2b6d5d1b57429ad2e",
+    "state": "frozen"
   },
   "conventions": {
     "path": "packages/design-system/docs/implementation/conventions.md",
