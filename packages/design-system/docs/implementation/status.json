@@ -470,19 +470,28 @@
       "phase": "contract-drafting"
     },
     "menu": {
-      "state": "pending",
-      "taskId": null,
-      "attemptId": null,
+      "state": "running",
+      "taskId": "ad76e26c3d91c255b",
+      "attemptId": "menu-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "18c6c5c3edba0ce8e637bf80d3f3c95fc00fc802",
+      "owner": "sonnet-high worker",
       "dependencies": [
         "popover"
       ],
-      "allowedPaths": [],
+      "allowedPaths": [
+        "packages/design-system/src/behaviours/menu/",
+        "packages/design-system/src/elements/menu.ts",
+        "packages/design-system/tests/browser/menu.spec.js",
+        "packages/design-system/docs/components/menu.md",
+        "packages/design-system/docs/implementation/contracts/menu.md",
+        "packages/design-system/docs/implementation/reports/menu.json",
+        "packages/design-system/src/react/menu.tsx"
+      ],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "phase": "contract-drafting"
     },
     "meter": {
       "state": "pending",
