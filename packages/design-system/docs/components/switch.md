@@ -78,7 +78,7 @@ Switching between controlled and uncontrolled after attachment throws a `TypeErr
 | --- | --- | --- | --- |
 | `ui-value-request` | yes | `{value, reason, originalEvent?}` | Each user activation that would change the value, and each form reset in controlled mode that would change it. `reason` is `input` or `reset`. |
 | `ui-value-change` | no | `{value, reason}` | Uncontrolled mode only, after an accepted change. |
-| `ui-press` | no | the press detail (`phase`, `pointerType`, `pressed?`) | Press phases on the label (pointer) and the input (Space). Not for Enter, and not while disabled. |
+| `ui-press` | no | the press detail (`phase`, `pointerType`, `pressed?`) | Press phases on the label (pointer) and the input (Space). Not for Enter, and not while disabled or read-only. |
 
 All three bubble and are composed.
 
@@ -86,9 +86,13 @@ All three bubble and are composed.
 
 Space toggles the switch when the key is released. Enter does not toggle it, which matches a native checkbox. A click on the label toggles once, and a click on the description does not, because the description is outside the label.
 
+A disabled or read-only switch reports no press phases and never shows the `pressed` state, for pointer or Space, which matches the checkbox family. A pointer press on the label focuses the input in Chromium and Firefox; WebKit does not focus on a mouse press, so Keel leaves focus to the browser.
+
 ## Validation
 
 `required` blocks form submission in native behaviour until the switch is checked. In aria behaviour it only sets `aria-required` and does not block submission. `invalid` and `validate` follow your decisions. A failed host network operation does not make the switch invalid: set `invalid` yourself if you want that.
+
+The switch's error text is either written by the controller (from `validate`) or rendered by you. To render it yourself, set `data-ui-content="host"` on the error part and wrap the switch in a `ui-form`. The switch is then given a view to render: listen for `ui-view-change` on the `ui-form`, render `view.error` from `view.validationErrors`, and call `refresh({viewRevision})` with the revision you received. The error is referenced from the input only after that acknowledgement. A switch outside a `ui-form` has no view, so its host-rendered error never appears.
 
 ## Migration from React Aria
 
@@ -106,4 +110,4 @@ Space toggles the switch when the key is released. Enter does not toggle it, whi
 | `onHoverStart`, `isHovered` | Not provided. Use the `:hover` pseudo-class. |
 | `onFocus`, `onKeyDown` and other native callbacks | The native events on the input. |
 
-Two differences matter for migration. The source's `required` and `invalid` defaults are aria-based, but Keel follows the form family's native default, so set `validation-behavior="aria"` where you rely on aria. And a React Aria label press also focuses the input in every engine, whereas here WebKit's native behaviour applies, which does not focus on a mouse press.
+Two differences matter for migration. The field composition defaults to native validation, as the source does: `SwitchField` uses its own validation behaviour, then the form's, then `native` (`Switch.tsx` line 280). The aria default in the source applies only to the compact `Switch`, which takes no validation props. And React Aria focuses the input on a label press in every engine, whereas Keel leaves that to the browser: Chromium and Firefox focus the input, and WebKit does not.

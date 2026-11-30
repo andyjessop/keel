@@ -49,11 +49,11 @@
     {
       "id": "SWITCH-004",
       "matrixCases": 5,
-      "cases": 5,
-      "chromium": "5/5",
-      "firefox": "5/5",
-      "webkit": "5/5",
-      "note": "Native required, aria required, controlled invalid, validate sees accepted values only, compact-source behaviour. Matrix row for host-rendered error text is not asserted (see CI-8)."
+      "cases": 6,
+      "chromium": "6/6",
+      "firefox": "6/6",
+      "webkit": "6/6",
+      "note": "Native required, aria required, controlled invalid, validate sees accepted values only, compact-source behaviour. The host-rendered error row is asserted by a case that acknowledges the view (CI-6), following checkbox CHECKBOX-005. Added: a host-rendered error referenced after acknowledgement."
     },
     {
       "id": "SWITCH-005",
@@ -139,11 +139,11 @@
     {
       "id": "SWITCH-102",
       "matrixCases": 2,
-      "cases": 2,
-      "chromium": "2/2",
-      "firefox": "2/2",
-      "webkit": "2/2",
-      "note": "Pointer and Space press phases; disabled emits none."
+      "cases": 5,
+      "chromium": "5/5",
+      "firefox": "5/5",
+      "webkit": "5/5",
+      "note": "Pointer and Space press phases; disabled emits none. Added: read-only emits no press phases and never shows pressed, for the pointer and for Space (CI-5); label press focuses the input in Chromium and Firefox and not in WebKit (SD-10)."
     },
     {
       "id": "SWITCH-103",
@@ -237,10 +237,15 @@
     }
   ],
   "matrixTotal": 60,
-  "namedCasesPerEngine": 64,
+  "namedCasesPerEngine": 68,
   "addedCasesBeyondMatrix": {
-    "SWITCH-101": 4,
-    "reason": "Freeze A-5 measurement cases for role switch exposure, aria-readonly and the 5.7 engine facts."
+    "total": 8,
+    "detail": {
+      "SWITCH-004": 1,
+      "SWITCH-101": 4,
+      "SWITCH-102": 3
+    },
+    "reason": "SWITCH-101: freeze A-5 measurement cases. SWITCH-004: row 004 host-rendered clause split out (CI-6). SWITCH-102: read-only press suppression and the label focus engine difference (CI-5, SD-10). Matrix amendments are requested from the orchestrator; the frozen contract is not edited here."
   },
   "commands": [
     {
@@ -257,35 +262,41 @@
     },
     {
       "command": "KEEL_TEST_PORT=43241 KEEL_TEST_OUTPUT=test-results/switch npx playwright test -c playwright.config.js tests/browser/switch.spec.js tests/browser/checkbox.spec.js tests/browser/form.spec.js --workers=1 --project=chromium",
-      "exit": 0
+      "exit": 0,
+      "passed": 424,
+      "failed": 0
     },
     {
       "command": "KEEL_TEST_PORT=43241 KEEL_TEST_OUTPUT=test-results/switch npx playwright test -c playwright.config.js tests/browser/switch.spec.js tests/browser/checkbox.spec.js tests/browser/form.spec.js --workers=1 --project=firefox",
-      "exit": 0
+      "exit": 0,
+      "passed": 424,
+      "failed": 0
     },
     {
       "command": "KEEL_TEST_PORT=43241 KEEL_TEST_OUTPUT=test-results/switch npx playwright test -c playwright.config.js tests/browser/switch.spec.js tests/browser/checkbox.spec.js tests/browser/form.spec.js --workers=1 --project=webkit",
-      "exit": 0
+      "exit": 0,
+      "passed": 424,
+      "failed": 0
     }
   ],
   "browserResults": [
     {
       "project": "chromium",
-      "passed": 420,
+      "passed": 424,
       "failed": 0,
-      "switchCases": 64
+      "switchCases": 68
     },
     {
       "project": "firefox",
-      "passed": 420,
+      "passed": 424,
       "failed": 0,
-      "switchCases": 64
+      "switchCases": 68
     },
     {
       "project": "webkit",
-      "passed": 420,
+      "passed": 424,
       "failed": 0,
-      "switchCases": 64
+      "switchCases": 68
     }
   ],
   "resourceChecks": [
@@ -341,47 +352,52 @@
     },
     {
       "id": "SD-10",
-      "text": "Source label pointer press focuses the input (useToggle.ts line 176). Keel does not add a focus call; see CI-1."
+      "text": "Source label pointer press focuses the input (useToggle.ts line 176). Keel keeps native focus, as checkbox SD-9 records: Chromium and Firefox focus the input on a label press, WebKit does not. Case: SWITCH-102 (engine difference)."
     },
     {
       "id": "SD-11",
-      "text": "Source default validationBehavior is aria (useToggle.ts line 90). Keel follows the form family default, native; see CI-2."
+      "text": "The compact Switch defaults validationBehavior to aria (useToggle.ts line 90). The field composition does not: SwitchField uses its own validation behaviour, then the form default, then native (Switch.tsx line 280). Keel matches the field composition."
     },
     {
       "id": "SD-12",
-      "text": "Source suppresses label pointer press reporting while read-only (useToggle.ts line 186). Keel reports presses while read-only (contract 6.3); see CI-5."
+      "text": "Keel suppresses press phases and the pressed state for a disabled or read-only switch, for the pointer and for Space, as checkbox does. The source suppresses only the label press while read-only (useToggle.ts line 186) and still reports presses on the input, so this is a difference from the source and a parity choice with checkbox (CI-5). Cases under SWITCH-102."
     }
   ],
   "contractIssues": [
     {
       "id": "CI-1",
-      "issue": "Source label pointer press focuses the input (useToggle.ts line 176). The frozen contract does not require it and the press service does not focus. Decision: keep native focus, or add an explicit focus call on pointer presses of the label. No matrix row covers it, so nothing was implemented."
+      "issue": "Accepted. Native label focus is kept (checkbox SD-9). Recorded as SD-10 with SWITCH-102 showing the per-engine result."
     },
     {
       "id": "CI-2",
-      "issue": "Default validationBehavior is aria in the source (useToggle.ts line 90) and native in Keel (form default). This changes required output when no option or attribute is set. Decision needed; implemented as frozen."
+      "issue": "Accepted with correction. The field composition defaults to native (Switch.tsx line 280). The aria default in useToggle applies only to the compact Switch. Recorded as SD-11."
     },
     {
       "id": "CI-3",
-      "issue": "Contract section 9 Counts says 66 named cases. The matrix sums to 60 (42 for SWITCH-001 to 012, 18 for SWITCH-101 to 112). The implementation has 64 per engine: the 60 plus 4 measurement cases under SWITCH-101 (freeze A-5)."
+      "issue": "Accepted. The matrix has 60 rows. The implementation has 68 cases: 60 rows plus 8 added (SWITCH-101 +4, SWITCH-004 +1, SWITCH-102 +3)."
     },
     {
       "id": "CI-4",
-      "issue": "Form field (shared, not editable here): the field rewrites the full aria-describedby token list on every projection. A host token added after attachment survives while attached but is removed on destroy, because restoration uses the value from before attachment. The switch test therefore uses a host token present at attachment. Recommend the form owner review this."
+      "issue": "Accepted as a shared defect. Fixed centrally (D-068). No change made here."
     },
     {
       "id": "CI-5",
-      "issue": "Source suppresses label pointer press reporting while read-only (useToggle.ts line 186), but the input still reports. Keel reports phases on both (contract 6.3). No matrix row covers the difference. Decision needed if parity is wanted."
+      "issue": "Implemented. Read-only and disabled switches report no press phases and never show pressed, for the pointer and for Space. Cases under SWITCH-102."
     },
     {
       "id": "CI-6",
-      "issue": "Matrix row 004 says error text is shown when host content is present. The form field withholds host-rendered error text after invalid until the host acknowledges the view (field.ts line 272, field-machine.ts lines 198 and 304). The row cannot be asserted as written. The switch tests assert the controlled invalid option and the hidden error instead. Decision needed on the row wording or on a host-view acknowledgement case."
+      "issue": "Implemented. The host-rendered error is asserted after acknowledgement, following checkbox CHECKBOX-005. The invalid option and hidden-error cases are kept. Case under SWITCH-004."
     },
     {
       "id": "CI-7",
-      "issue": "Firefox completes a click on a reconnected label when the pointer is released over it after a press that began on the removed label. SWITCH-010 now releases outside the switch and then exercises a fresh press on the same target. This is test design under row 010 and not a contract change; recorded for review."
+      "issue": "Accepted. Test design only."
     }
   ],
   "blockers": [],
-  "notes": "Not verified on the integration tree; the orchestrator verifies it. Source facts were read from the raw pinned Adobe files (aadf9e27) in full, not summaries. Engine facts for role switch, aria-readonly, Space release and activation order are measured by SWITCH-101 cases and pass in all three engines. The pre-upgrade case asserts the element is not upgraded. Touch is not exercised; no touch row is in the matrix. The earlier failing runs during development were fixed in the spec or controller, not by weakening rows. Package export entries for elements/switch and behaviours/switch are added at integration."
+  "notes": "Not verified on the integration tree; the orchestrator verifies it. Each engine ran alone, with one worker, on port 43241: switch, checkbox and form specs (424 tests, of which 68 are switch). Source facts were read from the raw pinned Adobe files (aadf9e27), plus Switch.tsx line 280 for the field default. Touch is not exercised; no touch row is in the matrix. Matrix amendments are requested, not made: rows 004 and 102 gain cases, and SWITCH-101 has four measurement cases from freeze A-5.",
+  "matrixAmendmentsRequested": [
+    "Row 004: split the host-rendered error clause out as its own row (acknowledgement case). +1.",
+    "Row 102: add read-only pointer, read-only Space and the label focus engine difference. +3.",
+    "Row 101: four measurement cases (freeze A-5) are already recorded. +4."
+  ]
 }

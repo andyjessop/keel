@@ -120,6 +120,9 @@ const formEntries = (formId = "f") =>
 
 const ready = (id = "s") => expect(hostOf(id)).toHaveAttribute("data-ui-ready", "true");
 
+/** Submit the form with Enter on the submit button, which native validation can block. */
+const pressGo = () => page().locator("#go").press("Enter");
+
 /** Remove the switch host and put it back in the same place, which disconnects and reconnects the element. */
 async function disconnectAndReconnect(id = "s") {
   await page().evaluate((id) => {
@@ -457,6 +460,41 @@ test("SWITCH-004 omitted validation options give the compact source behaviour", 
   }));
   expect(state).toEqual({ required: false, ariaRequired: null, ariaInvalid: null, formValid: true });
   expect((await read()).tokens).not.toContain("invalid");
+});
+
+test("SWITCH-004 a host-rendered error is referenced after acknowledgement", async () => {
+  await page().evaluate(async (url) => { await import(url); }, FORM_ELEMENT);
+  // The error text is rendered by the host, so the error part carries data-ui-content="host".
+  const hostError = '<div data-ui-part="error" id="s-error" data-ui-content="host" hidden></div>';
+  const markup = sw({ host: "required", error: false }).replace("</ui-switch>", `${hostError}</ui-switch>`);
+  await suite.mount(`<ui-form id="uf"><form id="f" data-ui-part="form">${markup}${BUTTONS}</form></ui-form>`);
+  await expect(page().locator("#uf")).toHaveAttribute("data-ui-ready", "true");
+  await ready();
+  await page().evaluate(() => {
+    window.__views = [];
+    document.getElementById("f").addEventListener("submit", (event) => event.preventDefault());
+    document.getElementById("uf").addEventListener("ui-view-change", (event) => {
+      window.__views.push(event.detail.revision);
+      const { view, revision } = event.detail;
+      view.error.replaceChildren(...view.validationErrors.map((text) => Object.assign(document.createElement("em"), { textContent: text })));
+      window.__ack = () => document.getElementById("uf").refresh({ viewRevision: revision });
+    });
+  });
+  const errorState = () =>
+    page().evaluate(() => {
+      const error = document.getElementById("s-error");
+      return { hidden: error.hasAttribute("hidden"), text: error.textContent, describedby: document.getElementById("s").getAttribute("aria-describedby") ?? "" };
+    });
+  await pressGo();
+  await expect.poll(() => page().evaluate(() => window.__views.length)).toBeGreaterThan(0);
+  const before = await errorState();
+  expect(before.hidden).toBe(true);
+  expect(before.describedby.split(" ")).not.toContain("s-error");
+  await page().evaluate(() => window.__ack());
+  await expect.poll(async () => (await errorState()).hidden).toBe(false);
+  const after = await errorState();
+  expect(after.text).toBe(await page().evaluate(() => document.getElementById("s").validationMessage));
+  expect(after.describedby.split(" ")).toContain("s-error");
 });
 
 // ---------------------------------------------------------------------------
@@ -856,6 +894,38 @@ test("SWITCH-102 disabled emits no press phases", async () => {
   await watch();
   await pointerPress(page(), labelOf());
   expect((await log()).filter((e) => e.startsWith("press:"))).toEqual([]);
+});
+
+test("SWITCH-102 a read-only switch reports no press phases and never shows pressed for a pointer", async () => {
+  await suite.mount(inForm(sw({ host: "readonly" })));
+  await ready();
+  await watch();
+  await pointerPress(page(), labelOf(), { release: false });
+  expect((await read()).tokens).not.toContain("pressed");
+  await page().mouse.up();
+  expect((await log()).filter((e) => e.startsWith("press:"))).toEqual([]);
+  expect((await read()).checked).toBe(false);
+});
+
+test("SWITCH-102 a read-only switch reports no press phases and never shows pressed for Space", async () => {
+  await suite.mount(inForm(sw({ host: "readonly" })));
+  await ready();
+  await watch();
+  await inputOf().focus();
+  await page().keyboard.down("Space");
+  expect((await read()).tokens).not.toContain("pressed");
+  await page().keyboard.up("Space");
+  expect((await log()).filter((e) => e.startsWith("press:"))).toEqual([]);
+  expect((await read()).checked).toBe(false);
+});
+
+test("SWITCH-102 a label press focuses the input in Chromium and Firefox and not in WebKit (engine difference)", async () => {
+  await suite.mount(inForm(sw()));
+  await ready();
+  await pointerPress(page(), labelOf());
+  const focused = await page().evaluate(() => document.activeElement?.id === "s");
+  // Native focus on a mouse press, as checkbox SD-9 records. The contract keeps native focus, so the expectation follows each engine.
+  expect(focused).toBe(test.info().project.name !== "webkit");
 });
 
 // ---------------------------------------------------------------------------

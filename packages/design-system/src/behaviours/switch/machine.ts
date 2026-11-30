@@ -163,9 +163,11 @@ function onPhase(s: S, e: Extract<SwitchEvent, { type: 'PHASE' }>): St {
         if (d.phase === 'change' && d.pressed === false) return accept(s.state, { ...c, enter: false });
         return ignore(s, 'Enter press');
     }
-    if (e.disabled) {
+    // A disabled or read-only switch reports no press phases and never shows `pressed` (checkbox parity).
+    // A press that was already in progress when it became suppressed ends without a notification.
+    if (e.disabled || c.options.readOnly === true) {
         if (d.phase === 'change' && d.pressed === false && c.pressed) return accept(s.state, { ...c, pressed: false });
-        return ignore(s, 'disabled');
+        return ignore(s, 'disabled or read-only');
     }
     if (d.phase === 'change') return accept(s.state, { ...c, pressed: d.pressed === true }, { type: 'notifyPhase', detail: d });
     return accept(s.state, c, { type: 'notifyPhase', detail: d });
