@@ -418,7 +418,9 @@ export function attachPosition(
         const a = custom ?? anchor.getBoundingClientRect();
         const { left, top, width, height } = region();
         let clipped = a.bottom < top || a.top > top + height || a.right < left || a.left > left + width;
-        for (let parent = anchor.parentElement; parent && !clipped; parent = parent.parentElement) {
+        // The document scroller (body, html) never clips: a scroll lock writes overflow hidden on html.
+        const doc = anchor.ownerDocument;
+        for (let parent = anchor.parentElement; parent && !clipped && parent !== doc.body && parent !== doc.documentElement; parent = parent.parentElement) {
             const css = win.getComputedStyle(parent);
             if (!/(auto|scroll|hidden|clip)/.test(css.overflow + css.overflowX + css.overflowY)) continue;
             const r = parent.getBoundingClientRect();
@@ -437,8 +439,13 @@ export function attachPosition(
         life.style(popup, 'right', 'auto');
         life.style(popup, 'bottom', 'auto');
         for (const edge of ['top', 'right', 'bottom', 'left']) life.style(popup, `margin-${edge}`, '0px');
-        life.style(popup, 'max-width', `${Math.max(0, width - pad * 2)}px`);
-        life.style(popup, 'max-height', `${Math.max(0, options.maxHeight ?? height - pad * 2)}px`);
+        // max-width/max-height apply to the content box unless the popup uses border-box sizing.
+        const css = win.getComputedStyle(popup);
+        const borderBox = css.boxSizing === 'border-box';
+        const extraX = borderBox ? 0 : ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce((sum, key) => sum + (Number.parseFloat(css[key as 'paddingLeft']) || 0), 0);
+        const extraY = borderBox ? 0 : ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'].reduce((sum, key) => sum + (Number.parseFloat(css[key as 'paddingTop']) || 0), 0);
+        life.style(popup, 'max-width', `${Math.max(0, Math.floor(width - pad * 2 - extraX))}px`);
+        life.style(popup, 'max-height', `${Math.max(0, Math.floor((options.maxHeight ?? height - pad * 2) - extraY))}px`);
         life.style(popup, 'overflow-x', 'auto');
         life.style(popup, 'overflow-y', 'auto');
         const b = popup.getBoundingClientRect();

@@ -65,8 +65,12 @@ export function componentFile(test, {
       for (const element of document.querySelectorAll('[style]')) {
         for (let index = 0; index < element.style.length; index++) {
           const property = element.style.item(index);
-          const permitted = document.getElementById('fixture').contains(element)
-            && ownership.some(rule => element.matches(rule.selector)
+          // Inside the fixture any declared rule applies; outside it only an explicit
+          // root-element rule (a scroll lock's owned html properties) can apply.
+          const inFixture = document.getElementById('fixture').contains(element);
+          const isRoot = element === document.documentElement;
+          const permitted = (inFixture || isRoot)
+            && ownership.some(rule => (inFixture || rule.selector === 'html') && element.matches(rule.selector)
               && rule.properties.includes(property));
           if (!permitted) problems.push(`${element.localName}: unowned ${property}`);
         }

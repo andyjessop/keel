@@ -370,6 +370,27 @@
       "affects": [
         "MODAL-*"
       ]
+    },
+    {
+      "id": "D-041",
+      "title": "Positioning sizing, clipping and restore fixes",
+      "decision": "Found by the popover worker: (1) the clipping walk now stops at body and html, so a scroll-locked root no longer reports anchors lost; (2) max-width and max-height subtract padding and border for content-box popups so the outer box fits the region (and an explicit maxHeight bounds the outer box); (3) life.style records the engine-serialised value, so Firefox re-serialisation no longer blocks restoration. The harness allows a style rule whose selector is html to cover the root element (scroll lock). Popover sizing assertions were updated to the outer-box semantics during integration.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "POPOVER-004",
+        "POPOVER-009"
+      ]
+    },
+    {
+      "id": "D-042",
+      "title": "Popover implementation differences",
+      "decision": "ui-open-change is delivered on the platform toggle event, so hide(); show() in one task produces no notification; nonModal is tri-state (undefined native light dismiss, true managed, false modal); focus-out closes skip restoration; removing a ui-popover trigger part destroys the attachment silently; initialFocus defaults to none (contract P-06 unchanged; the freeze A-8 heading mislabelled close-on-scroll as P-06).",
+      "authority": "orchestrator classification, not user-approved",
+      "kind": "compatibility-difference",
+      "affects": [
+        "POPOVER-*"
+      ]
     }
   ]
 }

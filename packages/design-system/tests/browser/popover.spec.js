@@ -531,15 +531,23 @@ for (const padding of [24, 8, 0]) {
   });
 }
 
+/** Padding plus border of the popup on one axis (the unstyled popup is content-box). */
+const boxExtra = (page, axis) => page.evaluate((a) => {
+  const css = getComputedStyle(document.querySelector("#details"));
+  const keys = a === "y" ? ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"] : ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"];
+  return keys.reduce((sum, key) => sum + (Number.parseFloat(css[key]) || 0), 0);
+}, axis);
+
 test("POPOVER-004 tall content is constrained and scrollable", async () => {
   const page = await mount(popover({ content: '<canvas width="100" height="1500" aria-label="Tall"></canvas>' }));
   const geometry = await placed(page);
   const metrics = await page.evaluate(() => { const p = document.querySelector("#details"); return { maxHeight: p.style.maxHeight, overflowY: p.style.overflowY, scrollable: p.scrollHeight > p.clientHeight }; });
-  expect(metrics.maxHeight).toBe("784px");
+  // The service subtracts content-box padding and border so the outer box fits the 784px region (decision D-041).
+  const extra = await boxExtra(page, "y");
+  expect(metrics.maxHeight).toBe(`${Math.floor(784 - extra)}px`);
   expect(metrics.overflowY).toBe("auto");
   expect(metrics.scrollable).toBe(true);
-  // The unstyled popup is content-box, so its border and padding add to max-height (reported as a contract issue).
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector("#details")).height)).toBe("784px");
+  expect(geometry.popup.height).toBeLessThanOrEqual(784);
   expect(geometry.popup.top).toBeGreaterThanOrEqual(8 - 1);
 });
 
@@ -547,7 +555,7 @@ test("POPOVER-004 wide content is constrained and scrollable", async () => {
   const page = await mount(popover({ content: '<canvas width="1500" height="20" aria-label="Wide"></canvas>' }));
   await placed(page);
   const metrics = await page.evaluate(() => { const p = document.querySelector("#details"); return { maxWidth: p.style.maxWidth, overflowX: p.style.overflowX, scrollable: p.scrollWidth > p.clientWidth }; });
-  expect(metrics.maxWidth).toBe("1264px");
+  expect(metrics.maxWidth).toBe(`${Math.floor(1264 - (await boxExtra(page, "x")))}px`);
   expect(metrics.overflowX).toBe("auto");
   expect(metrics.scrollable).toBe(true);
 });
@@ -555,9 +563,10 @@ test("POPOVER-004 wide content is constrained and scrollable", async () => {
 test("POPOVER-004 maxHeight bounds the popup", async () => {
   const page = await mount(popover({ content: '<canvas width="100" height="500" aria-label="Tall"></canvas>', root: 'max-height="200"' }));
   const geometry = await placed(page);
-  expect(await attribute(page, "#details", "style")).toContain("max-height: 200px");
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector("#details")).height)).toBe("200px");
-  expect(geometry.popup.height).toBeGreaterThan(200);
+  // maxHeight bounds the outer box: the written content max-height excludes padding and border.
+  expect(await attribute(page, "#details", "style")).toContain(`max-height: ${Math.floor(200 - (await boxExtra(page, "y")))}px`);
+  expect(Math.round(geometry.popup.height)).toBeLessThanOrEqual(200);
+  expect(Math.round(geometry.popup.height)).toBeGreaterThanOrEqual(199);
 });
 
 test("POPOVER-004 a custom boundary constrains placement", async () => {
@@ -1397,7 +1406,7 @@ test("POPOVER-008 an unusable anchor at open never notifies open", async () => {
 test("POPOVER-009 close restores a pre-existing host inline style", async () => {
   const page = await mount(MIDDLE + popover(), (root) => { root.querySelector("#details").style.maxHeight = "123px"; });
   await placed(page);
-  expect(await page.evaluate(() => document.querySelector("#details").style.maxHeight)).toBe("784px");
+  expect(await page.evaluate(() => document.querySelector("#details").style.maxHeight)).toBe(`${Math.floor(784 - (await boxExtra(page, "y")))}px`);
   await page.evaluate(() => document.querySelector("ui-popover").hide());
   await expectOpen(page, false);
   expect(await attribute(page, "#details", "style")).toBe("max-height: 123px;");

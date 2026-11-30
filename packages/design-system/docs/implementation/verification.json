@@ -51,6 +51,19 @@
         "form"
       ],
       "gate": "check:suite passed"
+    },
+    {
+      "date": "2026-11-30",
+      "integrationCommit": "7b2b92a",
+      "workingTree": "popover merged; overlay sizing, clipping and style-restore fixes uncommitted",
+      "command": "KEEL_BROWSER_WORKERS=4 npm run test:browser",
+      "exit": 1,
+      "passed": 2918,
+      "failed": 1,
+      "failedCases": [
+        "[webkit] POPOVER-103 the direct callback returning undefined proceeds"
+      ],
+      "diagnosis": "Passes 90/90 when repeated alone in WebKit; machine load average about 9 from concurrent worker suites (D-039). Not accepted as evidence; family stays integrated until a clean run."
     }
   ]
 }

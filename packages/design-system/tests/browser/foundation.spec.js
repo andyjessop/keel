@@ -863,3 +863,31 @@ test("FOUNDATION-036 a refused options update throws to the caller and keeps the
   expect(await page.evaluate(() => document.querySelector("ui-test-probe").options)).toEqual({ defaultValue: 2, delay: 10 });
   await expect(page.locator("ui-test-probe")).toHaveAttribute("data-ui-ready", "true");
 });
+
+test("FOUNDATION-037 a scroll-locked root does not clip anchors, and re-serialised styles still restore", async () => {
+  await suite.mount(`
+    <div id="pos-root">
+      <button type="button" id="anchor">Anchor</button>
+      <div id="pop" popover="manual">Popup content</div>
+    </div>`);
+  const page = suite.page;
+  const result = await page.evaluate(async (url) => {
+    const { lifetime, attachPosition, createScope, preventScroll } = await import(url);
+    const root = document.getElementById("pos-root");
+    const pop = document.getElementById("pop");
+    const lock = createScope("lock", document);
+    preventScroll(lock, document);
+    const life = lifetime(root, "position-probe");
+    let lost = 0;
+    pop.showPopover();
+    const positioning = attachPosition(life, document.getElementById("anchor"), pop, { side: "bottom" }, () => lost++);
+    life.style(root, "margin-left", "10.123456789px");
+    positioning.stop();
+    pop.hidePopover();
+    life.destroy();
+    lock.destroy();
+    return { lost, side: positioning.side, rootStyle: root.getAttribute("style"), htmlStyle: document.documentElement.getAttribute("style") };
+  }, INTERNALS);
+  expect(result).toEqual({ lost: 0, side: "bottom", rootStyle: null, htmlStyle: null });
+  await expectReleased(page);
+});

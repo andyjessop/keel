@@ -556,7 +556,7 @@
       "evidence": []
     },
     "popover": {
-      "state": "contract-ready",
+      "state": "integrated",
       "taskId": "adba0ca2f884be630",
       "attemptId": "popover-1",
       "contractSha256": "97857069f3ceba0de9c0ad290754fe7878e280cf5440e5e8f9d7777a7526bdff",
@@ -572,10 +572,10 @@
         "packages/design-system/docs/implementation/reports/popover.json",
         "packages/design-system/src/react/popover.tsx"
       ],
-      "resultCommit": null,
+      "resultCommit": "d046a06",
       "integrationCommit": null,
       "evidence": [],
-      "phase": "implementation",
+      "phase": "integration",
       "contractRevision": 1,
       "implementationBase": "039dae5"
     },

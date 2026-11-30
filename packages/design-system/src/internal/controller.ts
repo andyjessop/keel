@@ -103,6 +103,7 @@ interface Written {
     /** null means the attribute or property was absent before the first write. */
     before: string | null;
     beforePriority: string;
+    /** The last written value as the engine stored it. */
     last: string | null;
 }
 
@@ -167,6 +168,11 @@ export function lifetime(root: HTMLElement, kind: string): LifetimeControls {
         styles.set(el, fields);
         if (value === null) el.style.removeProperty(property);
         else el.style.setProperty(property, value);
+        // Record what the engine stored: engines re-serialise values (Firefox rounds pixel lengths),
+        // and restoration compares against this to detect a newer host write.
+        const stored = el.style.getPropertyValue(property);
+        const entry = fields.get(property);
+        if (entry) entry.last = stored === '' ? null : stored;
         if (el.getAttribute('style') === '') el.removeAttribute('style');
     }
     function restoreAttrsOf(el: Element, names?: readonly string[]): void {
