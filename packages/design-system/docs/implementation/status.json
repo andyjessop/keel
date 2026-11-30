@@ -250,7 +250,7 @@
     },
     "combobox": {
       "state": "running",
-      "taskId": null,
+      "taskId": "a1e54b3a9dfb1c3d9",
       "attemptId": "combobox-1",
       "contractSha256": null,
       "baseCommit": "6d25bcf39d113571f3dfa987e83f8f805e1b2acd",
