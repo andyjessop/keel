@@ -3,7 +3,9 @@ import type { ValidateResult, ValidationBehavior, ValidationResult } from '../fo
 
 export type { ValidateResult, ValidationBehavior, ValidationResult };
 
-export type TextFieldReason = 'input' | 'composition' | 'reset' | 'command';
+export type TextFieldReason = 'input' | 'composition' | 'reset' | 'command' | 'clear';
+/** The reasons a caller may pass to `propose`. `command` is the default. */
+export type ProposeReason = 'command' | 'clear';
 
 export interface TextFieldValueRequest {
     /** The proposed string. */
@@ -45,7 +47,7 @@ export interface TextFieldOptions {
 export interface TextFieldHandle extends Controller<TextFieldOptions> {
     refresh: () => void;
     /** Propose a value exactly as if the user had produced it (reason 'command'). */
-    propose: (value: string) => void;
+    propose: (value: string, reason?: ProposeReason) => void;
     focus: (options?: FocusOptions) => void;
     /** The committed string. */
     readonly value: string;
