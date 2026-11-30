@@ -1,0 +1,305 @@
+{
+  "schemaVersion": 1,
+  "familyId": "button",
+  "attemptId": "button-1",
+  "contractSha256": "4ecb7740a9c23a6480d172fdd2ad2f79edd28ac1fb49f2f5031d3349ab984882",
+  "sharedRulesSha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851",
+  "baseCommit": "e4d13af1991615ae6609ac578dd7b6b62fceccff",
+  "integrationMergedCommit": "d55bf02",
+  "resultCommit": "a1c4382",
+  "status": "review",
+  "changedPaths": [
+    "packages/design-system/src/behaviours/button/index.ts",
+    "packages/design-system/src/elements/button.ts",
+    "packages/design-system/tests/browser/button.spec.js",
+    "packages/design-system/docs/components/button.md",
+    "packages/design-system/docs/implementation/reports/button.json"
+  ],
+  "requirements": [
+    {
+      "id": "BUTTON-001",
+      "cases": 17,
+      "chromium": "17/17",
+      "firefox": "17/17",
+      "webkit": "17/17",
+      "note": "activation: mouse, Enter, Space, touch (emulated), click(), label, held keys, scroll, secondary buttons, double click, modifiers (Alt used instead of Control)"
+    },
+    {
+      "id": "BUTTON-002",
+      "cases": 12,
+      "chromium": "12/12",
+      "firefox": "12/12",
+      "webkit": "12/12",
+      "note": "press path incl. simulated touch cancel, mouse cancel, pen and non-primary pointer; mouse-cancel only asserts the phases at cancellation"
+    },
+    {
+      "id": "BUTTON-003",
+      "cases": 13,
+      "chromium": "13/13",
+      "firefox": "13/13",
+      "webkit": "13/13",
+      "note": "disabled and pending during and before a press; pending-cleared-mid-press labels the action virtual"
+    },
+    {
+      "id": "BUTTON-004",
+      "cases": 22,
+      "chromium": "22/22",
+      "firefox": "22/22",
+      "webkit": "22/22",
+      "note": "native form behaviour plus the A-1 typeless-button cases"
+    },
+    {
+      "id": "BUTTON-005",
+      "cases": 33,
+      "chromium": "33/33",
+      "firefox": "33/33",
+      "webkit": "33/33",
+      "note": "24-case focus policy matrix plus direct, timing, tabindex ownership"
+    },
+    {
+      "id": "BUTTON-006",
+      "cases": 13,
+      "chromium": "13/13",
+      "firefox": "13/13",
+      "webkit": "13/13",
+      "note": "pending and host result projections"
+    },
+    {
+      "id": "BUTTON-007",
+      "cases": 10,
+      "chromium": "10/10",
+      "firefox": "10/10",
+      "webkit": "10/10",
+      "note": "markup, late/duplicate/wrong parts, pre-upgrade options and attributes, precedence, relationships"
+    },
+    {
+      "id": "BUTTON-008",
+      "cases": 9,
+      "chromium": "9/9",
+      "firefox": "9/9",
+      "webkit": "9/9",
+      "note": "complete snapshot updates, part replacement, invalid updates"
+    },
+    {
+      "id": "BUTTON-009",
+      "cases": 3,
+      "chromium": "3/3",
+      "firefox": "3/3",
+      "webkit": "3/3",
+      "note": "not applicable (no value channel); negative cases only"
+    },
+    {
+      "id": "BUTTON-010",
+      "cases": 11,
+      "chromium": "11/11",
+      "firefox": "11/11",
+      "webkit": "11/11",
+      "note": "removal, reconnection, stale work, adoption (iframe), reentrancy"
+    },
+    {
+      "id": "BUTTON-011",
+      "cases": 9,
+      "chromium": "9/9",
+      "firefox": "9/9",
+      "webkit": "9/9",
+      "note": "instances, nesting, attribute restoration"
+    },
+    {
+      "id": "BUTTON-012",
+      "cases": 2,
+      "chromium": "2/2",
+      "firefox": "2/2",
+      "webkit": "2/2",
+      "note": "repeat and reorder scenarios; leak regression"
+    },
+    {
+      "id": "BUTTON-101",
+      "cases": 9,
+      "chromium": "9/9",
+      "firefox": "9/9",
+      "webkit": "9/9",
+      "note": "projections"
+    },
+    {
+      "id": "BUTTON-102",
+      "cases": 13,
+      "chromium": "13/13",
+      "firefox": "13/13",
+      "webkit": "13/13",
+      "note": "invalid input"
+    },
+    {
+      "id": "BUTTON-103",
+      "cases": 8,
+      "chromium": "8/8",
+      "firefox": "8/8",
+      "webkit": "8/8",
+      "note": "announcement"
+    },
+    {
+      "id": "BUTTON-104",
+      "cases": 3,
+      "chromium": "3/3",
+      "firefox": "3/3",
+      "webkit": "3/3",
+      "note": "event shape (includes A-2 x, y, key)"
+    },
+    {
+      "id": "BUTTON-105",
+      "cases": 2,
+      "chromium": "2/2",
+      "firefox": "2/2",
+      "webkit": "2/2",
+      "note": "host failure isolation"
+    },
+    {
+      "id": "BUTTON-106",
+      "cases": 3,
+      "chromium": "3/3",
+      "firefox": "3/3",
+      "webkit": "3/3",
+      "note": "pending click suppression"
+    },
+    {
+      "id": "BUTTON-107",
+      "cases": 2,
+      "chromium": "2/2",
+      "firefox": "2/2",
+      "webkit": "2/2",
+      "note": "native hover and focus"
+    },
+    {
+      "id": "BUTTON-108",
+      "cases": 4,
+      "chromium": "4/4",
+      "firefox": "4/4",
+      "webkit": "4/4",
+      "note": "focus command"
+    },
+    {
+      "id": "BUTTON-109",
+      "cases": 2,
+      "chromium": "2/2",
+      "firefox": "2/2",
+      "webkit": "2/2",
+      "note": "idempotent registration; module worker import (conflicting-registration message not reachable from the public entry)"
+    },
+    {
+      "id": "BUTTON-110",
+      "cases": 3,
+      "chromium": "3/3",
+      "firefox": "3/3",
+      "webkit": "3/3",
+      "note": "ancestor fieldset disabled"
+    }
+  ],
+  "commands": [
+    {
+      "cwd": "packages/design-system",
+      "command": "npm run build:browser",
+      "exit": 0
+    },
+    {
+      "cwd": "packages/design-system",
+      "command": "KEEL_TEST_PORT=43202 KEEL_TEST_OUTPUT=test-results/button npx playwright test -c playwright.config.js tests/browser/button.spec.js --workers=1",
+      "exit": 0,
+      "result": "609 passed (203 cases x chromium, firefox, webkit)"
+    },
+    {
+      "cwd": "packages/design-system",
+      "command": "npx tsc -p tsconfig.json --noEmit",
+      "exit": 0
+    },
+    {
+      "cwd": "packages/design-system",
+      "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/button src/elements/button.ts tests/browser/button.spec.js",
+      "exit": 0
+    }
+  ],
+  "browserResults": [
+    {
+      "project": "chromium",
+      "passed": 203,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "project": "firefox",
+      "passed": 203,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "project": "webkit",
+      "passed": 203,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "resourceChecks": [
+    "componentFile verifyReleased=expectReleased runs after every case (attachments, machines, listeners, timers, frames, observers, captures, subscriptions, operations, services all zero)",
+    "lateCallbacks unchanged across removal, reconnection, stale completion and old-target cases (BUTTON-010, BUTTON-012)",
+    "five-cycle leak regression compares resourceSnapshot totals (BUTTON-012)"
+  ],
+  "sourceDifferences": [
+    "P-1 shrunk by A-2: no continuePropagation; x, y, key present",
+    "P-2 no hover API",
+    "P-3 type is not rewritten while pending (the click is cancelled instead); A-1 writes type=\"button\" only when the attribute is absent",
+    "P-4 pending stops the click for later listeners only",
+    "P-5 announcement text is host-supplied"
+  ],
+  "contractIssues": [
+    {
+      "id": "CI-1",
+      "kind": "shared defect, worked around locally",
+      "detail": "internal/press.ts: the target pointerup listener reports `up` for any button (a right or middle release over the target gave up:mouse). Local workaround in attachButton drops `up` when the capture-phase pointerup was not a primary-button release. Proposed shared patch: in attachPress local.listen(target,\"pointerup\") add `if (e.button !== 0 || !e.isPrimary) return;` as the first statement."
+    },
+    {
+      "id": "CI-2",
+      "kind": "matrix correction",
+      "detail": "BUTTON-003 press begun while pending then released after pending clears: the action is labelled virtual (no start was recorded, so modality is unknown), not mouse."
+    },
+    {
+      "id": "CI-3",
+      "kind": "matrix correction",
+      "detail": "BUTTON-002 simulated mouse pointercancel: the browser still sends its native click after a synthetic cancel, so only the press phases at the cancellation are asserted, not \"no action\"."
+    },
+    {
+      "id": "CI-4",
+      "kind": "matrix correction",
+      "detail": "BUTTON-001 modifier clicks use Shift, Alt and Meta; Control+click is a context-menu gesture on macOS engines and sends no click."
+    },
+    {
+      "id": "CI-5",
+      "kind": "engine difference",
+      "detail": "WebKit on macOS does not put buttons in the Tab order; Option+Tab is used for Tab-order assertions there. WebKit does focus a button on mouse press when the button has a tabindex attribute (D-017 refinement)."
+    },
+    {
+      "id": "CI-6",
+      "kind": "engine difference",
+      "detail": "Chromium blurs a focused button that is removed, which ends a Space press (end, change:false) before disconnection; no release or action occurs. Firefox shows a native validation bubble after a blocked submit that swallows mouse input until the invalid control is blurred; the case dismisses it."
+    },
+    {
+      "id": "CI-7",
+      "kind": "test environment",
+      "detail": "Synthesised mouse input is occasionally lost straight after a mount (seen in Firefox and WebKit, especially while other browser workloads ran concurrently). The spec re-issues a real press (up to six times) only when the page saw no pointerdown (or, for a full click, no click) on the target. Where a requirement is not about pointer input the spec activates with the keyboard (Enter). Residual: in repeated full-file runs under load WebKit still lost pointer input in roughly one run in two before the retry count was raised to six; the last two runs were clean (609 passed, exit 0 each). Playwright locator.click is not used for button presses because in WebKit its hit-target interceptor sometimes reports an uncaught non-finite error."
+    },
+    {
+      "id": "CI-8",
+      "kind": "unproven",
+      "detail": "BUTTON-109: a conflicting register() for ui-button is not tested; the register helper is not reachable from a public build entry. Idempotent import and class identity are tested."
+    },
+    {
+      "id": "CI-9",
+      "kind": "behaviour note",
+      "detail": "update() compares the resolved status region (option, else the status part) with the one fixed at attach, so omitting an explicit `status` option on update throws TypeError. An invalid element `.options` assignment throws from the setter; per D-038 the element keeps the last accepted snapshot."
+    },
+    {
+      "id": "CI-10",
+      "kind": "behaviour note",
+      "detail": "The announcer region is cleared whenever pending ends, even when the button is not focused (contract: announce only while focused). Clearing never announces."
+    }
+  ],
+  "blockers": [],
+  "notes": "The orchestrator verifies this result on the integration tree. All counts are from the worker worktree, one Playwright worker, port 43202."
+}
