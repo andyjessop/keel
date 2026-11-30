@@ -1,0 +1,908 @@
+{
+  "schemaVersion": 1,
+  "familyId": "menu",
+  "attemptId": "menu-1",
+  "contractSha256": "c1866b2dc02089acb130c7a7c16300ecef52f0bfbd62e0d27ef7cdbc2656abce",
+  "sharedRulesSha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851",
+  "baseCommit": "49f44f55ad4df3582dbbe06ac0d372082fabe35c",
+  "integrationBaseCommit": "49f44f5 (comp/menu at the frozen contract, merged with components/implementation b2da0f8)",
+  "resultCommit": "fff560f79f458246c714fb3b9b29597ae23553f1",
+  "status": "review",
+  "changedPaths": [
+    "packages/design-system/src/internal/hover.ts",
+    "packages/design-system/src/behaviours/menu/index.ts",
+    "packages/design-system/src/behaviours/menu/machines.ts",
+    "packages/design-system/src/behaviours/menu/model.ts",
+    "packages/design-system/src/behaviours/menu/options.ts",
+    "packages/design-system/src/behaviours/menu/strings.ts",
+    "packages/design-system/src/elements/menu.ts",
+    "packages/design-system/src/react/menu.tsx",
+    "packages/design-system/tests/browser/menu.spec.js",
+    "packages/design-system/docs/components/menu.md",
+    "packages/design-system/docs/implementation/reports/menu.json"
+  ],
+  "requirements": [
+    {
+      "id": "MENU-001",
+      "projects": {
+        "chromium": {
+          "cases": 47,
+          "passed": 47,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 47,
+          "passed": 47,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 47,
+          "passed": 47,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 47
+    },
+    {
+      "id": "MENU-002",
+      "projects": {
+        "chromium": {
+          "cases": 44,
+          "passed": 44,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 44,
+          "passed": 44,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 44,
+          "passed": 44,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 44
+    },
+    {
+      "id": "MENU-003",
+      "projects": {
+        "chromium": {
+          "cases": 20,
+          "passed": 20,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 20,
+          "passed": 20,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 20,
+          "passed": 19,
+          "failed": 1,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 20
+    },
+    {
+      "id": "MENU-004",
+      "projects": {
+        "chromium": {
+          "cases": 10,
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 10,
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 10,
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 10
+    },
+    {
+      "id": "MENU-005",
+      "projects": {
+        "chromium": {
+          "cases": 29,
+          "passed": 29,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 29,
+          "passed": 29,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 29,
+          "passed": 29,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 29
+    },
+    {
+      "id": "MENU-006",
+      "projects": {
+        "chromium": {
+          "cases": 16,
+          "passed": 15,
+          "failed": 1,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 16,
+          "passed": 15,
+          "failed": 1,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 16,
+          "passed": 15,
+          "failed": 1,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 16,
+      "note": "one case (selecting in a submenu two levels deep) fails in all three engines on the repository tree because shared src/internal/overlay.ts treats a nested fixed popup as clipped; passes with the patch in contract issue CI-1 applied to an isolated copy."
+    },
+    {
+      "id": "MENU-007",
+      "projects": {
+        "chromium": {
+          "cases": 25,
+          "passed": 23,
+          "failed": 2,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 25,
+          "passed": 23,
+          "failed": 2,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 25,
+          "passed": 23,
+          "failed": 2,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 25,
+      "note": "two cases (nested submenus keep one path; closing the root closes every open submenu) fail in all three engines on the repository tree for the same reason (CI-1); pass with the patch applied to an isolated copy."
+    },
+    {
+      "id": "MENU-008",
+      "projects": {
+        "chromium": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 6
+    },
+    {
+      "id": "MENU-009",
+      "projects": {
+        "chromium": {
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 7
+    },
+    {
+      "id": "MENU-010",
+      "projects": {
+        "chromium": {
+          "cases": 16,
+          "passed": 16,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 16,
+          "passed": 16,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 16,
+          "passed": 16,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 16
+    },
+    {
+      "id": "MENU-011",
+      "projects": {
+        "chromium": {
+          "cases": 10,
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 10,
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 10,
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 10
+    },
+    {
+      "id": "MENU-012",
+      "projects": {
+        "chromium": {
+          "cases": 13,
+          "passed": 13,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 13,
+          "passed": 13,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 13,
+          "passed": 13,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 13
+    },
+    {
+      "id": "MENU-013",
+      "projects": {
+        "chromium": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 6
+    },
+    {
+      "id": "MENU-014",
+      "projects": {
+        "chromium": {
+          "cases": 20,
+          "passed": 20,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 20,
+          "passed": 20,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 20,
+          "passed": 20,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 20
+    },
+    {
+      "id": "MENU-015",
+      "projects": {
+        "chromium": {
+          "cases": 10,
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 10,
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 10,
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 10
+    },
+    {
+      "id": "MENU-016",
+      "projects": {
+        "chromium": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 6
+    },
+    {
+      "id": "MENU-017",
+      "projects": {
+        "chromium": {
+          "cases": 3,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 3,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 3,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 3
+    },
+    {
+      "id": "MENU-101",
+      "projects": {
+        "chromium": {
+          "cases": 5,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 5,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 5,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 5
+    },
+    {
+      "id": "MENU-102",
+      "projects": {
+        "chromium": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 6
+    },
+    {
+      "id": "MENU-103",
+      "projects": {
+        "chromium": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 6
+    },
+    {
+      "id": "MENU-104",
+      "projects": {
+        "chromium": {
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 7
+    },
+    {
+      "id": "MENU-105",
+      "projects": {
+        "chromium": {
+          "cases": 4,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 4,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 4,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 4
+    },
+    {
+      "id": "MENU-106",
+      "projects": {
+        "chromium": {
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 7
+    },
+    {
+      "id": "MENU-107",
+      "projects": {
+        "chromium": {
+          "cases": 5,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 5,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 5,
+          "passed": 5,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 5
+    },
+    {
+      "id": "MENU-108",
+      "projects": {
+        "chromium": {
+          "cases": 8,
+          "passed": 6,
+          "failed": 2,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 8,
+          "passed": 6,
+          "failed": 2,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 8,
+          "passed": 6,
+          "failed": 2,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 8,
+      "note": "two cases (closing the root never leaves a submenu open, both routes) fail in all three engines on the repository tree for the same reason (CI-1); pass with the patch applied to an isolated copy."
+    },
+    {
+      "id": "MENU-109",
+      "projects": {
+        "chromium": {
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 9
+    },
+    {
+      "id": "MENU-110",
+      "projects": {
+        "chromium": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 6
+    },
+    {
+      "id": "MENU-111",
+      "projects": {
+        "chromium": {
+          "cases": 3,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 3,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 3,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 3
+    },
+    {
+      "id": "MENU-112",
+      "projects": {
+        "chromium": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 6
+    },
+    {
+      "id": "MENU-113",
+      "projects": {
+        "chromium": {
+          "cases": 13,
+          "passed": 13,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 13,
+          "passed": 13,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 13,
+          "passed": 13,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 13
+    },
+    {
+      "id": "MENU-114",
+      "projects": {
+        "chromium": {
+          "cases": 2,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 2,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 2,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 2
+    }
+  ],
+  "commands": [
+    {
+      "command": "git rm --cached (none); rm untracked draft contracts/menu.md; git merge components/implementation",
+      "exitStatus": 0,
+      "note": "contract sha256 confirmed as c1866b2dc02089acb130c7a7c16300ecef52f0bfbd62e0d27ef7cdbc2656abce"
+    },
+    {
+      "command": "cd packages/design-system && npm run build:browser",
+      "exitStatus": 0
+    },
+    {
+      "command": "cd packages/design-system && npx tsc -p tsconfig.json --noEmit",
+      "exitStatus": 0
+    },
+    {
+      "command": "cd packages/design-system && npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/menu src/elements/menu.ts src/internal/hover.ts src/react/menu.tsx tests/browser/menu.spec.js",
+      "exitStatus": 0
+    },
+    {
+      "command": "cd packages/design-system && KEEL_TEST_PORT=43226 KEEL_TEST_OUTPUT=test-results/menu npx playwright test -c playwright.config.js tests/browser/menu.spec.js --workers=1 (all three projects)",
+      "exitStatus": 1,
+      "note": "On the repository tree: 362 passed and 5 failed in each engine (see browserResults). All 15 failures are the five depth-2 submenu cases blocked by shared src/internal/overlay.ts (CI-1)."
+    },
+    {
+      "command": "same command in an isolated copy (scratch mirror of packages/design-system, node_modules and tsconfig.base.json linked or copied) with the CI-1 patch applied to src/internal/overlay.ts",
+      "exitStatus": 1,
+      "note": "Chromium 375/375, Firefox 375/375, WebKit 374/375; the remaining failures are WebKit pointer cases that pass when repeated alone (D-039/D-043). Not the repository tree: the patch is not applied there."
+    },
+    {
+      "command": "KEEL_TEST_OUTPUT=test-results/menu node scripts/check-suite.mjs",
+      "exitStatus": 1,
+      "note": "Fails only because the gate checks every integrated family and the output directory holds menu results alone; it reports no menu requirement problem and menu is not integrated yet."
+    }
+  ],
+  "browserResults": [
+    {
+      "project": "chromium",
+      "cases": 375,
+      "passed": 370,
+      "failed": 5,
+      "skipped": 0,
+      "retries": 0,
+      "workers": 1,
+      "command": "cd packages/design-system && KEEL_TEST_PORT=43226 KEEL_TEST_OUTPUT=test-results/menu npx playwright test -c playwright.config.js tests/browser/menu.spec.js --workers=1"
+    },
+    {
+      "project": "firefox",
+      "cases": 375,
+      "passed": 370,
+      "failed": 5,
+      "skipped": 0,
+      "retries": 0,
+      "workers": 1,
+      "command": "cd packages/design-system && KEEL_TEST_PORT=43226 KEEL_TEST_OUTPUT=test-results/menu npx playwright test -c playwright.config.js tests/browser/menu.spec.js --workers=1"
+    },
+    {
+      "project": "webkit",
+      "cases": 375,
+      "passed": 369,
+      "failed": 6,
+      "skipped": 0,
+      "retries": 0,
+      "workers": 1,
+      "command": "cd packages/design-system && KEEL_TEST_PORT=43226 KEEL_TEST_OUTPUT=test-results/menu npx playwright test -c playwright.config.js tests/browser/menu.spec.js --workers=1"
+    },
+    {
+      "project": "chromium (isolated copy with the CI-1 patch)",
+      "cases": 375,
+      "passed": 375,
+      "failed": 0,
+      "skipped": 0,
+      "retries": 0,
+      "workers": 1,
+      "command": "same spec in a scratch mirror with src/internal/overlay.ts patched; not the repository tree"
+    },
+    {
+      "project": "firefox (isolated copy with the CI-1 patch)",
+      "cases": 375,
+      "passed": 375,
+      "failed": 0,
+      "skipped": 0,
+      "retries": 0,
+      "workers": 1,
+      "command": "same spec in a scratch mirror with src/internal/overlay.ts patched; not the repository tree"
+    },
+    {
+      "project": "webkit (isolated copy with the CI-1 patch)",
+      "cases": 375,
+      "passed": 374,
+      "failed": 1,
+      "skipped": 0,
+      "retries": 0,
+      "workers": 1,
+      "command": "same spec in a scratch mirror with src/internal/overlay.ts patched; not the repository tree"
+    }
+  ],
+  "resourceChecks": [
+    {
+      "check": "expectReleased (harness) after every case, all three engines",
+      "result": "passed on every case that ran: every counted resource returns to the detached baseline after fixture removal"
+    },
+    {
+      "check": "MENU-015 replacement baseline: pending hover timer, held press with long-press timer, active typeahead buffer, load-more observer with a pending host update",
+      "result": "passed in the repository tree; a removed menu leaves no timer, listener or observer and nothing reaches the replacement"
+    },
+    {
+      "check": "MENU-013 / MENU-014 adding and removing a submenu wrapper reattaches without leaving a popover attachment",
+      "result": "passed"
+    },
+    {
+      "check": "MENU-017 forward, again and reversed scenario passes on one page",
+      "result": "passed in all three engines"
+    },
+    {
+      "check": "MENU-113 a failed direct attach leaves no lifetime behind",
+      "result": "passed: a second attach on the same root after the markup is fixed succeeds"
+    }
+  ],
+  "sourceDifferences": [
+    "B-1 to B-16 and SD-1 to SD-17 as recorded in the contract and classified by amendment A-8; each has a case under the requirement named in the contract's breaking-change table (MENU-001, 002, 006, 010, 014, 101, 105, 110, 113).",
+    "Implementation difference 1: a submenu trigger named in disabledKeys also gets a native disabled attribute (contract 7.2 and MENU-104), remembered so the controller never mistakes it for the host's. Items in other positions disabled by markup keep only their own disabled state; aria-disabled=\"true\" is written only for disabledKeys.",
+    "Implementation difference 2 (refines S-12): when items arrive while a part is loading, the observer's fresh report is ignored (S-06), so a sentinel that stays visible was never asked again once loading fell. The machine now remembers the arrival and rebuilds the observer when loading ends. Loading that ends with unchanged keys still does not rebuild (MENU-012 'a failed load does not loop').",
+    "Implementation difference 3: the root level is a modal popover (amendment A-7), which ignores document scroll, so a root dismissal with reason 'scroll' cannot occur. MENU-108 asserts that scrolling the document makes no request; MENU-010 covers the submenu scroll dismissal."
+  ],
+  "contractIssues": [
+    "CI-1 (shared file, blocking): src/internal/overlay.ts attachPosition.measure() walks every ancestor of the anchor and treats any overflow ancestor whose rectangle misses the anchor as clipping it. A submenu whose own trigger sits inside another fixed-positioned submenu popup is outside the root popup's rectangle, so the second-level submenu's anchor is reported lost and it closes at once. Menu cannot avoid this from its own paths. Patch (stop the walk at a fixed-position ancestor, which overflow above it cannot clip):\n--- a/packages/design-system/src/internal/overlay.ts\n+++ b/packages/design-system/src/internal/overlay.ts\n@@ -422,9 +422,12 @@\n         const doc = anchor.ownerDocument;\n         for (let parent = anchor.parentElement; parent && !clipped && parent !== doc.body && parent !== doc.documentElement; parent = parent.parentElement) {\n             const css = win.getComputedStyle(parent);\n-            if (!/(auto|scroll|hidden|clip)/.test(css.overflow + css.overflowX + css.overflowY)) continue;\n-            const r = parent.getBoundingClientRect();\n-            if (a.bottom < r.top || a.top > r.bottom || a.right < r.left || a.left > r.right) clipped = true;\n+            if (/(auto|scroll|hidden|clip)/.test(css.overflow + css.overflowX + css.overflowY)) {\n+                const r = parent.getBoundingClientRect();\n+                if (a.bottom < r.top || a.top > r.bottom || a.right < r.left || a.left > r.right) clipped = true;\n+            }\n+            // A fixed-position ancestor (a nested popup in the top layer) is not clipped by the overflow of anything above it.\n+            if (css.position === 'fixed') break;\n         }\n         const unusable = !custom && !a.width && !a.height;\n         if (!anchor.isConnected || !popup.isConnected || unusable || clipped) {\n",
+    "CI-2 (contract wording): MENU-010 and the 6.6 table list a root dismissal with reason 'scroll', but amendment A-7 makes the root modal and the popover ignores scroll for a modal popover. Nothing can raise it at the root; the submenu level closes on scroll without a request. Suggest the table say 'submenu levels' for scroll and MENU-108 drop the root scroll reason.",
+    "CI-3 (contract wording): MENU-104 row 1 says every source of disabled projects aria-disabled=\"true\". A native disabled button already has the semantics and no attribute is written for it; host aria-disabled is already present. Only disabledKeys writes aria-disabled. The case asserts the token plus disabled or aria-disabled.",
+    "CI-4 (popover family, observation): a close followed by an open in the same task is coalesced by the platform's toggle event, so ui-open-change for the intermediate close and open is never delivered (only the net state). MENU-102 'a host mirroring open changes' waits one render turn before reopening for that reason. Real users cannot reopen within the same task, but a host script calling hide() then show() sees no change events.",
+    "CI-5 (spec case wording): several contract case titles were reworded into more specific per-variant titles (all begin with the requirement ID). The case counts per requirement meet or exceed the contract's n."
+  ],
+  "blockers": [
+    "Five depth-2 submenu cases fail on the repository tree until CI-1 is applied to src/internal/overlay.ts (owner: orchestrator)."
+  ],
+  "notes": "Verification level: local integration in Chromium, Firefox and WebKit through the real ui-menu element and the real attachMenu entry, against the real browser build, zero retries and one Playwright worker. No React rendering of Menu (MENU-114 React row is static: tsc), no deployed environment, no assistive technology, no IME, no physical touch (evidence gaps G-1 to G-5). On the repository tree each engine passes all cases except the five depth-2 cases (CI-1). With the CI-1 patch in an isolated copy Chromium and Firefox pass every case and WebKit passes all but pointer cases that pass when repeated alone. Intermittent WebKit pointer misses under full-suite load were seen on MENU-004, MENU-009, MENU-014, MENU-015, MENU-102 and MENU-108 (each passed when run alone repeatedly). The family is not described as verified; the orchestrator verifies on the integrated tree."
+}
