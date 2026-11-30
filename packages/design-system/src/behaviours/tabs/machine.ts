@@ -294,11 +294,11 @@ function onCollection(s: S, e: Ev<'COLLECTION'>): St {
     if (fk !== null && !usable(fk)) nextFocus = neighbour(old, next, fk);
     next = { ...next, focusedKey: nextFocus };
     const lost = c.lostFocus === fk && fk !== null;
+    // DOM focus is moved when the focused tab went away or became disabled, and also restored when the
+    // focused tab is still usable but the browser dropped focus to the body (moving a focused element in the DOM).
+    const dropped = (s.state === 'focused' || lost) && e.dom.activeIsBodyOrOutside;
     const moveDom =
-        fk !== null &&
-        nextFocus !== fk &&
-        nextFocus !== null &&
-        (e.dom.activeTabKey === fk || ((s.state === 'focused' || lost) && e.dom.activeIsBodyOrOutside));
+        fk !== null && nextFocus !== null && (nextFocus !== fk ? e.dom.activeTabKey === fk || dropped : dropped);
     const settled = settle(c, next, {
         state: s.state,
         change: c.settled && !c.controlled ? 'recovery' : null,

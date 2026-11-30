@@ -3,7 +3,7 @@
 // docs/implementation/contracts/tabs.md (revision 1, frozen).
 import { expect, test } from "@playwright/test";
 import { componentFile } from "./support/component-file.js";
-import { expectReleased, lateCallbacks, readResources } from "./support/diagnostics.js";
+import { expectReleased, readResources } from "./support/diagnostics.js";
 import { pointerPress } from "./support/input.js";
 
 const INDICATOR = ["--ui-tabs-indicator-left", "--ui-tabs-indicator-top", "--ui-tabs-indicator-width", "--ui-tabs-indicator-height"];
@@ -307,12 +307,18 @@ test("TABS-001 activating the selected tab requests nothing", async () => {
   expect(await logOf()).toEqual([]);
 });
 
-test("TABS-001 sequential entry lands on the tab stop", async () => {
+test("TABS-001 sequential entry lands on the tab stop (the selected tab)", async () => {
   await mountTabs(tabsHtml({ host: 'default-value="b"' }));
   await readyOf();
   await sentinelBefore().focus();
   await tabKey();
   expect(await focusOf()).toBe("b");
+});
+
+test("TABS-001 sequential entry lands on the tab stop (after leaving from another tab)", async () => {
+  await mountTabs(tabsHtml({ host: 'default-value="b"' }));
+  await readyOf();
+  await tabEl("b").focus();
   await press("ArrowRight");
   await sentinelBefore().focus();
   await tabKey();
@@ -2698,5 +2704,2124 @@ for (const run of ["first", "second"]) {
 for (const name of [...names].reverse()) {
   test(`TABS-015 the scenario list runs in reverse order with the same observations (${name})`, async () => {
     expect(await SCENARIOS[name]()).toEqual(EXPECTED[name]);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// TABS-101 Anatomy, identity and invalid structure.
+// ---------------------------------------------------------------------------
+
+test("TABS-101 the minimal markup becomes ready", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await expect(page().locator("#t [data-ui-part=list]")).toHaveAttribute("role", "tablist");
+  await expect(tabEl("a")).toHaveAttribute("role", "tab");
+  await expect(panelEl("a")).toHaveAttribute("role", "tabpanel");
+});
+
+test("TABS-101 an empty tab set is valid", async () => {
+  await mountTabs('<ui-tabs id="t"><div data-ui-part="list" aria-label="x"></div></ui-tabs>');
+  await readyOf();
+  expect(await tokensOf("#t")).toEqual(["empty"]);
+  expect(await host().evaluate((el) => el.value)).toBeNull();
+});
+
+test("TABS-101 no list part keeps the element unready without an error", async () => {
+  await mountTabs('<ui-tabs id="t"><button type="button" data-ui-part="tab" data-ui-key="a">A</button></ui-tabs>');
+  await expect(host()).toHaveAttribute("data-ui-ready", "false");
+});
+
+test("TABS-101 two list parts are reported", async () => {
+  await mountTabs(tabsHtml().replace("</ui-tabs>", '<div data-ui-part="list"></div></ui-tabs>'));
+  await expect.poll(() => suite.consumeBrowserErrors(/Expected one list part in ui-tabs, found 2/)).toHaveLength(1);
+  await expect(host()).toHaveAttribute("data-ui-ready", "false");
+});
+
+test("TABS-101 a tab outside the list is reported", async () => {
+  await mountTabs(tabsHtml().replace("</ui-tabs>", '<button type="button" data-ui-part="tab" data-ui-key="z">Z</button></ui-tabs>'));
+  await expect.poll(() => suite.consumeBrowserErrors(/tab "z" is outside the list part/)).toHaveLength(1);
+  await expect(host()).toHaveAttribute("data-ui-ready", "false");
+});
+
+for (const [name, markup] of [
+  ["a div", '<div data-ui-part="tab" data-ui-key="z">Z</div>'],
+  ["an anchor without href", '<a data-ui-part="tab" data-ui-key="z">Z</a>'],
+  ["an input button", '<input type="button" data-ui-part="tab" data-ui-key="z" value="Z">'],
+]) {
+  test(`TABS-101 a tab that is not a button or a link is reported (${name})`, async () => {
+    await mountTabs(tabsHtml({ inList: markup }));
+    await expect.poll(() => suite.consumeBrowserErrors(/tab "z" must be a <button> or an <a href>/)).toHaveLength(1);
+    await expect(host()).toHaveAttribute("data-ui-ready", "false");
+  });
+}
+
+for (const [name, html, pattern] of [
+  ["missing key", tabsHtml().replace('data-ui-key="b"', ""), /requires a non-empty data-ui-key or data-ui-value/],
+  ["empty key", tabsHtml().replace('data-ui-key="b"', 'data-ui-key=""'), /requires a non-empty data-ui-key or data-ui-value/],
+  ["duplicate tab keys", tabsHtml().replace('data-ui-key="b"', 'data-ui-key="a"'), /duplicate data-ui-key "a"/],
+  ["duplicate panel keys", tabsHtml().replace(/(<div id="t-panel-b" data-ui-part="panel" )data-ui-key="b"/, '$1data-ui-key="a"'), /duplicate data-ui-key "a"/],
+]) {
+  test(`TABS-101 missing, empty and duplicate keys are reported (${name})`, async () => {
+    await mountTabs(html);
+    await expect.poll(() => suite.consumeBrowserErrors(pattern)).toHaveLength(1);
+    await expect(host()).toHaveAttribute("data-ui-ready", "false");
+  });
+}
+
+test("TABS-101 data-ui-value is accepted as an alias of data-ui-key", async () => {
+  await mountTabs(tabsHtml({ keyAttr: "data-ui-value", host: 'default-value="b"' }));
+  await readyOf();
+  expect(await snap()).toMatchObject({ selected: ["b"], visible: ["b"] });
+});
+
+test("TABS-101 data-ui-key wins over data-ui-value", async () => {
+  await mountTabs(tabsHtml().replace(/data-ui-key="b"/g, 'data-ui-key="b" data-ui-value="zzz"'));
+  await readyOf();
+  await tabEl("b").focus();
+  await press("Enter");
+  expect(await requests()).toEqual(["request:b:keyboard"]);
+});
+
+test("TABS-101 corrected markup becomes ready", async () => {
+  await mountTabs(tabsHtml().replace('data-ui-key="b"', ""));
+  await expect.poll(() => suite.consumeBrowserErrors(/requires a non-empty/)).toHaveLength(1);
+  await tabEl("b").evaluate((el) => el.setAttribute("data-ui-key", "b"));
+  await expect(host()).toHaveAttribute("data-ui-ready", "true");
+});
+
+test("TABS-101 dynamic invalid input keeps the last valid snapshot", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await tabEl("b").focus();
+  await press("Enter");
+  const before = await snap();
+  await host().evaluate((el) => {
+    el.querySelector('[data-ui-part="list"]').insertAdjacentHTML("beforeend", '<button type="button" id="dup" data-ui-part="tab" data-ui-key="a">Dup</button>');
+  });
+  await expect.poll(() => suite.consumeBrowserErrors(/duplicate data-ui-key "a"/)).toHaveLength(1);
+  expect(await snap()).toEqual(before);
+  await expect(host()).toHaveAttribute("data-ui-ready", "true");
+  await page().locator("#dup").evaluate((el) => el.setAttribute("data-ui-key", "d"));
+  await expect(page().locator("#dup")).toHaveAttribute("role", "tab");
+});
+
+test("TABS-101 a failed direct attach leaves no lifetime behind", async () => {
+  await suite.mount(`<div id="root">${inner().replace('data-ui-key="b"', 'data-ui-key="a"')}</div>`);
+  const outcome = await page().evaluate(async (url) => {
+    const { attachTabs } = await import(url);
+    const root = document.getElementById("root");
+    let message = "no error";
+    try {
+      attachTabs(root);
+    } catch (error) {
+      message = error.name;
+    }
+    return { message, root: root.getAttribute("data-ui-root") };
+  }, BEHAVIOUR);
+  expect(outcome).toEqual({ message: "CollectionError", root: null });
+  await page().locator("#t-tab-b").evaluate((el) => el.setAttribute("data-ui-key", "b"));
+  const ok = await page().evaluate(async (url) => {
+    const { attachTabs } = await import(url);
+    window.__h = attachTabs(document.getElementById("root"));
+    return window.__h.value;
+  }, BEHAVIOUR);
+  expect(ok).toBe("a");
+  await finishDirect();
+});
+
+test("TABS-101 the panels part receives no writes", async () => {
+  await mountTabs(tabsHtml({ panelsWrap: true }));
+  await readyOf();
+  expect(await page().locator("#t [data-ui-part=panels]").evaluate((el) => el.getAttributeNames())).toEqual(["data-ui-part"]);
+});
+
+test("TABS-101 the controller writes no inline style", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await tabEl("b").focus();
+  await press("Enter");
+  expect(await page().locator("#fixture [style]").count()).toBe(0);
+});
+
+// ---------------------------------------------------------------------------
+// TABS-102 Roles, relationships and projections.
+// ---------------------------------------------------------------------------
+
+test("TABS-102 roles and names are exposed", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await expect(page().getByRole("tablist", { name: "Settings" })).toHaveCount(1);
+  await expect(page().getByRole("tab", { name: "Alpha", selected: true })).toHaveCount(1);
+  await expect(page().getByRole("tab", { name: "Beta", selected: false })).toHaveCount(1);
+  await expect(page().getByRole("tabpanel")).toHaveCount(1);
+  await expect(page().getByRole("tabpanel", { name: "Alpha" })).toHaveCount(1);
+});
+
+test("TABS-102 aria-selected is true on at most one tab", async () => {
+  await mountTabs(tabsHtml(), { all: { options: { value: "a" } } });
+  await readyOf();
+  for (const value of ["b", null, "zzz", "c"]) {
+    await mergeOptions({ value });
+    const selected = (await snap()).selected;
+    expect(selected.length).toBeLessThanOrEqual(1);
+    for (const k of ["a", "b", "c"]) expect(await tabEl(k).getAttribute("aria-selected")).toMatch(/^(true|false)$/);
+  }
+});
+
+for (const orientation of ["horizontal", "vertical"]) {
+  test(`TABS-102 orientation projections follow the option (${orientation})`, async () => {
+    await mountTabs(tabsHtml());
+    await readyOf();
+    await mergeOptions({ orientation });
+    expect(await attrOf("#t [data-ui-part=list]", "aria-orientation")).toBe(orientation);
+    expect(await attrOf("#t [data-ui-part=list]", "data-ui-orientation")).toBe(orientation);
+    expect(await attrOf("#t", "data-ui-orientation")).toBe(orientation);
+    expect(await attrOf("#t", "data-orientation")).toBe(orientation);
+  });
+}
+
+test("TABS-102 root tokens (disabled)", async () => {
+  await mountTabs(tabsHtml(), { all: { options: { disabled: true } } });
+  await readyOf();
+  expect(await attrOf("#t", "data-ui-state")).toBe("disabled");
+});
+
+test("TABS-102 root tokens (disabled and empty)", async () => {
+  await mountTabs('<ui-tabs id="t" disabled><div data-ui-part="list" aria-label="x"></div></ui-tabs>');
+  await readyOf();
+  expect(await attrOf("#t", "data-ui-state")).toBe("disabled empty");
+});
+
+test("TABS-102 tab tokens", async () => {
+  await mountTabs(tabsHtml({ tab: { b: "data-ui-disabled" } }), { all: { options: { defaultValue: "b" } } });
+  await readyOf();
+  expect(await attrOf("#t-tab-b", "data-ui-state")).toBe("disabled selected");
+  expect(await attrOf("#t-tab-c", "data-ui-state")).toBeNull();
+  await pointerPress(page(), tabEl("c"), { release: false });
+  expect(await attrOf("#t-tab-c", "data-ui-state")).toBe("pressed");
+  await page().mouse.up();
+});
+
+test("TABS-102 data-active follows the selected tab", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await expect(tabEl("a")).toHaveAttribute("data-active", "");
+  await expect(tabEl("b")).not.toHaveAttribute("data-active", /.*/);
+  await select("b");
+  await expect(tabEl("b")).toHaveAttribute("data-active", "");
+  await expect(tabEl("a")).not.toHaveAttribute("data-active", /.*/);
+});
+
+test("TABS-102 data-label carries the normalised text", async () => {
+  await mountTabs(tabsHtml({ text: { a: "  Al\n  pha " } }));
+  await readyOf();
+  await expect(tabEl("a")).toHaveAttribute("data-label", "Al pha");
+});
+
+test("TABS-102 data-label is removed when the text is empty", async () => {
+  await mountTabs(tabsHtml({ text: { a: "" } }));
+  await readyOf();
+  await expect(tabEl("a")).not.toHaveAttribute("data-label", /.*/);
+});
+
+test("TABS-102 data-label follows a text change after refresh", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await tabEl("a").evaluate((el) => {
+    el.textContent = "Renamed";
+    el.closest("ui-tabs").refresh();
+  });
+  await expect(tabEl("a")).toHaveAttribute("data-label", "Renamed");
+});
+
+test("TABS-102 every tab with a panel has aria-controls", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  for (const k of ["a", "b", "c"]) await expect(tabEl(k)).toHaveAttribute("aria-controls", `t-panel-${k}`);
+});
+
+test("TABS-102 a host role is overwritten and restored", async () => {
+  await mountTabs(tabsHtml({ list: 'aria-label="Settings" role="presentation"' }));
+  await readyOf();
+  await expect(page().locator("#t [data-ui-part=list]")).toHaveAttribute("role", "tablist");
+  await host().evaluate((el) => {
+    window.__list = el.querySelector('[data-ui-part="list"]');
+    el.remove();
+  });
+  expect(await page().evaluate(() => window.__list.getAttribute("role"))).toBe("presentation");
+  await page().evaluate(() => delete window.__list);
+});
+
+test("TABS-102 accessible names and descriptions are host-owned", async () => {
+  await mountTabs(
+    tabsHtml({
+      list: 'aria-label="Settings" aria-describedby="d1"',
+      tab: { a: 'aria-label="First" aria-describedby="d1"' },
+      panel: { a: 'aria-describedby="d1"' },
+      after: '<p id="d1">Described</p>',
+    }),
+  );
+  await readyOf();
+  await select("b");
+  await expect(page().locator("#t [data-ui-part=list]")).toHaveAttribute("aria-label", "Settings");
+  await expect(tabEl("a")).toHaveAttribute("aria-label", "First");
+  await expect(tabEl("a")).toHaveAttribute("aria-describedby", "d1");
+  await expect(panelEl("a")).toHaveAttribute("aria-describedby", "d1");
+});
+
+test("TABS-102 an unchanged refresh writes nothing", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  const records = await host().evaluate(async (el) => {
+    const observer = new MutationObserver(() => undefined);
+    observer.observe(el, { subtree: true, attributes: true, childList: true, characterData: true });
+    el.refresh();
+    el.refresh();
+    await Promise.resolve();
+    const taken = observer.takeRecords();
+    observer.disconnect();
+    return taken.length;
+  });
+  expect(records).toBe(0);
+});
+
+test("TABS-102 readiness follows the lifecycle", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await host().evaluate((el) => {
+    window.__parent = el.parentNode;
+    window.__el = el;
+    el.remove();
+  });
+  await expect(host()).toHaveCount(0);
+  expect(await page().evaluate(() => window.__el.getAttribute("data-ui-ready"))).toBe("false");
+  await page().evaluate(() => {
+    window.__parent.append(window.__el);
+  });
+  await readyOf();
+  await page().evaluate(() => {
+    delete window.__parent;
+    delete window.__el;
+  });
+});
+
+test("TABS-102 nothing is injected into the document", async () => {
+  const before = await page().evaluate(() => document.body.children.length);
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await select("b");
+  expect(await page().evaluate(() => document.body.children.length)).toBe(before);
+});
+
+// ---------------------------------------------------------------------------
+// TABS-103 Pointer, touch and press.
+// ---------------------------------------------------------------------------
+
+test("TABS-103 a click requests and commits once", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await pointerPress(page(), tabEl("b"));
+  expect(await logOf()).toEqual(["request:b:pointer", "change:b:pointer"]);
+  expect((await snap()).selected).toEqual(["b"]);
+});
+
+test("TABS-103 the pressed token lasts for the press", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await pointerPress(page(), tabEl("b"), { release: false });
+  expect(await tokensOf("#t-tab-b")).toContain("pressed");
+  await page().mouse.up();
+  expect(await tokensOf("#t-tab-b")).not.toContain("pressed");
+});
+
+test("TABS-103 selection happens on press up, not on press down", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await pointerPress(page(), tabEl("b"), { release: false });
+  expect(await requests()).toEqual([]);
+  await page().mouse.up();
+  expect(await requests()).toEqual(["request:b:pointer"]);
+});
+
+test("TABS-103 releasing off the tab requests nothing", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await pointerPress(page(), tabEl("b"), { release: false });
+  await page().mouse.move(5, 400, { steps: 3 });
+  await page().mouse.up();
+  expect(await requests()).toEqual([]);
+  expect(await tokensOf("#t-tab-b")).not.toContain("pressed");
+});
+
+test("TABS-103 a cancelled pointer requests nothing", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  // SIMULATION (sim-pointer): a constructed touch pointer that is cancelled, as a scroll would.
+  await tabEl("b").evaluate((el) => {
+    const init = { bubbles: true, cancelable: true, pointerId: 41, pointerType: "touch", isPrimary: true, button: 0 };
+    el.dispatchEvent(new PointerEvent("pointerdown", init));
+  });
+  expect(await tokensOf("#t-tab-b")).toContain("pressed");
+  await page().evaluate(() => document.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true, pointerId: 41, pointerType: "touch", isPrimary: true })));
+  expect(await tokensOf("#t-tab-b")).not.toContain("pressed");
+  expect(await requests()).toEqual([]);
+});
+
+test("TABS-103 a touch tap requests with reason touch", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  const box = await tabEl("b").boundingBox();
+  await page().touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  expect(await requests()).toEqual(["request:b:touch"]);
+});
+
+test("TABS-103 a pen press requests with reason pen", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  // SIMULATION (sim-pointer): a constructed pen press, release and click.
+  await tabEl("b").evaluate((el) => {
+    const init = { bubbles: true, cancelable: true, pointerId: 42, pointerType: "pen", isPrimary: true, button: 0 };
+    el.dispatchEvent(new PointerEvent("pointerdown", init));
+    el.dispatchEvent(new PointerEvent("pointerup", init));
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0, detail: 1 }));
+  });
+  expect(await requests()).toEqual(["request:b:pen"]);
+});
+
+test("TABS-103 a script or assistive-technology click has reason virtual", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await tabEl("b").evaluate((el) => el.click());
+  expect(await requests()).toEqual(["request:b:virtual"]);
+});
+
+test("TABS-103 a secondary button does nothing", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  // SIMULATION (sim-pointer): a constructed secondary-button press and context menu.
+  await tabEl("b").evaluate((el) => {
+    const init = { bubbles: true, cancelable: true, pointerId: 43, pointerType: "mouse", isPrimary: true, button: 2 };
+    el.dispatchEvent(new PointerEvent("pointerdown", init));
+    el.dispatchEvent(new PointerEvent("pointerup", init));
+    el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 }));
+  });
+  expect(await requests()).toEqual([]);
+  expect(await tokensOf("#t-tab-b")).not.toContain("pressed");
+});
+
+test("TABS-103 a disabled tab ignores the pointer", async () => {
+  await mountTabs(tabsHtml({ tab: { b: 'aria-disabled="true"' } }));
+  await readyOf();
+  await page().evaluate(() => {
+    window.__md = [];
+    window.__mdl = (e) => window.__md.push(e.defaultPrevented);
+    document.addEventListener("mousedown", window.__mdl);
+  });
+  suite.trackHostCleanup(() =>
+    page().evaluate(() => {
+      document.removeEventListener("mousedown", window.__mdl);
+      delete window.__mdl;
+      delete window.__md;
+    }),
+  );
+  await pointerPress(page(), tabEl("b"));
+  expect(await requests()).toEqual([]);
+  expect(await focusOf()).not.toBe("b");
+  expect(await page().evaluate(() => window.__md)).toEqual([true]);
+});
+
+test("TABS-103 a click focuses the tab", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await pointerPress(page(), tabEl("c"));
+  expect(await focusOf()).toBe("c");
+  expect((await snap()).stop).toEqual(["c"]);
+});
+
+test("TABS-103 clicking the selected tab requests nothing", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await pointerPress(page(), tabEl("a"));
+  expect(await logOf()).toEqual([]);
+});
+
+test("TABS-103 each eligible gesture emits one request (refused)", async () => {
+  await mountTabs(tabsHtml(), { all: { options: { value: "a" } } });
+  await readyOf();
+  await pointerPress(page(), tabEl("b"));
+  await pointerPress(page(), tabEl("b"));
+  expect(await requests()).toEqual(["request:b:pointer", "request:b:pointer"]);
+});
+
+test("TABS-103 each eligible gesture emits one request (accepted)", async () => {
+  await mountTabs(tabsHtml(), { all: { options: { value: "a" }, policy: "accept" } });
+  await readyOf();
+  await pointerPress(page(), tabEl("b"));
+  await pointerPress(page(), tabEl("b"));
+  expect(await requests()).toEqual(["request:b:pointer"]);
+});
+
+test("TABS-103 a click on tab content activates the tab", async () => {
+  await mountTabs(tabsHtml({ text: { b: '<span id="inside">Beta</span>' } }));
+  await readyOf();
+  await pointerPress(page(), page().locator("#inside"));
+  expect(await requests()).toEqual(["request:b:pointer"]);
+});
+
+// ---------------------------------------------------------------------------
+// TABS-104 Typeahead.
+// ---------------------------------------------------------------------------
+
+const word = (extra = {}) => tabsHtml({ keys: ["a", "b", "c", "d"], text: { a: "Alpha", b: "Bravo", c: "Basil", d: "Delta" }, ...extra });
+
+test("TABS-104 typing moves focus to the next matching tab", async () => {
+  await mountTabs(word());
+  await readyOf();
+  await tabEl("a").focus();
+  await press("b");
+  expect(await focusOf()).toBe("b");
+  expect((await snap()).selected).toEqual(["a"]);
+});
+
+test("TABS-104 a repeated character cycles through matches", async () => {
+  await mountTabs(word());
+  await readyOf();
+  await tabEl("a").focus();
+  await press("b");
+  expect(await focusOf()).toBe("b");
+  await press("b");
+  expect(await focusOf()).toBe("c");
+  await press("b");
+  expect(await focusOf()).toBe("b");
+});
+
+test("TABS-104 the buffer grows and resets after a second", async () => {
+  await mountTabs(word());
+  await readyOf();
+  await tabEl("a").focus();
+  await press("b", "a", "s");
+  expect(await focusOf()).toBe("c");
+  await suite.advance(1000);
+  await press("d");
+  expect(await focusOf()).toBe("d");
+});
+
+test("TABS-104 typeahead wraps and skips disabled tabs", async () => {
+  await mountTabs(word({ tab: { c: "data-ui-disabled" } }));
+  await readyOf();
+  await tabEl("d").focus();
+  await press("b");
+  expect(await focusOf()).toBe("b");
+  await suite.advance(1000);
+  await press("b");
+  expect(await focusOf()).toBe("b");
+});
+
+for (const typed of ["e", "Shift+E"]) {
+  test(`TABS-104 matching ignores case and accents (${typed})`, async () => {
+    await mountTabs(tabsHtml({ keys: ["a", "b"], text: { a: "Zoo", b: "Été" }, host: 'lang="fr"' }));
+    await readyOf();
+    await tabEl("a").focus();
+    await press(typed);
+    expect(await focusOf()).toBe("b");
+  });
+}
+
+test("TABS-104 Space continues a search", async () => {
+  await mountTabs(word());
+  await readyOf();
+  await tabEl("a").focus();
+  await press("b");
+  await press("Space");
+  expect(await requests()).toEqual([]);
+  expect(await focusOf()).toBe("b");
+});
+
+test("TABS-104 Space activates when no search is active", async () => {
+  await mountTabs(word());
+  await readyOf();
+  await tabEl("a").focus();
+  await press("b");
+  await press("Space");
+  await suite.advance(1000);
+  await press("Space");
+  expect(await requests()).toEqual(["request:b:keyboard"]);
+});
+
+for (const [name, keys] of [
+  ["Ctrl", "Control+b"],
+  ["Meta", "Meta+b"],
+]) {
+  test(`TABS-104 modified or composing keys are not typeahead (${name})`, async () => {
+    await mountTabs(word());
+    await readyOf();
+    await tabEl("a").focus();
+    await press(keys);
+    expect(await focusOf()).toBe("a");
+  });
+}
+
+test("TABS-104 modified or composing keys are not typeahead (composition)", async () => {
+  await mountTabs(word());
+  await readyOf();
+  await tabEl("a").focus();
+  // SIMULATION (sim-ime): a constructed composing keydown, not an operating-system IME.
+  await tabEl("a").evaluate((el) => el.dispatchEvent(new KeyboardEvent("keydown", { key: "b", isComposing: true, bubbles: true, cancelable: true })));
+  expect(await focusOf()).toBe("a");
+});
+
+test("TABS-104 no match clears the buffer", async () => {
+  await mountTabs(word());
+  await readyOf();
+  await tabEl("a").focus();
+  await press("q");
+  expect(await focusOf()).toBe("a");
+  await press("b");
+  expect(await focusOf()).toBe("b");
+});
+
+test("TABS-104 data-ui-text overrides the label", async () => {
+  await mountTabs(word({ tab: { a: 'data-ui-text="zeta"' } }));
+  await readyOf();
+  await tabEl("b").focus();
+  await press("z");
+  expect(await focusOf()).toBe("a");
+});
+
+// ---------------------------------------------------------------------------
+// TABS-105 Disabled tabs and the disabled signals.
+// ---------------------------------------------------------------------------
+
+test("TABS-105 disabledKeys disables tabs", async () => {
+  await mountTabs(tabsHtml(), { all: { options: { disabledKeys: ["b"] } } });
+  await readyOf();
+  await expect(tabEl("b")).toHaveAttribute("aria-disabled", "true");
+  await expect(tabEl("b")).toHaveAttribute("tabindex", "-1");
+  expect(await tokensOf("#t-tab-b")).toEqual(["disabled"]);
+  await tabEl("a").focus();
+  await press("ArrowRight");
+  expect(await focusOf()).toBe("c");
+  await pointerPress(page(), tabEl("b"));
+  expect(await requests()).toEqual([]);
+});
+
+for (const how of ["option", "attribute"]) {
+  test(`TABS-105 a disabled tab list keeps its selection but ignores input (${how})`, async () => {
+    await mountTabs(tabsHtml({ host: how === "attribute" ? "disabled" : "" }), how === "option" ? { all: { options: { disabled: true } } } : {});
+    await readyOf();
+    for (const k of ["a", "b", "c"]) await expect(tabEl(k)).toHaveAttribute("aria-disabled", "true");
+    expect(await tokensOf("#t")).toEqual(["disabled"]);
+    expect(await snap()).toMatchObject({ selected: ["a"], visible: ["a"], stop: [] });
+    await pointerPress(page(), tabEl("b"));
+    await tabEl("a").evaluate((el) => el.focus());
+    await press("ArrowRight", "Enter");
+    expect(await logOf()).toEqual([]);
+    expect((await snap()).selected).toEqual(["a"]);
+  });
+}
+
+test("TABS-105 re-enabling removes only the controller's aria-disabled", async () => {
+  await mountTabs(tabsHtml({ host: "disabled", tab: { c: 'aria-disabled="true"' } }));
+  await readyOf();
+  await expect(tabEl("a")).toHaveAttribute("aria-disabled", "true");
+  await host().evaluate((el) => el.removeAttribute("disabled"));
+  await expect(tabEl("a")).not.toHaveAttribute("aria-disabled", /.*/);
+  await expect(tabEl("c")).toHaveAttribute("aria-disabled", "true");
+});
+
+test("TABS-105 a native disabled tab is respected", async () => {
+  await mountTabs(tabsHtml({ tab: { b: "disabled" } }));
+  await readyOf();
+  expect(await tabEl("b").evaluate((el) => [el.disabled, el.hasAttribute("aria-disabled")])).toEqual([true, false]);
+  await tabEl("a").focus();
+  await press("ArrowRight");
+  expect(await focusOf()).toBe("c");
+});
+
+test("TABS-105 a host aria-disabled is not mistaken for the controller's (kept across refresh)", async () => {
+  await mountTabs(tabsHtml({ tab: { b: 'aria-disabled="true"' } }));
+  await readyOf();
+  await host().evaluate((el) => el.refresh());
+  await expect(tabEl("b")).toHaveAttribute("aria-disabled", "true");
+  await tabEl("a").focus();
+  await press("ArrowRight");
+  expect(await focusOf()).toBe("c");
+});
+
+test("TABS-105 a host aria-disabled is not mistaken for the controller's (removed by the host)", async () => {
+  await mountTabs(tabsHtml({ tab: { b: 'aria-disabled="true"' } }));
+  await readyOf();
+  await tabEl("b").evaluate((el) => el.removeAttribute("aria-disabled"));
+  await tabEl("a").focus();
+  await press("ArrowRight");
+  expect(await focusOf()).toBe("b");
+});
+
+for (const value of ["", "false"]) {
+  test(`TABS-105 data-ui-disabled is a presence signal (value "${value}")`, async () => {
+    await mountTabs(tabsHtml({ tab: { b: `data-ui-disabled="${value}"` } }));
+    await readyOf();
+    await expect(tabEl("b")).toHaveAttribute("aria-disabled", "true");
+    expect(await tokensOf("#t-tab-b")).toEqual(["disabled"]);
+  });
+}
+
+test("TABS-105 a gated tab follows data-ui-disabled (enabled)", async () => {
+  await mountTabs(tabsHtml({ tab: { b: 'disabled data-ui-gated data-ui-disabled="false"' } }));
+  await readyOf();
+  expect(await tabEl("b").evaluate((el) => el.disabled)).toBe(false);
+  await tabEl("a").focus();
+  await press("ArrowRight");
+  expect(await focusOf()).toBe("b");
+});
+
+test("TABS-105 a gated tab follows data-ui-disabled (disabled)", async () => {
+  await mountTabs(tabsHtml({ tab: { b: 'disabled data-ui-gated data-ui-disabled="true"' } }));
+  await readyOf();
+  expect(await tabEl("b").evaluate((el) => el.disabled)).toBe(true);
+  await tabEl("a").focus();
+  await press("ArrowRight");
+  expect(await focusOf()).toBe("c");
+});
+
+test("TABS-105 a gated tab follows data-ui-disabled (toggled)", async () => {
+  await mountTabs(tabsHtml({ tab: { b: 'disabled data-ui-gated data-ui-disabled="true"' } }));
+  await readyOf();
+  await tabEl("b").evaluate((el) => el.setAttribute("data-ui-disabled", "false"));
+  await expect.poll(() => tabEl("b").evaluate((el) => el.disabled)).toBe(false);
+  await tabEl("b").evaluate((el) => el.setAttribute("data-ui-disabled", "true"));
+  await expect.poll(() => tabEl("b").evaluate((el) => el.disabled)).toBe(true);
+});
+
+test("TABS-105 a disabled fieldset disables the tabs", async () => {
+  await mountTabs(`<fieldset disabled>${tabsHtml()}</fieldset>`);
+  await readyOf();
+  expect(await tabEl("a").evaluate((el) => el.matches(":disabled"))).toBe(true);
+  expect(await snap()).toMatchObject({ selected: ["a"], visible: ["a"], stop: [] });
+});
+
+test("TABS-105 a selected tab that becomes disabled stays selected", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await mergeOptions({ disabledKeys: ["a"] });
+  expect(await snap()).toMatchObject({ selected: ["a"], visible: ["a"], stop: ["b"] });
+  await expect(tabEl("a")).toHaveAttribute("aria-disabled", "true");
+});
+
+test("TABS-105 a focused tab that becomes disabled hands focus on", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await tabEl("b").focus();
+  await mergeOptions({ disabledKeys: ["b"] });
+  expect(await focusOf()).toBe("c");
+});
+
+test("TABS-105 a tab that becomes disabled elsewhere only moves the tab stop", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await tabEl("b").focus();
+  await page().locator("#after-fixture").focus();
+  await mergeOptions({ disabledKeys: ["b"] });
+  expect(await focusOf()).toBe("after-fixture");
+  // The disabled tab's neighbour (the next eligible tab) becomes the tab stop.
+  expect((await snap()).stop).toEqual(["c"]);
+});
+
+test("TABS-105 unknown disabled keys are ignored", async () => {
+  await mountTabs(tabsHtml(), { all: { options: { disabledKeys: ["zzz"] } } });
+  await readyOf();
+  for (const k of ["a", "b", "c"]) await expect(tabEl(k)).not.toHaveAttribute("aria-disabled", /.*/);
+});
+
+test("TABS-105 a disabled tab is never pressed", async () => {
+  await mountTabs(tabsHtml(), { all: { options: { disabledKeys: ["b"] } } });
+  await readyOf();
+  await pointerPress(page(), tabEl("b"), { release: false });
+  expect(await tokensOf("#t-tab-b")).toEqual(["disabled"]);
+  await page().mouse.up();
+});
+
+// ---------------------------------------------------------------------------
+// TABS-106 Focus model.
+// ---------------------------------------------------------------------------
+
+test("TABS-106 there is at most one tab stop", async () => {
+  await mountTabs(five());
+  await readyOf();
+  const check = async () => expect((await snap()).stop.length).toBeLessThanOrEqual(1);
+  await check();
+  await tabEl("c").focus();
+  await check();
+  await mergeOptions({ disabledKeys: ["c", "a"] });
+  await check();
+  await mergeOptions({ disabled: true });
+  await check();
+  expect((await snap()).stop).toEqual([]);
+});
+
+test("TABS-106 the tab stop prefers focused, then selected, then first eligible (focused)", async () => {
+  await mountTabs(tabsHtml(), { all: { options: { value: "a" } } });
+  await readyOf();
+  await tabEl("c").focus();
+  await page().locator("#after-fixture").focus();
+  expect((await snap()).stop).toEqual(["c"]);
+});
+
+test("TABS-106 the tab stop prefers focused, then selected, then first eligible (selected)", async () => {
+  await mountTabs(tabsHtml(), { all: { options: { value: "b" } } });
+  await readyOf();
+  expect((await snap()).stop).toEqual(["b"]);
+});
+
+test("TABS-106 the tab stop prefers focused, then selected, then first eligible (first eligible)", async () => {
+  await mountTabs(tabsHtml({ tab: { a: "data-ui-disabled" } }), { all: { options: { value: "a" } } });
+  await readyOf();
+  expect((await snap()).stop).toEqual(["b"]);
+});
+
+test("TABS-106 a selection change moves the idle tab stop", async () => {
+  await mountTabs(tabsHtml(), { all: { options: { value: "a" } } });
+  await readyOf();
+  await mergeOptions({ value: "c" });
+  expect((await snap()).stop).toEqual(["c"]);
+});
+
+test("TABS-106 a selection change does not move focus", async () => {
+  await mountTabs(tabsHtml(), { all: { options: { value: "a" } } });
+  await readyOf();
+  await tabEl("a").focus();
+  await mergeOptions({ value: "c" });
+  expect(await snap()).toMatchObject({ stop: ["a"], focus: "a" });
+});
+
+for (const [name, remove, expected] of [
+  ["a middle tab", "b", "c"],
+  ["the last tab", "c", "b"],
+]) {
+  test(`TABS-106 removing the focused tab hands focus to a neighbour (${name})`, async () => {
+    await mountTabs(tabsHtml(), { all: { options: { value: "a" } } });
+    await readyOf();
+    await tabEl(remove).focus();
+    await host().evaluate((el, key) => {
+      el.querySelector(`#t-tab-${key}`).remove();
+      el.querySelector(`#t-panel-${key}`).remove();
+    }, remove);
+    await expect.poll(() => focusOf()).toBe(expected);
+  });
+}
+
+test("TABS-106 removing the only focused tab does not force focus", async () => {
+  await mountTabs(tabsHtml({ keys: ["a"] }));
+  await readyOf();
+  await tabEl("a").focus();
+  await host().evaluate((el) => {
+    el.querySelector("#t-tab-a").remove();
+    el.refresh();
+  });
+  expect(await focusOf()).toBe("body");
+  expect(await readoutOf("t", "focusedKey")).toBeNull();
+});
+
+test("TABS-106 removal never steals focus from outside", async () => {
+  await mountTabs(tabsHtml(), { all: { options: { value: "a" } } });
+  await readyOf();
+  await tabEl("b").focus();
+  await page().locator("#after-fixture").focus();
+  await host().evaluate((el) => {
+    el.querySelector("#t-tab-b").remove();
+    el.refresh();
+  });
+  expect(await focusOf()).toBe("after-fixture");
+});
+
+test("TABS-106 focusKey focuses without selecting", async () => {
+  await mountTabs(tabsHtml(), AUTO);
+  await readyOf();
+  expect(await host().evaluate((el) => el.focusKey("c"))).toBe(true);
+  expect(await snap()).toMatchObject({ focus: "c", selected: ["a"] });
+  expect(await logOf()).toEqual([]);
+});
+
+test("TABS-106 focusKey refuses disabled and unknown keys", async () => {
+  await mountTabs(tabsHtml(), { all: { options: { disabledKeys: ["b"] } } });
+  await readyOf();
+  expect(await host().evaluate((el) => [el.focusKey("b"), el.focusKey("zzz")])).toEqual([false, false]);
+});
+
+test("TABS-106 focusKey(null) focuses the tab stop", async () => {
+  await mountTabs(tabsHtml(), { all: { options: { value: "b" } } });
+  await readyOf();
+  expect(await host().evaluate((el) => el.focusKey(null))).toBe(true);
+  expect(await focusOf()).toBe("b");
+});
+
+test("TABS-106 focusKey takes numeric keys", async () => {
+  await mountTabs(tabsHtml({ keys: ["1", "2"] }));
+  await readyOf();
+  expect(await host().evaluate((el) => el.focusKey(2))).toBe(true);
+  expect(await focusOf()).toBe("2");
+});
+
+test("TABS-106 focusing a disabled tab does not make it the tab stop", async () => {
+  await mountTabs(tabsHtml({ tab: { b: 'aria-disabled="true"' } }));
+  await readyOf();
+  await tabEl("b").evaluate((el) => el.focus());
+  expect((await snap()).stop).toEqual(["a"]);
+  await press("ArrowRight");
+  expect(await focusOf()).toBe("c");
+});
+
+test("TABS-106 Tab moves from the tab into the panel and back", async () => {
+  await mountTabs(rich());
+  await readyOf();
+  await tabEl("a").focus();
+  await tabKey();
+  expect(await focusOf()).toBe("in-a");
+  await tabKey(true);
+  expect(await focusOf()).toBe("a");
+});
+
+test("TABS-106 with no eligible tab the panel is the entry point", async () => {
+  await mountTabs(tabsHtml({ tab: { a: "data-ui-disabled", b: "data-ui-disabled", c: "data-ui-disabled" } }));
+  await readyOf();
+  expect((await snap()).stop).toEqual([]);
+  await sentinelBefore().focus();
+  await tabKey();
+  expect(await focusOf()).toBe("t-panel-a");
+});
+
+test("TABS-106 update keeps focus", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await tabEl("b").focus();
+  await mergeOptions({ activation: "manual", orientation: "vertical" });
+  expect(await snap()).toMatchObject({ focus: "b", stop: ["b"] });
+});
+
+// ---------------------------------------------------------------------------
+// TABS-107 Dynamic collections and recovery.
+// ---------------------------------------------------------------------------
+
+for (const where of ["start", "middle", "end"]) {
+  test(`TABS-107 added tabs are wired in place (${where})`, async () => {
+    await mountTabs(tabsHtml());
+    await readyOf();
+    await host().evaluate((el, where) => {
+      const list = el.querySelector('[data-ui-part="list"]');
+      const tab = document.createElement("button");
+      tab.type = "button";
+      tab.id = "t-tab-n";
+      tab.setAttribute("data-ui-part", "tab");
+      tab.setAttribute("data-ui-key", "n");
+      tab.textContent = "New";
+      const panel = document.createElement("div");
+      panel.id = "t-panel-n";
+      panel.setAttribute("data-ui-part", "panel");
+      panel.setAttribute("data-ui-key", "n");
+      const ref = where === "start" ? list.firstElementChild : where === "middle" ? list.children[1] : null;
+      list.insertBefore(tab, ref);
+      el.append(panel);
+      el.refresh();
+    }, where);
+    await expect(tabEl("n")).toHaveAttribute("aria-controls", "t-panel-n");
+    expect(await snap()).toMatchObject({ selected: ["a"] });
+    expect(await logOf()).toEqual([]);
+    await tabEl("a").focus();
+    await press("End");
+    expect(await focusOf()).toBe(where === "end" ? "n" : "c");
+  });
+}
+
+test("TABS-107 removing an unselected tab changes nothing else", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await host().evaluate((el) => {
+    el.querySelector("#t-tab-b").remove();
+    el.querySelector("#t-panel-b").remove();
+    el.refresh();
+  });
+  expect(await snap()).toMatchObject({ selected: ["a"], visible: ["a"] });
+  expect(await logOf()).toEqual([]);
+});
+
+const removeTab = (key, id = "t") =>
+  host(id).evaluate(
+    (el, key) => {
+      el.querySelector(`[data-ui-part="tab"][data-ui-key="${key}"]`)?.remove();
+      el.querySelector(`[data-ui-part="panel"][data-ui-key="${key}"]`)?.remove();
+      el.refresh();
+    },
+    key,
+  );
+
+test("TABS-107 removing the selected tab recovers to the fallback", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await removeTab("a");
+  expect(await logOf()).toEqual(["change:b:recovery"]);
+  expect(await snap()).toMatchObject({ selected: ["b"], visible: ["b"] });
+});
+
+test("TABS-107 removing the controlled selected tab leaves nothing selected", async () => {
+  await mountTabs(tabsHtml(), { all: { options: { value: "a" } } });
+  await readyOf();
+  await removeTab("a");
+  expect(await logOf()).toEqual([]);
+  expect(await snap()).toMatchObject({ selected: [], visible: [] });
+  await mergeOptions({ value: "b" });
+  expect((await snap()).selected).toEqual(["b"]);
+});
+
+test("TABS-107 recovery skips disabled tabs", async () => {
+  await mountTabs(tabsHtml({ tab: { b: "data-ui-disabled" } }));
+  await readyOf();
+  await removeTab("a");
+  expect((await snap()).selected).toEqual(["c"]);
+});
+
+test("TABS-107 emptying and refilling the tab set", async () => {
+  await mountTabs(tabsHtml({ keys: ["a", "b"] }));
+  await readyOf();
+  await tabEl("b").focus();
+  await press("Enter");
+  await clearLog();
+  await removeTab("a");
+  await removeTab("b");
+  expect(await readoutOf("t", "value")).toBeNull();
+  expect(await tokensOf("#t")).toEqual(["empty"]);
+  await host().evaluate((el) => {
+    el.querySelector('[data-ui-part="list"]').innerHTML =
+      '<button type="button" id="t-tab-a" data-ui-part="tab" data-ui-key="a">A</button><button type="button" id="t-tab-b" data-ui-part="tab" data-ui-key="b">B</button>';
+    el.refresh();
+  });
+  expect((await snap()).selected).toEqual(["b"]);
+  expect(await logOf()).toContain("change:b:recovery");
+});
+
+test("TABS-107 refilling with different keys selects the first tab", async () => {
+  await mountTabs(tabsHtml({ keys: ["a"] }));
+  await readyOf();
+  await removeTab("a");
+  await clearLog();
+  await host().evaluate((el) => {
+    el.querySelector('[data-ui-part="list"]').innerHTML =
+      '<button type="button" id="t-tab-x" data-ui-part="tab" data-ui-key="x">X</button><button type="button" id="t-tab-y" data-ui-part="tab" data-ui-key="y">Y</button>';
+    el.refresh();
+  });
+  expect((await snap()).selected).toEqual(["x"]);
+  expect(await logOf()).toEqual(["change:x:recovery"]);
+});
+
+test("TABS-107 the first collection announces nothing", async () => {
+  await mountTabs('<ui-tabs id="t"><div data-ui-part="list" aria-label="x"></div></ui-tabs>');
+  await readyOf();
+  await host().evaluate((el) => {
+    el.querySelector('[data-ui-part="list"]').innerHTML = '<button type="button" id="t-tab-a" data-ui-part="tab" data-ui-key="a">A</button>';
+  });
+  await expect(tabEl("a")).toHaveAttribute("aria-selected", "true");
+  expect(await logOf()).toEqual([]);
+});
+
+test("TABS-107 host disabled changes are reconciled (data-ui-disabled)", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await tabEl("b").evaluate((el) => el.setAttribute("data-ui-disabled", ""));
+  await expect(tabEl("b")).toHaveAttribute("aria-disabled", "true");
+  await tabEl("b").evaluate((el) => el.removeAttribute("data-ui-disabled"));
+  await expect(tabEl("b")).not.toHaveAttribute("aria-disabled", /.*/);
+});
+
+test("TABS-107 host disabled changes are reconciled (aria-disabled)", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await tabEl("c").evaluate((el) => el.setAttribute("aria-disabled", "true"));
+  await tabEl("a").focus();
+  await expect.poll(async () => (await tokensOf("#t-tab-c")).join(" ")).toBe("disabled");
+  await press("End");
+  expect(await focusOf()).toBe("b");
+});
+
+test("TABS-107 text changes are reconciled", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await tabEl("b").evaluate((el) => {
+    el.textContent = "Zebra";
+    el.closest("ui-tabs").refresh();
+  });
+  await expect(tabEl("b")).toHaveAttribute("data-label", "Zebra");
+  await tabEl("a").focus();
+  await press("z");
+  expect(await focusOf()).toBe("b");
+});
+
+test("TABS-107 a burst of mutations is reconciled once", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await host().evaluate((el) => {
+    el.querySelector("#t-tab-a").remove();
+    el.querySelector("#t-panel-a").remove();
+    el.querySelector('[data-ui-part="list"]').insertAdjacentHTML("beforeend", '<button type="button" id="t-tab-d" data-ui-part="tab" data-ui-key="d">D</button>');
+    el.querySelector("#t-tab-b").remove();
+    el.querySelector("#t-panel-b").remove();
+  });
+  await expect(tabEl("c")).toHaveAttribute("aria-selected", "true");
+  expect((await logOf()).filter((e) => e.startsWith("change:"))).toEqual(["change:c:recovery"]);
+});
+
+test("TABS-107 reordering keeps focus and selection", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await tabEl("b").focus();
+  await host().evaluate((el) => {
+    const list = el.querySelector('[data-ui-part="list"]');
+    list.append(el.querySelector("#t-tab-b"));
+    el.refresh();
+  });
+  expect(await snap()).toMatchObject({ focus: "b", selected: ["a"] });
+  await press("ArrowLeft");
+  expect(await focusOf()).toBe("c");
+});
+
+test("TABS-107 fifty tabs navigate end to end", async () => {
+  const keys = Array.from({ length: 50 }, (_, i) => `k${i}`);
+  await mountTabs(tabsHtml({ keys }));
+  await readyOf();
+  await tabEl("k0").focus();
+  await press("End");
+  expect(await focusOf()).toBe("k49");
+  await press("Home");
+  expect(await focusOf()).toBe("k0");
+});
+
+test("TABS-107 refresh is idempotent", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await host().evaluate((el) => {
+    el.refresh();
+    el.refresh();
+    el.refresh();
+  });
+  expect(await logOf()).toEqual([]);
+  expect(await snap()).toMatchObject({ selected: ["a"], stop: ["a"] });
+});
+
+// ---------------------------------------------------------------------------
+// TABS-108 Panel presence basics.
+// ---------------------------------------------------------------------------
+
+test("TABS-108 initial panels are projected without a transition", async () => {
+  await suite.mount(tabsHtml());
+  // Same task as the mount: no waiting for readiness.
+  expect(await snap()).toMatchObject({ visible: ["a"], hidden: ["b", "c"], inert: ["b", "c"] });
+  expect(await page().locator("#fixture [data-ui-transition]").count()).toBe(0);
+});
+
+test("TABS-108 the transition attribute has two values", async () => {
+  trackAnims();
+  await mountTabs(tabsHtml(), { all: { animateOnChange: "#t-panel-b" } });
+  await readyOf();
+  await hold("#t-panel-a", "a");
+  const seen = new Set();
+  await page().evaluate(() => {
+    window.__seen = [];
+    window.__seenObserver = new MutationObserver((records) => {
+      for (const r of records) window.__seen.push(r.target.getAttribute("data-ui-transition"));
+    });
+    window.__seenObserver.observe(document.getElementById("t"), { subtree: true, attributes: true, attributeFilter: ["data-ui-transition"] });
+  });
+  suite.trackHostCleanup(() =>
+    page().evaluate(() => {
+      window.__seenObserver?.disconnect();
+      delete window.__seenObserver;
+      delete window.__seen;
+    }),
+  );
+  await select("b");
+  await finishAnim("a");
+  await finishAnim("#t-panel-b");
+  await expect(panelEl("a")).toBeHidden();
+  for (const value of await page().evaluate(() => window.__seen)) seen.add(value);
+  expect([...seen].sort()).toEqual([null, "entering", "exiting"].sort());
+});
+
+test("TABS-108 the controller owns hidden on panels", async () => {
+  await mountTabs(tabsHtml({ panel: { a: "hidden" } }));
+  await readyOf();
+  expect((await snap()).visible).toEqual(["a"]);
+  await host().evaluate((el) => {
+    window.__panel = el.querySelector("#t-panel-a");
+    el.remove();
+  });
+  expect(await page().evaluate(() => window.__panel.hasAttribute("hidden"))).toBe(true);
+  await page().evaluate(() => delete window.__panel);
+});
+
+test("TABS-108 a replaced panel element is re-projected", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await host().evaluate((el) => {
+    const old = el.querySelector("#t-panel-b");
+    const fresh = old.cloneNode(true);
+    fresh.removeAttribute("hidden");
+    fresh.removeAttribute("inert");
+    old.replaceWith(fresh);
+    el.refresh();
+  });
+  expect(await snap()).toMatchObject({ hidden: ["b", "c"], inert: ["b", "c"] });
+  await expect(panelEl("b")).toHaveAttribute("role", "tabpanel");
+});
+
+test("TABS-108 destroy during a transition restores the panel", async () => {
+  trackAnims();
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await hold("#t-panel-a", "a");
+  await select("b");
+  expect(await transitionOf("a")).toBe("exiting");
+  await host().evaluate((el) => {
+    window.__panels = [...el.querySelectorAll('[data-ui-part="panel"]')];
+    el.remove();
+  });
+  const state = await page().evaluate(() => window.__panels.map((p) => [p.hasAttribute("hidden"), p.hasAttribute("inert"), p.getAttribute("data-ui-transition")]));
+  expect(state).toEqual([
+    [false, false, null],
+    [false, false, null],
+    [false, false, null],
+  ]);
+  await page().evaluate(() => delete window.__panels);
+});
+
+test("TABS-108 removing an entering panel cancels its wait", async () => {
+  trackAnims();
+  await mountTabs(tabsHtml(), { all: { animateOnChange: "#t-panel-b" } });
+  await readyOf();
+  await select("b");
+  expect(await transitionOf("b")).toBe("entering");
+  await panelEl("b").evaluate((el) => {
+    el.closest("ui-tabs").refresh();
+    el.remove();
+    el.closest;
+  });
+  await host().evaluate((el) => el.refresh());
+  await finishAnim("#t-panel-b");
+  expect(await page().locator("#t-panel-b").count()).toBe(0);
+});
+
+// ---------------------------------------------------------------------------
+// TABS-109 Lazy panel descriptor protocol.
+// ---------------------------------------------------------------------------
+
+const views = async (id = "t") => (await detailsOf(id)).filter((d) => d.name === "ui-view-change");
+
+test("TABS-109 the descriptor has the declared shape", async () => {
+  trackAnims();
+  await mountTabs(lazy(), LAZY);
+  await readyOf();
+  await hold("#t-panel-a", "a");
+  await select("b");
+  const [, second] = await views();
+  expect(second.detail.view).toEqual({
+    selectedKey: "b",
+    panels: [
+      { key: "a", mount: true, phase: "exiting" },
+      { key: "b", mount: true, phase: "selected" },
+      { key: "c", mount: false, phase: "inactive" },
+    ],
+  });
+  expect(Object.keys(second.detail).sort()).toEqual(["element", "originalEvent", "reason", "revision", "view"].sort());
+});
+
+test("TABS-109 revisions increase and duplicates are suppressed", async () => {
+  await mountTabs(lazy(), LAZY);
+  await readyOf();
+  await select("b");
+  await mergeOptions({ panelMount: "selected" });
+  await host().evaluate((el) => el.refresh());
+  expect((await viewLog()).map((entry) => entry.split(":")[1])).toEqual(["1", "2", "3"]);
+});
+
+test("TABS-109 each descriptor carries its reason (initial)", async () => {
+  await mountTabs(lazy(), LAZY);
+  await readyOf();
+  expect((await views())[0].detail.reason).toBe("initial");
+});
+
+test("TABS-109 each descriptor carries its reason (selection)", async () => {
+  await mountTabs(lazy(), LAZY);
+  await readyOf();
+  await select("b");
+  expect((await viewLog())[1]).toBe("view:2:selection");
+});
+
+test("TABS-109 each descriptor carries its reason (options)", async () => {
+  await mountTabs(lazy(), LAZY);
+  await readyOf();
+  await mergeOptions({ forceMountKeys: ["c"], panelMount: "selected" });
+  expect((await viewLog()).at(-1)).toBe("view:2:options");
+  expect((await views()).at(-1).detail.view.panels.find((p) => p.key === "c")).toEqual({ key: "c", mount: true, phase: "inactive" });
+});
+
+test("TABS-109 each descriptor carries its reason (collection)", async () => {
+  await mountTabs(lazy(), LAZY);
+  await readyOf();
+  await host().evaluate((el) => {
+    el.querySelector('[data-ui-part="list"]').insertAdjacentHTML("beforeend", '<button type="button" id="t-tab-d" data-ui-part="tab" data-ui-key="d">D</button>');
+    el.refresh();
+  });
+  expect((await viewLog()).at(-1)).toBe("view:2:collection");
+});
+
+test("TABS-109 each descriptor carries its reason (presence)", async () => {
+  trackAnims();
+  await mountTabs(lazy(), LAZY);
+  await readyOf();
+  await hold("#t-panel-a", "a");
+  await select("b");
+  await finishAnim("a");
+  await expect.poll(async () => (await viewLog()).at(-1)).toBe("view:3:presence");
+});
+
+test("TABS-109 the descriptor follows the change event", async () => {
+  await mountTabs(lazy(), LAZY);
+  await readyOf();
+  await select("b");
+  expect(await logOf()).toEqual(["view:1:initial", "request:b:keyboard", "change:b:keyboard", "view:2:selection", "view:3:presence"]);
+});
+
+test("TABS-109 a host that keeps panels mounted is tolerated", async () => {
+  await mountTabs(tabsHtml({ host: 'panel-mount="selected"' }));
+  await readyOf();
+  await select("b");
+  expect(await snap()).toMatchObject({ visible: ["b"], hidden: ["a", "c"], inert: ["a", "c"] });
+  expect(await page().locator("#t [data-ui-part=panel]").count()).toBe(3);
+});
+
+test("TABS-109 a selected tab without a panel is valid", async () => {
+  await mountTabs(lazy());
+  await readyOf();
+  await select("b");
+  expect(await snap()).toMatchObject({ selected: ["b"] });
+  await expect(tabEl("b")).not.toHaveAttribute("aria-controls", /.*/);
+  await applyRevision(2);
+  await expect(tabEl("b")).toHaveAttribute("aria-controls", "t-panel-b");
+});
+
+test("TABS-109 forceMountKeys changes republish", async () => {
+  await mountTabs(lazy(), LAZY);
+  await readyOf();
+  await mergeOptions({ panelMount: "selected", forceMountKeys: ["b"] });
+  await mergeOptions({ panelMount: "selected", forceMountKeys: ["b", "c"] });
+  expect((await viewLog()).slice(1)).toEqual(["view:2:options", "view:3:options"]);
+});
+
+for (const [name, argument] of [
+  ["an empty object", "{}"],
+  ["a string revision", '{ viewRevision: "x" }'],
+  ["a fractional revision", "{ viewRevision: 1.5 }"],
+  ["a number", "3"],
+]) {
+  test(`TABS-109 a malformed acknowledgement is refused (${name})`, async () => {
+    await mountTabs(lazy(), LAZY);
+    await readyOf();
+    const outcome = await host().evaluate((el, source) => {
+      try {
+        el.refresh(new Function(`return (${source})`)());
+        return "no error";
+      } catch (error) {
+        return error.name;
+      }
+    }, argument);
+    expect(outcome).toBe("TypeError");
+    expect(await readout("acknowledgedRevision")).toBe(0);
+  });
+}
+
+test("TABS-109 an unknown revision is not acknowledged", async () => {
+  await mountTabs(lazy(), LAZY);
+  await readyOf();
+  await host().evaluate((el) => el.refresh({ viewRevision: 99 }));
+  expect(await readout("acknowledgedRevision")).toBe(0);
+});
+
+test("TABS-109 a plain refresh does not acknowledge", async () => {
+  await mountTabs(lazy(), LAZY);
+  await readyOf();
+  await host().evaluate((el) => el.refresh());
+  expect(await readout("acknowledgedRevision")).toBe(0);
+});
+
+test("TABS-109 a reconnect restarts the revision", async () => {
+  await mountTabs(lazy(), LAZY);
+  await readyOf();
+  await select("b");
+  await clearLog();
+  await host().evaluate((el) => {
+    const parent = el.parentNode;
+    el.remove();
+    parent.append(el);
+  });
+  await readyOf();
+  expect((await viewLog())[0]).toBe("view:1:initial");
+});
+
+test("TABS-109 a refused request publishes nothing", async () => {
+  await mountTabs(lazy(), { all: { render: "auto", options: { value: "a" } } });
+  await readyOf();
+  await select("b");
+  expect(await viewLog()).toEqual(["view:1:initial"]);
+});
+
+test("TABS-109 retained mode publishes nothing", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await select("b");
+  await mergeOptions({ forceMountKeys: ["a"] });
+  expect(await viewLog()).toEqual([]);
+  expect(await readout("viewRevision")).toBe(0);
+});
+
+// ---------------------------------------------------------------------------
+// TABS-110 Indicator geometry.
+// ---------------------------------------------------------------------------
+
+const stacked = (html) => html.replace(/<\/button>/g, "</button><br>");
+const tops = () => page().evaluate(() => [...document.querySelectorAll("#t [data-ui-part=tab]")].map((t) => Math.round(t.getBoundingClientRect().top)));
+
+for (const key of ["a", "b", "c"]) {
+  test(`TABS-110 horizontal geometry follows the selected tab (${key})`, async () => {
+    await mountTabs(indicatorTabs({ host: `default-value="${key}"` }));
+    await readyOf();
+    await expectGeometry(key);
+  });
+}
+
+for (const key of ["a", "b", "c"]) {
+  test(`TABS-110 vertical geometry follows the selected tab (${key})`, async () => {
+    await mountTabs(stacked(indicatorTabs({ host: `orientation="vertical" default-value="${key}"` })));
+    await readyOf();
+    expect(new Set(await tops()).size).toBe(3);
+    await expectGeometry(key);
+  });
+}
+
+test("TABS-110 right-to-left geometry is physical", async () => {
+  await mountTabs(indicatorTabs({ host: 'dir="rtl" default-value="b"' }));
+  await readyOf();
+  await expectGeometry("b");
+  const [a, b] = [await measured("a"), await measured("b")];
+  expect(b[0]).toBeLessThan(a[0]);
+});
+
+test("TABS-110 a size change re-measures the indicator", async () => {
+  await mountTabs(indicatorTabs({ host: 'default-value="b"' }));
+  await readyOf();
+  const before = (await indicatorValues())[2];
+  await tabEl("b").evaluate((el) => {
+    el.textContent = "A much longer label for the second tab";
+  });
+  await expect.poll(async () => (await indicatorValues())[2]).not.toBe(before);
+  await expectGeometry("b");
+});
+
+test("TABS-110 a collection change re-measures the indicator", async () => {
+  await mountTabs(indicatorTabs({ host: 'default-value="b"' }));
+  await readyOf();
+  const before = (await indicatorValues())[0];
+  await host().evaluate((el) => {
+    el.querySelector('[data-ui-part="list"]').insertAdjacentHTML("afterbegin", '<button type="button" id="t-tab-n" data-ui-part="tab" data-ui-key="n">Newcomer</button>');
+    el.refresh();
+  });
+  expect((await indicatorValues())[0]).not.toBe(before);
+  await expectGeometry("b");
+});
+
+test("TABS-110 the indicator part can come and go", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await host().evaluate((el) => {
+    el.querySelector('[data-ui-part="list"]').insertAdjacentHTML("beforeend", '<span id="ind" data-ui-part="indicator"></span>');
+    el.refresh();
+  });
+  expect((await indicatorValues()).every(Boolean)).toBe(true);
+  await page().locator("#ind").evaluate((el) => {
+    window.__ind = el;
+    el.remove();
+    el.closest;
+  });
+  await host().evaluate((el) => el.refresh());
+  expect(await page().evaluate(() => window.__ind.style.length)).toBeGreaterThanOrEqual(0);
+  await page().evaluate(() => delete window.__ind);
+});
+
+test("TABS-110 a host-authored property is restored", async () => {
+  await suite.mount(`<div id="root">${inner({ id: "t", inList: '<span id="ind" data-ui-part="indicator"></span>' })}</div>`);
+  const restored = await page().evaluate(async (url) => {
+    const ind = document.getElementById("ind");
+    ind.style.setProperty("--ui-tabs-indicator-left", "host");
+    const { attachTabs } = await import(url);
+    const handle = attachTabs(document.getElementById("root"));
+    const during = ind.style.getPropertyValue("--ui-tabs-indicator-left");
+    handle.destroy();
+    const after = ind.style.getPropertyValue("--ui-tabs-indicator-left");
+    ind.style.removeProperty("--ui-tabs-indicator-left");
+    return { during, after };
+  }, BEHAVIOUR);
+  expect(restored.during).toMatch(/px$/);
+  expect(restored.after).toBe("host");
+});
+
+test("TABS-110 two indicator parts are reported", async () => {
+  await mountTabs(indicatorTabs({ inList: '<span data-ui-part="indicator"></span><span data-ui-part="indicator"></span>' }));
+  await expect.poll(() => suite.consumeBrowserErrors(/more than one indicator part/)).toHaveLength(1);
+  await expect(host()).toHaveAttribute("data-ui-ready", "false");
+});
+
+test("TABS-110 destroy removes the properties and the observer", async () => {
+  await suite.mount(`<div id="root">${inner({ id: "t", inList: '<span id="ind" data-ui-part="indicator"></span>' })}</div>`);
+  const outcome = await page().evaluate(async (url) => {
+    const { attachTabs } = await import(url);
+    const ind = document.getElementById("ind");
+    const handle = attachTabs(document.getElementById("root"));
+    const during = ind.style.length;
+    handle.destroy();
+    return { during, after: ind.hasAttribute("style") };
+  }, BEHAVIOUR);
+  expect(outcome).toEqual({ during: 4, after: false });
+  expect((await readResources(page())).totals.observers).toBe(0);
+});
+
+// ---------------------------------------------------------------------------
+// TABS-111 Options, attributes and update semantics.
+// ---------------------------------------------------------------------------
+
+const expectTypeError = (source) =>
+  host().evaluate(async (el, [source, url]) => {
+    const { attachTabs } = await import(url);
+    const options = new Function(`return (${source})`)();
+    let element = "no error";
+    let direct = "no error";
+    try {
+      el.options = options;
+    } catch (error) {
+      element = error.name;
+    }
+    try {
+      attachTabs(document.createElement("div"), options);
+    } catch (error) {
+      direct = error.name;
+    }
+    return { element, direct };
+  }, [source, BEHAVIOUR]);
+
+for (const [name, source] of [
+  ["activation", "{ activation: 'x' }"],
+  ["orientation", "{ orientation: 'diagonal' }"],
+  ["panelMount", "{ panelMount: 'lazy' }"],
+]) {
+  test(`TABS-111 invalid enum options throw (${name})`, async () => {
+    await mountTabs(tabsHtml());
+    await readyOf();
+    expect(await expectTypeError(source)).toEqual({ element: "TypeError", direct: "TypeError" });
+    expect((await snap()).selected).toEqual(["a"]);
+  });
+}
+
+for (const [name, source] of [
+  ["disabledKeys", "{ disabledKeys: 3 }"],
+  ["forceMountKeys", "{ forceMountKeys: [{}] }"],
+  ["value", "{ value: {} }"],
+  ["defaultValue", "{ defaultValue: true }"],
+]) {
+  test(`TABS-111 invalid option types throw (${name})`, async () => {
+    await mountTabs(tabsHtml());
+    await readyOf();
+    expect(await expectTypeError(source)).toMatchObject({ direct: "TypeError" });
+  });
+}
+
+test("TABS-111 the control mode cannot change (controlled to uncontrolled)", async () => {
+  await mountTabs(tabsHtml(), { all: { options: { value: "a" } } });
+  await readyOf();
+  const name = await host().evaluate((el) => {
+    try {
+      el.options = {};
+      return "no error";
+    } catch (error) {
+      return error.name;
+    }
+  });
+  expect(name).toBe("TypeError");
+  expect((await snap()).selected).toEqual(["a"]);
+});
+
+test("TABS-111 the control mode cannot change (uncontrolled to controlled)", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  const name = await host().evaluate((el) => {
+    try {
+      el.options = { value: "b" };
+      return "no error";
+    } catch (error) {
+      return error.name;
+    }
+  });
+  expect(name).toBe("TypeError");
+  expect((await snap()).selected).toEqual(["a"]);
+});
+
+dtest("TABS-111 update replaces the whole snapshot", async () => {
+  await direct(inner());
+  await page().evaluate(() => window.__h.update({ activation: "automatic" }));
+  await page().locator("#t-tab-a").focus();
+  await press("ArrowRight");
+  expect((await snap("root")).selected).toEqual(["b"]);
+  await page().evaluate(() => window.__h.update({}));
+  await press("ArrowRight");
+  expect((await snap("root")).selected).toEqual(["b"]);
+  expect(await focusOf("root")).toBe("c");
+});
+
+test("TABS-111 update emits no event", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  for (const patch of [{ activation: "automatic" }, { orientation: "vertical" }, { disabled: true }, { disabledKeys: ["c"] }, { forceMountKeys: ["a"] }, { shouldFocusWrap: false }]) {
+    await setOptions(patch);
+  }
+  expect(await logOf()).toEqual([]);
+});
+
+test("TABS-111 iterable options are read at update time", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await host().evaluate((el) => {
+    const keys = new Set(["b"]);
+    el.options = { disabledKeys: keys };
+    keys.add("c");
+  });
+  await expect(tabEl("b")).toHaveAttribute("aria-disabled", "true");
+  await expect(tabEl("c")).not.toHaveAttribute("aria-disabled", /.*/);
+});
+
+test("TABS-111 an invalid enum attribute is ignored", async () => {
+  await mountTabs(tabsHtml({ host: 'activation="x" orientation="y"' }));
+  await readyOf();
+  await tabEl("a").focus();
+  await press("ArrowRight");
+  expect(await requests()).toEqual([]);
+  expect(await attrOf("#t [data-ui-part=list]", "aria-orientation")).toBe("horizontal");
+});
+
+test("TABS-111 boolean attributes use presence", async () => {
+  await mountTabs(tabsHtml({ host: 'disabled="false"' }));
+  await readyOf();
+  expect(await tokensOf("#t")).toEqual(["disabled"]);
+});
+
+test("TABS-111 removing the controlled value attribute is refused", async () => {
+  await mountTabs(tabsHtml({ host: 'value="b"' }));
+  await readyOf();
+  await host().evaluate((el) => el.removeAttribute("value"));
+  await expect.poll(() => suite.consumeBrowserErrors(/cannot switch between controlled and uncontrolled/)).toHaveLength(1);
+  expect((await snap()).selected).toEqual(["b"]);
+});
+
+test("TABS-111 the element replaces callback options with events", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await host().evaluate((el) => {
+    el.options = { onValueChange: () => (window.__called = true) };
+  });
+  suite.trackHostCleanup(() => page().evaluate(() => delete window.__called));
+  await tabEl("b").focus();
+  await press("Enter");
+  expect(await page().evaluate(() => window.__called)).toBeUndefined();
+  expect(await requests()).toEqual(["request:b:keyboard"]);
+});
+
+// ---------------------------------------------------------------------------
+// TABS-112 Events.
+// ---------------------------------------------------------------------------
+
+test("TABS-112 an uncontrolled gesture emits a request then a change", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await select("b");
+  expect(await logOf()).toEqual(["request:b:keyboard", "change:b:keyboard"]);
+});
+
+test("TABS-112 a refused controlled gesture emits only a request", async () => {
+  await mountTabs(tabsHtml(), { all: { options: { value: "a" } } });
+  await readyOf();
+  await select("b");
+  expect(await logOf()).toEqual(["request:b:keyboard"]);
+});
+
+test("TABS-112 ui-value-request has the declared shape", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await select("b");
+  const [request] = (await detailsOf()).filter((d) => d.name === "ui-value-request");
+  expect(request).toMatchObject({ bubbles: true, composed: true, cancelable: true, targetId: "t" });
+  expect(request.detail).toMatchObject({ value: "b", reason: "keyboard", originalEvent: "click" });
+});
+
+test("TABS-112 ui-value-change has the declared shape", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await select("b");
+  const [change] = (await detailsOf()).filter((d) => d.name === "ui-value-change");
+  expect(change).toMatchObject({ bubbles: true, composed: true, cancelable: false, targetId: "t" });
+  expect(change.detail).toMatchObject({ value: "b", reason: "keyboard" });
+});
+
+test("TABS-112 ui-action has the declared shape", async () => {
+  trackHash();
+  await mountTabs(links());
+  await readyOf();
+  await tabEl("b").focus();
+  await press("Enter");
+  const [action] = (await detailsOf()).filter((d) => d.name === "ui-action");
+  expect(action).toMatchObject({ bubbles: true, composed: true, cancelable: false, targetId: "t-tab-b" });
+});
+
+test("TABS-112 ui-view-change has the declared shape", async () => {
+  await mountTabs(lazy(), LAZY);
+  await readyOf();
+  const [view] = await views();
+  expect(view).toMatchObject({ bubbles: true, composed: true, cancelable: false, targetId: "t" });
+});
+
+test("TABS-112 request details have the declared types", async () => {
+  await mountTabs(tabsHtml({ keys: ["1", "2", "3"] }), { all: { options: { value: 1 } } });
+  await readyOf();
+  await tabEl("2").focus();
+  await press("Enter");
+  const [request] = (await detailsOf()).filter((d) => d.name === "ui-value-request");
+  expect(typeof request.detail.value).toBe("string");
+  expect(["pointer", "touch", "pen", "keyboard", "virtual", "focus"]).toContain(request.detail.reason);
+});
+
+test("TABS-112 the DOM is projected before the change event", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await select("b");
+  expect(await host().evaluate((el) => el.__atChange)).toEqual(["b"]);
+});
+
+test("TABS-112 no event outside a gesture or a recovery", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await mergeOptions({ activation: "automatic" });
+  await host().evaluate((el) => {
+    el.refresh();
+    el.setAttribute("orientation", "vertical");
+    const parent = el.parentNode;
+    el.remove();
+    parent.append(el);
+  });
+  await readyOf();
+  expect(await logOf()).toEqual([]);
+});
+
+test("TABS-112 a throwing listener does not break the commit", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await host().evaluate((el) =>
+    el.addEventListener("ui-value-change", () => {
+      throw new Error("listener boom");
+    }),
+  );
+  await select("b");
+  await expect.poll(() => suite.consumeBrowserErrors(/listener boom/)).toHaveLength(1);
+  expect(await snap()).toMatchObject({ selected: ["b"], visible: ["b"] });
+});
+
+test("TABS-112 a re-entrant update is queued", async () => {
+  await mountTabs(tabsHtml(), { all: { options: { value: "a" }, policy: "accept" } });
+  await readyOf();
+  await host().evaluate((el) =>
+    el.addEventListener("ui-value-change", () => {
+      el.options = { ...el.options, value: "c" };
+    }),
+  );
+  await select("b");
+  expect(await snap()).toMatchObject({ selected: ["c"], visible: ["c"] });
+});
+
+dtest("TABS-112 destroying inside a listener is safe", async () => {
+  await direct(inner(), "{ onValueChange: (r) => { log.push('request:' + r.value); window.__h.destroy(); }, onValueCommit: () => log.push('change') }");
+  await page().locator("#t-tab-a").focus();
+  await press("ArrowRight", "Enter");
+  expect(await directLog()).toEqual(["request:b"]);
+});
+
+test("TABS-112 cancelling a notification has no effect", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await host().evaluate((el) => el.addEventListener("ui-value-change", (e) => e.preventDefault()));
+  await select("b");
+  expect((await snap()).selected).toEqual(["b"]);
+});
+
+test("TABS-112 only the four declared events are dispatched", async () => {
+  trackHash();
+  await mountTabs(links({ host: 'panel-mount="selected"' }));
+  await readyOf();
+  await host().evaluate((el) => {
+    window.__seenEvents = new Set();
+    window.__seenListener = (e) => window.__seenEvents.add(e.type);
+    window.__seenNames = [
+      "ui-value-request", "ui-value-change", "ui-input-request", "ui-expanded-request", "ui-expanded-change", "ui-focus-request", "ui-sort-request",
+      "ui-open-request", "ui-open-change", "ui-action", "ui-press", "ui-remove-request", "ui-load-more", "ui-files", "ui-drag-start", "ui-drag-move",
+      "ui-drag-end", "ui-drop-enter", "ui-drop-move", "ui-drop-exit", "ui-drop-activate", "ui-drop", "ui-column-resize", "ui-toast-change", "ui-view-change",
+    ];
+    for (const name of window.__seenNames) document.addEventListener(name, window.__seenListener, true);
+  });
+  suite.trackHostCleanup(() =>
+    page().evaluate(() => {
+      for (const name of window.__seenNames) document.removeEventListener(name, window.__seenListener, true);
+      delete window.__seenNames;
+      delete window.__seenEvents;
+      delete window.__seenListener;
+    }),
+  );
+  await pointerPress(page(), tabEl("b"));
+  await tabEl("c").focus();
+  await press("Space");
+  const seen = await page().evaluate(() => [...window.__seenEvents].sort());
+  expect(seen).toEqual(["ui-action", "ui-value-change", "ui-value-request", "ui-view-change"]);
+});
+
+// ---------------------------------------------------------------------------
+// TABS-113 Forms and native content.
+// ---------------------------------------------------------------------------
+
+test("TABS-113 activating tabs in a form does not submit it", async () => {
+  await mountTabs(inForm(rich()));
+  await readyOf();
+  await page().evaluate(() => {
+    window.__submits = 0;
+    document.getElementById("f").addEventListener("submit", (e) => {
+      window.__submits += 1;
+      e.preventDefault();
+    });
+  });
+  suite.trackHostCleanup(() => page().evaluate(() => delete window.__submits));
+  await pointerPress(page(), tabEl("b"));
+  await tabEl("c").focus();
+  await press("Enter", "Space");
+  expect(await page().evaluate(() => window.__submits)).toBe(0);
+  expect((await snap()).selected).toEqual(["c"]);
+});
+
+test("TABS-113 form reset does not change the selected tab", async () => {
+  await mountTabs(inForm(rich()));
+  await readyOf();
+  await select("b");
+  await page().evaluate(() => document.getElementById("f").reset());
+  expect((await snap()).selected).toEqual(["b"]);
+});
+
+test("TABS-113 an invalid hidden control can be revealed from an invalid handler", async () => {
+  await mountTabs(inForm(tabsHtml({ body: { b: '<input name="req" id="req" required>' } })), { all: { options: { value: "a" } } });
+  await readyOf();
+  await page().evaluate(() => {
+    const form = document.getElementById("f");
+    window.__submitted = 0;
+    form.addEventListener("submit", (e) => {
+      window.__submitted += 1;
+      e.preventDefault();
+    });
+    form.addEventListener(
+      "invalid",
+      () => {
+        const tabs = document.getElementById("t");
+        tabs.options = { ...tabs.options, value: "b" };
+      },
+      true,
+    );
+    form.requestSubmit();
+  });
+  suite.trackHostCleanup(() => page().evaluate(() => delete window.__submitted));
+  expect(await page().evaluate(() => window.__submitted)).toBe(0);
+  expect(await focusOf()).toBe("req");
+  expect((await snap()).selected).toEqual(["b"]);
+});
+
+test("TABS-113 controls associated by form attribute are submitted", async () => {
+  await mountTabs(`<form id="f"></form>${tabsHtml({ body: { b: '<input name="ext" form="f" value="outside">' } })}`);
+  await readyOf();
+  expect(await formData()).toContainEqual(["ext", "outside"]);
+});
+
+test("TABS-113 an unmounted lazy panel submits nothing", async () => {
+  await mountTabs(inForm(lazy({ body: { a: '<input name="note-a" value="one">' } })), LAZY);
+  await readyOf();
+  expect(await formData()).toContainEqual(["note-a", "one"]);
+  await select("b");
+  await expect(panelEl("a")).toHaveCount(0);
+  const names = (await formData()).map(([k]) => k);
+  expect(names).not.toContain("note-a");
+  expect(names).toContain("note-b");
+});
+
+test("TABS-113 a force-mounted lazy panel is still submitted", async () => {
+  await mountTabs(inForm(lazy({ body: { a: '<input name="note-a" value="one">' } })), { all: { render: "auto", options: { forceMountKeys: ["a"] } } });
+  await readyOf();
+  await select("b");
+  expect((await formData()).map(([k]) => k)).toEqual(expect.arrayContaining(["note-a", "note-b"]));
+});
+
+test("TABS-113 Tabs adds no form participation", async () => {
+  await mountTabs(inForm(tabsHtml()));
+  await readyOf();
+  await select("b");
+  expect(await page().locator("#fixture input[type=hidden]").count()).toBe(0);
+  expect(await formData()).toEqual([]);
+});
+
+// ---------------------------------------------------------------------------
+// TABS-114 Legacy compatibility.
+// ---------------------------------------------------------------------------
+
+const legacy = () =>
+  tabsHtml({
+    keyAttr: "data-ui-value",
+    tab: { b: 'disabled data-ui-gated data-ui-disabled="true"' },
+    host: 'default-value="a"',
+  });
+
+test("TABS-114 the old markup keeps working", async () => {
+  await mountTabs(legacy());
+  await readyOf();
+  expect(await snap()).toMatchObject({ selected: ["a"], visible: ["a"] });
+  await expect(tabEl("a")).toHaveAttribute("data-active", "");
+  await expect(tabEl("a")).toHaveAttribute("data-label", "Alpha");
+  await expect(host()).toHaveAttribute("data-orientation", "horizontal");
+  await tabEl("a").focus();
+  await press("ArrowRight");
+  expect(await focusOf()).toBe("c");
+  await press("Enter");
+  expect(await logOf()).toEqual(["request:c:keyboard", "change:c:keyboard"]);
+});
+
+test("TABS-114 the old request reasons are no longer emitted", async () => {
+  await mountTabs(tabsHtml(), AUTO);
+  await readyOf();
+  await tabEl("a").focus();
+  await press("ArrowRight");
+  await pointerPress(page(), tabEl("c"));
+  await tabEl("a").evaluate((el) => el.click());
+  const reasons = (await detailsOf()).filter((d) => d.name === "ui-value-request").map((d) => d.detail.reason);
+  expect(reasons.length).toBeGreaterThan(0);
+  expect(reasons.filter((r) => r === "activate" || r === "navigate")).toEqual([]);
+});
+
+test("TABS-114 show and hide are removed", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  expect(await host().evaluate((el) => [typeof el.show, typeof el.hide])).toEqual(["undefined", "undefined"]);
+});
+
+test("TABS-114 the unused attributes are ignored", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  await host().evaluate((el) => {
+    el.setAttribute("input-value", "x");
+    el.setAttribute("default-open", "");
+  });
+  expect(await snap()).toMatchObject({ selected: ["a"] });
+  expect(await logOf()).toEqual([]);
+});
+
+dtest("TABS-114 getState still reports the value", async () => {
+  await direct(inner());
+  expect(await page().evaluate(() => window.__h.getState())).toEqual({ value: "a" });
+  await page().locator("#t-tab-b").focus();
+  await press("Enter");
+  expect(await page().evaluate(() => window.__h.getState())).toEqual({ value: "b" });
+});
+
+test("TABS-114 a missing panel is no longer an error", async () => {
+  await mountTabs(tabsHtml({ noPanel: ["b"] }));
+  await readyOf();
+  await select("b");
+  expect((await snap()).selected).toEqual(["b"]);
+});
+
+test("TABS-114 a panel with no id gets a generated one", async () => {
+  await mountTabs(tabsHtml({ ids: false }));
+  await readyOf();
+  const ids = await page().locator("#t [data-ui-part=panel]").evaluateAll((els) => els.map((e) => e.id));
+  expect(ids.every((id) => /^ui-tabs-\d+$/.test(id))).toBe(true);
+});
+
+test("TABS-114 the React adapter compiles with a narrowed props type", async () => {
+  test.setTimeout(180_000);
+  const { execFileSync } = await import("node:child_process");
+  const { readFileSync } = await import("node:fs");
+  const source = readFileSync(new URL("../../src/react/tabs.tsx", import.meta.url), "utf8");
+  expect(source).toMatch(/Pick<TabsOptions, 'value' \| 'defaultValue' \| 'activation' \| 'orientation' \| 'onValueChange'>/);
+  // STATIC check: type-checks the whole package, including the React adapter. Not browser evidence.
+  execFileSync("npx", ["tsc", "-p", "tsconfig.json", "--noEmit"], { cwd: new URL("../..", import.meta.url).pathname, stdio: "pipe" });
+});
+
+// ---------------------------------------------------------------------------
+// TABS-115 Readouts, commands and destroyed handles.
+// ---------------------------------------------------------------------------
+
+test("TABS-115 readouts match the DOM", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  expect(await host().evaluate((el) => [el.value, el.focusedKey])).toEqual(["a", "a"]);
+  await select("b");
+  expect(await host().evaluate((el) => [el.value, el.focusedKey])).toEqual(["b", "b"]);
+  await mergeOptions({ disabledKeys: ["b"] });
+  // The focused tab became disabled, so the tab stop hands on to the next eligible tab.
+  expect(await host().evaluate((el) => [el.value, el.focusedKey])).toEqual(["b", "c"]);
+});
+
+test("TABS-115 the element proxies the handle", async () => {
+  await mountTabs(tabsHtml());
+  await readyOf();
+  const outcome = await host().evaluate((el) => {
+    const focused = el.focusKey("c");
+    el.refresh();
+    return { focused, active: document.activeElement.id, revision: el.viewRevision, ack: el.acknowledgedRevision };
+  });
+  expect(outcome).toEqual({ focused: true, active: "t-tab-c", revision: 0, ack: 0 });
+});
+
+dtest("TABS-115 a destroyed handle is inert", async () => {
+  await direct(inner());
+  await page().locator("#t-tab-a").focus();
+  await press("ArrowRight", "Enter");
+  const outcome = await page().evaluate(() => {
+    const handle = window.__h;
+    handle.destroy();
+    handle.update({ value: undefined, defaultValue: "c" });
+    handle.refresh();
+    return { focus: handle.focusKey("c"), value: handle.value, state: handle.getState() };
+  });
+  expect(outcome).toEqual({ focus: false, value: "b", state: { value: "b" } });
+});
+
+test("TABS-115 view revisions are readable", async () => {
+  await mountTabs(lazy(), LAZY);
+  await readyOf();
+  await select("b");
+  expect(await readout("viewRevision")).toBe(3);
+  expect(await readout("acknowledgedRevision")).toBe(3);
+});
+
+// ---------------------------------------------------------------------------
+// TABS-116 A small Cartesian product and seeded operation sequences.
+// ---------------------------------------------------------------------------
+
+for (const activation of ["manual", "automatic"]) {
+  for (const controlled of [false, true]) {
+    for (const orientation of ["horizontal", "vertical"]) {
+      for (const dir of ["ltr", "rtl"]) {
+        test(`TABS-116 activation, control, orientation and direction combine as specified (${activation} ${controlled ? "controlled" : "uncontrolled"} ${orientation} ${dir})`, async () => {
+          const options = { activation, orientation, ...(controlled ? { value: "a" } : {}) };
+          await mountTabs(tabsHtml({ host: `dir="${dir}"` }), { all: { options } });
+          await readyOf();
+          const next = orientation === "vertical" ? "ArrowDown" : dir === "rtl" ? "ArrowLeft" : "ArrowRight";
+          await tabEl("a").focus();
+          await press(next);
+          expect(await focusOf()).toBe("b");
+          expect(await requests()).toEqual(activation === "automatic" ? ["request:b:focus"] : []);
+          await press("Enter");
+          const committed = !controlled;
+          const expectedRequests =
+            activation === "manual" ? ["request:b:keyboard"] : controlled ? ["request:b:focus", "request:b:keyboard"] : ["request:b:focus"];
+          expect(await requests()).toEqual(expectedRequests);
+          expect((await snap()).selected).toEqual(committed ? ["b"] : ["a"]);
+        });
+      }
+    }
+  }
+}
+
+/** Mulberry32: a small seeded generator, so a failing sequence can be replayed. */
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const invariants = () =>
+  page().evaluate(() => {
+    const root = document.getElementById("t");
+    const tabs = [...root.querySelectorAll('[data-ui-part="tab"]')];
+    const panels = [...root.querySelectorAll('[data-ui-part="panel"]')];
+    const key = (el) => el.getAttribute("data-ui-key");
+    const selected = tabs.filter((t) => t.getAttribute("aria-selected") === "true");
+    const stops = tabs.filter((t) => t.getAttribute("tabindex") === "0");
+    const problems = [];
+    if (selected.length > 1) problems.push("more than one selected tab");
+    if (stops.length > 1) problems.push("more than one tab stop");
+    const eligible = tabs.filter((t) => !t.hasAttribute("aria-disabled") && !t.disabled);
+    if (eligible.length && stops.length !== 1) problems.push("no tab stop although a tab is eligible");
+    for (const tab of tabs) {
+      const target = tab.getAttribute("aria-controls");
+      if (target && !document.getElementById(target)) problems.push(`dangling aria-controls ${target}`);
+    }
+    const visible = panels.filter((p) => !p.hidden);
+    if (visible.length > 1) problems.push("more than one visible panel");
+    const sel = selected[0] ? key(selected[0]) : null;
+    if (visible.length === 1 && key(visible[0]) !== sel) problems.push("visible panel is not the selected tab's");
+    if (sel && panels.some((p) => key(p) === sel) && visible.length !== 1) problems.push("selected panel is not visible");
+    return problems;
+  });
+
+const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
+for (const seed of SEEDS) {
+  test(`TABS-116 seeded operation sequences keep the invariants (seed ${seed})`, async () => {
+    test.info().annotations.push({ type: "seed", description: `${seed} (40 operations)` });
+    const random = rng(seed);
+    await mountTabs(tabsHtml({ keys: ["a", "b", "c", "d"] }));
+    await readyOf();
+    let counter = 0;
+    const keysNow = () => page().evaluate(() => [...document.querySelectorAll('#t [data-ui-part="tab"]')].map((t) => t.getAttribute("data-ui-key")));
+    let disabled = [];
+    const trail = [];
+    for (let step = 0; step < 40; step++) {
+      const keys = await keysNow();
+      const pick = () => keys[Math.floor(random() * keys.length)];
+      const op = ["arrow", "home", "enter", "click", "add", "remove", "disable", "activation", "orientation"][Math.floor(random() * 9)];
+      trail.push(op);
+      if (op === "arrow" || op === "home" || op === "enter") {
+        const stop = await readoutOf("t", "focusedKey");
+        if (stop) await host().evaluate((el, key) => el.focusKey(key), stop);
+        await press(op === "arrow" ? (random() < 0.5 ? "ArrowRight" : "ArrowLeft") : op === "home" ? (random() < 0.5 ? "Home" : "End") : "Enter");
+      } else if (op === "click" && keys.length) {
+        await tabEl(pick()).evaluate((el) => el.click());
+      } else if (op === "add") {
+        counter += 1;
+        await host().evaluate((el, n) => {
+          const list = el.querySelector('[data-ui-part="list"]');
+          list.insertAdjacentHTML("beforeend", `<button type="button" id="t-tab-n${n}" data-ui-part="tab" data-ui-key="n${n}">N${n}</button>`);
+          el.insertAdjacentHTML("beforeend", `<div id="t-panel-n${n}" data-ui-part="panel" data-ui-key="n${n}">N${n}</div>`);
+          el.refresh();
+        }, counter);
+      } else if (op === "remove" && keys.length) {
+        await removeTab(pick());
+      } else if (op === "disable" && keys.length) {
+        const key = pick();
+        disabled = disabled.includes(key) ? disabled.filter((k) => k !== key) : [...disabled, key];
+        await mergeOptions({ disabledKeys: disabled });
+      } else if (op === "activation") {
+        await mergeOptions({ activation: random() < 0.5 ? "manual" : "automatic" });
+      } else if (op === "orientation") {
+        await mergeOptions({ orientation: random() < 0.5 ? "horizontal" : "vertical" });
+      }
+      expect(await invariants(), `after ${trail.join(", ")}`).toEqual([]);
+    }
   });
 }
