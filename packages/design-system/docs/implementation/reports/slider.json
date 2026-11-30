@@ -1,0 +1,530 @@
+{
+  "schemaVersion": 1,
+  "familyId": "slider",
+  "attemptId": "slider-1",
+  "contractSha256": "9dc8c68096312ee891a1dbe272b9f5660c717daca84610b9fdc57513cf240d55",
+  "sharedRulesSha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851",
+  "baseCommit": "2805fde",
+  "assignmentBaseCommit": "e5afc202a4df24a1eda476375ee42ec14eaec95e",
+  "resultCommit": null,
+  "status": "review",
+  "changedPaths": [
+    "packages/design-system/src/behaviours/slider/index.ts",
+    "packages/design-system/src/behaviours/slider/model.ts",
+    "packages/design-system/src/behaviours/slider/machine.ts",
+    "packages/design-system/src/behaviours/slider/native.ts",
+    "packages/design-system/src/elements/slider.ts",
+    "packages/design-system/tests/browser/slider.spec.js",
+    "packages/design-system/docs/components/slider.md",
+    "packages/design-system/docs/implementation/reports/slider.json"
+  ],
+  "matrix": {
+    "rows": 124,
+    "section11_1": 81,
+    "section11_2": 43,
+    "requirementIds": 55,
+    "casesPerEngine": 124,
+    "caseTitlesMatchRows": true,
+    "simulatedCases": [
+      "SLIDER-005 pointercancel (simulated pointercancel)",
+      "SLIDER-106 second pointer (simulated second pointer)",
+      "SLIDER-129 late pointer events (simulated late pointer events)"
+    ]
+  },
+  "requirements": [
+    {
+      "id": "SLIDER-001",
+      "cases": 9,
+      "chromium": "9/9",
+      "firefox": "9/9",
+      "webkit": "9/9"
+    },
+    {
+      "id": "SLIDER-002",
+      "cases": 9,
+      "chromium": "9/9",
+      "firefox": "9/9",
+      "webkit": "9/9"
+    },
+    {
+      "id": "SLIDER-003",
+      "cases": 12,
+      "chromium": "12/12",
+      "firefox": "12/12",
+      "webkit": "12/12"
+    },
+    {
+      "id": "SLIDER-004",
+      "cases": 3,
+      "chromium": "3/3",
+      "firefox": "3/3",
+      "webkit": "3/3"
+    },
+    {
+      "id": "SLIDER-005",
+      "cases": 7,
+      "chromium": "7/7",
+      "firefox": "7/7",
+      "webkit": "7/7"
+    },
+    {
+      "id": "SLIDER-006",
+      "cases": 4,
+      "chromium": "4/4",
+      "firefox": "4/4",
+      "webkit": "4/4"
+    },
+    {
+      "id": "SLIDER-007",
+      "cases": 3,
+      "chromium": "3/3",
+      "firefox": "3/3",
+      "webkit": "3/3"
+    },
+    {
+      "id": "SLIDER-008",
+      "cases": 10,
+      "chromium": "10/10",
+      "firefox": "10/10",
+      "webkit": "10/10"
+    },
+    {
+      "id": "SLIDER-009",
+      "cases": 6,
+      "chromium": "6/6",
+      "firefox": "6/6",
+      "webkit": "6/6"
+    },
+    {
+      "id": "SLIDER-010",
+      "cases": 6,
+      "chromium": "6/6",
+      "firefox": "6/6",
+      "webkit": "6/6"
+    },
+    {
+      "id": "SLIDER-011",
+      "cases": 4,
+      "chromium": "4/4",
+      "firefox": "4/4",
+      "webkit": "4/4"
+    },
+    {
+      "id": "SLIDER-012",
+      "cases": 2,
+      "chromium": "2/2",
+      "firefox": "2/2",
+      "webkit": "2/2"
+    },
+    {
+      "id": "SLIDER-013",
+      "cases": 3,
+      "chromium": "3/3",
+      "firefox": "3/3",
+      "webkit": "3/3"
+    },
+    {
+      "id": "SLIDER-014",
+      "cases": 2,
+      "chromium": "2/2",
+      "firefox": "2/2",
+      "webkit": "2/2"
+    },
+    {
+      "id": "SLIDER-015",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-101",
+      "cases": 2,
+      "chromium": "2/2",
+      "firefox": "2/2",
+      "webkit": "2/2"
+    },
+    {
+      "id": "SLIDER-102",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-103",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-104",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-105",
+      "cases": 2,
+      "chromium": "2/2",
+      "firefox": "2/2",
+      "webkit": "2/2"
+    },
+    {
+      "id": "SLIDER-106",
+      "cases": 2,
+      "chromium": "2/2",
+      "firefox": "2/2",
+      "webkit": "2/2"
+    },
+    {
+      "id": "SLIDER-107",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-108",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-109",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-110",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-111",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-112",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-113",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-114",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-115",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-116",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-117",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-118",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-119",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-120",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-121",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-122",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-123",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-124",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-125",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-126",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-127",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-128",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-129",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-130",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-131",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-132",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-133",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-134",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-135",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-136",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-137",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-138",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-139",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "SLIDER-140",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    }
+  ],
+  "commands": [
+    {
+      "command": "npm run build:browser",
+      "exit": 0
+    },
+    {
+      "command": "npx tsc -p tsconfig.json --noEmit",
+      "exit": 0
+    },
+    {
+      "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/slider src/elements/slider.ts tests/browser/slider.spec.js",
+      "exit": 0
+    },
+    {
+      "command": "KEEL_TEST_PORT=43240 KEEL_TEST_OUTPUT=test-results/slider npx playwright test -c playwright.config.js tests/browser/slider.spec.js tests/browser/form.spec.js --workers=1 --project=<engine>",
+      "exit": 0,
+      "perEngine": {
+        "chromium": {
+          "slider": "124/124",
+          "form": "164/164"
+        },
+        "firefox": {
+          "slider": "124/124",
+          "form": "164/164"
+        },
+        "webkit": {
+          "slider": "124/124",
+          "form": "164/164"
+        }
+      }
+    }
+  ],
+  "browserResults": [
+    {
+      "project": "chromium",
+      "slider": "124/124",
+      "form": "164/164"
+    },
+    {
+      "project": "firefox",
+      "slider": "124/124",
+      "form": "164/164"
+    },
+    {
+      "project": "webkit",
+      "slider": "124/124",
+      "form": "164/164"
+    }
+  ],
+  "annotations": {
+    "firefox": [
+      "SLIDER-111 engine-difference: no change event when the restored value equals the last committed value"
+    ],
+    "webkit": [
+      "SLIDER-008 playwright-tool-error: TypeError non-finite in elementsFromPoint (harness D-035 class; case passed)"
+    ]
+  },
+  "resourceChecks": [
+    "expectReleased after every case (harness); SLIDER-128 and SLIDER-133 check captures and listeners explicitly"
+  ],
+  "sourceLines": {
+    "A-4_pointercancel": "react-aria/src/interactions/useMove.ts: onPointerUp handles pointercancel at 205-213; registered at 227; endEvent at 208",
+    "A-4_keyboard": "useMove.ts 232-236 (triggerKeyboardMove: move then end per key); 238-262 onKeyDown",
+    "A-4_onChangeEnd": "react-stately/src/slider/useSliderState.ts 326-327 (onChangeEnd fires when the last dragging thumb stops)",
+    "A-8_formReset": "react-aria/src/utils/useFormReset.ts 22-26 (reset handled synchronously in the reset event, no task deferral), listener 35",
+    "A-8_useSliderThumb": "react-aria/src/slider/useSliderThumb.ts 275 (useFormReset per thumb, setThumbValue)",
+    "A-8_keyboardUpdate": "useSliderThumb.ts 145-150 keyboardUpdate wraps Page and Home/End in dragging"
+  },
+  "takeovers": {
+    "everyEngine": [
+      "Shift+ArrowLeft/Right/Up/Down",
+      "PageUp",
+      "PageDown",
+      "ArrowLeft/ArrowRight in RTL"
+    ],
+    "native": [
+      "ArrowRight/Left LTR",
+      "ArrowUp",
+      "ArrowDown",
+      "Home",
+      "End"
+    ]
+  },
+  "sourceDifferences": [
+    "SD-1 native arrows kept (measured equal)",
+    "SD-2/SD-3 takeovers",
+    "SD-4 fraction drag position",
+    "SD-5 cancel policy follows pointercancel; lost capture and disable also cancel",
+    "SD-6 pointer events only",
+    "SD-7 direction from computed style",
+    "SD-8 native input is the thumb part",
+    "SD-10 aria-invalid on root only",
+    "SD-11 default from value attribute then minValue",
+    "SD-12 identity by data-ui-key",
+    "SD-13 bounds change re-snaps silently",
+    "SD-14 output children not used",
+    "SD-16 events renamed (ui-value-commit per A-1)",
+    "SD-17 gesture service, no press service",
+    "SD-18 NumberField out of scope",
+    "SD-21 @internationalized formatting",
+    "SD-23 deprecated thumb props not supported"
+  ],
+  "contractIssues": [
+    "C-117: a host reorder that contradicts ascending values cannot keep values with their keys; restrictValues normalises (SLIDER-117 now asserts this, and SLIDER-118 covers crossing)",
+    "C-106: a press on a thumb always prevents the native drag, including presses the controller ignores (needed to stop native drag on visible inputs; deviation from the contract wording)",
+    "C-A1: direct-attachment callback is named onValueCommit to match ui-value-commit"
+  ],
+  "blockers": [],
+  "notes": "Verification: browser suite only, three engines, no assistive technology or physical devices. Touch covered by tap only (SLIDER-136), not drag. Matrix kept at 124 rows, not merged. Simulated cases labelled in titles."
+}
