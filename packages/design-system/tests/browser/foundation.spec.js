@@ -1212,3 +1212,60 @@ test("FOUNDATION-047 press accepts filters events from interactive children", as
   expect((await page.evaluate(() => window.__press.log)).filter((e) => e.startsWith("activate"))).toEqual(["activate:mouse"]);
   await page.evaluate(() => window.__press.life.destroy());
 });
+
+test("FOUNDATION-049 the default modality view follows every keystroke into a text field", async () => {
+  await suite.mount(`<input id="field" aria-label="Field">`);
+  const page = suite.page;
+  await page.evaluate(async (url) => {
+    const { createScope, observeModality } = await import(url);
+    window.__modalityScope = createScope("modality-default", document);
+    window.__modalityRead = observeModality(window.__modalityScope, document);
+  }, INTERNALS);
+  try {
+    await page.locator("#field").click();
+    const pointed = await page.evaluate(() => window.__modalityRead());
+    await page.keyboard.type("a");
+    const typed = await page.evaluate(() => window.__modalityRead());
+    expect(pointed).toBe("pointer");
+    expect(typed).toBe("keyboard");
+  } finally {
+    await page.evaluate(() => {
+      window.__modalityScope.destroy();
+      delete window.__modalityScope;
+      delete window.__modalityRead;
+    });
+  }
+  await expectReleased(page);
+});
+
+test("FOUNDATION-050 the text-field view ignores typed keystrokes but keeps Tab and Escape, while the global value still follows them", async () => {
+  await suite.mount(`<input id="one" aria-label="One"><input id="two" aria-label="Two">`);
+  const page = suite.page;
+  await page.evaluate(async (url) => {
+    const { createScope, observeModality } = await import(url);
+    window.__modalityScopes = [createScope("modality-global", document), createScope("modality-text", document)];
+    window.__modalityGlobal = observeModality(window.__modalityScopes[0], document);
+    window.__modalityView = observeModality(window.__modalityScopes[1], document, undefined, { textFieldKeys: true });
+  }, INTERNALS);
+  const read = () => page.evaluate(() => ({ global: window.__modalityGlobal(), view: window.__modalityView() }));
+  try {
+    await page.locator("#one").click();
+    expect(await read()).toEqual({ global: "pointer", view: "pointer" });
+    await page.keyboard.type("ab");
+    expect(await read()).toEqual({ global: "keyboard", view: "pointer" });
+    await page.keyboard.press("Tab");
+    expect(await read()).toEqual({ global: "keyboard", view: "keyboard" });
+    await page.locator("#one").click();
+    expect(await read()).toEqual({ global: "pointer", view: "pointer" });
+    await page.keyboard.press("Escape");
+    expect(await read()).toEqual({ global: "keyboard", view: "keyboard" });
+  } finally {
+    await page.evaluate(() => {
+      for (const scope of window.__modalityScopes) scope.destroy();
+      delete window.__modalityScopes;
+      delete window.__modalityGlobal;
+      delete window.__modalityView;
+    });
+  }
+  await expectReleased(page);
+});
