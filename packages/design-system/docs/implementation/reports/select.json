@@ -1,0 +1,330 @@
+{
+  "schemaVersion": 1,
+  "familyId": "select",
+  "attemptId": "select-1",
+  "contractSha256": "035abf3da20f03adaee04da0c924ab096481e4ad4b6d0f8020befce5615f1e36",
+  "sharedRulesSha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851",
+  "baseCommit": "4c5a396bb178a00492418087341528d1008b13d9",
+  "integrationMergedCommit": "dba1e0076ee0d38aa10336a8f5d903f1193f3992",
+  "resultCommit": "0f75e3fc1b066b912d316cee75baa1691ad813b1",
+  "status": "review",
+  "changedPaths": [
+    "packages/design-system/src/behaviours/select/index.ts",
+    "packages/design-system/src/behaviours/select/machine.ts",
+    "packages/design-system/src/behaviours/select/model.ts",
+    "packages/design-system/src/behaviours/select/strings.ts",
+    "packages/design-system/src/behaviours/select/types.ts",
+    "packages/design-system/src/elements/select.ts",
+    "packages/design-system/tests/browser/select.spec.js",
+    "packages/design-system/docs/components/select.md",
+    "packages/design-system/docs/implementation/reports/select.json"
+  ],
+  "requirements": [
+    {
+      "id": "SELECT-001",
+      "cases": 5,
+      "chromium": "5/5",
+      "firefox": "5/5",
+      "webkit": "5/5",
+      "note": "native variant (no element), shared-state isolation, single and multiple flows, direct attachment parity"
+    },
+    {
+      "id": "SELECT-002",
+      "cases": 14,
+      "chromium": "14/14",
+      "firefox": "14/14",
+      "webkit": "14/14",
+      "note": "single/multiple defaults, attribute and option precedence, 4 generated normalisation cases, invalid values, reset (single, multiple, no default, cancelled)"
+    },
+    {
+      "id": "SELECT-003",
+      "cases": 11,
+      "chromium": "11/11",
+      "firefox": "11/11",
+      "webkit": "11/11",
+      "note": "controlled accept, refuse, late accept, null, adopted host value, synchronous accept, supersede, multiple, mode switch, update, uncontrolled cancel and accept"
+    },
+    {
+      "id": "SELECT-004",
+      "cases": 7,
+      "chromium": "7/7",
+      "firefox": "7/7",
+      "webkit": "7/7",
+      "note": "close policy by mode, option and attribute, re-pick, refused and cancelled picks, controlled open"
+    },
+    {
+      "id": "SELECT-005",
+      "cases": 20,
+      "chromium": "20/20",
+      "firefox": "20/20",
+      "webkit": "20/20",
+      "note": "keyboard open, A-5 modalities (mouse press start, touch (emulated), virtual click, pen (simulated events)), typeahead, stepping, ime (simulated), one request per gesture"
+    },
+    {
+      "id": "SELECT-006",
+      "cases": 14,
+      "chromium": "14/14",
+      "firefox": "14/14",
+      "webkit": "14/14",
+      "note": "placeholder, naming, sections, disabled items, empty collection, unknown and late-loaded keys, removal, ids"
+    },
+    {
+      "id": "SELECT-007",
+      "cases": 13,
+      "chromium": "13/13",
+      "firefox": "13/13",
+      "webkit": "13/13",
+      "note": "key vs label, one representation, option order, empty rules, disabled and fieldsets, form attribute, look-alike keys, special characters, unresolved keys, 301 and 300 items"
+    },
+    {
+      "id": "SELECT-008",
+      "cases": 16,
+      "chromium": "16/16",
+      "firefox": "16/16",
+      "webkit": "16/16",
+      "note": "required native and aria, multiple, validate, controlled invalid, ui-form server errors, external form, reset, precedence, describedby, dirty, first invalid"
+    },
+    {
+      "id": "SELECT-009",
+      "cases": 9,
+      "chromium": "9/9",
+      "firefox": "9/9",
+      "webkit": "9/9",
+      "note": "Escape, outside presses, Tab and Shift+Tab (the SEL-05 mechanism worked in all three engines), picking, disabling while open, removal while open"
+    },
+    {
+      "id": "SELECT-010",
+      "cases": 8,
+      "chromium": "8/8",
+      "firefox": "8/8",
+      "webkit": "8/8",
+      "note": "controlled open, refusal, stale intent after Escape and outside press, defaultOpen, commands, vetoes, coalesced open-change"
+    },
+    {
+      "id": "SELECT-011",
+      "cases": 9,
+      "chromium": "9/9",
+      "firefox": "9/9",
+      "webkit": "9/9",
+      "note": "4 generated list-format cases, locales, host order, collection order requests, reorder, unresolved keys"
+    },
+    {
+      "id": "SELECT-012",
+      "cases": 12,
+      "chromium": "12/12",
+      "firefox": "12/12",
+      "webkit": "12/12",
+      "note": "upgrade probe, late parts, snapshots, precedence, reconciliation, invalid input, structural violations, part replacement, mode change, refused snapshot, direct guards"
+    },
+    {
+      "id": "SELECT-013",
+      "cases": 9,
+      "chromium": "9/9",
+      "firefox": "9/9",
+      "webkit": "9/9",
+      "note": "resource release, reconnect (uncontrolled and controlled), late effects, replacement, obsolete handle, form reset after removal, document adoption"
+    },
+    {
+      "id": "SELECT-014",
+      "cases": 7,
+      "chromium": "7/7",
+      "firefox": "7/7",
+      "webkit": "7/7",
+      "note": "two instances, select inside a popover, ui-form, destroy keeps host writes, root restoration, same-named item parts, identical keys"
+    },
+    {
+      "id": "SELECT-015",
+      "cases": 4,
+      "chromium": "4/4",
+      "firefox": "4/4",
+      "webkit": "4/4",
+      "note": "two rounds, reverse order, five open/remove cycles with resource baselines"
+    },
+    {
+      "id": "SELECT-101",
+      "cases": 3,
+      "chromium": "3/3",
+      "firefox": "3/3",
+      "webkit": "3/3",
+      "note": "data-ui-text and normalised labels, naming tokens, write-on-change"
+    },
+    {
+      "id": "SELECT-102",
+      "cases": 4,
+      "chromium": "4/4",
+      "firefox": "4/4",
+      "webkit": "4/4",
+      "note": "host mode: descriptor, acknowledgement, selection revisions, destroy"
+    },
+    {
+      "id": "SELECT-103",
+      "cases": 4,
+      "chromium": "4/4",
+      "firefox": "4/4",
+      "webkit": "4/4",
+      "note": "load-more forwarding, activity, no load while closed, unloaded selection, status announcement"
+    },
+    {
+      "id": "SELECT-104",
+      "cases": 5,
+      "chromium": "5/5",
+      "firefox": "5/5",
+      "webkit": "5/5",
+      "note": "autofill protocol (simulated), refusal, multiple, autocomplete, own writes"
+    },
+    {
+      "id": "SELECT-105",
+      "cases": 6,
+      "chromium": "6/6",
+      "firefox": "6/6",
+      "webkit": "6/6",
+      "note": "hidden select attributes, option structure, hiding, focus redirect, pre-filled input, option identity"
+    },
+    {
+      "id": "SELECT-106",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1",
+      "note": "label click focuses without opening"
+    },
+    {
+      "id": "SELECT-107",
+      "cases": 4,
+      "chromium": "4/4",
+      "firefox": "4/4",
+      "webkit": "4/4",
+      "note": "trigger and popup relationship, geometry, placement pass-through, modal isolation and scroll lock"
+    },
+    {
+      "id": "SELECT-108",
+      "cases": 4,
+      "chromium": "4/4",
+      "firefox": "4/4",
+      "webkit": "4/4",
+      "note": "root tokens, readiness, activity, item selection"
+    },
+    {
+      "id": "SELECT-109",
+      "cases": 4,
+      "chromium": "4/4",
+      "firefox": "4/4",
+      "webkit": "4/4",
+      "note": "placeholder locale, accent-insensitive typeahead, RTL stepping and alignment"
+    },
+    {
+      "id": "SELECT-110",
+      "cases": 3,
+      "chromium": "3/3",
+      "firefox": "3/3",
+      "webkit": "3/3",
+      "note": "focus(), autoFocus, readouts"
+    },
+    {
+      "id": "SELECT-111",
+      "cases": 4,
+      "chromium": "4/4",
+      "firefox": "4/4",
+      "webkit": "4/4",
+      "note": "disabled option, fieldsets, runtime fieldset at refresh, independence"
+    },
+    {
+      "id": "SELECT-112",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1",
+      "note": "deprecated aliases"
+    },
+    {
+      "id": "SELECT-113",
+      "cases": 2,
+      "chromium": "2/2",
+      "firefox": "2/2",
+      "webkit": "2/2",
+      "note": "event shapes, order and counts"
+    },
+    {
+      "id": "SELECT-114",
+      "cases": 4,
+      "chromium": "4/4",
+      "firefox": "4/4",
+      "webkit": "4/4",
+      "note": "document listener net count, typeahead timer, destroy restores the markup byte for byte, pending toggle task"
+    }
+  ],
+  "commands": [
+    {
+      "command": "cd packages/design-system && npx vite build -c vite.browser.config.ts",
+      "exit": 0
+    },
+    {
+      "command": "cd packages/design-system && npx tsc -p tsconfig.json --noEmit",
+      "exit": 0
+    },
+    {
+      "command": "cd packages/design-system && npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/select src/elements/select.ts tests/browser/select.spec.js",
+      "exit": 0
+    },
+    {
+      "command": "cd packages/design-system && KEEL_TEST_PORT=43237 KEEL_TEST_OUTPUT=test-results/select npx playwright test -c playwright.config.js tests/browser/select.spec.js --workers=1",
+      "exit": 0,
+      "result": "621 passed, 0 failed, 0 skipped, 0 flaky (207 cases x chromium, firefox, webkit), 1.2 min"
+    },
+    {
+      "command": "cd packages/design-system && npm run check:registration",
+      "exit": 0,
+      "result": "passes; the script's list does not include elements/select (orchestrator-owned), so the select entry was not exercised by it"
+    }
+  ],
+  "browserResults": [
+    {
+      "project": "chromium",
+      "passed": 207,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "project": "firefox",
+      "passed": 207,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "project": "webkit",
+      "passed": 207,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "resourceChecks": [
+    "Every case ends with the harness expectReleased assertion (attachments, machines, listeners, timers, frames, observers, captures, subscriptions, operations, services all zero) after the fixture is removed by innerHTML replacement",
+    "SELECT-013 removal releases every resource: explicit readResources after suite.unmount with a popup open and two selects",
+    "SELECT-013 removal while open, a replacement, a form reset after removal and no load-more after removal assert no late events and no leftover aria-hidden or html style",
+    "SELECT-114 net document and window listener count (instrumented add/removeEventListener) returns to its baseline after 20 open/close cycles and removal; typeahead timer and a pending toggle task do not outlive the element; direct attach then destroy restores the root's outerHTML byte for byte",
+    "SELECT-015 five open/remove cycles each return the resource ledger to zero",
+    "The direct-attachment cases destroy their handles themselves (documented API); element cases are cleaned up only by the harness's fixture removal"
+  ],
+  "sourceDifferences": [
+    "SD-1 string keys (numbers coerced); SD-2 controlled open is intent and native dismissal is not vetoable; SD-4 value requests and uncontrolled-only ui-value-change; SD-5 :focus-within instead of data-focused; SD-6 unresolved labels show the placeholder",
+    "SD-7 no required token; SD-8 value-part empty token instead of data-placeholder; SD-9 request arrays in collection order; SD-10 logical left/right in RTL; SD-11 Mod+A ignored; SD-12 one hidden select above 300 items; SD-13 no modality set on label click; SD-14 no item objects or setValue; SD-15 no underlay",
+    "SD-3 (open on click) was withdrawn by A-5 and is implemented as source parity: mouse and pen open on press start, touch and virtual on the click"
+  ],
+  "implementationNotes": [
+    "Uncontrolled popover commands (show, hide) raise no ui-open-request in the popover family. Select raises the cancelable ui-open-request itself for every intent it starts when open is not controlled (reason trigger for a mouse or pen press, command for keys, commands and the close policy), as contract 3.4 and the matrix require; when open is controlled the popover raises it and Select re-labels a press-start request as trigger.",
+    "Row V22 of the contract (a gesture queued during the request callback is processed after REQUESTED) is implemented as: a gesture that arrives in the requesting state supersedes the request like V21; the earlier result is dropped as stale (row V8). No case exercises a re-entrant gesture from inside a request handler.",
+    "The nine hidden-select style properties are written as the contract lists them. Engines report the white-space shorthand as longhands through style.item(): Chromium white-space-collapse and text-wrap-mode, WebKit also white-space-trim; the spec's styleOwnership lists those names as the same write.",
+    "Typeahead: a non-matching character resets the buffer (contract 6.3 text), although the shared createTypeahead service does not do so itself.",
+    "Open on press start needs mousedown default-prevented (so the button does not take focus from the popup) and the following click consumed; both are scoped to a press that Select itself handled and cleared in a later task.",
+    "The matrix titles for the pointer and touch open cases follow amendment A-5 ('opens on press', 'opens on the click') rather than the draft wording.",
+    "Engine differences recorded in the spec: Firefox keeps the hidden select 12px wide (clipped); WebKit on macOS needs Option+Tab to reach buttons (D-043)."
+  ],
+  "evidenceGaps": [
+    "G-1 mounted-subset (source) popups; G-2 select inside a modal dialog (modal family's scenario); G-3 real browser autofill and back/forward form state restoration (the autofill protocol is simulated)",
+    "G-4 physical touch devices, on-screen keyboard and assistive technology (the touch cases use emulated touch; the pen case dispatches pointer events); G-5 popup scrolling and paging geometry; G-6 appearance",
+    "Simulated inputs, named in titles: (sim-autofill) x3, (sim-ime) x1, (sim-pen) x1, (touch) x1"
+  ],
+  "contractIssues": [],
+  "blockers": [],
+  "notes": "The orchestrator verifies this result on the integration tree. resultCommit is the implementation commit; the report itself is committed after it."
+}
