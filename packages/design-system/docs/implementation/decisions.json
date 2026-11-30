@@ -243,6 +243,16 @@
       "affects": [
         "DROP-ZONE-*"
       ]
+    },
+    {
+      "id": "D-029",
+      "title": "Colour swatch exposure and model differences",
+      "decision": "The swatch exposes its colour as the fill of an optional SVG paint part and as the inline custom property --ui-color-swatch-color on its root; Keel writes no background or other appearance. Colour-name strings for every source locale are ported to src/internal/color-strings.ts (Apache-2.0, attributed). Model differences SD-1..SD-9, SD-11..SD-14 in the color-swatch contract (tightened parser grammar, clamping, rounding of hex output, type errors for non-string values) are orchestrator-classified.",
+      "authority": "orchestrator classification, not user-approved",
+      "kind": "compatibility-difference",
+      "affects": [
+        "COLOR-SWATCH-*"
+      ]
     }
   ]
 }

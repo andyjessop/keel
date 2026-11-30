@@ -181,10 +181,10 @@
       "evidence": []
     },
     "color-swatch": {
-      "state": "running",
+      "state": "contract-ready",
       "taskId": "a23e1aa52a1a39025",
       "attemptId": "color-swatch-1",
-      "contractSha256": null,
+      "contractSha256": "4f9e70c0a0e0d57535f74a7cd72f49962052edec2419f10eb1e05d20e08b2d8e",
       "baseCommit": "e4d13af1991615ae6609ac578dd7b6b62fceccff",
       "owner": "sonnet-high worker",
       "dependencies": [],
@@ -195,12 +195,15 @@
         "packages/design-system/docs/components/color-swatch.md",
         "packages/design-system/docs/implementation/contracts/color-swatch.md",
         "packages/design-system/docs/implementation/reports/color-swatch.json",
-        "packages/design-system/src/internal/color.ts"
+        "packages/design-system/src/internal/color.ts",
+        "packages/design-system/src/internal/color-strings.ts"
       ],
       "resultCommit": null,
       "integrationCommit": null,
       "evidence": [],
-      "phase": "contract-drafting"
+      "phase": "implementation",
+      "contractRevision": 1,
+      "implementationBase": "2257bb8"
     },
     "color-swatch-picker": {
       "state": "pending",
