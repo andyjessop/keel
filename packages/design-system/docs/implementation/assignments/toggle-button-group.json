@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "familyId": "toggle-button-group",
+  "attemptId": "toggle-button-group-1",
+  "baseCommit": "f60af0254476abcbd6a2b7c8aedb9d0a9a268ebd",
+  "worktree": "/Users/andy/dev/keel/.worktrees/toggle-button-group",
+  "branch": "comp/toggle-button-group",
+  "contract": {
+    "path": "packages/design-system/docs/implementation/contracts/toggle-button-group.md",
+    "sha256": null,
+    "state": "drafting"
+  },
+  "conventions": {
+    "path": "packages/design-system/docs/implementation/conventions.md",
+    "sha256": "87e11f8ff61ab3304fcd2e805399413e4bcfe5b2a83ff5ad3ee9cd3a1934f010"
+  },
+  "sharedRules": {
+    "path": "docs/component-kit/contracts/shared-rules.md",
+    "sha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851"
+  },
+  "browserContract": {
+    "path": "docs/component-kit/contracts/browser-tests.md",
+    "sha256": "f58627c7a064cddb5e73d2c8c163a416bdd227a42198a71206a4b0dfcd167149"
+  },
+  "brief": {
+    "path": "docs/component-kit/components/toggle-button-group.md",
+    "sha256": "1b18aec672cea662598d1f9073d5cd10a2145e3bbe367fb5218bdcd428bcc7d8"
+  },
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "sourceSlice": "packages/design-system/docs/implementation/slices/toggle-button-group.json",
+  "tag": "ui-toggle-button-group",
+  "dependencies": [
+    "toggle-button"
+  ],
+  "capabilities": [
+    "K05",
+    "K07",
+    "K08",
+    "K09",
+    "K29"
+  ],
+  "ownedParts": [
+    "ToggleButtonGroup"
+  ],
+  "requirementIds": [
+    "TOGGLE-BUTTON-GROUP-001",
+    "TOGGLE-BUTTON-GROUP-002",
+    "TOGGLE-BUTTON-GROUP-003",
+    "TOGGLE-BUTTON-GROUP-004",
+    "TOGGLE-BUTTON-GROUP-005",
+    "TOGGLE-BUTTON-GROUP-006",
+    "TOGGLE-BUTTON-GROUP-007",
+    "TOGGLE-BUTTON-GROUP-008",
+    "TOGGLE-BUTTON-GROUP-009",
+    "TOGGLE-BUTTON-GROUP-010",
+    "TOGGLE-BUTTON-GROUP-011",
+    "TOGGLE-BUTTON-GROUP-012"
+  ],
+  "allowedPaths": [
+    "packages/design-system/src/behaviours/toggle-button-group/",
+    "packages/design-system/src/elements/toggle-button-group.ts",
+    "packages/design-system/tests/browser/toggle-button-group.spec.js",
+    "packages/design-system/docs/components/toggle-button-group.md",
+    "packages/design-system/docs/implementation/contracts/toggle-button-group.md",
+    "packages/design-system/docs/implementation/reports/toggle-button-group.json"
+  ],
+  "forbiddenSharedPaths": [
+    "package.json",
+    "package-lock.json",
+    "packages/design-system/package.json",
+    "packages/design-system/src/internal/",
+    "packages/design-system/src/elements/base.ts",
+    "packages/design-system/tests/browser/support/",
+    "packages/design-system/vite.browser.config.ts",
+    "packages/design-system/playwright.config.js",
+    "packages/design-system/biome.json",
+    "packages/design-system/src/index.ts",
+    "packages/design-system/docs/implementation/ (except your contract and report)"
+  ],
+  "browserTestFile": "packages/design-system/tests/browser/toggle-button-group.spec.js",
+  "testPort": 43249,
+  "requiredProjects": [
+    "chromium",
+    "firefox",
+    "webkit"
+  ],
+  "reportPath": "packages/design-system/docs/implementation/reports/toggle-button-group.json"
+}
