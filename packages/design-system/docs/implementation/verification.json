@@ -28,12 +28,12 @@
         "firefox",
         "webkit"
       ],
-      "passed": null,
-      "seconds": null,
+      "passed": 1872,
       "families": [
         "drop-zone"
       ],
-      "gate": "check:suite passed"
+      "gate": "check:suite passed",
+      "duration": "1.3m"
     }
   ]
 }
