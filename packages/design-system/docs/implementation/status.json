@@ -249,21 +249,30 @@
       "evidence": []
     },
     "combobox": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "combobox-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "6d25bcf39d113571f3dfa987e83f8f805e1b2acd",
+      "owner": "sonnet-medium worker",
       "dependencies": [
         "form",
         "listbox",
         "popover"
       ],
-      "allowedPaths": [],
+      "allowedPaths": [
+        "packages/design-system/src/behaviours/combobox/",
+        "packages/design-system/src/elements/combobox.ts",
+        "packages/design-system/tests/browser/combobox.spec.js",
+        "packages/design-system/docs/components/combobox.md",
+        "packages/design-system/docs/implementation/contracts/combobox.md",
+        "packages/design-system/docs/implementation/reports/combobox.json",
+        "packages/design-system/src/react/combobox.tsx"
+      ],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "phase": "contract-drafting"
     },
     "date-field": {
       "state": "pending",
