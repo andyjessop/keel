@@ -431,7 +431,7 @@
         "verification.json run at 2c4d0ca"
       ],
       "phase": "verified",
-      "contractRevision": 1,
+      "contractRevision": 2,
       "implementationBase": "7f0d246"
     },
     "file-trigger": {
@@ -476,7 +476,7 @@
       "notes": "Reset snapshot ordering defect fixed (form-2); all form cases passed in the last integrated run."
     },
     "grid-list": {
-      "state": "contract-ready",
+      "state": "integrated",
       "taskId": "a809c8355f57abcde",
       "attemptId": "grid-list-1",
       "contractSha256": "cad1a3acab119aa50d1ffcf478def497a6dd23560c2f70ea40daec35f90fee0c",
@@ -497,11 +497,13 @@
         "packages/design-system/src/behaviours/listbox/",
         "packages/design-system/src/internal/grid-strings.ts"
       ],
-      "resultCommit": null,
+      "resultCommit": "dfea998",
       "integrationCommit": null,
-      "evidence": [],
-      "phase": "implementation",
-      "contractRevision": 1
+      "evidence": [
+        "worker report: 422 per engine; integrated run grid-list+listbox+drop-zone+select+menu+combobox 2034 per engine, exit 0"
+      ],
+      "phase": "integrated",
+      "contractRevision": 2
     },
     "group": {
       "state": "pending",

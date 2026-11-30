@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "familyId": "virtualizer",
+  "attemptId": "virtualizer-1",
+  "baseCommit": "e5afc202a4df24a1eda476375ee42ec14eaec95e",
+  "worktree": "/Users/andy/dev/keel/.worktrees/virtualizer",
+  "branch": "comp/virtualizer",
+  "contract": {
+    "path": "packages/design-system/docs/implementation/contracts/virtualizer.md",
+    "sha256": null,
+    "state": "drafting"
+  },
+  "conventions": {
+    "path": "packages/design-system/docs/implementation/conventions.md",
+    "sha256": "87e11f8ff61ab3304fcd2e805399413e4bcfe5b2a83ff5ad3ee9cd3a1934f010"
+  },
+  "sharedRules": {
+    "path": "docs/component-kit/contracts/shared-rules.md",
+    "sha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851"
+  },
+  "browserContract": {
+    "path": "docs/component-kit/contracts/browser-tests.md",
+    "sha256": "f58627c7a064cddb5e73d2c8c163a416bdd227a42198a71206a4b0dfcd167149"
+  },
+  "brief": {
+    "path": "docs/component-kit/components/virtualizer.md",
+    "sha256": "7d8d768c23aa763b180d59b4c46085435bfca32bfefe8e3eb02b0c7d5059e632"
+  },
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "sourceSlice": "packages/design-system/docs/implementation/slices/virtualizer.json",
+  "tag": "ui-virtualizer",
+  "dependencies": [
+    "drop-zone"
+  ],
+  "capabilities": [
+    "K04",
+    "K05",
+    "K08",
+    "K09",
+    "K15",
+    "K18",
+    "K21",
+    "K22",
+    "K26",
+    "K28",
+    "K29"
+  ],
+  "ownedParts": [
+    "Virtualizer",
+    "ListLayout",
+    "GridLayout",
+    "WaterfallLayout",
+    "TableLayout",
+    "Layout",
+    "LayoutInfo",
+    "Point",
+    "Rect",
+    "Size"
+  ],
+  "requirementIds": [
+    "VIRTUALIZER-001",
+    "VIRTUALIZER-002",
+    "VIRTUALIZER-003",
+    "VIRTUALIZER-004",
+    "VIRTUALIZER-005",
+    "VIRTUALIZER-006",
+    "VIRTUALIZER-007",
+    "VIRTUALIZER-008",
+    "VIRTUALIZER-009",
+    "VIRTUALIZER-010",
+    "VIRTUALIZER-011",
+    "VIRTUALIZER-012",
+    "VIRTUALIZER-013",
+    "VIRTUALIZER-014",
+    "VIRTUALIZER-015",
+    "VIRTUALIZER-016"
+  ],
+  "allowedPaths": [
+    "packages/design-system/src/behaviours/virtualizer/",
+    "packages/design-system/src/elements/virtualizer.ts",
+    "packages/design-system/tests/browser/virtualizer.spec.js",
+    "packages/design-system/docs/components/virtualizer.md",
+    "packages/design-system/docs/implementation/contracts/virtualizer.md",
+    "packages/design-system/docs/implementation/reports/virtualizer.json",
+    "packages/design-system/src/internal/virtual.ts"
+  ],
+  "forbiddenSharedPaths": [
+    "package.json",
+    "package-lock.json",
+    "packages/design-system/package.json",
+    "packages/design-system/src/internal/",
+    "packages/design-system/src/elements/base.ts",
+    "packages/design-system/tests/browser/support/",
+    "packages/design-system/vite.browser.config.ts",
+    "packages/design-system/playwright.config.js",
+    "packages/design-system/biome.json",
+    "packages/design-system/src/index.ts",
+    "packages/design-system/docs/implementation/ (except your contract and report)"
+  ],
+  "browserTestFile": "packages/design-system/tests/browser/virtualizer.spec.js",
+  "testPort": 43254,
+  "requiredProjects": [
+    "chromium",
+    "firefox",
+    "webkit"
+  ],
+  "reportPath": "packages/design-system/docs/implementation/reports/virtualizer.json"
+}

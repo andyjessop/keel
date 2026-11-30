@@ -298,6 +298,16 @@
       "types": "./src/elements/range-calendar.ts",
       "@workspace/source": "./src/elements/range-calendar.ts",
       "default": "./src/elements/range-calendar.ts"
+    },
+    "./behaviours/grid-list": {
+      "types": "./src/behaviours/grid-list/index.ts",
+      "@workspace/source": "./src/behaviours/grid-list/index.ts",
+      "default": "./src/behaviours/grid-list/index.ts"
+    },
+    "./elements/grid-list": {
+      "types": "./src/elements/grid-list.ts",
+      "@workspace/source": "./src/elements/grid-list.ts",
+      "default": "./src/elements/grid-list.ts"
     }
   },
   "files": [

@@ -1241,3 +1241,11 @@ Frozen by the orchestrator on 2026-11-30 against integration commit 7f0d246. The
 - **A-8.** The `dnd.ts` interface in this contract is frozen for the collection families once your implementation is integrated. Do not change its exported names or types after this freeze without returning a contract issue.
 - **A-9.** `suite.consumeBrowserErrors(pattern)` is async (decision D-026); await it.
 - **A-10.** Before implementing: delete your untracked draft of this contract, then `git merge --ff-only components/implementation`.
+
+## Orchestrator correction (revision 2)
+
+Recorded at integration of grid-list (`bf9116e`, `dfea998`), which fixed two defects in the shared `src/internal/dnd.ts`.
+
+- **A-R2-1 (key release).** A keyboard session started by the click that a key produced (Enter fires the click on key down) absorbs the release of that same key; before, the release cancelled the session at once. Space was unaffected.
+- **A-R2-2 (modality, source parity).** A click on the source element or its affordance starts a `keyboard` session when an Enter or Space key-down produced it, and a `virtual` session otherwise (a screen-reader or script `click()` with no key behind it). Before, every `detail === 0` click was treated as virtual, so keyboard users got a virtual session and drops reported reason `virtual`. React Aria's `useDrag` takes the modality from the interaction that pressed the drag button.
+- **A-R2-3 (cases).** DROP-ZONE-004 gains three cases: Enter on the affordance starts a keyboard session that survives the key release (drop reason and drag-end modality `keyboard`); Space starts a keyboard session; `click()` after an unrelated key press is virtual. Every earlier drop-zone case passes unmodified.
