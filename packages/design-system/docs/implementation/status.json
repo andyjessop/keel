@@ -335,10 +335,10 @@
       "evidence": []
     },
     "drop-zone": {
-      "state": "running",
+      "state": "contract-ready",
       "taskId": "a8ec003e10833dbce",
       "attemptId": "drop-zone-1",
-      "contractSha256": null,
+      "contractSha256": "689148f74af7a8f7de9cbec6a6e3bf32555ff63faf86f28a7d8e1f77048e8c0a",
       "baseCommit": "e4d13af1991615ae6609ac578dd7b6b62fceccff",
       "owner": "sonnet-high worker",
       "dependencies": [],
@@ -349,12 +349,16 @@
         "packages/design-system/docs/components/drop-zone.md",
         "packages/design-system/docs/implementation/contracts/drop-zone.md",
         "packages/design-system/docs/implementation/reports/drop-zone.json",
-        "packages/design-system/src/internal/dnd.ts"
+        "packages/design-system/src/internal/dnd.ts",
+        "packages/design-system/src/testing/dnd.ts",
+        "packages/design-system/src/internal/dnd-strings.ts"
       ],
       "resultCommit": null,
       "integrationCommit": null,
       "evidence": [],
-      "phase": "contract-drafting"
+      "phase": "implementation",
+      "contractRevision": 1,
+      "implementationBase": "7f0d246"
     },
     "file-trigger": {
       "state": "pending",

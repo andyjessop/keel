@@ -253,6 +253,16 @@
       "affects": [
         "COLOR-SWATCH-*"
       ]
+    },
+    {
+      "id": "D-030",
+      "title": "Drag and drop differences",
+      "decision": "Keyboard/virtual sessions isolate non-targets with aria-hidden as the source does (proposal DZ-07 rejected); source strings for every locale are ported; a destroyed source still reports ui-drag-end (DZ-28 rejected). Recorded differences: coordinates relative to the root, Keel custom transfer type, event order drop/exit/end for both paths, getText rejects for absent types, file items without entries kept, paste checked against accepted types, deepest eligible nested target owns the drag, aria-description instead of injected description nodes, smaller suppressed-event set, no hover events, latest-drop-wins with cancel().",
+      "authority": "orchestrator classification, not user-approved",
+      "kind": "compatibility-difference",
+      "affects": [
+        "DROP-ZONE-*"
+      ]
     }
   ]
 }
