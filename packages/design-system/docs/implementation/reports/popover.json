@@ -1,0 +1,813 @@
+{
+  "schemaVersion": 1,
+  "familyId": "popover",
+  "attemptId": "popover-1",
+  "contractSha256": "97857069f3ceba0de9c0ad290754fe7878e280cf5440e5e8f9d7777a7526bdff",
+  "sharedRulesSha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851",
+  "baseCommit": "e4d13af1991615ae6609ac578dd7b6b62fceccff",
+  "integrationBaseCommit": "b55c577 (components/implementation: contract revision 1 frozen, shared services at d55bf02 merged into comp/popover)",
+  "resultCommit": "d046a06c63563115b9b067472a79beb7e0a3aa62",
+  "status": "review",
+  "changedPaths": [
+    "packages/design-system/src/behaviours/popover/index.ts",
+    "packages/design-system/src/behaviours/popover/machine.ts",
+    "packages/design-system/src/behaviours/popover/options.ts",
+    "packages/design-system/src/elements/popover.ts",
+    "packages/design-system/src/react/popover.tsx",
+    "packages/design-system/tests/browser/popover.spec.js",
+    "packages/design-system/docs/components/popover.md",
+    "packages/design-system/docs/implementation/reports/popover.json"
+  ],
+  "requirements": [
+    {
+      "id": "POPOVER-001",
+      "projects": {
+        "chromium": {
+          "cases": 12,
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 12,
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 12,
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 12
+    },
+    {
+      "id": "POPOVER-002",
+      "projects": {
+        "chromium": {
+          "cases": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 8
+    },
+    {
+      "id": "POPOVER-003",
+      "projects": {
+        "chromium": {
+          "cases": 55,
+          "passed": 55,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 55,
+          "passed": 55,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 55,
+          "passed": 55,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 55
+    },
+    {
+      "id": "POPOVER-004",
+      "projects": {
+        "chromium": {
+          "cases": 20,
+          "passed": 20,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 20,
+          "passed": 20,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 20,
+          "passed": 20,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 20
+    },
+    {
+      "id": "POPOVER-005",
+      "projects": {
+        "chromium": {
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 9
+    },
+    {
+      "id": "POPOVER-006",
+      "projects": {
+        "chromium": {
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 7
+    },
+    {
+      "id": "POPOVER-007",
+      "projects": {
+        "chromium": {
+          "cases": 43,
+          "passed": 43,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 43,
+          "passed": 43,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 43,
+          "passed": 43,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 43
+    },
+    {
+      "id": "POPOVER-008",
+      "projects": {
+        "chromium": {
+          "cases": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 8
+    },
+    {
+      "id": "POPOVER-009",
+      "projects": {
+        "chromium": {
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 9
+    },
+    {
+      "id": "POPOVER-010",
+      "projects": {
+        "chromium": {
+          "cases": 3,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 3,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 3,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 3
+    },
+    {
+      "id": "POPOVER-011",
+      "projects": {
+        "chromium": {
+          "cases": 19,
+          "passed": 19,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 19,
+          "passed": 19,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 19,
+          "passed": 19,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 19
+    },
+    {
+      "id": "POPOVER-012",
+      "projects": {
+        "chromium": {
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 9
+    },
+    {
+      "id": "POPOVER-013",
+      "projects": {
+        "chromium": {
+          "cases": 4,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 4,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 4,
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 4
+    },
+    {
+      "id": "POPOVER-014",
+      "projects": {
+        "chromium": {
+          "cases": 2,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 2,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 2,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 2
+    },
+    {
+      "id": "POPOVER-101",
+      "projects": {
+        "chromium": {
+          "cases": 22,
+          "passed": 22,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 22,
+          "passed": 22,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 22,
+          "passed": 22,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 22
+    },
+    {
+      "id": "POPOVER-102",
+      "projects": {
+        "chromium": {
+          "cases": 14,
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 14,
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 14,
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 14
+    },
+    {
+      "id": "POPOVER-103",
+      "projects": {
+        "chromium": {
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 9
+    },
+    {
+      "id": "POPOVER-104",
+      "projects": {
+        "chromium": {
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 7
+    },
+    {
+      "id": "POPOVER-105",
+      "projects": {
+        "chromium": {
+          "cases": 14,
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 14,
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 14,
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 14
+    },
+    {
+      "id": "POPOVER-106",
+      "projects": {
+        "chromium": {
+          "cases": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 8
+    },
+    {
+      "id": "POPOVER-107",
+      "projects": {
+        "chromium": {
+          "cases": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 8
+    },
+    {
+      "id": "POPOVER-108",
+      "projects": {
+        "chromium": {
+          "cases": 12,
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 12,
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 12,
+          "passed": 12,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 12
+    },
+    {
+      "id": "POPOVER-109",
+      "projects": {
+        "chromium": {
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 9
+    },
+    {
+      "id": "POPOVER-110",
+      "projects": {
+        "chromium": {
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 7
+    },
+    {
+      "id": "POPOVER-111",
+      "projects": {
+        "chromium": {
+          "cases": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 8,
+          "passed": 8,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 8
+    },
+    {
+      "id": "POPOVER-112",
+      "projects": {
+        "chromium": {
+          "cases": 1,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 1,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 1,
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 1
+    },
+    {
+      "id": "POPOVER-114",
+      "projects": {
+        "chromium": {
+          "cases": 10,
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 10,
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 10,
+          "passed": 10,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 10
+    },
+    {
+      "id": "POPOVER-115",
+      "projects": {
+        "chromium": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "firefox": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        },
+        "webkit": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "caseTitles": 6
+    }
+  ],
+  "commands": [
+    {
+      "command": "git merge --ff-only components/implementation",
+      "exitStatus": 0,
+      "note": "contract sha256 verified as 97857069f3ceba0de9c0ad290754fe7878e280cf5440e5e8f9d7777a7526bdff"
+    },
+    {
+      "command": "git merge components/implementation (d55bf02, b55c577)",
+      "exitStatus": 0,
+      "note": "adopted preventScroll, registerModal, isTopmostModal and the registry open reasons"
+    },
+    {
+      "command": "npm run build:browser",
+      "exitStatus": 0
+    },
+    {
+      "command": "npx tsc -p tsconfig.json --noEmit",
+      "exitStatus": 0
+    },
+    {
+      "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/popover src/elements/popover.ts src/react/popover.tsx tests/browser/popover.spec.js",
+      "exitStatus": 0
+    },
+    {
+      "command": "KEEL_TEST_OUTPUT=test-results/popover node scripts/check-suite.mjs",
+      "exitStatus": 0,
+      "note": "passes for 0 integrated families; popover is not yet integrated, so it did not check popover requirements"
+    },
+    {
+      "command": "KEEL_TEST_PORT=43231 KEEL_TEST_OUTPUT=test-results/popover npx playwright test -c playwright.config.js tests/browser/popover.spec.js --workers=1 (all three projects, zero retries)",
+      "exitStatus": 0,
+      "note": "1029 passed (343 cases x chromium, firefox, webkit) on the final tree"
+    },
+    {
+      "command": "earlier full runs of the same spec during development",
+      "exitStatus": 1,
+      "note": "Intermittent WebKit failures, each in a pointer case: a click that missed under load (D-039), Playwright's own hit-target script throwing 'non-finite', and a wheel-scroll case affected by leftover wheel momentum. The spec now presses with page.mouse, uses keyboard activation where a pointer is not the subject, and no longer relies on a pre-open wheel proof. The last full run was clean; earlier runs show roughly one flake per three or four WebKit runs, so a WebKit pointer miss under heavy load is still possible."
+    }
+  ],
+  "browserResults": [
+    {
+      "project": "chromium",
+      "cases": 343,
+      "passed": 343,
+      "failed": 0,
+      "skipped": 0,
+      "retries": 0,
+      "workers": 1,
+      "command": "cd packages/design-system && KEEL_TEST_PORT=43231 KEEL_TEST_OUTPUT=test-results/popover npx playwright test -c playwright.config.js tests/browser/popover.spec.js --workers=1"
+    },
+    {
+      "project": "firefox",
+      "cases": 343,
+      "passed": 343,
+      "failed": 0,
+      "skipped": 0,
+      "retries": 0,
+      "workers": 1,
+      "command": "cd packages/design-system && KEEL_TEST_PORT=43231 KEEL_TEST_OUTPUT=test-results/popover npx playwright test -c playwright.config.js tests/browser/popover.spec.js --workers=1"
+    },
+    {
+      "project": "webkit",
+      "cases": 343,
+      "passed": 343,
+      "failed": 0,
+      "skipped": 0,
+      "retries": 0,
+      "workers": 1,
+      "command": "cd packages/design-system && KEEL_TEST_PORT=43231 KEEL_TEST_OUTPUT=test-results/popover npx playwright test -c playwright.config.js tests/browser/popover.spec.js --workers=1"
+    }
+  ],
+  "resourceChecks": [
+    {
+      "check": "expectReleased (harness) after every case, all three engines",
+      "result": "passed: every counted resource returns to the detached baseline after fixture removal"
+    },
+    {
+      "check": "POPOVER-005 a closed popup receives no position updates / only the current open generation observes geometry",
+      "result": "passed: observers, listeners and frames after close equal the pre-open baseline; after two open/close cycles equal the first open"
+    },
+    {
+      "check": "POPOVER-008 the popup reopens cleanly after anchor loss; an unusable anchor at open",
+      "result": "passed: resource totals identical to the first open / to the idle baseline"
+    },
+    {
+      "check": "POPOVER-012 late frames and events after removal are inert (lateCallbacks accounted)",
+      "result": "passed"
+    },
+    {
+      "check": "POPOVER-014 repeated open and close; scenarios forwards and reversed",
+      "result": "passed: totals equal the idle baseline after each cycle and each scenario"
+    },
+    {
+      "check": "POPOVER-106 destroy during a phase releases the wait",
+      "result": "passed: operations return to 0"
+    }
+  ],
+  "sourceDifferences": [
+    "P-01 to P-18 and B-1 to B-8 as recorded in the contract, classified by the orchestrator (amendment A-9).",
+    "B-9 (amendment A-6): closeOnFocusOut defaults to true. Old: leaving the popup by keyboard left it open. New: focus moving to an element outside the popup requests a close (reason focus-out). Cases: POPOVER-007 tabbing out closes by default, closeOnFocusOut false leaves it open, focus-out ignores body focus and nested popups.",
+    "Implementation difference 1: ui-open-change and onOpenChange are delivered on the platform's toggle event (a task after the change), not synchronously inside show() or hide(). This makes coalesced toggles notify nothing, as the contract's coalescing rows require, but it is not what the contract's READY row says (it placed notify at READY).",
+    "Implementation difference 2: amendment A-7 says nonModal keeps Keel's non-modal default while nonModal: false implements the modal behaviour. nonModal is therefore a tri-state: undefined (default), true (managed, outside presses never dismiss), false (modal). The attribute non-modal can only say true; modal is property-only.",
+    "Implementation difference 3: transition rows the contract labels 'rejected' but that must still run an effect (vetoing a native opener) are implemented as accepted steps with a veto effect, because the machine runtime does not run effects for rejected steps.",
+    "Implementation difference 4: a close that comes from focus-out skips focus restoration, because focus is already moving to its destination.",
+    "Implementation difference 5: removing the trigger part from a ui-popover destroys the attachment, which closes the popup silently (no ui-open-change). A directly attached popover whose anchor is removed closes with ui-open-change."
+  ],
+  "contractIssues": [
+    "CI-1 attachPosition treats the document element as a clipping container once it has overflow hidden, so an anchor that sits in a fixed popup beyond the document element's box (a modal child of a popup on a short page) is reported lost and the child closes immediately. Proposed patch in overlay.ts measure(): stop the overflow-ancestor walk at the document element and body (for (let parent = anchor.parentElement; parent && parent !== doc.body && parent !== doc.documentElement && !clipped; ...)). The spec avoids it with a tall page; no case asserts the short-page behaviour.",
+    "CI-2 The shared service writes max-height and max-width in px on a popup whose UA box-sizing is content-box, so the popup's outer size exceeds the viewport by its border and padding. The spec asserts computed content height and scrollability, not outer containment. Proposed: have attachPosition subtract the popup's border and padding from max-height and max-width, or write box-sizing.",
+    "CI-3 life.style restore compares the current value with the raw string written. Firefox re-serialises pixel lengths to three decimals, so an unrounded value is mistaken for a newer host write and is never restored. The popover now writes at most two decimals. Proposed in controller.ts style(): record last = el.style.getPropertyValue(property) after setProperty.",
+    "CI-4 tests/browser/support/component-file.js allows inline styles only inside #fixture, so the html element's overflow-x, overflow-y and padding-right (amendment A-7) can never be allowlisted. Every modal case closes its popup before it ends, and a failure inside a modal case leaves html styled and cascades. Proposed: let styleOwnership rules name selectors outside the fixture.",
+    "CI-5 Amendment A-8 is headed 'P-06 rejected' but describes close-on-scroll (the contract's P-07). The contract's P-06, no automatic focus into the popup, was not changed, so initialFocus still defaults to none. Please confirm.",
+    "CI-6 The close-on-focus-out attribute close-on-focus-out can only say true, now the default; false is property-only.",
+    "CI-8 scripts/check-suite.mjs only checks requirements of integrated families; the requirement IDs POPOVER-101 to POPOVER-115 need entries in requirements.json before the gate can check them.",
+    "CI-7 Pointer cases in WebKit can still miss under heavy machine load (D-039); a reviewer who sees a single pointer-case failure in WebKit should rerun that case before treating it as a component defect."
+  ],
+  "blockers": [],
+  "notes": "Verification level: local integration in Chromium, Firefox and WebKit through the real ui-popover element and the real attachPopover entry, against the real browser build with zero retries and one Playwright worker. No React rendering, no deployed environment, no assistive technology, no pinch zoom or on-screen keyboard (evidence gaps G-01 to G-05 in the contract), no authored CSS (so exit animations are Web Animations started from beforetoggle, and themed length resolution cannot be observed). Do not infer verification from this report; the orchestrator verifies on the integrated tree."
+}
