@@ -43,10 +43,10 @@
       "evidence": []
     },
     "button": {
-      "state": "running",
+      "state": "contract-ready",
       "taskId": "a9b7d1c73d10e8bd8",
       "attemptId": "button-1",
-      "contractSha256": null,
+      "contractSha256": "4ecb7740a9c23a6480d172fdd2ad2f79edd28ac1fb49f2f5031d3349ab984882",
       "baseCommit": "e4d13af1991615ae6609ac578dd7b6b62fceccff",
       "owner": "sonnet-high worker",
       "dependencies": [],
@@ -61,7 +61,9 @@
       "resultCommit": null,
       "integrationCommit": null,
       "evidence": [],
-      "phase": "contract-drafting"
+      "phase": "implementation",
+      "contractRevision": 1,
+      "implementationBase": "35afcc8"
     },
     "calendar": {
       "state": "pending",

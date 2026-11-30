@@ -176,6 +176,18 @@
       "authority": "orchestrator",
       "kind": "process",
       "affects": []
+    },
+    {
+      "id": "D-022",
+      "title": "Button source differences",
+      "decision": "Button keeps hover native while pending (P-2), cancels the synthesised click instead of rewriting type while pending (P-3), stops the click rather than stripping on* handlers (P-4), and makes the pending announcement optional and host-worded (P-5). press details carry x, y and key; continuePropagation has no counterpart (P-1).",
+      "authority": "orchestrator classification, not user-approved",
+      "kind": "compatibility-difference",
+      "affects": [
+        "BUTTON-001",
+        "BUTTON-003",
+        "BUTTON-006"
+      ]
     }
   ]
 }
