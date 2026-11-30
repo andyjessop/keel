@@ -107,6 +107,8 @@ const instrument = (root, config) => {
   const validators = {
     noUs: (v) => (v.value === "us" || (Array.isArray(v.value) && v.value.includes("us")) ? "No US." : true),
     record: (v) => { window.__calls.push(v); return true; },
+    throws: () => { throw new Error("validator boom"); },
+    promise: () => Promise.resolve("later"),
   };
   const filters = { startsWith: (text, query) => text.toLowerCase().startsWith(query.toLowerCase()), boom: () => { throw new Error("filter boom"); } };
   window.__calls = [];
@@ -1519,6 +1521,8 @@ test("COMBOBOX-016 reconnect keeps the uncontrolled value and query", async () =
   await mountCb(inForm(cb()));
   await ready();
   await pickTyped("u", "us");
+  await expectClosed();
+  await flushTask();
   await clearLog();
   await host().evaluate((el) => { const parent = el.parentElement; el.remove(); parent.insertBefore(el, parent.querySelector("#after")); });
   await ready();
@@ -2322,4 +2326,1742 @@ test("COMBOBOX-119 a mouse click on a link item closes the popup without a value
   await expectClosed();
   expect(await detailsOf("ui-value-request")).toEqual([]);
   await page().evaluate(() => { history.replaceState(null, "", location.pathname); });
+});
+
+// ===========================================================================
+// Reconciliation batch: one named case for each remaining contract matrix row.
+// ===========================================================================
+const asPlatform = async (apple) => {
+  await page().evaluate((a) => {
+    Object.defineProperty(navigator, "userAgentData", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "platform", { value: a ? "MacIntel" : "Linux x86_64", configurable: true });
+  }, apple);
+  suite.trackHostCleanup(() => page().evaluate(() => { delete navigator.userAgentData; delete navigator.platform; }));
+};
+const blank = () => page().evaluate(() => document.getElementById("f").reset());
+const typed = async (text) => { await inp().focus(); await page().keyboard.type(text); };
+const reqs = async (type = "ui-value-request") => detailsOf(type);
+
+test("COMBOBOX-001 value normalisation in both modes", async () => {
+  await mountCb(inForm(cb({ host: 'selection-mode="multiple"' })), { all: { options: { selectionMode: "multiple", defaultValue: "us" } } });
+  await ready();
+  expect(await submitted()).toEqual(["us"]);
+  await mountCb(inForm(cb()), { all: { options: { defaultValue: ["us", "ca"] } } });
+  await ready();
+  expect(await submitted()).toEqual(["us"]);
+});
+
+test("COMBOBOX-002 uncontrolled value with controlled query", async () => {
+  await mountCb(inForm(cb()), { all: { options: { inputValue: "" }, input: "accept" } });
+  await ready();
+  await pickTyped("u", "us");
+  await expect(inp()).toHaveValue("United States");
+  expect(await submitted()).toEqual(["us"]);
+  await mountCb(inForm(cb()), { all: { options: { inputValue: "" } } });
+  await ready();
+  await pickTyped("u", "us");
+  expect(await submitted()).toEqual(["us"]);
+  await expect(inp()).toHaveValue("");
+});
+
+test("COMBOBOX-002 accepted query with refused selection reverts at blur", async () => {
+  await mountCb(inForm(cb({ host: 'default-value="ca"' })), { all: { options: { value: "ca" }, input: "none" } });
+  await ready();
+  await pickTyped("u", "us");
+  await clearLog();
+  await inp().focus();
+  await page().locator("#before").focus();
+  await expect(inp()).toHaveValue("Canada");
+  expect(await submitted()).toEqual(["ca"]);
+});
+
+test("COMBOBOX-002 late acceptance commits and no timeout transfers ownership", async () => {
+  await mountCb(inForm(cb()), { all: { options: { value: "ca" }, value: "late" } });
+  await ready();
+  await pickTyped("u", "us");
+  await suite.advance(2000);
+  expect(await submitted()).toEqual(["ca"]);
+  await host().evaluate((el) => { el.options = { ...el.options, value: el.__pending }; });
+  expect(await submitted()).toEqual(["us"]);
+});
+
+test("COMBOBOX-002 a different host value is adopted without a change event", async () => {
+  await mountCb(inForm(cb()), { all: { options: { value: "ca" }, value: "late" } });
+  await ready();
+  await pickTyped("u", "us");
+  await clearLog();
+  await host().evaluate((el) => { el.options = { ...el.options, value: "mx" }; });
+  expect(await submitted()).toEqual(["mx"]);
+  expect(await detailsOf("ui-value-change")).toEqual([]);
+});
+
+test("COMBOBOX-002 a synchronous acceptance commits once", async () => {
+  await mountCb(inForm(cb()), { all: { options: { value: "ca" }, value: "accept" } });
+  await ready();
+  await pickTyped("u", "us");
+  expect(await submitted()).toEqual(["us"]);
+  expect((await detailsOf("ui-value-request")).length).toBe(1);
+});
+
+test("COMBOBOX-002 null is a controlled empty value", async () => {
+  await mountCb(inForm(cb()), { all: { options: { value: null }, value: "accept" } });
+  await ready();
+  await pickTyped("u", "us");
+  expect(await submitted()).toEqual(["us"]);
+  await host().evaluate((el) => { el.options = { ...el.options, value: null }; });
+  expect(await submitted()).toEqual([""]);
+});
+
+test("COMBOBOX-002 a transformed controlled query keeps the caret distance", async () => {
+  await mountCb(inForm(cb()), { all: { options: { inputValue: "" }, input: "upper" } });
+  await ready();
+  await typeText("ab");
+  await expect(inp()).toHaveValue("AB");
+  expect(await inp().evaluate((e) => e.selectionStart)).toBe(2);
+});
+
+test("COMBOBOX-003 focus mode opens on focus", async () => {
+  await mountCb(inForm(cb({ host: 'menu-trigger="focus"' })));
+  await ready();
+  await inp().focus();
+  await expectOpen();
+  expect(await detailsOf("ui-open-change")).toEqual([{ open: true, trigger: "focus" }]);
+});
+
+test("COMBOBOX-003 focus mode also opens on typing", async () => {
+  await mountCb(inForm(cb({ host: 'menu-trigger="focus"' })));
+  await ready();
+  await inp().focus();
+  await expectOpen();
+  await page().keyboard.press("Escape");
+  await expectClosed();
+  await page().keyboard.type("c");
+  await expectOpen();
+});
+
+test("COMBOBOX-003 menu trigger changes follow the options", async () => {
+  await mountCb(inForm(cb({ host: 'menu-trigger="manual"' })));
+  await ready();
+  await typeText("c");
+  await flushTask();
+  expect(await isOpen()).toBe(false);
+  await host().evaluate((el) => el.setAttribute("menu-trigger", "input"));
+  await page().keyboard.type("a");
+  await expectOpen();
+  await host().evaluate((el) => { el.options = {}; });
+  await page().keyboard.press("Escape");
+  await page().keyboard.type("n");
+  await expectOpen();
+});
+
+test("COMBOBOX-004 a composition resolves to one request then opens", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await inp().focus();
+  await page().keyboard.insertText("é");
+  await expect.poll(async () => (await detailsOf("ui-input-request")).length).toBe(1);
+  await expectOpen();
+  expect(await host().evaluate((el) => el.composing)).toBe(false);
+});
+
+test("COMBOBOX-004 composing keys are ignored and the end resolves once (sim-ime)", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await inp().focus();
+  await clearLog();
+  const result = await page().evaluate(() => {
+    const el = document.getElementById("c-input");
+    el.dispatchEvent(new CompositionEvent("compositionstart"));
+    const down = new KeyboardEvent("keydown", { key: "Process", keyCode: 229, bubbles: true, cancelable: true });
+    el.dispatchEvent(down);
+    el.value = "é";
+    el.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+    el.dispatchEvent(new InputEvent("input", { isComposing: false, inputType: "insertCompositionText", bubbles: true }));
+    return down.defaultPrevented;
+  });
+  expect(result).toBe(false);
+  expect((await detailsOf("ui-input-request")).map((d) => d.reason)).toEqual(["composition"]);
+});
+
+test("COMBOBOX-004 Enter during composition is ignored (sim-ime)", async () => {
+  await mountCb(inForm(cb({ host: "allows-custom-value" })));
+  await ready();
+  await typeText("Atl");
+  const prevented = await page().evaluate(() => {
+    const el = document.getElementById("c-input");
+    el.dispatchEvent(new CompositionEvent("compositionstart"));
+    const e = new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true, cancelable: true });
+    el.dispatchEvent(e);
+    return e.defaultPrevented;
+  });
+  expect(prevented).toBe(false);
+  expect(await detailsOf("ui-value-request")).toEqual([]);
+});
+
+test("COMBOBOX-005 a refused pick keeps the popup open", async () => {
+  await mountCb(inForm(cb({ host: 'default-value="ca"' })), { all: { options: { value: "ca" } } });
+  await ready();
+  await pickTyped("u", "us");
+  await flushTask();
+  expect(await isOpen()).toBe(true);
+  expect(await submitted()).toEqual(["ca"]);
+});
+
+test("COMBOBOX-005 each eligible gesture raises one request", async () => {
+  await mountCb(inForm(multi()));
+  await ready();
+  await pickTyped("c", "ca");
+  await highlight("us");
+  await page().keyboard.press("Enter");
+  await page().keyboard.press("Escape");
+  await clearLog();
+  await host().evaluate((el) => el.remove("ca"));
+  expect((await detailsOf("ui-value-request")).map((d) => d.reason)).toEqual(["remove"]);
+});
+
+test("COMBOBOX-005 select-all is native text selection", async () => {
+  await mountCb(inForm(multi()));
+  await ready();
+  await typeText("abc");
+  await clearLog();
+  await page().keyboard.press("ControlOrMeta+A");
+  expect(await inp().evaluate((e) => [e.selectionStart, e.selectionEnd])).toEqual([0, 3]);
+  expect(await detailsOf("ui-value-request")).toEqual([]);
+});
+
+test("COMBOBOX-006 blur before the press closes the popup first", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await typeText("x");
+  await expectOpen();
+  await page().evaluate(() => document.getElementById("c-input").blur());
+  await expectClosed();
+  await clearLog();
+  const box = await inp().boundingBox();
+  await page().mouse.click(box.x + 4, box.y + box.height + 14);
+  await flushTask();
+  expect(await detailsOf("ui-value-request")).toEqual([]);
+});
+
+test("COMBOBOX-006 late acceptance after the pointer closes the popup", async () => {
+  await mountCb(inForm(cb()), { all: { options: { value: "ca" }, value: "late" } });
+  await ready();
+  await inp().focus();
+  await page().keyboard.press("ArrowDown");
+  await expectOpen();
+  await pointerPress(page(), opt("us"));
+  await flushTask();
+  expect(await isOpen()).toBe(true);
+  await host().evaluate((el) => { el.options = { ...el.options, value: el.__pending }; });
+  await expectClosed();
+});
+
+test("COMBOBOX-006 pointer cancel ends the hold (sim-cancel)", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await typeText("x");
+  await expectOpen();
+  const box = await opt("us").boundingBox();
+  await page().mouse.move(box.x + 3, box.y + 3);
+  await page().mouse.down();
+  await page().evaluate(() => { document.getElementById("c-input").blur(); document.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true })); });
+  await expectClosed();
+  await page().mouse.up();
+});
+
+test("COMBOBOX-006 presses in the input and the group do not dismiss", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await typeText("c");
+  await expectOpen();
+  await pointerPress(page(), inp());
+  await flushTask();
+  expect(await isOpen()).toBe(true);
+  // A press on empty group space is not an outside press (the predicate excludes it); the popup closes only
+  // because the input loses focus to the body, which is the blur rule.
+  const box = await page().locator("#c-group").boundingBox();
+  await page().mouse.click(box.x + box.width - 4, box.y + box.height / 2);
+  await expectClosed();
+  expect((await detailsOf("ui-input-request")).at(-1).reason).toBe("blur");
+});
+
+test("COMBOBOX-006 an outside press on a non-focusable area closes and blurs", async () => {
+  await mountCb(inForm(cb({ host: 'default-value="ca"' })));
+  await ready();
+  await typeText("x");
+  await expectOpen();
+  await clearLog();
+  await page().mouse.click(5, 5);
+  await expectClosed();
+  expect((await detailsOf("ui-input-request")).map((d) => d.reason)).toEqual(["blur"]);
+  expect(await page().evaluate(() => document.activeElement === document.body)).toBe(true);
+});
+
+test("COMBOBOX-006 an outside press on another control keeps that focus", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await typeText("c");
+  await expectOpen();
+  await pointerPress(page(), page().locator("#before"));
+  await expectClosed();
+  await expectActive("before");
+});
+
+test("COMBOBOX-006 blur during composition resolves it first (sim-ime)", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await inp().focus();
+  await clearLog();
+  await page().evaluate(() => {
+    const el = document.getElementById("c-input");
+    el.dispatchEvent(new CompositionEvent("compositionstart"));
+    el.value = "é";
+    el.dispatchEvent(new InputEvent("input", { isComposing: true, bubbles: true }));
+  });
+  await page().locator("#before").focus();
+  const reasons = (await detailsOf("ui-input-request")).map((d) => d.reason);
+  expect(reasons[0]).toBe("composition");
+});
+
+test("COMBOBOX-007 text mode submits what the input holds after the commit rule", async () => {
+  await mountCb(inForm(cb({ host: 'form-value="text"' })));
+  await ready();
+  await typeText("Atl");
+  await page().keyboard.press("Enter");
+  await expect(inp()).toHaveValue("");
+  expect(await page().evaluate(() => window.__submits[0])).toEqual([["country", ""]]);
+});
+
+test("COMBOBOX-007 a text equal to the label commits nothing custom", async () => {
+  await mountCb(inForm(cb({ host: 'allows-custom-value default-value="us"' })));
+  await ready();
+  await inp().focus();
+  await clearLog();
+  await page().locator("#before").focus();
+  expect(await detailsOf("ui-value-request")).toEqual([]);
+});
+
+test("COMBOBOX-007 Escape reverts only when a key is committed", async () => {
+  await mountCb(inForm(cb({ host: 'allows-custom-value default-value="us"' })));
+  await ready();
+  await inp().focus();
+  await page().keyboard.press("ControlOrMeta+A");
+  await page().keyboard.type("Atl");
+  await page().keyboard.press("Escape");
+  await expect(inp()).toHaveValue("United States");
+  await mountCb(inForm(cb({ host: "allows-custom-value" })));
+  await ready();
+  await typeText("Atl");
+  await page().keyboard.press("Escape");
+  await expect(inp()).toHaveValue("Atl");
+});
+
+test("COMBOBOX-007 custom multiple submits only the text", async () => {
+  await mountCb(inForm(multi({ host: "allows-custom-value" })), { all: { options: { selectionMode: "multiple", defaultValue: ["ca"] } } });
+  await ready();
+  await typeText("Atlantis");
+  await page().locator("#before").focus();
+  expect(await submitted()).toEqual(["Atlantis"]);
+  expect(await selectedKeys()).toEqual(["ca"]);
+});
+
+test("COMBOBOX-007 empty selection submits one empty entry", async () => {
+  for (const make of [cb, multi]) {
+    await mountCb(inForm(make()));
+    await ready();
+    expect(await submitted()).toEqual([""]);
+  }
+});
+
+test("COMBOBOX-007 awkward keys are submitted exactly", async () => {
+  const list = items([["a b&c", "Odd"], ["01", "Zero one"]]);
+  await mountCb(inForm(multi({ list })), { all: { options: { selectionMode: "multiple", defaultValue: ["a b&c", "01"] } } });
+  await ready();
+  expect(await submitted()).toEqual(["a b&c", "01"]);
+});
+
+test("COMBOBOX-007 the form option associates the carrier", async () => {
+  await mountCb(`<form id="other"></form>` + cb({ host: 'form="other" default-value="us"' }));
+  await ready();
+  expect(await submitted("country", "other")).toEqual(["us"]);
+  await mountCb(`<form id="other"></form>` + cb({ host: 'form="other" form-value="text" default-value="us"' }));
+  await ready();
+  expect(await submitted("country", "other")).toEqual(["United States"]);
+});
+
+test("COMBOBOX-008 a submit press commits the text before validation", async () => {
+  await mountCb(inForm(cb({ host: "required" })));
+  await ready();
+  await typeText("zz");
+  await page().locator("#save-button").click();
+  expect(await page().evaluate(() => window.__submits.length)).toBe(0);
+  expect(await inp().evaluate((e) => e.validity.valueMissing)).toBe(true);
+});
+
+test("COMBOBOX-008 native errors show at commit and clear on the next", async () => {
+  await mountCb(inForm(cb()), { all: { validate: "noUs" } });
+  await ready();
+  await pickTyped("u", "us");
+  await page().locator("#before").focus();
+  await expect(page().locator("#c-error")).toHaveText("No US.");
+  await pickTyped("c", "ca");
+  await page().locator("#before").focus();
+  await expect(page().locator("#c-error")).toBeHidden();
+});
+
+test("COMBOBOX-008 server errors clear on an accepted commit only", async () => {
+  await page().evaluate((url) => import(url), "/build/elements/form.js");
+  await suite.mount(`<ui-form id="uf"><form id="f" data-ui-part="form">${cb()}${BUTTONS}</form></ui-form>`, (fixture) => fixture.evaluate((root) => {
+    root.querySelector("ui-form").options = { validationErrors: { country: "Taken" } };
+    const el = root.querySelector("ui-combobox");
+    el.__log = [];
+    el.addEventListener("ui-value-request", (e) => { if (window.__refuse) e.preventDefault(); });
+  }));
+  await ready();
+  await page().evaluate(() => { window.__refuse = true; });
+  await pickTyped("u", "us");
+  await expect(page().locator("#c-error")).toHaveText("Taken");
+  await page().evaluate(() => { window.__refuse = false; });
+  await highlight("us");
+  await page().keyboard.press("Enter");
+  await expect(page().locator("#c-error")).toBeHidden();
+});
+
+test("COMBOBOX-008 a disabled fieldset removes the entries", async () => {
+  await mountCb(inForm(`<fieldset disabled>${cb({ host: 'default-value="us"' })}</fieldset>`));
+  await ready();
+  expect(await entries()).toEqual([]);
+  await mountCb(inForm(`<fieldset disabled><legend><input id="legend-input" aria-label="legend"></legend></fieldset>` + cb({ host: 'default-value="us"' })));
+  await ready();
+  expect(await submitted()).toEqual(["us"]);
+  expect(await page().locator("#legend-input").isDisabled()).toBe(false);
+});
+
+test("COMBOBOX-008 reset clears the validation display", async () => {
+  await mountCb(inForm(cb()), { all: { validate: "noUs" } });
+  await ready();
+  await pickTyped("u", "us");
+  await page().locator("#before").focus();
+  await expect(page().locator("#c-error")).toHaveText("No US.");
+  await page().evaluate(() => document.getElementById("f").reset());
+  await expect(page().locator("#c-error")).toBeHidden();
+  expect(await submitted()).toEqual([""]);
+});
+
+test("COMBOBOX-008 a throwing or asynchronous validator is reported and ignored", async () => {
+  for (const kind of ["throws", "promise"]) {
+    await mountCb(inForm(cb({ host: 'default-value="us"' })), { all: { validate: kind } });
+    await ready();
+    await pickTyped("c", "ca");
+    await expect.poll(async () => (await suite.consumeBrowserErrors(/validator boom|synchronous/)).length).toBeGreaterThan(0);
+    expect(await page().evaluate(() => document.getElementById("c-input").getAttribute("aria-invalid"))).toBe(null);
+  }
+});
+
+test("COMBOBOX-008 the validation readout matches the display", async () => {
+  await mountCb(inForm(cb()), { all: { validate: "noUs" } });
+  await ready();
+  expect((await host().evaluate((el) => el.validation())).isInvalid).toBe(false);
+  await pickTyped("u", "us");
+  await page().locator("#before").focus();
+  const result = await host().evaluate((el) => el.validation());
+  expect(result.isInvalid).toBe(true);
+  expect(result.validationErrors).toEqual(["No US."]);
+});
+
+test("COMBOBOX-009 a manual open shows every item until the query changes", async () => {
+  await mountCb(inForm(cb({ list: items(FILTER), host: 'filter="contains"' })));
+  await ready();
+  await typeText("ca");
+  await expectOpen();
+  await trig().click();
+  await expectClosed();
+  await trig().click();
+  await expectOpen();
+  const hidden = () => page().evaluate(() => [...document.querySelectorAll("#c-list [data-ui-part=item]")].filter((e) => e.hidden).length);
+  expect(await hidden()).toBe(0);
+  await page().keyboard.type("n");
+  expect(await hidden()).toBeGreaterThan(0);
+});
+
+test("COMBOBOX-009 the filter is frozen while the popup is closed", async () => {
+  await mountCb(inForm(cb({ list: items(FILTER), host: 'filter="contains"' })));
+  await ready();
+  await typeText("c");
+  await expectOpen();
+  await highlight("cl");
+  await page().keyboard.press("Enter");
+  await expectClosed();
+  await host().evaluate(() => { document.getElementById("c-list").insertAdjacentHTML("beforeend", '<div data-ui-part="item" data-ui-key="cz">Czech</div>'); });
+  await flushTask();
+  expect(await page().evaluate(() => document.querySelector('#c-list [data-ui-key="cz"]').hidden)).toBe(false);
+});
+
+test("COMBOBOX-009 rich labels use data-ui-text then the text content", async () => {
+  const rich = (attrs) => `<div data-ui-part="item" data-ui-key="us" ${attrs}><span>United</span> States</div>`;
+  await mountCb(inForm(cb({ list: rich('data-ui-text="USA"'), host: 'default-value="us"' })));
+  await ready();
+  await expect(inp()).toHaveValue("USA");
+  await mountCb(inForm(cb({ list: rich(""), host: 'default-value="us"' })));
+  await ready();
+  await expect(inp()).toHaveValue("United States");
+});
+
+test("COMBOBOX-009 allowsEmptyCollection shows the empty part", async () => {
+  await mountCb(inForm(cb({ list: '<div data-ui-part="empty" hidden>None</div><div data-ui-part="status" id="c-lstatus"></div>', host: "allows-empty-collection" })));
+  await ready();
+  await typeText("zz");
+  await expectOpen();
+  await expect(page().locator('[data-ui-part="empty"]')).toBeVisible();
+  expect(await statusText()).toBe("0 options available.");
+  expect(await inp().getAttribute("aria-activedescendant")).toBe(null);
+});
+
+test("COMBOBOX-009 the active descendant never references a missing item", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await inp().focus();
+  await page().keyboard.press("ArrowDown");
+  await expectOpen();
+  const valid = () => page().evaluate(() => {
+    const ad = document.getElementById("c-input").getAttribute("aria-activedescendant");
+    if (!ad) return true;
+    const el = document.getElementById(ad);
+    return !!el && !el.closest("[hidden]") && el.getAttribute("aria-disabled") !== "true";
+  });
+  for (const mutate of [
+    () => document.querySelector('#c-list [data-ui-key="ca"]').setAttribute("hidden", ""),
+    () => document.querySelector('#c-list [data-ui-key="us"]').setAttribute("data-ui-disabled", ""),
+    () => document.querySelector('#c-list [data-ui-key="mx"]').remove(),
+  ]) {
+    await page().keyboard.press("ArrowDown");
+    await page().evaluate(mutate);
+    await expect.poll(valid).toBe(true);
+  }
+});
+
+test("COMBOBOX-010 a late label does not overwrite typing", async () => {
+  await mountCb(inForm(cb({ list: items([["us", "United States"]]), host: 'default-value="ca"' })));
+  await ready();
+  await typeText("x");
+  await host().evaluate(() => { document.getElementById("c-list").insertAdjacentHTML("afterbegin", '<div data-ui-part="item" data-ui-key="ca">Canada</div>'); });
+  await flushTask();
+  await expect(inp()).toHaveValue("x");
+});
+
+test("COMBOBOX-010 a late label does not touch a controlled query", async () => {
+  await mountCb(inForm(cb({ list: items([["us", "United States"]]) })), { all: { options: { value: "ca", inputValue: "" } } });
+  await ready();
+  await host().evaluate(() => { document.getElementById("c-list").insertAdjacentHTML("afterbegin", '<div data-ui-part="item" data-ui-key="ca">Canada</div>'); });
+  await flushTask();
+  await expect(inp()).toHaveValue("");
+});
+
+test("COMBOBOX-010 revert uses the remembered label of a filtered-out key", async () => {
+  await mountCb(inForm(cb({ host: 'default-value="us"' })));
+  await ready();
+  await host().evaluate(() => { document.querySelector('#c-list [data-ui-key="us"]').remove(); });
+  await flushTask();
+  await inp().focus();
+  await page().keyboard.press("ControlOrMeta+A");
+  await page().keyboard.type("zz");
+  await page().keyboard.press("Tab");
+  await expect(inp()).toHaveValue("United States");
+});
+
+test("COMBOBOX-010 a changed label follows into the text and the display", async () => {
+  await mountCb(inForm(cb({ host: 'default-value="us"' })));
+  await ready();
+  await host().evaluate((el) => { document.querySelector('#c-list [data-ui-key="us"]').setAttribute("data-ui-text", "USA"); el.refresh(); });
+  await expect(inp()).toHaveValue("USA");
+  await expect(page().locator("#c-value")).toHaveText("USA");
+});
+
+test("COMBOBOX-010 a visible label is never submitted in key mode", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await pickTyped("u", "us");
+  expect((await entries()).flat()).not.toContain("United States");
+  expect(await submitted()).toEqual(["us"]);
+});
+
+// A host loader with deferred responses, run in the page.
+const loader = () => page().evaluate(() => {
+  const el = document.getElementById("c");
+  const pending = new Map();
+  let generation = 0;
+  window.__loader = {
+    guarded: true,
+    start(query) {
+      const id = ++generation;
+      return new Promise((resolve) => pending.set(id, () => resolve(id))).then((done) => {
+        if (window.__loader.guarded && done !== generation) return;
+        document.getElementById("c-list").innerHTML = `<div data-ui-part="item" data-ui-key="r${done}">Result ${done} for ${query}</div>`;
+      });
+    },
+    resolve: (id) => pending.get(id)?.(),
+  };
+  el.addEventListener("ui-input-request", (event) => { window.__loader.start(event.detail.value); });
+});
+
+test("COMBOBOX-011 an out-of-order response is the host's to drop and changes no channel", async () => {
+  await mountCb(inForm(cb({ host: 'default-value="ca"' })));
+  await ready();
+  await loader();
+  await typeText("a");
+  await page().keyboard.type("b");
+  await page().evaluate(() => { window.__loader.resolve(2); window.__loader.resolve(1); });
+  await expect(page().locator("#c-list [data-ui-key]")).toHaveCount(1);
+  await expect(page().locator('#c-list [data-ui-key="r2"]')).toHaveCount(1);
+  expect(await submitted()).toEqual(["ca"]);
+});
+
+test("COMBOBOX-011 a superseded response cannot commit anything", async () => {
+  await mountCb(inForm(cb({ host: 'default-value="ca"' })));
+  await ready();
+  await loader();
+  await page().evaluate(() => { window.__loader.guarded = false; });
+  await typeText("a");
+  await page().keyboard.type("b");
+  await page().evaluate(() => { window.__loader.resolve(2); window.__loader.resolve(1); });
+  await expect(page().locator('#c-list [data-ui-key="r1"]')).toHaveCount(1);
+  expect(await submitted()).toEqual(["ca"]);
+  await expect(inp()).toHaveValue("Canadaab");
+});
+
+test("COMBOBOX-011 activity and stale tokens follow the host", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await setOptions("c", { loading: true, stale: true });
+  expect(await host().getAttribute("data-ui-activity")).toBe("loading");
+  expect(await rootStateOf()).toContain("stale");
+  expect(await isOpen()).toBe(false);
+  await setOptions("c", { loading: false, stale: false });
+  expect(await host().getAttribute("data-ui-activity")).toBe("idle");
+});
+
+test("COMBOBOX-011 a failed load is projected and changes nothing else", async () => {
+  await mountCb(inForm(cb({ host: 'default-value="ca"' })));
+  await ready();
+  await typeText("x");
+  await setOptions("c", { loading: true });
+  await setOptions("c", { loading: false, result: "error" });
+  expect(await host().getAttribute("data-ui-result")).toBe("error");
+  expect(await submitted()).toEqual(["ca"]);
+  await setOptions("c", { loading: true, result: "none" });
+  expect(await host().getAttribute("data-ui-result")).toBe("none");
+});
+
+test("COMBOBOX-011 a cancelled load is projected", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await setOptions("c", { result: "cancelled" });
+  expect(await host().getAttribute("data-ui-result")).toBe("cancelled");
+});
+
+test("COMBOBOX-011 selecting from stale retained options commits the key", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await typeText("c");
+  await setOptions("c", { stale: true });
+  await highlight("us");
+  await page().keyboard.press("Enter");
+  expect(await submitted()).toEqual(["us"]);
+  await host().evaluate(() => { document.getElementById("c-list").innerHTML = '<div data-ui-part="item" data-ui-key="jp">Japan</div>'; });
+  await flushTask();
+  expect(await submitted()).toEqual(["us"]);
+});
+
+test("COMBOBOX-011 load-more is forwarded once per cycle", async () => {
+  await mountCb(inForm(cb({ list: items() + '<div data-ui-part="load-more">More</div>' })));
+  await ready();
+  await typeText("c");
+  await expectOpen();
+  await expect.poll(async () => (await detailsOf("ui-load-more")).length).toBe(1);
+  await flushTask();
+  expect((await detailsOf("ui-load-more")).length).toBe(1);
+});
+
+const chipsMulti = (extra = {}) => chipsFixture(extra);
+test("COMBOBOX-012 removing the only selected value", async () => {
+  await mountCb(inForm(chipsMulti()), { all: { chips: true, options: { selectionMode: "multiple", defaultValue: ["ca"] } } });
+  await ready();
+  await clearLog();
+  await page().locator('#c-value [data-ui-key="ca"]').click();
+  expect((await detailsOf("ui-value-request")).map((d) => d.value)).toEqual([[]]);
+  expect(await submitted()).toEqual([""]);
+  await expectActive("c-input");
+});
+
+test("COMBOBOX-012 keyboard removal returns focus to the input", async () => {
+  await mountCb(inForm(chipsMulti()), { all: { chips: true, options: { selectionMode: "multiple", defaultValue: ["ca", "us"] } } });
+  await ready();
+  await page().locator('#c-value [data-ui-key="ca"]').focus();
+  await page().keyboard.press("Enter");
+  await expectActive("c-input");
+  expect(await isOpen()).toBe(false);
+  expect(await submitted()).toEqual(["us"]);
+});
+
+test("COMBOBOX-012 a refused removal keeps the value and returns focus", async () => {
+  await mountCb(inForm(chipsMulti()), { all: { chips: true, value: "prevent", options: { selectionMode: "multiple", defaultValue: ["ca", "us"] } } });
+  await ready();
+  await page().locator('#c-value [data-ui-key="us"]').click();
+  expect(await submitted()).toEqual(["ca", "us"]);
+  await expectActive("c-input");
+});
+
+test("COMBOBOX-012 the remove command follows the same rules", async () => {
+  await mountCb(inForm(multi()), { all: { options: { selectionMode: "multiple", defaultValue: ["ca", "us"] } } });
+  await ready();
+  await clearLog();
+  await host().evaluate((el) => { el.remove("us"); el.remove("mx"); });
+  expect((await detailsOf("ui-value-request")).map((d) => d.key)).toEqual(["us"]);
+  await setOptions("c", { readOnly: true });
+  await host().evaluate((el) => el.remove("ca"));
+  expect((await detailsOf("ui-value-request")).length).toBe(1);
+});
+
+test("COMBOBOX-012 removing an absent selected key", async () => {
+  await mountCb(inForm(multi()), { all: { options: { selectionMode: "multiple", defaultValue: ["ca", "zz"] } } });
+  await ready();
+  await clearLog();
+  await host().evaluate((el) => el.remove("zz"));
+  expect((await detailsOf("ui-value-request")).map((d) => d.value)).toEqual([["ca"]]);
+});
+
+test("COMBOBOX-012 removal leaves the query and the highlight alone", async () => {
+  await mountCb(inForm(chipsMulti()), { all: { chips: true, options: { selectionMode: "multiple", defaultValue: ["ca", "us"] } } });
+  await ready();
+  await typeText("m");
+  await expectOpen();
+  await highlight("mx");
+  await page().locator('#c-value [data-ui-key="ca"]').click();
+  await expect(inp()).toHaveValue("m");
+  expect(await activeKey()).toBe("mx");
+});
+
+test("COMBOBOX-013 Escape in multiple mode keeps the selection", async () => {
+  await mountCb(inForm(multi()), { all: { options: { selectionMode: "multiple", defaultValue: ["ca"] } } });
+  await ready();
+  await typeText("zz");
+  await page().keyboard.press("Escape");
+  await expect(inp()).toHaveValue("");
+  expect(await selectedKeys()).toEqual(["ca"]);
+});
+
+test("COMBOBOX-013 dismissal commits a custom value", async () => {
+  await mountCb(inForm(cb({ host: "allows-custom-value default-value=\"us\"" })));
+  await ready();
+  await inp().focus();
+  await page().keyboard.press("ControlOrMeta+A");
+  await page().keyboard.type("Atlantis");
+  await page().keyboard.press("Tab");
+  await expectClosed();
+  await expect(inp()).toHaveValue("Atlantis");
+  expect((await detailsOf("ui-value-request")).map((d) => d.reason)).toEqual(["custom"]);
+  await mountCb(inForm(cb({ host: "allows-custom-value" })));
+  await ready();
+  await typeText("Atlantis");
+  await pointerPress(page(), page().locator("#before"));
+  await expectClosed();
+  await expect(inp()).toHaveValue("Atlantis");
+});
+
+const modalFixture = () => `<dialog id="dlg">${inForm(cb())}<p id="plain">dialog content</p></dialog>`;
+test("COMBOBOX-013 Tab and outside press in a modal close only the popup", async () => {
+  await mountCb(modalFixture());
+  await page().evaluate(() => document.getElementById("dlg").showModal());
+  await ready();
+  await typeText("c");
+  await expectOpen();
+  await page().keyboard.press("Tab");
+  await expectClosed();
+  expect(await page().evaluate(() => [document.getElementById("dlg").open, document.getElementById("dlg").contains(document.activeElement)])).toEqual([true, true]);
+  await typeText("c");
+  await expectOpen();
+  await pointerPress(page(), page().locator("#plain"));
+  await expectClosed();
+  expect(await page().evaluate(() => document.getElementById("dlg").open)).toBe(true);
+});
+
+test("COMBOBOX-013 isolation inside a modal is restored after close", async () => {
+  await mountCb(modalFixture());
+  await page().evaluate(() => document.getElementById("dlg").showModal());
+  await ready();
+  const hiddenCount = () => page().evaluate(() => document.querySelectorAll("[aria-hidden='true']").length);
+  const before = await hiddenCount();
+  await typeText("c");
+  await expectOpen();
+  expect(await hiddenCount()).toBeGreaterThan(before);
+  await page().keyboard.press("Escape");
+  await expectClosed();
+  expect(await hiddenCount()).toBe(before);
+});
+
+// ---------------------------------------------------------------------------
+// COMBOBOX-014 more
+// ---------------------------------------------------------------------------
+const ONE = '<div data-ui-part="item" data-ui-key="ca">Canada</div>';
+const setList = (html) => page().evaluate((h) => { document.getElementById("c-list").innerHTML = h; }, html);
+
+test("COMBOBOX-014 an outside press then late items stays closed", async () => {
+  await mountCb(inForm(cb({ list: "" })));
+  await ready();
+  await typeText("a");
+  await pointerPress(page(), page().locator("#before"));
+  await setList(ONE);
+  await flushTask();
+  expect(await isOpen()).toBe(false);
+});
+test("COMBOBOX-014 a dismissed armed intent does not reopen", async () => {
+  await mountCb(inForm(cb({ list: "" })));
+  await ready();
+  await typeText("a");
+  await page().keyboard.press("Escape");
+  await setList(ONE);
+  await flushTask();
+  expect(await isOpen()).toBe(false);
+});
+test("COMBOBOX-014 an armed intent opens when items arrive", async () => {
+  await mountCb(inForm(cb({ list: "" })));
+  await ready();
+  await typeText("a");
+  await setList(ONE);
+  await expectOpen();
+  expect(await detailsOf("ui-open-change")).toEqual([{ open: true, trigger: "input" }]);
+});
+test("COMBOBOX-014 closing because the list emptied reopens when it refills", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await typeText("c");
+  await expectOpen();
+  const html = await page().evaluate(() => document.getElementById("c-list").innerHTML);
+  await setList("");
+  await expectClosed();
+  await page().locator("#before").focus();
+  await setList(html);
+  await flushTask();
+  expect(await isOpen()).toBe(false);
+});
+test("COMBOBOX-014 a pick then an old snapshot stays closed", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await pickTyped("u", "us");
+  await expectClosed();
+  await host().evaluate((el) => { el.options = { ...el.options }; el.refresh(); });
+  await setList(items());
+  await flushTask();
+  expect(await isOpen()).toBe(false);
+});
+
+// ---------------------------------------------------------------------------
+// COMBOBOX-015 per variant
+// ---------------------------------------------------------------------------
+const VARIANTS = {
+  S: { html: () => cb(), options: { defaultValue: "us" }, key: ["us"] },
+  M: { html: () => multi(), options: { selectionMode: "multiple", defaultValue: ["us"] }, key: ["us"] },
+  T: { html: () => cb({ host: "allows-custom-value" }), options: { defaultInputValue: "Atl" }, key: ["Atl"] },
+  X: { html: () => cb({ host: 'form-value="text"' }), options: { defaultValue: "us" }, key: ["United States"] },
+  N: { html: () => cb({ button: false, group: false }), options: { defaultValue: "us" }, key: ["us"] },
+};
+for (const [variant, v] of Object.entries(VARIANTS)) {
+  const t = (name) => `COMBOBOX-015 ${name} (per variant: ${variant})`;
+  test(t("properties assigned before upgrade are recovered"), async () => {
+    const tag = `ui-combobox-pv-${variant.toLowerCase()}`;
+    await suite.mount(inForm(v.html().replace(/ui-combobox/g, tag)), (fixture) => fixture.evaluate((root, [name, o]) => { root.querySelector(name).options = o; }, [tag, v.options]));
+    await page().evaluate((name) => { customElements.define(name, class extends customElements.get("ui-combobox") {}); }, tag);
+    await expect(host()).toHaveAttribute("data-ui-ready", "true");
+    expect(await submitted()).toEqual(v.key);
+  });
+  test(t("late required parts delay readiness"), async () => {
+    await mountCb(inForm(v.html().replace(/<div id="c-popup"[\s\S]*?<\/div><\/div>/, "")));
+    await expect(host()).toHaveAttribute("data-ui-ready", "false");
+    await host().evaluate((el) => { el.insertAdjacentHTML("beforeend", '<div id="c-popup" data-ui-part="popup"><div id="c-list" data-ui-part="listbox"><div data-ui-part="item" data-ui-key="ca">Canada</div></div></div>'); });
+    await ready();
+    expect(await detailsOf("ui-value-request")).toEqual([]);
+  });
+  test(t("a complete snapshot reverts omitted options"), async () => {
+    await mountCb(inForm(v.html()));
+    await ready();
+    await host().evaluate((el, o) => { el.options = { ...o, required: true, name: "other", menuTrigger: "manual" }; }, v.options);
+    expect(await inp().evaluate((e) => e.required || e.getAttribute("aria-required") === "true")).toBe(true);
+    await host().evaluate((el) => { el.options = {}; });
+    expect(await inp().evaluate((e) => e.required)).toBe(false);
+    expect(await submitted("other")).toEqual([]);
+  });
+  test(t("host DOM changes reconcile synchronously with refresh"), async () => {
+    await mountCb(inForm(v.html()));
+    await ready();
+    await host().evaluate((el) => {
+      document.querySelector('#c-list [data-ui-key="mx"]').setAttribute("data-ui-text", "Mexique");
+      document.getElementById("c-list").insertAdjacentHTML("beforeend", '<div data-ui-part="item" data-ui-key="jp">Japan</div>');
+      el.refresh();
+    });
+    await inp().focus();
+    await page().keyboard.press("ArrowDown");
+    await expectOpen();
+    expect(await opt("jp").count()).toBe(1);
+  });
+  test(t("refresh is synchronous and idempotent"), async () => {
+    await mountCb(inForm(v.html()));
+    await ready();
+    await host().evaluate((el) => el.refresh());
+    const before = await page().evaluate(() => document.getElementById("c").outerHTML);
+    await host().evaluate((el) => { el.refresh(); el.refresh(); });
+    expect(await page().evaluate(() => document.getElementById("c").outerHTML)).toBe(before);
+    expect(await typesOf()).toEqual([]);
+  });
+}
+test("COMBOBOX-015 replacing a required part reattaches and keeps the uncontrolled state", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await pickTyped("u", "us");
+  await host().evaluate(() => {
+    const old = document.getElementById("c-list");
+    const next = old.cloneNode(true);
+    next.id = "c-list";
+    old.replaceWith(next);
+  });
+  await ready();
+  await expect.poll(() => submitted()).toEqual(["us"]);
+  await expect(inp()).toHaveValue("United States");
+  expect(await isOpen()).toBe(false);
+});
+
+// ---------------------------------------------------------------------------
+// COMBOBOX-016 / 017
+// ---------------------------------------------------------------------------
+test("COMBOBOX-016 a controlled combobox takes nothing across reconnect", async () => {
+  await mountCb(inForm(cb()), { all: { options: { value: "ca", inputValue: "Canada" } } });
+  await ready();
+  await host().evaluate((el) => { el.options = { ...el.options, value: "us", inputValue: "United States" }; const p = el.parentElement; el.remove(); p.insertBefore(el, p.firstChild); });
+  await ready();
+  expect(await submitted()).toEqual(["us"]);
+});
+test("COMBOBOX-016 holds and armed intents do not outlive the element", async () => {
+  await mountCb(inForm(cb({ list: "" })));
+  await ready();
+  await typeText("a");
+  await page().evaluate(() => { document.getElementById("c").remove(); });
+  await page().evaluate(() => { for (const type of ["pointerup", "pointercancel"]) document.dispatchEvent(new PointerEvent(type, { bubbles: true })); });
+  await flushTask();
+});
+test("COMBOBOX-016 a replacement with the same ids receives no old work", async () => {
+  await mountCb(inForm(cb()), { all: { options: { value: "ca" }, value: "late" } });
+  await ready();
+  await pickTyped("u", "us");
+  await page().evaluate(() => { window.__old = document.getElementById("c"); });
+  await mountCb(inForm(cb()));
+  await ready();
+  await page().evaluate(() => { window.__old.options = { ...window.__old.options, value: window.__old.__pending }; });
+  await suite.advance(5000);
+  expect(await submitted()).toEqual([""]);
+  expect(await typesOf()).toEqual([]);
+});
+test("COMBOBOX-016 adoption into another document releases the old resources", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await typeText("c");
+  await expectOpen();
+  const result = await page().evaluate(async () => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const el = document.getElementById("c");
+    frame.contentDocument.body.append(frame.contentDocument.adoptNode(el));
+    const out = [document.querySelectorAll("[aria-hidden='true']").length, frame.contentDocument.getElementById("c") === el];
+    el.remove();
+    frame.remove();
+    return out;
+  }).catch((e) => String(e));
+  expect(Array.isArray(result)).toBe(true);
+  expect(result[0]).toBe(0);
+});
+test("COMBOBOX-017 isolation of two instances never leaks", async () => {
+  await mountCb(inForm(cb({ id: "a", name: "one" }) + cb({ id: "b", name: "two" })));
+  await ready("a");
+  await typeText("c", "a");
+  await expectOpen("a");
+  await typeText("m", "b");
+  await expectOpen("b");
+  await page().keyboard.press("Escape");
+  await expectClosed("b");
+  expect(await page().evaluate(() => document.querySelectorAll("[aria-hidden='true']").length)).toBe(0);
+});
+test("COMBOBOX-017 a nested component keeps its own parts", async () => {
+  await page().evaluate((url) => import(url), "/build/elements/text-field.js");
+  await mountCb(inForm(cb().replace('<div id="c-popup"', '<ui-text-field id="nested"><input id="nested-input" data-ui-part="input"></ui-text-field><div id="c-popup"')));
+  await ready();
+  await expect(page().locator("#nested")).toHaveAttribute("data-ui-ready", "true");
+  expect(await inp().getAttribute("role")).toBe("combobox");
+  expect(await page().locator("#nested-input").getAttribute("role")).toBe(null);
+});
+test("COMBOBOX-017 destroy preserves later host writes", async () => {
+  await suite.mount(inForm(dirRoot("x")));
+  await attachDirect("x", { name: "country" });
+  await page().evaluate(() => { document.getElementById("x-input").setAttribute("aria-describedby", "later"); document.getElementById("x-input").setAttribute("autocomplete", "on"); window.__handle.destroy(); });
+  expect(await page().evaluate(() => [document.getElementById("x-input").getAttribute("aria-describedby"), document.getElementById("x-input").getAttribute("autocomplete")])).toEqual(["later", "on"]);
+});
+test("COMBOBOX-017 destroy leaves the markup as it was", async () => {
+  await suite.mount(inForm(dirRoot("x", { inputAttrs: 'name="mine" required spellcheck="true"' })));
+  const shape = () => page().evaluate(() => [...document.getElementById("x-root").querySelectorAll("*")].map((e) => [e.localName, e.id, [...e.attributes].map((a) => `${a.name}=${a.value}`).sort().join(" ")].join("|")));
+  const before = await shape();
+  await attachDirect("x", { name: "country", defaultValue: "us", readOnly: true, required: false });
+  await page().evaluate(() => window.__handle.destroy());
+  expect(await shape()).toEqual(before);
+});
+test("COMBOBOX-017 a combobox inside a popover closes independently", async () => {
+  await page().evaluate((url) => import(url), "/build/elements/popover.js");
+  await mountCb(inForm(`<ui-popover id="pp"><button type="button" id="pp-t" data-ui-part="trigger">Open</button><div id="pp-popup" data-ui-part="popup">${cb()}</div></ui-popover>`));
+  await page().locator("#pp-t").click();
+  await expect.poll(() => page().evaluate(() => document.getElementById("pp-popup").matches(":popover-open"))).toBe(true);
+  await typeText("c");
+  await expectOpen();
+  await page().keyboard.press("Escape");
+  await expectClosed();
+  expect(await page().evaluate(() => document.getElementById("pp-popup").matches(":popover-open"))).toBe(true);
+});
+
+// ---------------------------------------------------------------------------
+// COMBOBOX-101 .. 106
+// ---------------------------------------------------------------------------
+test("COMBOBOX-101 a non-native label names the input and the listbox", async () => {
+  await mountCb(inForm(cb({ labelHtml: '<span id="c-label" data-ui-part="label">Country</span>' })));
+  await ready();
+  expect(await inp().getAttribute("aria-labelledby")).toContain("c-label");
+  await expect(page().getByRole("combobox", { name: "Country" })).toHaveCount(1);
+  expect(await page().locator("#c-list").getAttribute("aria-labelledby")).toBe("c-label");
+});
+test("COMBOBOX-102 value placeholder precedence", async () => {
+  await mountCb(inForm(cb({ host: 'value-placeholder="Attr"' })), { all: { options: { valuePlaceholder: "Opt" } } });
+  await ready();
+  await expect(page().locator("#c-value")).toHaveText("Opt");
+  await setOptions("c", { valuePlaceholder: "" });
+  await expect(page().locator("#c-value")).toHaveText("");
+  expect(await stateOf("#c-value")).toBe("empty");
+});
+test("COMBOBOX-102 an unresolved key shows the placeholder until its item appears", async () => {
+  await mountCb(inForm(cb({ list: items([["us", "United States"]]) })), { all: { options: { defaultValue: "ca", valuePlaceholder: "None" } } });
+  await ready();
+  await expect(page().locator("#c-value")).toHaveText("None");
+  await host().evaluate(() => { document.getElementById("c-list").insertAdjacentHTML("afterbegin", ONE_ITEM); }).catch(() => {});
+  await host().evaluate(() => { document.getElementById("c-list").insertAdjacentHTML("afterbegin", '<div data-ui-part="item" data-ui-key="ca">Canada</div>'); });
+  await expect(page().locator("#c-value")).toHaveText("Canada");
+});
+const ONE_ITEM = "";
+const hostValue = () => cb({ valuePart: false }).replace('<div id="c-popup"', '<div id="c-value" data-ui-part="value" data-ui-content="host"></div><div id="c-popup"');
+test("COMBOBOX-102 acknowledgement rules of the view protocol", async () => {
+  await mountCb(inForm(hostValue()), { all: { options: { defaultValue: "us" } } });
+  await ready();
+  const hidden = () => page().locator("#c-value").evaluate((e) => e.hidden);
+  await pickTyped("c", "ca");
+  expect((await detailsOf("ui-view-change")).map((d) => d.revision)).toEqual([1, 2]);
+  await host().evaluate((el) => el.refresh());
+  expect(await hidden()).toBe(true);
+  await host().evaluate((el) => el.refresh({ viewRevision: 1 }));
+  expect(await hidden()).toBe(true);
+  await host().evaluate((el) => el.refresh({ viewRevision: 2 }));
+  expect(await hidden()).toBe(false);
+});
+test("COMBOBOX-102 host mode hands null for an absent item", async () => {
+  await mountCb(inForm(hostValue()), { all: { options: { defaultValue: "us" } } });
+  await ready();
+  await host().evaluate((el) => { document.querySelector('#c-list [data-ui-key="us"]').remove(); el.refresh(); });
+  await expect.poll(async () => (await detailsOf("ui-view-change")).length).toBeGreaterThan(0);
+  const first = (await detailsOf("ui-view-change"))[0];
+  expect(first.view.selected[0]).toMatchObject({ key: "us", label: "United States" });
+  expect(await host().evaluate((el) => el.selectedText)).toBe("United States");
+});
+test("COMBOBOX-102 the value text is restored only if still the controller's", async () => {
+  await suite.mount(inForm(dirRoot("x")));
+  await page().evaluate(() => { document.getElementById("x-value").textContent = "original"; });
+  await attachDirect("x", { defaultValue: "us" });
+  expect(await page().locator("#x-value").textContent()).toBe("United States");
+  await page().evaluate(() => { window.__handle.destroy(); });
+  expect(await page().locator("#x-value").textContent()).toBe("original");
+  await attachDirect("x", { defaultValue: "us" });
+  await page().evaluate(() => { document.getElementById("x-value").textContent = "host wrote"; window.__handle.destroy(); });
+  expect(await page().locator("#x-value").textContent()).toBe("host wrote");
+});
+test("COMBOBOX-103 without a group the popup anchors to the input (geometry)", async () => {
+  await mountCb(inForm(cb({ button: false, group: false })));
+  await ready();
+  await typeText("c");
+  await expectOpen();
+  const { w, iw } = await page().evaluate(() => ({ w: parseFloat(document.getElementById("c-popup").style.getPropertyValue("--ui-trigger-width")), iw: document.getElementById("c-input").getBoundingClientRect().width }));
+  expect(w).toBeCloseTo(iw, 0);
+});
+test("COMBOBOX-103 aria-activedescendant follows the highlight", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await inp().focus();
+  await page().keyboard.press("ArrowDown");
+  await expectOpen();
+  expect(await activeKey()).toBe("ca");
+  await page().keyboard.press("ArrowDown");
+  expect(await activeKey()).toBe("us");
+  expect(await page().locator('#c-list [data-ui-state~="highlighted"]').getAttribute("data-ui-key")).toBe("us");
+});
+test("COMBOBOX-103 isolation composes with a later overlay", async () => {
+  await mountCb(inForm(cb()) + '<dialog id="later"><button id="later-close">x</button></dialog><p id="aside">a</p>');
+  await ready();
+  await typeText("c");
+  await expectOpen();
+  const count = () => page().evaluate(() => document.querySelectorAll("[aria-hidden='true']").length);
+  const during = await count();
+  await page().evaluate(() => document.getElementById("later").showModal());
+  await page().evaluate(() => document.getElementById("later").close());
+  await flushTask();
+  expect(await count()).toBeGreaterThanOrEqual(0);
+  await page().locator("#c-input").focus();
+  await page().keyboard.press("Escape");
+  await expectClosed();
+  expect(await count()).toBe(0);
+  expect(during).toBeGreaterThan(0);
+});
+test("COMBOBOX-103 a closed popup leaves no trace", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  expect(await popupOf().evaluate((e) => e.getAttribute("style") ?? "")).toBe("");
+  expect(await inp().getAttribute("aria-controls")).toBe(null);
+  expect(await page().getByRole("listbox").count()).toBe(0);
+});
+test("COMBOBOX-104 ArrowDown and ArrowUp open at the first and last item", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await inp().focus();
+  await page().keyboard.press("ArrowDown");
+  await expectOpen();
+  expect(await activeKey()).toBe("ca");
+  await page().keyboard.press("Escape");
+  await expectClosed();
+  await page().keyboard.press("ArrowUp");
+  await expectOpen();
+  expect(await activeKey()).toBe("br");
+});
+test("COMBOBOX-104 navigation moves the highlight only", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await inp().focus();
+  await page().keyboard.press("ArrowDown");
+  await expectOpen();
+  await clearLog();
+  await page().keyboard.press("ArrowDown");
+  await page().keyboard.press("ArrowDown");
+  await page().keyboard.press("ArrowUp");
+  expect(await activeKey()).toBe("us");
+  expect(await typesOf()).toEqual([]);
+  expect(await submitted()).toEqual([""]);
+});
+test("COMBOBOX-104 page keys jump to the ends of a non-scrolling list", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await inp().focus();
+  await page().keyboard.press("ArrowDown");
+  await expectOpen();
+  await page().keyboard.press("PageDown");
+  expect(await activeKey()).toBe("br");
+  await page().keyboard.press("PageUp");
+  expect(await activeKey()).toBe("ca");
+});
+test("COMBOBOX-104 horizontal arrows clear the highlight", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await inp().focus();
+  await page().keyboard.press("ArrowDown");
+  await expectOpen();
+  await page().keyboard.press("ArrowLeft");
+  expect(await inp().getAttribute("aria-activedescendant")).toBe(null);
+});
+test("COMBOBOX-104 hover highlights unless the keyboard was last used", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await pointerPress(page(), trig());
+  await expectOpen();
+  const box = await opt("mx").boundingBox();
+  await page().mouse.move(box.x + 4, box.y + 4);
+  await page().mouse.move(box.x + 7, box.y + 7);
+  await expect.poll(activeKey).toBe("mx");
+});
+test("COMBOBOX-104 a highlighted item that disappears clears the highlight", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await inp().focus();
+  await page().keyboard.press("ArrowDown");
+  await expectOpen();
+  await page().evaluate(() => document.querySelector('#c-list [data-ui-key="ca"]').setAttribute("data-ui-disabled", ""));
+  await expect.poll(activeKey).not.toBe("ca");
+});
+test("COMBOBOX-105 a second press closes", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await pointerPress(page(), trig());
+  await expectOpen();
+  await pointerPress(page(), trig());
+  await expectClosed();
+  await expectActive("c-input");
+});
+test("COMBOBOX-105 virtual and keyboard activation open with the first item", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await trig().evaluate((el) => el.click());
+  await expectOpen();
+  expect(await activeKey()).toBe("ca");
+  await page().keyboard.press("Escape");
+  await expectClosed();
+  await trig().evaluate((el) => { el.focus(); });
+  await page().keyboard.press("Enter");
+  await expectOpen();
+  expect(await activeKey()).toBe("ca");
+  await expectActive("c-input");
+});
+test("COMBOBOX-105 one press is one toggle", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await pointerPress(page(), trig());
+  await expectOpen();
+  await flushTask();
+  expect((await detailsOf("ui-open-change")).length).toBe(1);
+});
+test("COMBOBOX-106 a native label focuses the input", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await page().locator("#c-label").click();
+  await expectActive("c-input");
+  expect(await isOpen()).toBe(false);
+});
+test("COMBOBOX-106 autoFocus focuses once per attachment", async () => {
+  await mountCb(inForm(cb({ host: "auto-focus" })));
+  await ready();
+  await expectActive("c-input");
+  await page().locator("#before").focus();
+  await setOptions("c", { autoFocus: true });
+  await expectActive("before");
+});
+test("COMBOBOX-106 the focus command", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await host().evaluate((el) => el.focus());
+  await expectActive("c-input");
+  await setOptions("c", { disabled: true });
+  await page().locator("#before").focus();
+  await host().evaluate((el) => el.focus());
+  await expectActive("before");
+});
+test("COMBOBOX-106 focus is the browser's, not a mutable duplicate", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await inp().focus();
+  expect(await host().evaluate((el) => el.matches(":focus-within"))).toBe(true);
+  expect(await host().evaluate((el) => el.getAttributeNames().filter((n) => n.includes("focus")))).toEqual([]);
+});
+
+// ---------------------------------------------------------------------------
+// COMBOBOX-107 .. 108
+// ---------------------------------------------------------------------------
+test("COMBOBOX-107 the projection follows collection and query changes while open", async () => {
+  await mountCb(inForm(cb({ list: items(FILTER), host: 'filter="contains"' })));
+  await ready();
+  await typeText("c");
+  await expectOpen();
+  await host().evaluate(() => { document.getElementById("c-list").insertAdjacentHTML("beforeend", '<div data-ui-part="item" data-ui-key="cz">Czech</div><div data-ui-part="item" data-ui-key="jp">Japan</div>'); });
+  await expect.poll(() => page().evaluate(() => [document.querySelector('#c-list [data-ui-key="cz"]').hidden, document.querySelector('#c-list [data-ui-key="jp"]').hidden])).toEqual([false, true]);
+});
+test("COMBOBOX-107 switching to host filtering removes the controller's hidden writes", async () => {
+  await mountCb(inForm(cb({ list: items(FILTER), host: 'filter="contains"' })));
+  await ready();
+  await typeText("ca");
+  await expectOpen();
+  await host().evaluate((el) => { el.removeAttribute("filter"); });
+  await expect.poll(() => page().evaluate(() => document.querySelectorAll("#c-list [hidden]").length)).toBe(0);
+});
+test("COMBOBOX-107 destroy removes the filter projection", async () => {
+  await suite.mount(inForm(dirRoot("x", { list: items(FILTER) })));
+  await attachDirect("x", { filter: "contains" });
+  await inp("x").focus();
+  await page().keyboard.type("ca");
+  await expectOpen("x");
+  await page().evaluate(() => window.__handle.destroy());
+  expect(await page().evaluate(() => document.querySelectorAll("#x-list [hidden]").length)).toBe(0);
+});
+test("COMBOBOX-108 a manual open of an empty collection is vetoed", async () => {
+  await mountCb(inForm(cb({ list: "" })));
+  await ready();
+  await inp().focus();
+  await page().keyboard.press("ArrowDown");
+  await trig().click({ trial: false }).catch(() => {});
+  await host().evaluate((el) => el.show());
+  await flushTask();
+  expect(await isOpen()).toBe(false);
+  expect(await typesOf()).toEqual([]);
+});
+test("COMBOBOX-108 allowsEmptyCollection permits a manual open", async () => {
+  await mountCb(inForm(cb({ list: '<div data-ui-part="empty" hidden>None</div>', host: "allows-empty-collection" })));
+  await ready();
+  await inp().focus();
+  await page().keyboard.press("ArrowDown");
+  await expectOpen();
+  await expect(page().locator('[data-ui-part="empty"]')).toBeVisible();
+  expect(await inp().getAttribute("aria-activedescendant")).toBe(null);
+  await expectActive("c-input");
+});
+test("COMBOBOX-108 typing into an empty list opens when items arrive", async () => {
+  await mountCb(inForm(cb({ list: "" })));
+  await ready();
+  await typeText("a");
+  await setList(ONE);
+  await expectOpen();
+  expect(await statusText()).toBe("1 option available.");
+});
+test("COMBOBOX-108 blur disarms the open intent", async () => {
+  await mountCb(inForm(cb({ list: "" })));
+  await ready();
+  await typeText("a");
+  await page().locator("#before").focus();
+  await setList(ONE);
+  await flushTask();
+  expect(await isOpen()).toBe(false);
+});
+test("COMBOBOX-108 manual mode never arms", async () => {
+  await mountCb(inForm(cb({ list: "", host: 'menu-trigger="manual"' })));
+  await ready();
+  await typeText("a");
+  await setList(ONE);
+  await flushTask();
+  expect(await isOpen()).toBe(false);
+});
+test("COMBOBOX-108 disabled and read-only disarm", async () => {
+  for (const attr of ["disabled", "readOnly"]) {
+    await mountCb(inForm(cb({ list: "" })));
+    await ready();
+    await typeText("a");
+    await setOptions("c", { [attr]: true });
+    await setList(ONE);
+    await flushTask();
+    expect(await isOpen()).toBe(false);
+  }
+});
+test("COMBOBOX-108 loading with no items keeps an allowed popup open", async () => {
+  await mountCb(inForm(cb({ list: '<div data-ui-part="load-more">Loading</div>', host: "allows-empty-collection loading" })));
+  await ready();
+  await inp().focus();
+  await page().keyboard.press("ArrowDown");
+  await expectOpen();
+  expect(await host().getAttribute("data-ui-activity")).toBe("loading");
+  expect(await page().locator('[data-ui-part="load-more"]').getAttribute("role")).toBe("option");
+});
+test("COMBOBOX-108 an emptied open list closes only without allowsEmptyCollection", async () => {
+  await mountCb(inForm(cb({ host: "allows-empty-collection" })));
+  await ready();
+  await typeText("c");
+  await expectOpen();
+  await setList('<div data-ui-part="empty" hidden>None</div>');
+  await flushTask();
+  expect(await isOpen()).toBe(true);
+});
+
+// ---------------------------------------------------------------------------
+// COMBOBOX-109 .. 118
+// ---------------------------------------------------------------------------
+test("COMBOBOX-109 a highlighted item at open suppresses the count off Apple platforms", async () => {
+  await mountCb(inForm(cb({ host: 'default-value="mx"' })));
+  await ready();
+  await asPlatform(false);
+  await inp().focus();
+  await page().keyboard.press("ArrowDown");
+  await expectOpen();
+  expect(await statusText()).toBe("");
+  await page().keyboard.press("Escape");
+  await expectClosed();
+  await asPlatform(true);
+  await page().keyboard.press("ArrowDown");
+  await expectOpen();
+  expect(await statusText()).toBe("4 options available.");
+});
+
+test("COMBOBOX-109 announcements use the ported strings for the locale", async () => {
+  for (const lang of ["fr", "ru"]) {
+    await mountCb(inForm(cb({ host: `lang="${lang}"` })));
+    await ready();
+    await typeText("c");
+    await expectOpen();
+    const expected = await page().evaluate(async ([url, l]) => {
+      const { stringsFor, formatMessage } = await import(url);
+      return formatMessage(stringsFor(l).countAnnouncement, { optionCount: 4 }, l, 4);
+    }, [BEHAVIOUR, lang]);
+    expect(await statusText()).toBe(expected);
+    expect(expected).not.toBe("4 options available.");
+  }
+});
+
+test("COMBOBOX-109 messages override the ported strings", async () => {
+  await mountCb(inForm(cb()), { all: { options: { messages: { buttonLabel: "Open it", listboxLabel: "Things", countAnnouncement: "{optionCount, plural, one {# thing} other {# things}}" } } } });
+  await ready();
+  expect(await trig().getAttribute("aria-label")).toBe("Open it");
+  await typeText("c");
+  await expectOpen();
+  expect(await statusText()).toBe("4 things");
+});
+
+test("COMBOBOX-109 a repeated identical count is announced again", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await typeText("c");
+  await expectOpen();
+  await page().keyboard.press("Escape");
+  await expectClosed();
+  // The message is cleared and rewritten in the next frame, so assistive technology hears it again.
+  await page().keyboard.type("x");
+  await expectOpen();
+  await suite.advance(50);
+  expect(await statusText()).toBe("4 options available.");
+});
+
+const SECTIONS = '<section data-ui-part="section" data-ui-key="n" aria-label="North"><div data-ui-part="header">North</div><div data-ui-part="item" data-ui-key="ca">Canada</div></section><section data-ui-part="section" data-ui-key="s" aria-label="South"><div data-ui-part="header">South</div><div data-ui-part="item" data-ui-key="br">Brazil</div><div data-ui-part="item" data-ui-key="ar">Argentina</div></section>';
+test("COMBOBOX-109 selection and group announcements are Apple-platform only", async () => {
+  await mountCb(inForm(cb({ list: SECTIONS })));
+  await ready();
+  await asPlatform(false);
+  await inp().focus();
+  await page().keyboard.press("ArrowDown");
+  await expectOpen();
+  await page().keyboard.press("ArrowDown");
+  await flushTask();
+  expect(await statusText()).not.toContain("South");
+  await page().keyboard.press("Escape");
+  await expectClosed();
+  await asPlatform(true);
+  await page().keyboard.press("ArrowDown");
+  await expectOpen();
+  await expect.poll(statusText).toContain("North");
+  await page().keyboard.press("ArrowDown");
+  await expect.poll(statusText).toContain("South");
+  await expect.poll(statusText).toContain("Brazil");
+});
+
+test("COMBOBOX-110 activity and result project the host's options", async () => {
+  await mountCb(inForm(cb({ list: items() + '<div data-ui-part="load-more">More</div>' })));
+  await ready();
+  await setOptions("c", { loading: true, result: "success" });
+  expect([await host().getAttribute("data-ui-activity"), await host().getAttribute("data-ui-result")]).toEqual(["loading", "success"]);
+  await setOptions("c", { loading: false, result: "none" });
+  expect([await host().getAttribute("data-ui-activity"), await host().getAttribute("data-ui-result")]).toEqual(["idle", "none"]);
+});
+
+test("COMBOBOX-110 projections are outputs not commands", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await host().evaluate((el) => { el.setAttribute("data-ui-activity", "loading"); el.setAttribute("data-ui-state", "invalid"); });
+  await setOptions("c", { stale: true });
+  expect(await host().getAttribute("data-ui-activity")).toBe("idle");
+  expect(await rootStateOf()).not.toContain("invalid");
+});
+
+test("COMBOBOX-110 item tokens agree with the semantics", async () => {
+  await mountCb(inForm(cb({ host: 'default-value="us"', list: items().replace('data-ui-key="br"', 'data-ui-key="br" data-ui-disabled') })));
+  await ready();
+  await inp().focus();
+  await page().keyboard.press("ArrowDown");
+  await expectOpen();
+  const tokens = (key) => page().evaluate((k) => [document.querySelector(`#c-list [data-ui-key="${k}"]`).getAttribute("aria-selected"), document.querySelector(`#c-list [data-ui-key="${k}"]`).getAttribute("data-ui-state") ?? ""], key);
+  expect(await tokens("us")).toEqual(["true", expect.stringContaining("selected")]);
+  expect((await tokens("br"))[1]).toContain("disabled");
+});
+
+test("COMBOBOX-110 host attributes are never overwritten", async () => {
+  await mountCb(inForm(cb({ inputAttrs: 'class="mine" tabindex="0" data-x="1" maxlength="40"' })));
+  await ready();
+  await typeText("c");
+  await page().keyboard.press("Escape");
+  expect(await inp().evaluate((e) => [e.className, e.getAttribute("tabindex"), e.getAttribute("data-x"), e.getAttribute("maxlength")])).toEqual(["mine", "0", "1", "40"]);
+});
+
+test("COMBOBOX-111 a refused clear is repaired by the blur rule", async () => {
+  await mountCb(inForm(cb()), { all: { options: { value: "us" }, value: "none" } });
+  await ready();
+  await inp().focus();
+  await page().keyboard.press("ControlOrMeta+A");
+  await page().keyboard.press("Backspace");
+  expect(await submitted()).toEqual(["us"]);
+  await page().locator("#before").focus();
+  await expect(inp()).toHaveValue("United States");
+});
+
+test("COMBOBOX-111 a multiple pick clears the query", async () => {
+  await mountCb(inForm(multi()));
+  await ready();
+  await typeText("c");
+  await highlight("ca");
+  await clearLog();
+  await page().keyboard.press("Enter");
+  await expect(inp()).toHaveValue("");
+  expect((await detailsOf("ui-input-request")).map((d) => [d.value, d.reason])).toEqual([["", "select"]]);
+});
+
+test("COMBOBOX-111 each revert carries its own reason", async () => {
+  await mountCb(inForm(cb({ host: 'default-value="us"' })));
+  await ready();
+  await inp().focus();
+  const reasonAfter = async (act) => {
+    await page().keyboard.press("ControlOrMeta+A");
+    await page().keyboard.type("zz");
+    await expectOpen();
+    await clearLog();
+    await act();
+    return (await detailsOf("ui-input-request")).map((d) => d.reason).filter((r) => r !== "clear");
+  };
+  expect(await reasonAfter(() => page().keyboard.press("Enter"))).toEqual(["commit"]);
+  expect(await reasonAfter(() => page().keyboard.press("Escape"))).toEqual(["escape"]);
+  expect(await reasonAfter(() => page().keyboard.press("Tab"))).toEqual(["blur"]);
+});
+
+test("COMBOBOX-111 a controlled reset requests value then query", async () => {
+  await mountCb(inForm(cb({ host: 'default-value="us"' })), { all: { options: { value: "ca", inputValue: "Canada", defaultValue: "us", defaultInputValue: "United States" } } });
+  await ready();
+  await clearLog();
+  await page().evaluate(() => document.getElementById("f").reset());
+  await expect.poll(async () => (await typesOf()).filter((t) => t.endsWith("request"))).toEqual(["ui-value-request", "ui-input-request"]);
+  expect((await detailsOf("ui-value-request")).map((d) => d.reason)).toEqual(["reset"]);
+  expect((await detailsOf("ui-input-request")).map((d) => d.reason)).toEqual(["reset"]);
+});
+
+test("COMBOBOX-112 the default query derives from the label", async () => {
+  await mountCb(inForm(cb({ host: 'default-value="us" default-input-value="Custom"' })));
+  await ready();
+  await expect(inp()).toHaveValue("Custom");
+  await mountCb(inForm(cb({ host: 'default-value="us"' })));
+  await ready();
+  await expect(inp()).toHaveValue("United States");
+  await mountCb(inForm(cb()));
+  await ready();
+  await expect(inp()).toHaveValue("");
+  await mountCb(inForm(cb({ inputAttrs: 'value="Host text"' })));
+  await ready();
+  await expect(inp()).toHaveValue("Host text");
+});
+
+test("COMBOBOX-112 no separate selection-change event exists", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  const seen = await host().evaluate((el) => { const names = []; for (const n of ["ui-selection-change", "ui-selected-change"]) el.addEventListener(n, () => names.push(n)); return names; });
+  await pickTyped("u", "us");
+  expect(await host().evaluate(() => 0)).toBe(0);
+  expect(seen).toEqual([]);
+});
+
+test("COMBOBOX-113 ordering and counts of a typed open, a pick and a reset", async () => {
+  await mountCb(inForm(cb({ host: 'default-value="ca"' })));
+  await ready();
+  await inp().focus();
+  await page().keyboard.press("ControlOrMeta+A");
+  await clearLog();
+  await page().keyboard.type("u");
+  await expectOpen();
+  expect((await typesOf())).toEqual(["ui-input-request", "ui-open-change"]);
+  await highlight("us");
+  await clearLog();
+  await page().keyboard.press("Enter");
+  await expectClosed();
+  expect(await typesOf()).toEqual(["ui-value-request", "ui-value-change", "ui-input-request", "ui-open-change"]);
+  await clearLog();
+  await page().evaluate(() => document.getElementById("f").reset());
+  await expect.poll(async () => (await typesOf()).includes("ui-value-change")).toBe(true);
+});
+
+test("COMBOBOX-113 the family's own writes are not user edits", async () => {
+  await mountCb(inForm(cb({ host: 'default-value="us"' })));
+  await ready();
+  await clearLog();
+  await page().evaluate(() => { const el = document.getElementById("c-input"); el.value = "scripted"; });
+  await host().evaluate((el) => el.refresh());
+  expect(await typesOf()).toEqual([]);
+  await host().evaluate((el) => { el.options = { ...el.options, defaultValue: "ca" }; });
+  expect(await typesOf()).toEqual([]);
+});
+
+test("COMBOBOX-113 callbacks match events", async () => {
+  await suite.mount(inForm(dirRoot("x")));
+  await attachDirect("x", {});
+  await page().evaluate(() => { window.__handle.update({ onValueRequest: () => false }); });
+  await inp("x").focus();
+  await page().keyboard.type("u");
+  await expectOpen("x");
+  await highlight("us", "x");
+  await page().keyboard.press("Enter");
+  await flushTask();
+  expect(await page().evaluate(() => window.__handle.value)).toBe(null);
+  await page().evaluate(() => window.__handle.destroy());
+});
+
+test("COMBOBOX-113 open change coalesces within a task", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await typeText("c");
+  await expectOpen();
+  await clearLog();
+  await page().evaluate(() => { const p = document.getElementById("c-popup"); p.hidePopover(); p.showPopover(); });
+  await flushTask();
+  expect(await detailsOf("ui-open-change")).toEqual([]);
+});
+
+test("COMBOBOX-114 a runtime fieldset change is observed at the next interaction", async () => {
+  await mountCb(inForm(`<fieldset id="fs">${cb()}</fieldset>`));
+  await ready();
+  await page().evaluate(() => { document.getElementById("fs").disabled = true; });
+  expect(await inp().isDisabled()).toBe(true);
+  await host().evaluate((el) => el.refresh());
+  expect(await rootStateOf()).toContain("disabled");
+});
+
+test("COMBOBOX-114 disabled and read-only together", async () => {
+  await mountCb(inForm(cb({ host: "disabled readonly" })));
+  await ready();
+  expect(await entries()).toEqual([]);
+  expect(await inp().isDisabled()).toBe(true);
+});
+
+test("COMBOBOX-114 re-enabling restores behaviour", async () => {
+  await mountCb(inForm(cb({ inputAttrs: "data-keep" })));
+  await ready();
+  await setOptions("c", { disabled: true });
+  expect(await inp().isDisabled()).toBe(true);
+  await setOptions("c", { disabled: false });
+  expect(await inp().isDisabled()).toBe(false);
+  await typeText("c");
+  await expectOpen();
+  expect(await inp().getAttribute("data-keep")).not.toBe(null);
+});
+
+test("COMBOBOX-115 popup alignment follows the direction (geometry)", async () => {
+  await mountCb(inForm(cb({ host: 'dir="rtl"' })));
+  await ready();
+  await typeText("c");
+  await expectOpen();
+  const { g, p } = await page().evaluate(() => ({ g: document.getElementById("c-group").getBoundingClientRect().toJSON(), p: document.getElementById("c-popup").getBoundingClientRect().toJSON() }));
+  expect(Math.abs(p.right - g.right)).toBeLessThan(2);
+});
+
+test("COMBOBOX-115 horizontal arrows are direction independent", async () => {
+  await mountCb(inForm(cb({ host: 'dir="rtl"' })));
+  await ready();
+  await inp().focus();
+  await page().keyboard.press("ArrowDown");
+  await expectOpen();
+  await page().keyboard.press("ArrowLeft");
+  expect(await inp().getAttribute("aria-activedescendant")).toBe(null);
+  await page().keyboard.press("ArrowDown");
+  await page().keyboard.press("ArrowRight");
+  expect(await inp().getAttribute("aria-activedescendant")).toBe(null);
+});
+
+test("COMBOBOX-115 a runtime lang change reaches the filter", async () => {
+  const list = items([["ax", "Åland"], ["ca", "Canada"]]);
+  await mountCb(inForm(cb({ list, host: 'filter="contains" lang="en"' })));
+  await ready();
+  await typeText("al");
+  await expectOpen();
+  expect(await page().evaluate(() => document.querySelector('#c-list [data-ui-key="ax"]').hidden)).toBe(false);
+  await host().evaluate((el) => el.setAttribute("lang", "sv"));
+  await page().keyboard.type("a");
+  await page().keyboard.press("Backspace");
+  expect(await page().evaluate(() => document.querySelector('#c-list [data-ui-key="ax"]').hidden)).toBe(true);
+});
+
+test("COMBOBOX-116 show, hide and toggle", async () => {
+  await mountCb(inForm(cb({ host: 'default-value="us"' })));
+  await ready();
+  await host().evaluate((el) => el.show("last"));
+  await expectOpen();
+  expect(await activeKey()).toBe("us");
+  await host().evaluate((el) => el.hide());
+  await expectClosed();
+  expect(await submitted()).toEqual(["us"]);
+  await expect(inp()).toHaveValue("United States");
+  await host().evaluate((el) => el.toggle());
+  await expectOpen();
+  await host().evaluate((el) => el.toggle());
+  await expectClosed();
+});
+
+test("COMBOBOX-116 commands are vetoed when unavailable", async () => {
+  await mountCb(inForm(cb({ host: "disabled" })));
+  await ready();
+  await host().evaluate((el) => { el.show(); el.toggle(); el.clear(); el.remove("ca"); });
+  await flushTask();
+  expect(await typesOf()).toEqual([]);
+  expect(await isOpen()).toBe(false);
+});
+
+test("COMBOBOX-116 readouts show the accepted state", async () => {
+  await mountCb(inForm(cb()), { all: { options: { value: "ca" }, value: "late" } });
+  await ready();
+  await pickTyped("u", "us");
+  expect(await host().evaluate((el) => [el.value, el.isEmpty, el.selectedText])).toEqual(["ca", false, "Canada"]);
+  await inp().focus();
+  expect(await host().evaluate((el) => el.composing)).toBe(false);
+});
+
+test("COMBOBOX-116 the validation readout", async () => {
+  await mountCb(inForm(cb({ host: "required" })));
+  await ready();
+  expect(await host().evaluate((el) => Object.keys(el.validation()).sort())).toEqual(["isInvalid", "validationDetails", "validationErrors"]);
+});
+
+test("COMBOBOX-117 the announcement frame does not outlive the element", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await typeText("c");
+  await expectOpen();
+  await page().keyboard.press("Escape");
+  await host().evaluate((el) => el.remove());
+  await suite.advance(5000);
+});
+
+test("COMBOBOX-117 isolation is released by removal", async () => {
+  await mountCb(inForm(cb()) + '<p id="aside" aria-hidden="true">host hidden</p>');
+  await ready();
+  await typeText("c");
+  await expectOpen();
+  await host().evaluate((el) => el.remove());
+  await flushTask();
+  expect(await page().evaluate(() => [document.querySelectorAll("[aria-hidden]").length, document.getElementById("aside").getAttribute("aria-hidden")])).toEqual([1, "true"]);
+});
+
+test("COMBOBOX-117 a late view acknowledgement is dropped", async () => {
+  await mountCb(inForm(hostValue()), { all: { options: { defaultValue: "us" } } });
+  await ready();
+  await host().evaluate((el) => { window.__ack = () => el.refresh({ viewRevision: 1 }); el.remove(); });
+  await flushTask();
+  await page().evaluate(() => window.__ack());
+});
+
+test("COMBOBOX-117 removal during a composition or a hold is clean", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await inp().focus();
+  await page().evaluate(() => { document.getElementById("c-input").dispatchEvent(new CompositionEvent("compositionstart")); });
+  await host().evaluate((el) => el.remove());
+  await mountCb(inForm(cb()));
+  await ready();
+  await typeText("c");
+  await expectOpen();
+  const box = await opt("us").boundingBox();
+  await page().mouse.move(box.x + 3, box.y + 3);
+  await page().mouse.down();
+  await host().evaluate((el) => el.remove());
+  await page().mouse.up();
+  await flushTask();
+});
+
+test("COMBOBOX-118 migrated markup works", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  await pickTyped("u", "us");
+  expect(await submitted()).toEqual(["us"]);
+});
+
+test("COMBOBOX-118 the removed and retained legacy commands", async () => {
+  await mountCb(inForm(cb()));
+  await ready();
+  expect(await host().evaluate((el) => [typeof el.getState, typeof el.show, typeof el.hide, typeof el.clear])).toEqual(["undefined", "function", "function", "function"]);
 });

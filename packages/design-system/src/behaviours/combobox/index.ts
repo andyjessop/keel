@@ -19,6 +19,7 @@ import { localeOf } from '../../internal/locale';
 import { createOwner, type MachineOwner } from '../../internal/machine';
 import { isApplePlatform, isEditingShortcut } from '../../internal/navigation';
 import { createAnnouncer, type Announcer } from '../../internal/announce';
+import { currentModality } from '../../internal/modality';
 import { attachPress } from '../../internal/press';
 import { hideOutside } from '../../internal/overlay';
 import type { Scope } from '../../internal/scope';
@@ -149,7 +150,6 @@ export function attachCombobox(root: HTMLElement, initial: ComboBoxOptions = {})
         const g = optionalPart(root, 'group');
         if (g?.contains(popup)) throw new Error('The combobox popup must be outside the group part');
         optionalPart(root, 'trigger');
-        optionalPart(root, 'status');
     } catch (error: unknown) {
         life.destroy();
         throw error;
@@ -161,7 +161,7 @@ export function attachCombobox(root: HTMLElement, initial: ComboBoxOptions = {})
     }
     const group = optionalPart(root, 'group');
     const valuePart = optionalPart(root, 'value');
-    const statusPart = optionalPart(root, 'status');
+    let statusPart: HTMLElement | null = null;
 
     // ------------------------------------------------------------------ state held outside the machines
     let opts: ComboBoxOptions = initial;
@@ -194,6 +194,7 @@ export function attachCombobox(root: HTMLElement, initial: ComboBoxOptions = {})
     let listWritten: { label: string | null; labelledby: string | null } = { label: null, labelledby: null };
     let lastDescriptor: ComboBoxViewDescriptor | undefined;
     let lastCount = -1;
+    let lastSection: string | null = null;
     /** The custom text a custom commit last processed: a second Enter on the same text is not a commit. */
     let customCommitted: string | null = null;
     const hostDefault = input.defaultValue;
@@ -659,6 +660,7 @@ export function attachCombobox(root: HTMLElement, initial: ComboBoxOptions = {})
                     if (effect.open) opts.onOpenChange?.(true, self.snapshot.context.trigger ?? 'manual');
                     else {
                         lastCount = -1;
+                        lastSection = null;
                         opts.onOpenChange?.(false);
                     }
                 } catch (failure: unknown) {
@@ -818,6 +820,8 @@ export function attachCombobox(root: HTMLElement, initial: ComboBoxOptions = {})
         label = optionalPart(root, 'label');
         description = optionalPart(root, 'description');
         error = optionalPart(root, 'error');
+        // The listbox is a nested root now, so its own status part is no longer ours.
+        statusPart = optionalPart(root, 'status');
         if (label) ensureId(label);
         rescan();
         lastLabel = committedLabel();
@@ -942,6 +946,14 @@ export function attachCombobox(root: HTMLElement, initial: ComboBoxOptions = {})
         scope.listen(doc, 'pointercancel', end, true);
     }
     life.listen(popup, 'pointerdown', startHold);
+    // Hover moves the highlight (source `shouldFocusOnHover`) unless the keyboard was the last input; the listbox does not do this in virtual mode.
+    life.listen(popup, 'pointermove', (event) => {
+        const e = event as PointerEvent;
+        if (e.pointerType === 'touch' || currentModality(doc) === 'keyboard') return;
+        const el = (e.target as Element).closest<HTMLElement>('[data-ui-part="item"]');
+        const key = el && listboxEl.contains(el) ? el.getAttribute('data-ui-key') : null;
+        if (key && key !== listbox.focusedKey && entries.some((entry) => entry.key === key && !entry.disabled)) listbox.highlight(key);
+    });
     if (trigger) {
         life.listen(trigger, 'pointerdown', startHold);
         life.listen(trigger, 'mousedown', (event) => event.preventDefault());
@@ -1024,6 +1036,27 @@ export function attachCombobox(root: HTMLElement, initial: ComboBoxOptions = {})
     }
     life.attr(root, 'data-ui-root', 'combobox');
     if (statusPart) announcer = createAnnouncer(life, statusPart);
+    // Section-change announcement (source `focusAnnouncement`, Apple platforms only).
+    const highlightWatch = new MutationObserver(() => {
+        if (!alive || !announcer) return;
+        const id = input.getAttribute('aria-activedescendant');
+        const element = id ? doc.getElementById(id) : null;
+        const section = element?.closest<HTMLElement>('[data-ui-part="section"]') ?? null;
+        const sectionKey = section && listboxEl.contains(section) ? section.getAttribute('data-ui-key') : null;
+        if (!element || !sectionKey) return;
+        const changed = sectionKey !== lastSection;
+        lastSection = sectionKey;
+        if (!changed || !isApplePlatform()) return;
+        const header = section?.querySelector('[data-ui-part="header"]');
+        const title = section?.getAttribute('aria-label') || header?.textContent?.trim() || '';
+        const count = section ? [...section.querySelectorAll('[data-ui-part="item"]')].filter((el) => !hiddenUp(el as HTMLElement)).length : 0;
+        const key = element.getAttribute('data-ui-key') ?? '';
+        const text = items.find((item) => item.key === key)?.label ?? element.textContent ?? '';
+        const selected = V.snapshot.context.value.includes(key);
+        announcer.announce(formatMessage(opts.messages?.focusAnnouncement ?? strings().focusAnnouncement, { isGroupChange: true, groupTitle: title, groupCount: count, optionText: text, isSelected: selected }, locale()));
+    });
+    highlightWatch.observe(input, { attributes: true, attributeFilter: ['aria-activedescendant'] });
+    life.observe(highlightWatch);
     life.defer(() => {
         for (const el of created) el.remove();
         created = [];

@@ -110,4 +110,4 @@ A `remove` control inside the value part raises a value request with reason `rem
 
 ## Limits
 
-Mounted-subset (virtualised) popups, scrolling and paging geometry, physical touch devices, real IME in WebKit, appearance, and assistive technology are not covered by the automated suite. The group announcement of the source (Apple platforms) is not implemented.
+Mounted-subset (virtualised) popups, scrolling and paging geometry, physical touch devices, real IME in WebKit, appearance, and assistive technology are not covered by the automated suite.
