@@ -233,6 +233,16 @@
       "affects": [
         "FORM-*"
       ]
+    },
+    {
+      "id": "D-028",
+      "title": "Test-support entries and ui-drop-activate",
+      "decision": "Every module in src/testing becomes a browser-build entry (not a package export), so a shared module owner can expose internals to its spec without a public entry. ui-drop-activate (non-cancelable) is registered for drop target activation.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "DROP-ZONE-*"
+      ]
     }
   ]
 }

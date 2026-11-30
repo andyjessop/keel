@@ -40,6 +40,8 @@ export const UI_EVENTS = {
     'ui-drop-enter': { cancelable: false },
     'ui-drop-move': { cancelable: false },
     'ui-drop-exit': { cancelable: false },
+    /** A drop target was activated by hovering or Alt+Enter during a drag (for example to open a folder). */
+    'ui-drop-activate': { cancelable: false },
     /** Cancelable drop or reorder request. The host decides what moving data means. */
     'ui-drop': { cancelable: true },
     /** Column resize phases. `{phase: 'start'|'resize'|'end', widths}` */

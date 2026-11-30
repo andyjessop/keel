@@ -12,11 +12,11 @@ const root = fileURLToPath(new URL(".", import.meta.url));
 const nonEntries = new Set(["base.ts", "lifecycle.ts", "register.ts"]);
 
 function entries(): Record<string, string> {
-  const input: Record<string, string> = {
-    "testing/diagnostics": `${root}src/testing/diagnostics.ts`,
-    "testing/foundation-probe": `${root}src/testing/foundation-probe.ts`,
-    "testing/internals": `${root}src/testing/internals.ts`,
-  };
+  const input: Record<string, string> = {};
+  // Test-support entries: every module in src/testing (not exported by the package).
+  for (const file of readdirSync(`${root}src/testing`)) {
+    if (file.endsWith(".ts")) input[`testing/${file.slice(0, -3)}`] = `${root}src/testing/${file}`;
+  }
   for (const file of readdirSync(`${root}src/elements`)) {
     if (file.endsWith(".ts") && !nonEntries.has(file)) {
       input[`elements/${file.slice(0, -3)}`] = `${root}src/elements/${file}`;
