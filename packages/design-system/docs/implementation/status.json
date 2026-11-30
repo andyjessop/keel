@@ -480,10 +480,10 @@
       "implementationBase": "4ad716d"
     },
     "menu": {
-      "state": "running",
+      "state": "contract-ready",
       "taskId": "ad76e26c3d91c255b",
       "attemptId": "menu-1",
-      "contractSha256": null,
+      "contractSha256": "c1866b2dc02089acb130c7a7c16300ecef52f0bfbd62e0d27ef7cdbc2656abce",
       "baseCommit": "18c6c5c3edba0ce8e637bf80d3f3c95fc00fc802",
       "owner": "sonnet-high worker",
       "dependencies": [
@@ -496,12 +496,15 @@
         "packages/design-system/docs/components/menu.md",
         "packages/design-system/docs/implementation/contracts/menu.md",
         "packages/design-system/docs/implementation/reports/menu.json",
-        "packages/design-system/src/react/menu.tsx"
+        "packages/design-system/src/react/menu.tsx",
+        "packages/design-system/src/internal/hover.ts"
       ],
       "resultCommit": null,
       "integrationCommit": null,
       "evidence": [],
-      "phase": "contract-drafting"
+      "phase": "implementation",
+      "contractRevision": 1,
+      "implementationBase": "b2da0f8"
     },
     "meter": {
       "state": "pending",
@@ -955,5 +958,6 @@
       "integrationCommit": null,
       "evidence": []
     }
-  }
+  },
+  "sharedCapabilityOwners": {}
 }

@@ -577,6 +577,7 @@
   "sharedCapabilityOwners": {
     "packages/design-system/src/internal/dnd.ts": "drop-zone",
     "packages/design-system/src/internal/virtual.ts": "virtualizer",
-    "packages/design-system/src/internal/color.ts": "color-swatch"
+    "packages/design-system/src/internal/color.ts": "color-swatch",
+    "packages/design-system/src/internal/hover.ts": "menu"
   }
 }
