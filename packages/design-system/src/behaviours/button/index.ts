@@ -24,6 +24,14 @@
 import { createAnnouncer, type Announcer } from '../../internal/announce';
 import { type Controller, lifetime, optionalPart, part, setText } from '../../internal/controller';
 import { accept, createOwner, defineMachine, ignore, reject } from '../../internal/machine';
+import {
+    claimNativeButton,
+    defaultButtonType,
+    isClaimed,
+    isNativeButton,
+    observeNativeDisabled,
+    trackPrimaryRelease,
+} from '../../internal/native-button';
 import { type ActivationDetail, attachPress, type PointerKind, type PressDetail, type PressHandle } from '../../internal/press';
 import { projectActivity, projectTokens } from '../../internal/state';
 
@@ -116,14 +124,6 @@ function normalise(options: ButtonOptions | undefined): Normalised {
         onPressPhase: callback('onPressPhase', o['onPressPhase'] as ButtonOptions['onPressPhase']),
     };
 }
-
-const HTML = 'http://www.w3.org/1999/xhtml';
-function isButton(el: Element): el is HTMLButtonElement {
-    return el.localName === 'button' && el.namespaceURI === HTML;
-}
-
-/** Native buttons that an attachment currently controls. A second attachment to one is an error. */
-const claimed = new WeakSet<Element>();
 
 type State = 'attaching' | 'idle' | 'working' | 'stopped';
 interface Context {
@@ -223,27 +223,26 @@ export function attachButton(root: HTMLElement, initial: ButtonOptions = {}): Bu
     let region: HTMLElement | null;
     let partStatus: HTMLElement | null = null;
     try {
-        const found = isButton(root) ? root : part(root, 'button');
-        if (!isButton(found)) throw new TypeError('The button part must be a native <button> element');
-        if (claimed.has(found)) throw new Error('Button is already attached');
+        const found = isNativeButton(root) ? root : part(root, 'button');
+        if (!isNativeButton(found)) throw new TypeError('The button part must be a native <button> element');
+        if (isClaimed(found)) throw new Error('Button is already attached');
         button = found;
-        partStatus = isButton(root) ? null : optionalPart(root, 'status');
+        partStatus = isNativeButton(root) ? null : optionalPart(root, 'status');
         region = first.status !== undefined ? first.status : partStatus;
         checkRegion(button, region);
     } catch (error: unknown) {
         life.destroy();
         throw error;
     }
-    claimed.add(button);
-    life.defer(() => claimed.delete(button));
+    claimNativeButton(life, button);
 
     // A button without a `type` attribute defaults to `button`, like the source. An
     // explicit host `type` (including submit and reset) is never written.
-    if (!button.hasAttribute('type')) life.attr(button, 'type', 'button');
+    defaultButtonType(life, button);
 
     let open = true;
-    /** True while the pointerup being dispatched is not a primary-button release. */
-    let secondaryRelease = false;
+    /** True while the most recent pointerup was from a non-primary button (see native-button.ts). */
+    let secondaryRelease: () => boolean = () => false;
     let hostAria: string | null = null;
     let hostTabindex: string | null = null;
     let excluded = false;
@@ -345,7 +344,7 @@ export function attachButton(root: HTMLElement, initial: ButtonOptions = {}): Bu
     function onPhase(detail: PressDetail): void {
         // The shared press service reports `up` for any release over the target, including a
         // secondary or middle button. Only a primary release is a press release (contract: BUTTON-001).
-        if (detail.phase === 'up' && secondaryRelease && detail.pointerType !== 'keyboard') return;
+        if (detail.phase === 'up' && secondaryRelease() && detail.pointerType !== 'keyboard') return;
         if (open && owner.alive) owner.send({ type: 'PHASE', detail });
     }
     function onActivate(detail: ActivationDetail): void {
@@ -356,29 +355,12 @@ export function attachButton(root: HTMLElement, initial: ButtonOptions = {}): Bu
     // the attribute observer, a re-read at every pointer press start (a disabled
     // fieldset ancestor raises no event) and refresh(). The press-start listener is
     // registered before the press service's own, so it runs first.
-    const observer = new MutationObserver(() => {
-        if (open && owner.alive) owner.send({ type: 'NATIVE', disabled: button.matches(':disabled') });
+    observeNativeDisabled(life, button, (disabled) => {
+        if (open && owner.alive) owner.send({ type: 'NATIVE', disabled });
     });
-    observer.observe(button, { attributes: true, attributeFilter: ['disabled'] });
-    life.observe(observer);
-    life.listen(
-        button,
-        'pointerdown',
-        () => {
-            secondaryRelease = false;
-            if (open && owner.alive) owner.send({ type: 'REFRESH' });
-        },
-        true,
-    );
-    life.listen(
-        button,
-        'pointerup',
-        (event) => {
-            const e = event as PointerEvent;
-            secondaryRelease = e.button !== 0 || !e.isPrimary;
-        },
-        true,
-    );
+    secondaryRelease = trackPrimaryRelease(life, button, () => {
+        if (open && owner.alive) owner.send({ type: 'REFRESH' });
+    });
     press = attachPress(button, life, {
         disabled: owner.snapshot.context.disabled,
         pending: first.pending,
