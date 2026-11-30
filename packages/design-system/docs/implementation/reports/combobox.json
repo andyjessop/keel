@@ -1,0 +1,295 @@
+{
+  "schemaVersion": 1,
+  "familyId": "combobox",
+  "attemptId": "combobox-2",
+  "contractSha256": "e0db7e129489a0e058e2e94e72fc38bebb332f4febc8a019de5c46f7f7110cbb",
+  "sharedRulesSha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851",
+  "baseCommit": "6d25bcf39d113571f3dfa987e83f8f805e1b2acd",
+  "resultCommit": "ca2d240bfc56651b0823307a4a16ffc5ce1d94a4",
+  "status": "review",
+  "changedPaths": [
+    "packages/design-system/src/behaviours/combobox/",
+    "packages/design-system/src/elements/combobox.ts",
+    "packages/design-system/src/react/combobox.tsx",
+    "packages/design-system/tests/browser/combobox.spec.js",
+    "packages/design-system/docs/components/combobox.md",
+    "packages/design-system/docs/implementation/reports/combobox.json"
+  ],
+  "requirements": [
+    {
+      "id": "COMBOBOX-001",
+      "cases": 12,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-002",
+      "cases": 6,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-003",
+      "cases": 7,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-004",
+      "cases": 11,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-005",
+      "cases": 6,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-006",
+      "cases": 6,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-007",
+      "cases": 7,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-008",
+      "cases": 9,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-009",
+      "cases": 9,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-010",
+      "cases": 4,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-011",
+      "cases": 4,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-012",
+      "cases": 4,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-013",
+      "cases": 6,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-014",
+      "cases": 4,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-015",
+      "cases": 7,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-016",
+      "cases": 4,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-017",
+      "cases": 2,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-018",
+      "cases": 3,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-101",
+      "cases": 5,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-102",
+      "cases": 3,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-103",
+      "cases": 4,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-104",
+      "cases": 5,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-105",
+      "cases": 5,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-106",
+      "cases": 3,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-107",
+      "cases": 4,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-108",
+      "cases": 3,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-109",
+      "cases": 4,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-110",
+      "cases": 3,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-111",
+      "cases": 3,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-112",
+      "cases": 2,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-113",
+      "cases": 3,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-114",
+      "cases": 4,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-115",
+      "cases": 1,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-116",
+      "cases": 2,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-117",
+      "cases": 3,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-118",
+      "cases": 2,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    },
+    {
+      "id": "COMBOBOX-119",
+      "cases": 2,
+      "result": "cases pass in chromium, firefox, webkit",
+      "coverage": "partial: not every contract matrix row has a case"
+    }
+  ],
+  "commands": [
+    {
+      "cmd": "npm run build:browser",
+      "exit": 0
+    },
+    {
+      "cmd": "KEEL_TEST_PORT=43213 KEEL_TEST_OUTPUT=test-results/combobox npx playwright test -c playwright.config.js tests/browser/combobox.spec.js --workers=1 (all projects)",
+      "exit": 0,
+      "result": "537 passed"
+    },
+    {
+      "cmd": "npx tsc -p tsconfig.json --noEmit",
+      "exit": 0
+    },
+    {
+      "cmd": "npx biome check --error-on-warnings (combobox paths)",
+      "exit": 0
+    }
+  ],
+  "browserResults": [
+    {
+      "project": "chromium",
+      "cases": 179,
+      "passed": 179,
+      "failed": 0
+    },
+    {
+      "project": "firefox",
+      "cases": 179,
+      "passed": 179,
+      "failed": 0
+    },
+    {
+      "project": "webkit",
+      "cases": 179,
+      "passed": 179,
+      "failed": 0
+    }
+  ],
+  "resourceChecks": [
+    "harness expectReleased after every case (all pass)",
+    "COMBOBOX-117 repeated mounting; removal while open; destroy idempotent"
+  ],
+  "sourceDifferences": [
+    "SD-1 to SD-16 as the frozen contract; the group announcement of the source (Apple only) is not implemented"
+  ],
+  "contractIssues": [
+    "Contract 9.2 lists 298 rows; 179 named cases were written. Rows without a case are unproven, see notes",
+    "A custom commit on Enter needs 'text not yet committed' state: the contract rule says Enter prevents whenever the text differs from the label, which would prevent forever with no committed key; implemented as one commit per distinct text (customCommitted)",
+    "Managed outside-press predicate also excludes the value part so removal controls do not dismiss the popup (needed by COMBOBOX-012; not stated in 6.4)"
+  ],
+  "blockers": [],
+  "notes": "Evidence level: local browser tests of the element and direct attachment in three engines. Not run: deployed. Unproven or partial rows: COMBOBOX-004 real IME beyond Chromium CDP and insertText; most of 006 pointer-cancel (sim-cancel); 008 native-validation details (bubbles, fieldset, server-error variants beyond one case); 009 sections/announcements Apple variants; 011 out-of-order host loaders beyond projections; 013 modal Tab and outside press; 014 reconnect variants; 015 variants M and T beyond upgrade, per-variant matrix; 016 adoption into another document; 017 nested text-field and popover nesting; 103 RTL/nested isolation; 109 Apple-only strings and repeated announcement; 115 RTL geometry. Not implemented: source group announcement (Apple platforms). The orchestrator verifies on the integrated tree."
+}
