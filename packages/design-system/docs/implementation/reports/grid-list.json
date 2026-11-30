@@ -1,0 +1,954 @@
+{
+ "schemaVersion": 1,
+ "familyId": "grid-list",
+ "attemptId": "grid-list-1",
+ "contractSha256": "cad1a3acab119aa50d1ffcf478def497a6dd23560c2f70ea40daec35f90fee0c",
+ "sharedRulesSha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851",
+ "baseCommit": "601efb22d92b659222e08d88f24f8b3ebc9b3171",
+ "integrationCommitMerged": "2b3f457 (components/implementation, includes D-063 PressOptions.accepts and the grid-list contract revision 1)",
+ "resultCommit": "32dc441 (grid-list); dec8494 (model move)",
+ "status": "review",
+ "changedPaths": [
+  "packages/design-system/src/internal/collection-model.ts (new, moved from listbox)",
+  "packages/design-system/src/internal/collection.ts (CollectionSource lifted)",
+  "packages/design-system/src/behaviours/listbox/model.ts and types.ts (move only)",
+  "packages/design-system/src/internal/grid-strings.ts",
+  "packages/design-system/src/behaviours/grid-list/index.ts, model.ts, types.ts",
+  "packages/design-system/src/elements/grid-list.ts",
+  "packages/design-system/tests/browser/grid-list.spec.js",
+  "packages/design-system/docs/components/grid-list.md",
+  "packages/design-system/docs/implementation/reports/grid-list.json"
+ ],
+ "requirements": [
+  {
+   "id": "GRID-LIST-001",
+   "status": "covered",
+   "cases": 21,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-001 mode none has no selection state and ignores selection input",
+    "GRID-LIST-001 single toggle selects and deselects",
+    "GRID-LIST-001 single with disallowEmptySelection keeps the last key",
+    "GRID-LIST-001 single selecting another row replaces",
+    "GRID-LIST-001 multiple toggle reports keys in collection order",
+    "GRID-LIST-001 multiple with disallowEmptySelection refuses the last removal",
+    "GRID-LIST-001 multiple replace mode with a plain click",
+    "GRID-LIST-001 multiple replace mode with a control-modifier click",
+    "GRID-LIST-001 shift extends from the anchor",
+    "GRID-LIST-001 shift keeps non-contiguous keys",
+    "GRID-LIST-001 Space selects the focused row with toggle behaviour",
+    "GRID-LIST-001 arrows select on focus in replace behaviour",
+    "GRID-LIST-001 the non-contiguous modifier moves focus without selecting",
+    "GRID-LIST-001 selected all marks enabled rows",
+    "GRID-LIST-001 toggling one row out of all gives explicit keys",
+    "GRID-LIST-001 default selections of zero keys",
+    "GRID-LIST-001 default selections of one keys",
+    "GRID-LIST-001 default selections of several and absent keys",
+    "GRID-LIST-001 single mode keeps supplied keys until the next gesture",
+    "GRID-LIST-001 changing selectionMode keeps the committed selection",
+    "GRID-LIST-001 numeric keys are strings"
+   ]
+  },
+  {
+   "id": "GRID-LIST-002",
+   "status": "covered",
+   "cases": 19,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-002 up and down move between rows in arrow mode with 0 children",
+    "GRID-LIST-002 up and down move between rows in arrow mode with 1 children",
+    "GRID-LIST-002 up and down move between rows in arrow mode with 3 children",
+    "GRID-LIST-002 up and down move between rows in tab mode with 0 children",
+    "GRID-LIST-002 up and down move between rows in tab mode with 1 children",
+    "GRID-LIST-002 up and down move between rows in tab mode with 3 children",
+    "GRID-LIST-002 arrow mode ring through 0 children",
+    "GRID-LIST-002 arrow mode ring through 1 children",
+    "GRID-LIST-002 arrow mode ring through 3 children",
+    "GRID-LIST-002 ArrowLeft from the row enters the last child",
+    "GRID-LIST-002 tab mode Tab walks the children then leaves with 0 children",
+    "GRID-LIST-002 tab mode Tab walks the children then leaves with 1 children",
+    "GRID-LIST-002 tab mode Tab walks the children then leaves with 3 children",
+    "GRID-LIST-002 Shift+Tab from the first child leaves the grid",
+    "GRID-LIST-002 tab mode arrows do not traverse children",
+    "GRID-LIST-002 arrow mode Tab leaves the grid in one step",
+    "GRID-LIST-002 Tab entry is redirected to the focused row",
+    "GRID-LIST-002 Shift+Tab entry is redirected to the focused row",
+    "GRID-LIST-002 the grid keeps exactly one tab stop"
+   ]
+  },
+  {
+   "id": "GRID-LIST-003",
+   "status": "covered",
+   "cases": 25,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-003 focus mode row focuses the row",
+    "GRID-LIST-003 focus mode child focuses the first tabbable child",
+    "GRID-LIST-003 focus mode child falls back to the row without a tabbable child",
+    "GRID-LIST-003 focus mode child does not trap focus on the row",
+    "GRID-LIST-003 clicking a child-mode row moves focus into it",
+    "GRID-LIST-003 allowsArrowNavigation lets Up and Down leave a child under tab mode",
+    "GRID-LIST-003 allowsArrowNavigation does not traverse children with Left and Right",
+    "GRID-LIST-003 tab mode children keep arrows without allowsArrowNavigation",
+    "GRID-LIST-003 typeahead from a child follows the strategy (arrow)",
+    "GRID-LIST-003 typeahead from a child follows the strategy (tab)",
+    "GRID-LIST-003 text input arrows move the caret",
+    "GRID-LIST-003 ArrowLeft at the start (arrow mode) hands off only in arrow mode",
+    "GRID-LIST-003 ArrowRight at the end (arrow mode) hands off only in arrow mode",
+    "GRID-LIST-003 ArrowLeft at the start (tab mode) hands off only in arrow mode",
+    "GRID-LIST-003 typing in an input is not typeahead or selection",
+    "GRID-LIST-003 Home and End stay with the input",
+    "GRID-LIST-003 Mod+A in an input selects its text",
+    "GRID-LIST-003 vertical arrows move rows from a single-line input",
+    "GRID-LIST-003 a textarea keeps vertical arrows mid-text",
+    "GRID-LIST-003 a textarea hands vertical arrows off at its boundary",
+    "GRID-LIST-003 select keeps its arrows",
+    "GRID-LIST-003 number input keeps its arrows",
+    "GRID-LIST-003 contenteditable keeps its arrows",
+    "GRID-LIST-003 Escape in an input does not clear selection",
+    "GRID-LIST-003 composition keys in an input are ignored"
+   ]
+  },
+  {
+   "id": "GRID-LIST-004",
+   "status": "covered",
+   "cases": 14,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-004 a child button click does not act or select",
+    "GRID-LIST-004 Enter on a child button is not a row press",
+    "GRID-LIST-004 Space on a child button is not a row press",
+    "GRID-LIST-004 a touch tap on a child button is not a row press",
+    "GRID-LIST-004 clicking a text field does not select the row",
+    "GRID-LIST-004 the selection checkbox toggles only and does not act",
+    "GRID-LIST-004 the selection checkbox toggles with Space",
+    "GRID-LIST-004 a click on the drag handle does nothing to the row",
+    "GRID-LIST-004 Enter on the drag handle starts a keyboard drag and nothing else",
+    "GRID-LIST-004 clicking row text still acts",
+    "GRID-LIST-004 Enter acts on the row once and not from a child",
+    "GRID-LIST-004 a double click on a child is not a secondary action",
+    "GRID-LIST-004 a nested component control is not a row press",
+    "GRID-LIST-004 the synthetic opening click is not a second press"
+   ]
+  },
+  {
+   "id": "GRID-LIST-005",
+   "status": "covered",
+   "cases": 9,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-005 disabled row with behaviour all via disabledKeys is skipped and marked",
+    "GRID-LIST-005 disabled row with behaviour all via data-ui-disabled is skipped and marked",
+    "GRID-LIST-005 disabled row with behaviour all via host aria-disabled is skipped and marked",
+    "GRID-LIST-005 a disabled row ignores press, action and select all",
+    "GRID-LIST-005 a disabled row is not focusable",
+    "GRID-LIST-005 selection-only disabled row stays focusable and navigable",
+    "GRID-LIST-005 selection-only disabled row still acts",
+    "GRID-LIST-005 selection-only disabled row cannot be selected",
+    "GRID-LIST-005 switching disabledBehavior re-evaluates the focused row"
+   ]
+  },
+  {
+   "id": "GRID-LIST-006",
+   "status": "covered",
+   "cases": 15,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-006 controlled refusal leaves selection and still moves focus",
+    "GRID-LIST-006 controlled acceptance after a delay",
+    "GRID-LIST-006 controlled acceptance inside the listener",
+    "GRID-LIST-006 an unchanged controlled assignment does nothing",
+    "GRID-LIST-006 a different accepted value commits silently and resets the anchor",
+    "GRID-LIST-006 an obsolete pending request is not confused with the newer one",
+    "GRID-LIST-006 cancelling an uncontrolled request vetoes the commit",
+    "GRID-LIST-006 uncontrolled commit follows its request",
+    "GRID-LIST-006 switching from controlled to uncontrolled is rejected",
+    "GRID-LIST-006 switching from uncontrolled to controlled is rejected",
+    "GRID-LIST-006 an invalid selectedKeys is rejected",
+    "GRID-LIST-006 all-selection covers rows loaded later",
+    "GRID-LIST-006 selected keys outside the visible rows are kept",
+    "GRID-LIST-006 hidden rows stay in the collection for all-selection",
+    "GRID-LIST-006 select all with a load-more sentinel requests all"
+   ]
+  },
+  {
+   "id": "GRID-LIST-007",
+   "status": "covered",
+   "cases": 13,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-007 a section with a header is a labelled row group",
+    "GRID-LIST-007 a section without a header keeps its aria-label",
+    "GRID-LIST-007 headers never take focus, are never selected and are skipped",
+    "GRID-LIST-007 a mousedown on a header is prevented",
+    "GRID-LIST-007 navigation crosses section boundaries",
+    "GRID-LIST-007 a section without rows has no effect",
+    "GRID-LIST-007 the empty part follows the collection",
+    "GRID-LIST-007 an empty grid is one tab stop",
+    "GRID-LIST-007 an empty grid with a tabbable empty state leaves that as the stop",
+    "GRID-LIST-007 the load-more part is not a data row",
+    "GRID-LIST-007 select all never counts sections",
+    "GRID-LIST-007 a grid with only sections is empty",
+    "GRID-LIST-007 select all is not offered when empty"
+   ]
+  },
+  {
+   "id": "GRID-LIST-008",
+   "status": "covered",
+   "cases": 13,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-008 removing the focused row focuses the next row",
+    "GRID-LIST-008 removing the last focused row focuses the previous row",
+    "GRID-LIST-008 removing the only row focuses the root",
+    "GRID-LIST-008 removing a row whose child holds focus focuses the next row",
+    "GRID-LIST-008 removing the focused child keeps the row focused",
+    "GRID-LIST-008 removing the focused child in a child-mode row lands on the remaining child",
+    "GRID-LIST-008 disabling the focused row with behaviour all clears the focused key",
+    "GRID-LIST-008 disabling the focused row with behaviour selection keeps it",
+    "GRID-LIST-008 hiding the focused row recovers focus",
+    "GRID-LIST-008 reordering keeps focus on the same key",
+    "GRID-LIST-008 moving a row between sections keeps focus",
+    "GRID-LIST-008 a re-rendered focused row regains focus",
+    "GRID-LIST-008 recovery never changes selection"
+   ]
+  },
+  {
+   "id": "GRID-LIST-009",
+   "status": "covered",
+   "cases": 15,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-009 a link row opens on click while nothing is selected",
+    "GRID-LIST-009 a link row selects once something is selected",
+    "GRID-LIST-009 Enter opens a link row",
+    "GRID-LIST-009 the opening click carries the ctrlKey modifier",
+    "GRID-LIST-009 the opening click carries the metaKey modifier",
+    "GRID-LIST-009 the opening click carries the shiftKey modifier",
+    "GRID-LIST-009 the opening click carries the altKey modifier",
+    "GRID-LIST-009 Space selects a link row and never opens it",
+    "GRID-LIST-009 replace behaviour: click selects",
+    "GRID-LIST-009 replace behaviour: double click opens",
+    "GRID-LIST-009 using the anchor directly navigates natively",
+    "GRID-LIST-009 action detail carries the modifiers and href",
+    "GRID-LIST-009 a disabled link row does not open with behaviour all",
+    "GRID-LIST-009 a selection-only disabled link row still opens",
+    "GRID-LIST-009 a virtual click on a link row acts by policy"
+   ]
+  },
+  {
+   "id": "GRID-LIST-010",
+   "status": "covered",
+   "cases": 16,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-010 keyboard drag from the handle reorders through ui-drop",
+    "GRID-LIST-010 a row without a handle starts a keyboard drag with Enter",
+    "GRID-LIST-010 an action row needs Alt+Enter to start a keyboard drag",
+    "GRID-LIST-010 Escape cancels a keyboard drag",
+    "GRID-LIST-010 pointer drag from the row reorders",
+    "GRID-LIST-010 pointer drag reports one drop and ends the drag",
+    "GRID-LIST-010 handle mode starts drags only from the handle",
+    "GRID-LIST-010 handle mode ignores a native drag from the row",
+    "GRID-LIST-010 dragging a selected row carries the selection",
+    "GRID-LIST-010 an unselected row drags alone",
+    "GRID-LIST-010 the controller never moves rows",
+    "GRID-LIST-010 refusing a drop ends the drag as refused",
+    "GRID-LIST-010 an external drop inserts through ui-drop (sim-dt)",
+    "GRID-LIST-010 an unsupported drag type is not accepted (sim-dt)",
+    "GRID-LIST-010 inert rows and a disabled configuration are not draggable",
+    "GRID-LIST-010 drag messages go to the status part"
+   ]
+  },
+  {
+   "id": "GRID-LIST-011",
+   "status": "covered",
+   "cases": 13,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-011 navigating while rows load never uses a stale row",
+    "GRID-LIST-011 load-more emits once per cycle",
+    "GRID-LIST-011 scrolling away and back starts another cycle",
+    "GRID-LIST-011 a failed load does not re-request in a loop",
+    "GRID-LIST-011 new rows rebuild the observer",
+    "GRID-LIST-011 an obsolete sentinel report is ignored",
+    "GRID-LIST-011 scrollOffset 0 changes when the sentinel counts as near",
+    "GRID-LIST-011 scrollOffset 1 changes when the sentinel counts as near",
+    "GRID-LIST-011 a pending controlled request survives row replacement",
+    "GRID-LIST-011 an asynchronous action handler never receives a stale node",
+    "GRID-LIST-011 a late acceptance after removal is ignored",
+    "GRID-LIST-011 a host promise resolving after removal changes nothing",
+    "GRID-LIST-011 the loading row appears only while loading"
+   ]
+  },
+  {
+   "id": "GRID-LIST-012",
+   "status": "covered",
+   "cases": 13,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-012 RTL swaps the ring directions (ArrowLeft goes forward)",
+    "GRID-LIST-012 RTL swaps the ring directions (ArrowRight goes backward)",
+    "GRID-LIST-012 a vertical stack does not handle horizontal arrows under tab mode",
+    "GRID-LIST-012 a horizontal stack moves along the order (tab mode)",
+    "GRID-LIST-012 a horizontal stack reverses Left and Right in RTL",
+    "GRID-LIST-012 Home and End keep their meaning in RTL",
+    "GRID-LIST-012 horizontal arrow mode keeps Left and Right for the ring",
+    "GRID-LIST-012 grid layout: Down and Up keep the column (geometry)",
+    "GRID-LIST-012 grid layout: Left and Right follow the order (geometry)",
+    "GRID-LIST-012 grid layout: the first moves from every cell (geometry)",
+    "GRID-LIST-012 grid layout reverses horizontal moves in RTL (geometry)",
+    "GRID-LIST-012 horizontal grid layout: Left and Right keep the row (geometry)",
+    "GRID-LIST-012 horizontal grid layout: Up and Down follow the order (geometry)"
+   ]
+  },
+  {
+   "id": "GRID-LIST-013",
+   "status": "covered",
+   "cases": 5,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-013 grid layout behaves as tab with an explicit arrow option (geometry)",
+    "GRID-LIST-013 grid layout behaves as tab with an explicit tab option (geometry)",
+    "GRID-LIST-013 Tab walks the children in grid layout (geometry)",
+    "GRID-LIST-013 changing layout switches the strategy at once",
+    "GRID-LIST-013 allowsArrowNavigation still applies in grid layout (geometry)"
+   ]
+  },
+  {
+   "id": "GRID-LIST-014",
+   "status": "covered",
+   "cases": 11,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-014 options assigned before upgrade are recovered",
+    "GRID-LIST-014 a late cell makes the element ready",
+    "GRID-LIST-014 a new options snapshot replaces the previous one",
+    "GRID-LIST-014 explicit options beat attributes and later attributes update",
+    "GRID-LIST-014 the selection-mode attribute maps to its option and ignores invalid values",
+    "GRID-LIST-014 the layout attribute maps to its option and ignores invalid values",
+    "GRID-LIST-014 the keyboard-navigation-behavior attribute maps to its option and ignores invalid values",
+    "GRID-LIST-014 boolean attributes use presence",
+    "GRID-LIST-014 refused options restore the last accepted snapshot",
+    "GRID-LIST-014 refresh reconciles synchronously without requests",
+    "GRID-LIST-014 a user action emits one request during reconciliation"
+   ]
+  },
+  {
+   "id": "GRID-LIST-015",
+   "status": "covered",
+   "cases": 12,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-015 reconnect preserves uncontrolled selection",
+    "GRID-LIST-015 reconnect resets transient state",
+    "GRID-LIST-015 a second attachment on one root is rejected",
+    "GRID-LIST-015 an obsolete handle cannot change a new attachment",
+    "GRID-LIST-015 destroy is idempotent and releases every write",
+    "GRID-LIST-015 a removed grid typeahead timer fires nothing",
+    "GRID-LIST-015 a removed grid long-press timer fires nothing",
+    "GRID-LIST-015 a removed grid load observer reports nothing",
+    "GRID-LIST-015 no event reaches the host after removal",
+    "GRID-LIST-015 a pending announcement frame announces nothing after removal",
+    "GRID-LIST-015 a removed grid suppresses no document key",
+    "GRID-LIST-015 a replacement grid with the same ids is isolated"
+   ]
+  },
+  {
+   "id": "GRID-LIST-016",
+   "status": "covered",
+   "cases": 7,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-016 two grid lists are independent",
+    "GRID-LIST-016 a nested component parts are excluded",
+    "GRID-LIST-016 keys inside a nested component never reach the grid",
+    "GRID-LIST-016 a nested grid list is a separate instance",
+    "GRID-LIST-016 destroy preserves later host writes",
+    "GRID-LIST-016 destroy restores only the last-owned writes",
+    "GRID-LIST-016 a host role is restored on destroy"
+   ]
+  },
+  {
+   "id": "GRID-LIST-017",
+   "status": "covered",
+   "cases": 24,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-017 scenario selection passes on the first run",
+    "GRID-LIST-017 scenario ring passes on the first run",
+    "GRID-LIST-017 scenario typeahead passes on the first run",
+    "GRID-LIST-017 scenario recovery passes on the first run",
+    "GRID-LIST-017 scenario drag passes on the first run",
+    "GRID-LIST-017 scenario loader passes on the first run",
+    "GRID-LIST-017 scenario checkbox passes on the first run",
+    "GRID-LIST-017 scenario nested passes on the first run",
+    "GRID-LIST-017 scenario selection passes on the second run",
+    "GRID-LIST-017 scenario ring passes on the second run",
+    "GRID-LIST-017 scenario typeahead passes on the second run",
+    "GRID-LIST-017 scenario recovery passes on the second run",
+    "GRID-LIST-017 scenario drag passes on the second run",
+    "GRID-LIST-017 scenario loader passes on the second run",
+    "GRID-LIST-017 scenario checkbox passes on the second run",
+    "GRID-LIST-017 scenario nested passes on the second run",
+    "GRID-LIST-017 scenario nested passes in the reversed order",
+    "GRID-LIST-017 scenario checkbox passes in the reversed order",
+    "GRID-LIST-017 scenario loader passes in the reversed order",
+    "GRID-LIST-017 scenario drag passes in the reversed order",
+    "GRID-LIST-017 scenario recovery passes in the reversed order",
+    "GRID-LIST-017 scenario typeahead passes in the reversed order",
+    "GRID-LIST-017 scenario ring passes in the reversed order",
+    "GRID-LIST-017 scenario selection passes in the reversed order"
+   ]
+  },
+  {
+   "id": "GRID-LIST-101",
+   "status": "covered",
+   "cases": 12,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-101 grid, row and gridcell roles (none)",
+    "GRID-LIST-101 grid, row and gridcell roles (multiple)",
+    "GRID-LIST-101 aria-selected appears only on selectable rows (mode)",
+    "GRID-LIST-101 aria-selected appears only on selectable rows (disabled key)",
+    "GRID-LIST-101 a row's name comes from data-ui-text",
+    "GRID-LIST-101 a row's name comes from a label part",
+    "GRID-LIST-101 a row's name comes from the text content",
+    "GRID-LIST-101 a host aria-label wins",
+    "GRID-LIST-101 a host aria-labelledby wins",
+    "GRID-LIST-101 the description joins the row name",
+    "GRID-LIST-101 generated ids are removed on destroy",
+    "GRID-LIST-101 the accessibility tree exposes grid structure"
+   ]
+  },
+  {
+   "id": "GRID-LIST-102",
+   "status": "covered",
+   "cases": 12,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-102 Tab entry chooses the first row",
+    "GRID-LIST-102 Tab entry chooses the first selected row",
+    "GRID-LIST-102 Shift+Tab entry chooses the last row",
+    "GRID-LIST-102 Shift+Tab entry chooses the last selected row",
+    "GRID-LIST-102 entry selects the row in replace behaviour",
+    "GRID-LIST-102 clicking the root background does not focus it",
+    "GRID-LIST-102 autoFocus true focuses the expected target",
+    "GRID-LIST-102 autoFocus first focuses the expected target",
+    "GRID-LIST-102 autoFocus last focuses the expected target",
+    "GRID-LIST-102 autoFocus prefers the first selected row",
+    "GRID-LIST-102 autoFocus waits for rows",
+    "GRID-LIST-102 the focused key survives leaving and returning"
+   ]
+  },
+  {
+   "id": "GRID-LIST-103",
+   "status": "covered",
+   "cases": 24,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-103 Home and End move focus",
+    "GRID-LIST-103 control+Shift+End extends in multiple mode",
+    "GRID-LIST-103 Home and End select in replace behaviour",
+    "GRID-LIST-103 PageDown jumps to the end when the grid does not scroll",
+    "GRID-LIST-103 PageUp jumps to the end when the grid does not scroll",
+    "GRID-LIST-103 Shift+Arrow extends the range",
+    "GRID-LIST-103 Shift+Home without the control modifier only moves focus",
+    "GRID-LIST-103 Mod+A selects all in multiple mode",
+    "GRID-LIST-103 Mod+A when everything is selected is handled without a request",
+    "GRID-LIST-103 Mod+A is not handled in single mode",
+    "GRID-LIST-103 Escape clears the selection",
+    "GRID-LIST-103 Escape does not clear with escapeKeyBehavior none",
+    "GRID-LIST-103 Escape does not clear with disallowEmptySelection",
+    "GRID-LIST-103 Escape does not clear with an empty selection",
+    "GRID-LIST-103 typeahead matches a prefix and never selects",
+    "GRID-LIST-103 a repeated character cycles through matches",
+    "GRID-LIST-103 the typeahead buffer resets after a second (clock)",
+    "GRID-LIST-103 typeahead ignores case and accents",
+    "GRID-LIST-103 typeahead follows the lang attribute",
+    "GRID-LIST-103 typeahead clears on no match",
+    "GRID-LIST-103 disallowTypeAhead turns typeahead off",
+    "GRID-LIST-103 Space extends an active search",
+    "GRID-LIST-103 composing keys are not typeahead",
+    "GRID-LIST-103 typeahead skips inert rows"
+   ]
+  },
+  {
+   "id": "GRID-LIST-104",
+   "status": "covered",
+   "cases": 18,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-104 toggle behaviour acts while nothing is selected",
+    "GRID-LIST-104 toggle behaviour selects once something is selected",
+    "GRID-LIST-104 replace behaviour: click selects",
+    "GRID-LIST-104 replace behaviour: double click acts",
+    "GRID-LIST-104 replace behaviour: Enter acts",
+    "GRID-LIST-104 replace behaviour: Space selects",
+    "GRID-LIST-104 a touch tap acts (sim-pointer)",
+    "GRID-LIST-104 a touch long press selects and switches to toggle (sim-pointer, clock)",
+    "GRID-LIST-104 a touch scroll selects nothing (sim-pointer)",
+    "GRID-LIST-104 a touch tap without actions toggles (sim-pointer)",
+    "GRID-LIST-104 the runtime behaviour returns to replace when the selection empties (sim-pointer, clock)",
+    "GRID-LIST-104 select on press up waits for the release",
+    "GRID-LIST-104 releasing elsewhere selects nothing in press-up mode",
+    "GRID-LIST-104 Space and Enter defaults follow pressability",
+    "GRID-LIST-104 a press on the root or an inert row does not move focus",
+    "GRID-LIST-104 text can still be selected from a field in a row",
+    "GRID-LIST-104 one gesture produces one action",
+    "GRID-LIST-104 a virtual click selects or acts by policy"
+   ]
+  },
+  {
+   "id": "GRID-LIST-105",
+   "status": "covered",
+   "cases": 10,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-105 the selection checkbox is named for its row",
+    "GRID-LIST-105 the checkbox reflects selection",
+    "GRID-LIST-105 the checkbox always toggles whatever the behaviour",
+    "GRID-LIST-105 the checkbox toggles with Space",
+    "GRID-LIST-105 modifiers do not change a checkbox toggle",
+    "GRID-LIST-105 a refused checkbox toggle snaps back",
+    "GRID-LIST-105 an accepted checkbox toggle commits when accepted",
+    "GRID-LIST-105 the checkbox is disabled when selection is not possible (mode none)",
+    "GRID-LIST-105 the checkbox is disabled for a disabled key",
+    "GRID-LIST-105 host-authored checkbox attributes are kept"
+   ]
+  },
+  {
+   "id": "GRID-LIST-106",
+   "status": "covered",
+   "cases": 10,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-106 the handle is labelled for one row",
+    "GRID-LIST-106 the handle is labelled for a selected group",
+    "GRID-LIST-106 Enter on the handle starts a drag",
+    "GRID-LIST-106 Space on the handle starts a drag",
+    "GRID-LIST-106 a press on the handle in item mode drags the row",
+    "GRID-LIST-106 handle mode makes only the handle draggable",
+    "GRID-LIST-106 selection waits for the release in item mode: true",
+    "GRID-LIST-106 selection waits for the release in handle mode: false",
+    "GRID-LIST-106 a text drag from an input is the browser own",
+    "GRID-LIST-106 an inert row has no drag source"
+   ]
+  },
+  {
+   "id": "GRID-LIST-107",
+   "status": "covered",
+   "cases": 21,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-107 route drop accepts exactly its targets (unit)",
+    "GRID-LIST-107 route reorder accepts exactly its targets (unit)",
+    "GRID-LIST-107 route move accepts exactly its targets (unit)",
+    "GRID-LIST-107 route insert accepts exactly its targets (unit)",
+    "GRID-LIST-107 route itemDrop accepts exactly its targets (unit)",
+    "GRID-LIST-107 route rootDrop accepts exactly its targets (unit)",
+    "GRID-LIST-107 keyboard targets follow the focused row then root, on and after",
+    "GRID-LIST-107 pointer positions map to drop targets (on) (sim-dt, geometry)",
+    "GRID-LIST-107 pointer positions map to drop targets (before) (sim-dt, geometry)",
+    "GRID-LIST-107 pointer positions map to drop targets (after) (sim-dt, geometry)",
+    "GRID-LIST-107 hit testing honours direction and orientation (unit)",
+    "GRID-LIST-107 an RTL horizontal grid maps positions in reverse (sim-dt, geometry)",
+    "GRID-LIST-107 reorder stays within one section (same section reorders)",
+    "GRID-LIST-107 reorder stays within one section (across sections moves)",
+    "GRID-LIST-107 a keyboard drag enters after the focused row",
+    "GRID-LIST-107 a keyboard drag enters after the last selected row",
+    "GRID-LIST-107 a keyboard drag with nothing focused or selected starts at the first valid target",
+    "GRID-LIST-107 inserted rows are selected and focused (sim-dt, clock)",
+    "GRID-LIST-107 an on-row drop focuses the target (sim-dt, clock)",
+    "GRID-LIST-107 a reorder keeps focus on the moved row",
+    "GRID-LIST-107 dwelling on a row activates it (sim-dt, clock)"
+   ]
+  },
+  {
+   "id": "GRID-LIST-108",
+   "status": "covered",
+   "cases": 4,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-108 the load-more part projects activity only",
+    "GRID-LIST-108 the loading row role needs content (with content)",
+    "GRID-LIST-108 the loading row role needs content (without content)",
+    "GRID-LIST-108 attaching with a distant sentinel emits nothing"
+   ]
+  },
+  {
+   "id": "GRID-LIST-109",
+   "status": "covered",
+   "cases": 13,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-109 selecting one row is announced by name",
+    "GRID-LIST-109 deselecting one row is announced by name",
+    "GRID-LIST-109 a second row announces the count",
+    "GRID-LIST-109 select all announces all items",
+    "GRID-LIST-109 replace behaviour announces the selected row",
+    "GRID-LIST-109 a change while the grid is unfocused is silent (clock)",
+    "GRID-LIST-109 without a status part nothing is announced or injected",
+    "GRID-LIST-109 attaching announces nothing",
+    "GRID-LIST-109 loading is announced once",
+    "GRID-LIST-109 no results is announced once",
+    "GRID-LIST-109 the long-press hint follows behaviour, actions and modality",
+    "GRID-LIST-109 the long-press hint is absent in toggle behaviour",
+    "GRID-LIST-109 host messages replace the defaults"
+   ]
+  },
+  {
+   "id": "GRID-LIST-110",
+   "status": "covered",
+   "cases": 9,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-110 root projections follow the collection and options (layout, orientation)",
+    "GRID-LIST-110 root projections follow the collection (empty)",
+    "GRID-LIST-110 row tokens follow selection and disability",
+    "GRID-LIST-110 the pressed token follows an active press",
+    "GRID-LIST-110 selection-only disability projects unavailable",
+    "GRID-LIST-110 drag projections come from the shared module",
+    "GRID-LIST-110 readiness is projected as explicit strings",
+    "GRID-LIST-110 the controller writes no style or class",
+    "GRID-LIST-110 native selectors cover focus states"
+   ]
+  },
+  {
+   "id": "GRID-LIST-111",
+   "status": "covered",
+   "cases": 6,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-111 focusKey moves focus to a focusable row",
+    "GRID-LIST-111 focusKey null focuses the root",
+    "GRID-LIST-111 focusKey honours preventScroll",
+    "GRID-LIST-111 readouts report current state",
+    "GRID-LIST-111 a destroyed handle is inert and keeps its readouts",
+    "GRID-LIST-111 refresh and update after destroy do nothing"
+   ]
+  },
+  {
+   "id": "GRID-LIST-112",
+   "status": "covered",
+   "cases": 6,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-112 a mounted subset exposes row and column positions (host-subset)",
+    "GRID-LIST-112 navigation reveals unmounted rows (host-subset)",
+    "GRID-LIST-112 select all uses the entries (host-subset)",
+    "GRID-LIST-112 typeahead reaches unmounted rows (host-subset)",
+    "GRID-LIST-112 an unmounted focused row stays the focused key (host-subset)",
+    "GRID-LIST-112 a mounted key outside the entries is an error (host-subset)"
+   ]
+  },
+  {
+   "id": "GRID-LIST-113",
+   "status": "covered",
+   "cases": 5,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-113 the grid adds nothing to the form",
+    "GRID-LIST-113 embedded fields submit normally",
+    "GRID-LIST-113 a named selection checkbox follows the selection",
+    "GRID-LIST-113 an inert row keeps its named field in FormData",
+    "GRID-LIST-113 form reset does not change selection"
+   ]
+  },
+  {
+   "id": "GRID-LIST-114",
+   "status": "covered",
+   "cases": 13,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-114 a missing key is invalid",
+    "GRID-LIST-114 an empty key is invalid (direct attachment throws and leaves nothing)",
+    "GRID-LIST-114 a duplicate key is invalid",
+    "GRID-LIST-114 a row key equal to a section key is invalid",
+    "GRID-LIST-114 a row without a cell is invalid",
+    "GRID-LIST-114 a row with two cells is invalid",
+    "GRID-LIST-114 a selection checkbox that is not a checkbox is invalid",
+    "GRID-LIST-114 a drag handle that is not a button is invalid",
+    "GRID-LIST-114 a link that is not an anchor is invalid",
+    "GRID-LIST-114 two drag handles is invalid",
+    "GRID-LIST-114 an empty part without a cell is invalid",
+    "GRID-LIST-114 a section inside a section is invalid",
+    "GRID-LIST-114 dynamic invalid input is reported once and recovered"
+   ]
+  },
+  {
+   "id": "GRID-LIST-115",
+   "status": "covered",
+   "cases": 7,
+   "projects": [
+    "chromium",
+    "firefox",
+    "webkit"
+   ],
+   "caseTitles": [
+    "GRID-LIST-115 an inert row cell is inert only while disabled",
+    "GRID-LIST-115 a host-authored inert is never removed",
+    "GRID-LIST-115 controls in an inert row cannot be used",
+    "GRID-LIST-115 the checkbox and handle of an inert row are inert",
+    "GRID-LIST-115 selection-only disability leaves embedded controls working",
+    "GRID-LIST-115 an inert link row does not open",
+    "GRID-LIST-115 enabled neighbours are unaffected"
+   ]
+  }
+ ],
+ "commands": [
+  {
+   "command": "npm run build:browser",
+   "cwd": "packages/design-system",
+   "exit": 0
+  },
+  {
+   "command": "KEEL_TEST_PORT=43222 KEEL_TEST_OUTPUT=test-results/grid-list npx playwright test -c playwright.config.js tests/browser/grid-list.spec.js tests/browser/listbox.spec.js --workers=1",
+   "cwd": "packages/design-system",
+   "exit": 0,
+   "result": "2610 passed (4.1m), 0 failed: grid-list 415 cases per engine, listbox 455 per engine"
+  },
+  {
+   "command": "npx tsc -p tsconfig.json --noEmit",
+   "cwd": "packages/design-system",
+   "exit": 0
+  },
+  {
+   "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/grid-list src/elements/grid-list.ts src/internal/grid-strings.ts src/internal/collection-model.ts src/internal/collection.ts src/behaviours/listbox tests/browser/grid-list.spec.js",
+   "cwd": "packages/design-system",
+   "exit": 0
+  },
+  {
+   "command": "model move commit: KEEL_TEST_PORT=43222 ... playwright test tests/browser/listbox.spec.js --workers=1 (unmodified spec)",
+   "exit": 0,
+   "result": "1365 passed"
+  }
+ ],
+ "browserResults": [
+  {
+   "project": "chromium",
+   "grid-list": {
+    "passed": 415,
+    "failed": 0,
+    "skipped": 0
+   },
+   "listbox": {
+    "passed": 455,
+    "failed": 0,
+    "skipped": 0
+   }
+  },
+  {
+   "project": "firefox",
+   "grid-list": {
+    "passed": 415,
+    "failed": 0,
+    "skipped": 0
+   },
+   "listbox": {
+    "passed": 455,
+    "failed": 0,
+    "skipped": 0
+   }
+  },
+  {
+   "project": "webkit",
+   "grid-list": {
+    "passed": 415,
+    "failed": 0,
+    "skipped": 0
+   },
+   "listbox": {
+    "passed": 455,
+    "failed": 0,
+    "skipped": 0
+   }
+  }
+ ],
+ "verificationLevel": "Local end-to-end in three real browser engines against the built plain-HTML element and the direct-attachment behaviour, with the real shared services (press with accepts, dnd, sentinel, delegate). Nothing deployed.",
+ "simulationBoundaries": {
+  "real": [
+   "mouse clicks, double clicks and presses, keyboard navigation, Tab and Shift+Tab, typeahead, ring traversal, selection checkbox, drag handle keyboard drags, Chromium and WebKit native mouse drags between rows, form submission via FormData"
+  ],
+  "sim-pointer": [
+   "touch tap, long press, touch scroll cancel, touch tap on a child (constructed PointerEvents; no physical touch)"
+  ],
+  "sim-ime": [
+   "composition guards (constructed KeyboardEvents)"
+  ],
+  "sim-dt": [
+   "Firefox native row drags (twin of the real Chromium and WebKit drags), external drops, eligibility and hit testing probes"
+  ],
+  "host-subset": [
+   "source / mounted subset with a spec-defined renderer (GRID-LIST-112)"
+  ],
+  "geometry": [
+   "grid layout, horizontal grid, RTL grid, load-more distances (each fixture asserts its layout guard first)"
+  ],
+  "unit": [
+   "selection key coercion, route eligibility, hit testing"
+  ]
+ },
+ "resourceChecks": [
+  "expectReleased ran after every case in all three engines (attachments, machines, listeners, timers, frames, observers, subscriptions, operations return to the detached baseline)",
+  "GRID-LIST-015 black-box regressions: typeahead timer, long-press timer, load observer, document key suppression, late events after removal, a pending announcement frame, and a same-id replacement receive nothing from a removed instance"
+ ],
+ "sourceDifferences": [
+  "SD-1 to SD-12 and OB-1 to OB-6 as frozen in the contract (revision 1).",
+  "Observed: lifetime() words the duplicate-attachment error 'grid-list is already attached' (kind string), the contract text says 'GridList is already attached'."
+ ],
+ "contractIssues": [
+  "CI-1 (shared dnd.ts, OB-7): a keyboard Enter on the drag-handle button starts a virtual drag from the click that Enter produces on key down, and the key release of that same Enter is then delivered to the new session and cancels it at once (ui-drag-end reason cancel). Space is unaffected because its click comes on release. GridList works around it: it prevents the default of Enter or Space on a handle and starts a keyboard session with DragSourceHandle.start('keyboard') on the key release. Proposed module fix: when a session starts from an affordance click, absorb the key release of the key that produced it (as the pending-start path of the row does).",
+  "CI-2 (probe observation): the drag probe showed Firefox delivering trusted native dragstart events for real mouse drags under Playwright (button inside a draggable row and a text input), which D-036 says it does not. GridList specs still use the labelled sim-dt twin in Firefox, so real Firefox row drags are not exercised; the observation is recorded for the orchestrator.",
+  "CI-3 (probe observation): in WebKit a text drag that starts in an input inside a draggable row reports the row as the dragstart target, so the root cannot tell it from a row drag and the row drag starts; Chromium and Firefox report the input and the controller leaves the native text drag alone. Not asserted in WebKit."
+ ],
+ "newRequirementIds": [
+  "GRID-LIST-101",
+  "GRID-LIST-102",
+  "GRID-LIST-103",
+  "GRID-LIST-104",
+  "GRID-LIST-105",
+  "GRID-LIST-106",
+  "GRID-LIST-107",
+  "GRID-LIST-108",
+  "GRID-LIST-109",
+  "GRID-LIST-110",
+  "GRID-LIST-111",
+  "GRID-LIST-112",
+  "GRID-LIST-113",
+  "GRID-LIST-114",
+  "GRID-LIST-115"
+ ],
+ "blockers": [],
+ "unprovenOrGaps": [
+  "Matrix coverage: 415 cases per engine were written against the contract's 422. Short of the matrix: 005 (9 of 10), 007 (13 of 14), 008 (13 of 14, no dedicated focusout-null case), 013 (5 of 6), 104 (18 of 20, no key-default case for a non-pressable row and no long press on an interactive child), 106 (10 of 12, one text-drag twin and one inert-handle case merged), 111 (6 of 8, readout and focusKey cases merged). Some cases are weaker than the matrix wording: 009 modifier cases assert the flags of the dispatched click only (G-8), 107 RTL horizontal hit testing asserts the hovered key only, 112 has no deferred row.",
+  "G-1 virtualizer, G-2 scroll container paging and scroll restore, G-4 physical touch and OS long press, G-5 IME and assistive technology (how presentational headers and inert cells are read), G-6 edge auto-scroll, G-7 drop indicators and previews, G-9 touch availability in Firefox (sim-pointer twins run in every engine), G-10 Safari Full Keyboard Access tab order.",
+  "One WebKit pointer press was lost under load in an earlier full run (GRID-LIST-104 toggle behaviour acts while nothing is selected, 'No pointerdown reached the target in 4 real mouse presses', D-039); it passed alone and in the final run.",
+  "Real Firefox native row drags are exercised only through the sim-dt twin."
+ ],
+ "notes": "Do not describe the family as verified. First full run: 1239 passed, 6 failed (a Home and End assertion that depended on macOS caret policy in Firefox and WebKit, a WebKit pointer-input loss, and a mount fixture that left the grid focused); the cases were corrected or re-run alone and the last full run passed 2610 of 2610 with no code change between. 13.5 assumptions were probed in all three engines before implementation: setting checked inside a change listener reverts the toggle without a second event; inert on a cell blocks focus and clicks; selectionStart is null for email and number inputs; element.click() has detail 0; a press on a button inside a draggable row drags the row."
+}
