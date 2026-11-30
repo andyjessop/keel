@@ -1604,3 +1604,18 @@ Frozen by the orchestrator on 2026-11-30 against integration commit 8f72331. The
 - **A-6.** Delete the legacy `src/behaviours/combobox/combobox.spec.ts` (a Vitest browser spec that never ran, decision D-009, and imports the old API). Keep the full matrix.
 - **A-7.** Remaining SD items and B-1 to B-13 are recorded compatibility differences and breaking changes, not user-approved deviations. The orchestrator updates the Combobox section of `docs/contracts.md` at integration; put migration notes in `docs/components/combobox.md`.
 - **A-8.** If a section 11.6 assumption fails during implementation, return a contract issue before weakening a row. Use `pointerPress`/`pointerPressAt` (D-047). Before implementing: delete your untracked draft, merge the integration branch and confirm the hash.
+
+## Orchestrator correction (revision 2)
+
+Accepted after the first Phase B report (`ca2d240`).
+
+- **A-R2-1 (section 6.4).** The outside-press predicate also excludes the `value` part, so a removal control inside a host-rendered value does not dismiss the popup.
+- **A-R2-2 (custom commits).** With `allowsCustomValue`, Enter commits the typed text once per distinct text; pressing Enter again on the same committed text does not commit again.
+
+## Orchestrator correction (revision 3)
+
+Recorded at integration of `b8ce5fc`.
+
+- **A-R3-1 (hover highlight).** Hover moving the highlight (source `shouldFocusOnHover`) is listbox behaviour, not combobox behaviour. The listbox's `HOVER` transition now accepts virtual focus (listbox revision 2), and the combobox's own popup `pointermove` listener is removed. The combobox passes `shouldFocusOnHover: true` to its listbox.
+- **A-R3-2 (section-change announcement).** On Apple platforms the source's `focusAnnouncement` is implemented: when the highlight moves into a different section, the announcer says "Entered group …". The Apple selection announcement is implemented but has no assertion; that is an evidence gap, not a claim.
+- **A-R3-3 (coverage level).** Every one of the 298 matrix rows has a named case (`reports/combobox.json`, `matrixReconciliation`). Several cases assert a reduced form of the row's observable list: 009 beyond the count, 103 nested-overlay isolation, 004 real IME only in Chromium (CDP), 006 pointer cancel by a dispatched `pointercancel`, 008 one case per variant. These are recorded as reduced evidence, not full proof.

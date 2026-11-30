@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "familyId": "radio-group",
+  "attemptId": "radio-group-1",
+  "baseCommit": "48051fa0d14090706abb22c4f99544147ba409a0",
+  "worktree": "/Users/andy/dev/keel/.worktrees/radio-group",
+  "branch": "comp/radio-group",
+  "contract": {
+    "path": "packages/design-system/docs/implementation/contracts/radio-group.md",
+    "sha256": null,
+    "state": "drafting"
+  },
+  "conventions": {
+    "path": "packages/design-system/docs/implementation/conventions.md",
+    "sha256": "87e11f8ff61ab3304fcd2e805399413e4bcfe5b2a83ff5ad3ee9cd3a1934f010"
+  },
+  "sharedRules": {
+    "path": "docs/component-kit/contracts/shared-rules.md",
+    "sha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851"
+  },
+  "browserContract": {
+    "path": "docs/component-kit/contracts/browser-tests.md",
+    "sha256": "f58627c7a064cddb5e73d2c8c163a416bdd227a42198a71206a4b0dfcd167149"
+  },
+  "brief": {
+    "path": "docs/component-kit/components/radio-group.md",
+    "sha256": "c4375d087b914c28db543d94a7d971cf98f236e8db990dd23571d706d8747978"
+  },
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "sourceSlice": "packages/design-system/docs/implementation/slices/radio-group.json",
+  "tag": "ui-radio-group",
+  "dependencies": [
+    "form"
+  ],
+  "capabilities": [
+    "K05",
+    "K07",
+    "K09",
+    "K12",
+    "K13",
+    "K29"
+  ],
+  "ownedParts": [
+    "RadioGroup",
+    "Radio",
+    "RadioField",
+    "RadioButton"
+  ],
+  "requirementIds": [
+    "RADIO-GROUP-001",
+    "RADIO-GROUP-002",
+    "RADIO-GROUP-003",
+    "RADIO-GROUP-004",
+    "RADIO-GROUP-005",
+    "RADIO-GROUP-006",
+    "RADIO-GROUP-007",
+    "RADIO-GROUP-008",
+    "RADIO-GROUP-009",
+    "RADIO-GROUP-010",
+    "RADIO-GROUP-011",
+    "RADIO-GROUP-012",
+    "RADIO-GROUP-013"
+  ],
+  "allowedPaths": [
+    "packages/design-system/src/behaviours/radio-group/",
+    "packages/design-system/src/elements/radio-group.ts",
+    "packages/design-system/tests/browser/radio-group.spec.js",
+    "packages/design-system/docs/components/radio-group.md",
+    "packages/design-system/docs/implementation/contracts/radio-group.md",
+    "packages/design-system/docs/implementation/reports/radio-group.json"
+  ],
+  "forbiddenSharedPaths": [
+    "package.json",
+    "package-lock.json",
+    "packages/design-system/package.json",
+    "packages/design-system/src/internal/",
+    "packages/design-system/src/elements/base.ts",
+    "packages/design-system/tests/browser/support/",
+    "packages/design-system/vite.browser.config.ts",
+    "packages/design-system/playwright.config.js",
+    "packages/design-system/biome.json",
+    "packages/design-system/src/index.ts",
+    "packages/design-system/docs/implementation/ (except your contract and report)"
+  ],
+  "browserTestFile": "packages/design-system/tests/browser/radio-group.spec.js",
+  "testPort": 43234,
+  "requiredProjects": [
+    "chromium",
+    "firefox",
+    "webkit"
+  ],
+  "reportPath": "packages/design-system/docs/implementation/reports/radio-group.json"
+}

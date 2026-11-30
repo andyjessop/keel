@@ -36,15 +36,11 @@ The narrow version 1 menu has been replaced by the full menu family: sections, s
 
 ## Popover
 
-Parts: native button `trigger` and named, ID-bearing `popup`. Options: `disabled`, `defaultOpen`, `side`, `align`, `onOpenChange`. React: `label`, `trigger`, `children`, optional `className` (root), `popupClassName`, `triggerClassName`, `triggerVariant` (`outline` | `ghost`), imperative `ref`. Element: `ui-popover`.
-
-Owned: trigger `disabled`, `aria-controls`, `aria-expanded`, `popovertarget`; popup `popover` and position styles. Ordinary content keeps normal document Tab navigation and receives no menu/listbox roles. Native `toggle` reconciles actual state, including coalesced events. Local CSS inheritance and native popup ancestry are preserved. Native links and native declarative popovers are alternatives when operation without JavaScript is necessary.
+The version 1 popover has been replaced by the full popover family: placement with flipping and boundaries, arrows, trigger and anchor relationships, modal and non-modal behaviour, scroll and focus-out dismissal, and entering and exiting transitions. The consumer documentation, including migration notes from version 1, is `docs/components/popover.md`; the frozen contract is `docs/implementation/contracts/popover.md`.
 
 ## Tooltip
 
-Parts: a focusable `trigger`; an ID-bearing text-only `popup`. No focusable descendants. Options: `hoverDelay` (500 ms), `leaveDelay` (100 ms), `disabled`, `side`, `align`. React: `label` is description text; `children` is the button's accessible label/content. Element: `ui-tooltip`.
-
-Owned: popup `role="tooltip"`, `popover="manual"`, positioning; trigger `aria-describedby` tokens. Existing description tokens are preserved. Focus opens immediately; mouse/pen hover waits. Pointer transfer between trigger and surface uses departure grace. Escape is intercepted only while visible and suppresses reopening until the initiating focus/hover ends. It does not close a parent dialog. No focus movement or `aria-expanded`. Touch interaction is not required for discovery. Never make tooltip text the sole accessible name or the only place essential instructions appear.
+The version 1 tooltip has been replaced by the full tooltip family, built on the popover's trigger relationship: hover and focus delays with a per-document warm-up and cool-down, departure grace between trigger and popup, Escape handling, controlled open, and entering and exiting transitions. The consumer documentation, including migration notes from the first tooltip, is `docs/components/tooltip.md`; the frozen contract is `docs/implementation/contracts/tooltip.md`.
 
 ## Tabs
 
@@ -58,13 +54,7 @@ The full contract is `docs/implementation/contracts/tabs.md`; consumer documenta
 
 ## Combobox
 
-Parts: labelled native `input`; named, ID-bearing `popup`; stable ID-bearing `option` nodes with `data-ui-value`; persistent `status`; optional hidden input `value` with a host-supplied `name`. Options: supplied `options: {value:string,label:string,disabled?:boolean}[]`, `value`, `defaultValue`, `inputValue`, `defaultInputValue`, `loading`, `disabled`, `side`, `align`, and callbacks below. React adds `label`, `name`, `placeholder`, `description`, `invalid`. Element: `ui-combobox`.
-
-The host filters/fetches and renders **exactly** the supplied options before reconciliation. Values are unique; there are no groups, creation, chips, rich descendants, virtualisation or multiselect. Empty/loading text is outside the option collection.
-
-Owned: input `role`, `aria-autocomplete`, `aria-controls`, `aria-expanded`, `aria-activedescendant`, enhancement `disabled` and display value; popup `role`, `popover`, `aria-busy`, geometry; options `role`, `aria-selected`, `aria-disabled`, `data-highlighted`; status `role`, `aria-live`, count/loading text; hidden input value and disabled state. The text input is not the submitted field. The hidden input submits the committed value (`''` for null) and is disabled with the widget.
-
-`onValueChange` receives `{value:string|null,label:string,reason:'select'|'clear'|'reset',originalEvent?}`. `onInputValueChange` receives `{value:string,reason:'input'|'select'|'blur'|'clear'|'reset',originalEvent?}`. Typing opens and requests query text. Arrow keys navigate enabled results without moving DOM focus and stop at endpoints. Enter prevents submission only when an active result is accepted. IME composition does not select. Home/End and editing shortcuts remain native. Tab closes without selecting; Escape closes without clearing committed value. Pointer selection survives blur without cancelling touch pointer-down. Blur restores the committed label (or requests it from a controlled host). A temporarily absent option retains committed value and its known label. `clear()` on the direct controller requests null explicitly. Form reset restores uncontrolled defaults and emits requests in controlled mode. Required-selection validation and errors belong to the application; `required` display text cannot validate selection.
+The narrow version 1 combobox (host-supplied options, single value, no sections) has been replaced by the full combobox family, built on the listbox collection: sections, single and multiple selection, custom values, menu triggers, loading and load-more, announcements, form submission and validation through the form family. The consumer documentation, including migration notes from the narrow combobox, is `docs/components/combobox.md`; the frozen contract is `docs/implementation/contracts/combobox.md`.
 
 ## Tree
 

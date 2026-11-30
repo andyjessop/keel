@@ -1778,3 +1778,8 @@ Frozen by the orchestrator on 2026-11-30 against integration commit 4ad716d. The
 - **A-13 (G-1).** The virtualised-listbox scenario is owned by the virtualizer family's spec when it is implemented; your G-1 row stays a named gap here.
 - **A-14.** Under heavy machine load WebKit pointer input can be lost (decisions D-039, D-043). If one WebKit pointer case fails, repeat it alone before treating it as a defect; prefer keyboard input where a requirement is not about the pointer.
 - **A-15.** Before implementing: delete your untracked draft of this contract, then `git merge --ff-only components/implementation`.
+
+## Orchestrator correction (revision 2)
+
+- **A-R2-1 (virtual-mode hover, source parity).** React Aria's `useOption` moves the focused key on hover whenever `shouldFocusOnHover` is set and focus is not visible, with or without virtual focus. The listbox `HOVER` transition previously ignored virtual mode. It now accepts it: it moves `focusedKey` and projects the highlight and `aria-activedescendant` exactly as `highlight()` does, with no DOM focus or scroll effect. Touch, inert and absent items stay excluded, and the keyboard-modality guard applies in both modes. Four LISTBOX-105 cases cover it (combobox commit `b8ce5fc`).
+- **A-R2-2 (model location).** The pure collection model is being moved to `src/internal/collection-model.ts` for reuse by grid-list (grid-list contract, commit `dec8494`). Recorded here when that branch is integrated.

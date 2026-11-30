@@ -276,7 +276,7 @@
       "evidence": []
     },
     "combobox": {
-      "state": "contract-ready",
+      "state": "integrated",
       "taskId": "a1e54b3a9dfb1c3d9",
       "attemptId": "combobox-1",
       "contractSha256": "e0db7e129489a0e058e2e94e72fc38bebb332f4febc8a019de5c46f7f7110cbb",
@@ -296,11 +296,13 @@
         "packages/design-system/docs/implementation/reports/combobox.json",
         "packages/design-system/src/react/combobox.tsx"
       ],
-      "resultCommit": null,
+      "resultCommit": "b8ce5fc",
       "integrationCommit": null,
-      "evidence": [],
-      "phase": "implementation",
-      "contractRevision": 1
+      "evidence": [
+        "worker report: 353 per engine; integrated run combobox+listbox+select+menu+popover+text-field 1955 per engine, exit 0"
+      ],
+      "phase": "integrated",
+      "contractRevision": 3
     },
     "date-field": {
       "state": "pending",
@@ -551,7 +553,7 @@
         "verification.json run at 2c4d0ca"
       ],
       "phase": "verified",
-      "contractRevision": 1,
+      "contractRevision": 2,
       "implementationBase": "4ad716d"
     },
     "menu": {
@@ -841,10 +843,10 @@
       "evidence": []
     },
     "switch": {
-      "state": "pending",
-      "taskId": null,
+      "state": "contract-ready",
+      "taskId": "aeeef24cf5660f100",
       "attemptId": null,
-      "contractSha256": null,
+      "contractSha256": "8a1bbf1868dbb08c888994fc2b4bd0125db8fba7d2e258087aeade23d76ec15d",
       "baseCommit": null,
       "owner": "haiku-high worker",
       "dependencies": [
@@ -853,7 +855,8 @@
       "allowedPaths": [],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "contractRevision": 1
     },
     "table": {
       "state": "pending",
