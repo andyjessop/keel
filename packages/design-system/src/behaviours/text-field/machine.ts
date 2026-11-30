@@ -82,7 +82,7 @@ export type TextFieldEvent =
     | { type: 'REQUESTED'; id: number; cancelled: boolean }
     | { type: 'REFRESH'; dom: string; attr: ValidationBehavior | undefined }
     | { type: 'RESET'; value: string; cancelled: boolean; event: Event }
-    | { type: 'PROPOSE'; value: string; editable: boolean }
+    | { type: 'PROPOSE'; value: string; editable: boolean; reason: 'command' | 'clear' }
     | { type: 'FORM_CONFIG'; behaviour: ValidationBehavior }
     | { type: 'DESTROY' };
 
@@ -192,7 +192,7 @@ function requested(s: S, e: Extract<TextFieldEvent, { type: 'REQUESTED' }>): St 
     const c = s.context;
     const p = c.proposal;
     if (!p || e.id !== p.id) return ignore(s, 'stale request result');
-    const extra: TextFieldEffect[] = p.reason === 'composition' || p.reason === 'command' ? [{ type: 'fieldEdited' }] : [];
+    const extra: TextFieldEffect[] = p.reason === 'composition' || p.reason === 'command' || p.reason === 'clear' ? [{ type: 'fieldEdited' }] : [];
     if (c.controlled) {
         if (c.accepted === p.value) {
             return accept('resting', { ...c, proposal: null, late: null }, { type: 'sync', plan: NONE }, ...extra);
@@ -277,7 +277,7 @@ export const textFieldMachine = defineMachine<TextFieldState, Ctx, TextFieldEven
             PROPOSE: (s, e) => {
                 if (!e.editable) return ignored(s, 'not editable');
                 if (e.value === s.context.accepted) return ignored(s, 'no change');
-                return propose(s, 'command', e.value, {});
+                return propose(s, e.reason, e.value, {});
             },
         },
         composing: {
