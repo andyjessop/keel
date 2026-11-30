@@ -93,7 +93,9 @@ export function attachPopover(root: HTMLElement, initial: PopoverOptions = {}): 
     let popup: HTMLElement;
     let arrow: HTMLElement | null;
     try {
-        trigger = part(root, 'trigger');
+        // An explicit trigger element (fixed per attachment) replaces the part lookup, so a composite
+        // without a trigger button (a combobox anchored to its input) can still own a popover (D-060).
+        trigger = initial.triggerElement ?? part(root, 'trigger');
         popup = part(root, 'popup');
         requireId(popup);
         arrow = optionalPart(root, 'arrow');
@@ -539,6 +541,7 @@ export function attachPopover(root: HTMLElement, initial: PopoverOptions = {}): 
         },
         update(next) {
             if (!owner.alive) return;
+            if ((next.triggerElement ?? null) !== (initial.triggerElement ?? null)) throw new TypeError('popover triggerElement is fixed per attachment');
             if (next.triggerAction !== 'none' && !isButtonLike(trigger))
                 throw new TypeError('The popover trigger must be a native button when triggerAction is "toggle"');
             const result = owner.send({ type: 'UPDATE', options: next });

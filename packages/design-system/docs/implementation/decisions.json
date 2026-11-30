@@ -572,6 +572,29 @@
       "affects": [
         "CALENDAR-004"
       ]
+    },
+    {
+      "id": "D-060",
+      "title": "Popover triggerElement",
+      "decision": "PopoverOptions.triggerElement supplies the trigger element instead of the trigger part (option only, fixed per attachment); any element is allowed when triggerAction is none, a native button is still required for toggle. Named triggerElement because trigger is already a React prop in Keel adapters. Requested by combobox (CB-01); proved by POPOVER-117.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "POPOVER-117",
+        "COMBOBOX-*"
+      ]
+    },
+    {
+      "id": "D-061",
+      "title": "Positioning stops clipping at fixed ancestors",
+      "decision": "attachPosition no longer treats the overflow of ancestors above a fixed-position ancestor as clipping the anchor, so a nested popup anchored inside another top-layer popup is not closed as lost. Found and patched by the menu worker (CI-1); applied centrally.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "MENU-006",
+        "MENU-007",
+        "MENU-108"
+      ]
     }
   ]
 }

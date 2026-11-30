@@ -2990,3 +2990,42 @@ test("POPOVER-116 triggerAttributes false leaves the trigger to its owner and re
   await page.evaluate(() => document.querySelector("ui-popover").hide());
   await expectOpen(page, false);
 });
+
+// ---------------------------------------------------------------- POPOVER-117 (orchestrator addition, decision D-060)
+
+test("POPOVER-117 an explicit triggerElement replaces the trigger part and is fixed per attachment", async () => {
+  await mountRaw(`<div id="host"><input id="anchor" aria-label="Search"><div id="pop" data-ui-part="popup" popover>Results</div></div>`);
+  const page = suite.page;
+  const result = await page.evaluate(async () => {
+    const { attachPopover } = await import("/build/behaviours/popover.js");
+    const host = document.getElementById("host");
+    const input = document.getElementById("anchor");
+    const handle = attachPopover(host, { triggerElement: input, triggerAction: "none", triggerAttributes: false });
+    handle.show();
+    const open = document.getElementById("pop").matches(":popover-open");
+    let error = "";
+    try {
+      handle.update({ triggerElement: null, triggerAction: "none", triggerAttributes: false });
+    } catch (caught) {
+      error = caught.message;
+    }
+    let toggleError = "";
+    try {
+      const other = document.createElement("div");
+      other.innerHTML = '<span id="t2">x</span><div id="p2" data-ui-part="popup" popover>y</div>';
+      host.after(other);
+      attachPopover(other, { triggerElement: other.querySelector("#t2") });
+    } catch (caught) {
+      toggleError = caught.message;
+    }
+    handle.hide();
+    handle.destroy();
+    document.getElementById("p2")?.parentElement.remove();
+    return { open, error, toggleError };
+  });
+  expect(result).toEqual({
+    open: true,
+    error: "popover triggerElement is fixed per attachment",
+    toggleError: 'The popover trigger must be a native button when triggerAction is "toggle"',
+  });
+});

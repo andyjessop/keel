@@ -422,9 +422,12 @@ export function attachPosition(
         const doc = anchor.ownerDocument;
         for (let parent = anchor.parentElement; parent && !clipped && parent !== doc.body && parent !== doc.documentElement; parent = parent.parentElement) {
             const css = win.getComputedStyle(parent);
-            if (!/(auto|scroll|hidden|clip)/.test(css.overflow + css.overflowX + css.overflowY)) continue;
-            const r = parent.getBoundingClientRect();
-            if (a.bottom < r.top || a.top > r.bottom || a.right < r.left || a.left > r.right) clipped = true;
+            if (/(auto|scroll|hidden|clip)/.test(css.overflow + css.overflowX + css.overflowY)) {
+                const r = parent.getBoundingClientRect();
+                if (a.bottom < r.top || a.top > r.bottom || a.right < r.left || a.left > r.right) clipped = true;
+            }
+            // A fixed-position ancestor (a popup in the top layer) is not clipped by anything above it (D-061).
+            if (css.position === 'fixed') break;
         }
         const unusable = !custom && !a.width && !a.height;
         if (!anchor.isConnected || !popup.isConnected || unusable || clipped) {

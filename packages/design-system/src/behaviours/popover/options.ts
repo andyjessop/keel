@@ -99,6 +99,12 @@ export interface PopoverOptions {
      * or a submenu trigger whose host disabled state must survive). Decision D-050.
      */
     triggerAttributes?: boolean;
+    /**
+     * The trigger element, instead of looking up the `trigger` part. Option only (not an
+     * attribute), fixed per attachment. Any element is allowed when `triggerAction` is `none`;
+     * a native button is still required for `toggle`. Decision D-060.
+     */
+    triggerElement?: HTMLElement | null;
 }
 
 export interface PopoverHandle extends Controller<PopoverOptions>, Visibility {}
@@ -136,6 +142,7 @@ export function validateOptions(options: PopoverOptions): string | null {
         bool('nonModal'),
         bool('keyboardDismissDisabled'),
         bool('triggerAttributes'),
+        o.triggerElement === undefined || o.triggerElement === null || (typeof HTMLElement !== 'undefined' && o.triggerElement instanceof HTMLElement) ? null : 'triggerElement must be an element or null',
         bool('closeOnFocusOut'),
         bool('skipAnimation'),
         fn('onOpenChange'),
