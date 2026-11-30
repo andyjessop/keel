@@ -43,17 +43,25 @@
       "evidence": []
     },
     "button": {
-      "state": "pending",
-      "taskId": null,
-      "attemptId": null,
+      "state": "running",
+      "taskId": "a9b7d1c73d10e8bd8",
+      "attemptId": "button-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "e4d13af1991615ae6609ac578dd7b6b62fceccff",
+      "owner": "sonnet-high worker",
       "dependencies": [],
-      "allowedPaths": [],
+      "allowedPaths": [
+        "packages/design-system/src/behaviours/button/",
+        "packages/design-system/src/elements/button.ts",
+        "packages/design-system/tests/browser/button.spec.js",
+        "packages/design-system/docs/components/button.md",
+        "packages/design-system/docs/implementation/contracts/button.md",
+        "packages/design-system/docs/implementation/reports/button.json"
+      ],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "phase": "contract-drafting"
     },
     "calendar": {
       "state": "pending",
@@ -171,17 +179,26 @@
       "evidence": []
     },
     "color-swatch": {
-      "state": "pending",
-      "taskId": null,
-      "attemptId": null,
+      "state": "running",
+      "taskId": "a23e1aa52a1a39025",
+      "attemptId": "color-swatch-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "e4d13af1991615ae6609ac578dd7b6b62fceccff",
+      "owner": "sonnet-high worker",
       "dependencies": [],
-      "allowedPaths": [],
+      "allowedPaths": [
+        "packages/design-system/src/behaviours/color-swatch/",
+        "packages/design-system/src/elements/color-swatch.ts",
+        "packages/design-system/tests/browser/color-swatch.spec.js",
+        "packages/design-system/docs/components/color-swatch.md",
+        "packages/design-system/docs/implementation/contracts/color-swatch.md",
+        "packages/design-system/docs/implementation/reports/color-swatch.json",
+        "packages/design-system/src/internal/color.ts"
+      ],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "phase": "contract-drafting"
     },
     "color-swatch-picker": {
       "state": "pending",
@@ -313,17 +330,26 @@
       "evidence": []
     },
     "drop-zone": {
-      "state": "pending",
-      "taskId": null,
-      "attemptId": null,
+      "state": "running",
+      "taskId": "a8ec003e10833dbce",
+      "attemptId": "drop-zone-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "e4d13af1991615ae6609ac578dd7b6b62fceccff",
+      "owner": "sonnet-high worker",
       "dependencies": [],
-      "allowedPaths": [],
+      "allowedPaths": [
+        "packages/design-system/src/behaviours/drop-zone/",
+        "packages/design-system/src/elements/drop-zone.ts",
+        "packages/design-system/tests/browser/drop-zone.spec.js",
+        "packages/design-system/docs/components/drop-zone.md",
+        "packages/design-system/docs/implementation/contracts/drop-zone.md",
+        "packages/design-system/docs/implementation/reports/drop-zone.json",
+        "packages/design-system/src/internal/dnd.ts"
+      ],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "phase": "contract-drafting"
     },
     "file-trigger": {
       "state": "pending",
@@ -341,17 +367,25 @@
       "evidence": []
     },
     "form": {
-      "state": "pending",
-      "taskId": null,
-      "attemptId": null,
+      "state": "running",
+      "taskId": "a3aef84919d4ffe68",
+      "attemptId": "form-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "e4d13af1991615ae6609ac578dd7b6b62fceccff",
+      "owner": "sonnet-high worker",
       "dependencies": [],
-      "allowedPaths": [],
+      "allowedPaths": [
+        "packages/design-system/src/behaviours/form/",
+        "packages/design-system/src/elements/form.ts",
+        "packages/design-system/tests/browser/form.spec.js",
+        "packages/design-system/docs/components/form.md",
+        "packages/design-system/docs/implementation/contracts/form.md",
+        "packages/design-system/docs/implementation/reports/form.json"
+      ],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "phase": "contract-drafting"
     },
     "grid-list": {
       "state": "pending",
@@ -484,17 +518,26 @@
       "evidence": []
     },
     "popover": {
-      "state": "pending",
-      "taskId": null,
-      "attemptId": null,
+      "state": "running",
+      "taskId": "adba0ca2f884be630",
+      "attemptId": "popover-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "e4d13af1991615ae6609ac578dd7b6b62fceccff",
+      "owner": "sonnet-high worker",
       "dependencies": [],
-      "allowedPaths": [],
+      "allowedPaths": [
+        "packages/design-system/src/behaviours/popover/",
+        "packages/design-system/src/elements/popover.ts",
+        "packages/design-system/tests/browser/popover.spec.js",
+        "packages/design-system/docs/components/popover.md",
+        "packages/design-system/docs/implementation/contracts/popover.md",
+        "packages/design-system/docs/implementation/reports/popover.json",
+        "packages/design-system/src/react/popover.tsx"
+      ],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "phase": "contract-drafting"
     },
     "preview-trigger": {
       "state": "pending",

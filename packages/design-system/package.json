@@ -179,12 +179,13 @@
   "scripts": {
     "format": "biome format --write --no-errors-on-unmatched .",
     "lint": "biome check --error-on-warnings --no-errors-on-unmatched .",
-    "test": "npm run typecheck",
+    "test": "npm run typecheck && npm run test:browser",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "build:browser": "vite build -c vite.browser.config.ts",
-    "test:browser": "npm run build:browser && npm run check:registration && playwright test -c playwright.config.js",
+    "test:browser": "npm run build:browser && npm run check:registration && playwright test -c playwright.config.js && npm run check:suite",
     "check:registration": "node scripts/check-registration.mjs",
-    "test:browser:file": "npm run build:browser && playwright test -c playwright.config.js --workers=1"
+    "test:browser:file": "npm run build:browser && playwright test -c playwright.config.js --workers=1",
+    "check:suite": "node scripts/check-suite.mjs"
   },
   "peerDependencies": {
     "react": "^19.0.0",
