@@ -43,11 +43,13 @@ const integrated = Object.entries(status.families)
 const required = complete ? [...families] : integrated;
 for (const id of required) if (!existsSync(join(specDir, `${id}.spec.js`))) problems.push(`${id} has no spec file`);
 
-const reportPath = join(root, output, "report.json");
-if (!existsSync(reportPath)) {
-  problems.push(`missing Playwright report ${reportPath}`);
+// Reports: one per engine under <output>/<engine>/report.json (sequential runner),
+// or a single <output>/report.json from a direct Playwright run.
+const reportPaths = [join(root, output, "report.json"), ...projects.map((p) => join(root, output, p, "report.json"))].filter((p) => existsSync(p));
+if (!reportPaths.length) {
+  problems.push(`missing Playwright report under ${join(root, output)}`);
 } else {
-  const report = JSON.parse(readFileSync(reportPath, "utf8"));
+  const report = { suites: reportPaths.flatMap((p) => JSON.parse(readFileSync(p, "utf8")).suites ?? []) };
   const results = [];
   const walk = (suite, file) => {
     const here = suite.file ?? file;

@@ -791,7 +791,7 @@
       "evidence": []
     },
     "text-field": {
-      "state": "contract-ready",
+      "state": "integrated",
       "taskId": "a33ef6e9427d4a05c",
       "attemptId": "text-field-1",
       "contractSha256": "376923905008a832d97d319253ac1e89b53794e5930d7e7dd0df04f8efe0afb7",
@@ -808,10 +808,10 @@
         "packages/design-system/docs/implementation/contracts/text-field.md",
         "packages/design-system/docs/implementation/reports/text-field.json"
       ],
-      "resultCommit": null,
+      "resultCommit": "2112375",
       "integrationCommit": null,
       "evidence": [],
-      "phase": "implementation",
+      "phase": "integration",
       "contractRevision": 1,
       "implementationBase": "35be224"
     },

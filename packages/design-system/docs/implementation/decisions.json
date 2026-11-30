@@ -448,6 +448,24 @@
         "POPOVER-*",
         "BUTTON-*"
       ]
+    },
+    {
+      "id": "D-048",
+      "title": "Engines run in sequence",
+      "decision": "scripts/run-browser-suite.mjs runs Chromium, then Firefox, then WebKit, each with the configured worker pool and its own report directory; check-suite merges the per-engine reports and still requires every requirement to pass in all three engines. Measured: WebKit alone passed 1732/1732 at 2 and at 4 workers, but lost pointer input when its workers ran alongside Chromium and Firefox workers in one invocation.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": []
+    },
+    {
+      "id": "D-049",
+      "title": "Form validation behaviour for composed fields",
+      "decision": "behaviours/form exports observeFormValidation(scope, form, onChange) as the public read-only way for a composed field family to follow its form's validation behaviour. Text-field used the internal joinForm during implementation; the orchestrator replaced it with this export at integration.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "TEXT-FIELD-*"
+      ]
     }
   ]
 }

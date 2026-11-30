@@ -16,7 +16,7 @@ import { formOf, observeFormReset } from '../../internal/field';
 import { createOwner, type MachineOwner } from '../../internal/machine';
 import type { Scope } from '../../internal/scope';
 import { attachField, type FieldHandle } from '../form';
-import { joinForm } from '../form/context';
+import { observeFormValidation } from '../form';
 import {
     type Ctx,
     effectiveBehaviour,
@@ -113,13 +113,10 @@ export function attachTextField(root: HTMLElement, initial: TextFieldOptions = {
         if (!form) return;
         const scope = life.child('form');
         formScope = scope;
-        const member = joinForm(scope, form, {
-            config: (config) => {
-                if (owner?.alive) owner.send({ type: 'FORM_CONFIG', behaviour: config.behaviour });
-            },
-            ack: () => undefined,
+        const readBehaviour = observeFormValidation(scope, form, (behaviour) => {
+            if (owner?.alive) owner.send({ type: 'FORM_CONFIG', behaviour });
         });
-        formBehaviour = member.config().behaviour;
+        formBehaviour = readBehaviour();
         observeFormReset(scope, control, ({ event, cancelled }) => {
             if (owner.alive) owner.send({ type: 'RESET', value: control.value, cancelled, event });
         });
