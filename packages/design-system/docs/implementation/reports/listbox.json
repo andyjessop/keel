@@ -1,0 +1,780 @@
+{
+  "schemaVersion": 1,
+  "familyId": "listbox",
+  "attemptId": "listbox-1",
+  "contractSha256": "d6b484534833488d0e18f06b257cf1a73bb71472b982c8868aa97597e82683c0",
+  "sharedRulesSha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851",
+  "baseCommit": "8baa22c1f0a1e6d27e0c744ad8ceb42120bd44da",
+  "integrationCommitMerged": "426fa86 (components/implementation, includes shared collection services 4ad716d)",
+  "resultCommit": "b4e391b",
+  "status": "review",
+  "changedPaths": [
+    "packages/design-system/src/behaviours/listbox/index.ts",
+    "packages/design-system/src/behaviours/listbox/model.ts",
+    "packages/design-system/src/behaviours/listbox/types.ts",
+    "packages/design-system/src/elements/listbox.ts",
+    "packages/design-system/tests/browser/listbox.spec.js",
+    "packages/design-system/docs/components/listbox.md",
+    "packages/design-system/docs/implementation/reports/listbox.json"
+  ],
+  "requirements": [
+    {
+      "id": "LISTBOX-001",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-001 mode none has no selection state and ignores selection input",
+        "LISTBOX-001 single toggle selects and deselects",
+        "LISTBOX-001 single with disallowEmptySelection keeps the last key",
+        "LISTBOX-001 single selecting another item replaces",
+        "LISTBOX-001 multiple toggle reports keys in collection order",
+        "LISTBOX-001 multiple with disallowEmptySelection refuses the last removal",
+        "LISTBOX-001 multiple replace mode (plain click)",
+        "LISTBOX-001 multiple replace mode (control-modifier click toggles)",
+        "LISTBOX-001 selected all marks every enabled item",
+        "LISTBOX-001 toggling one item out of all gives explicit keys",
+        "LISTBOX-001 controlled all",
+        "LISTBOX-001 default selections of zero keys",
+        "LISTBOX-001 default selections of one keys",
+        "LISTBOX-001 default selections of several and absent keys",
+        "LISTBOX-001 single mode keeps supplied keys until the next gesture",
+        "LISTBOX-001 changing selectionMode keeps the committed selection",
+        "LISTBOX-001 numeric keys are strings"
+      ]
+    },
+    {
+      "id": "LISTBOX-002",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-002 controlled refusal leaves selection and still moves focus",
+        "LISTBOX-002 controlled acceptance after a delay",
+        "LISTBOX-002 controlled acceptance inside the listener",
+        "LISTBOX-002 an unchanged controlled assignment does nothing",
+        "LISTBOX-002 a different accepted value commits silently and resets the anchor",
+        "LISTBOX-002 an obsolete pending request is not confused with the newer one",
+        "LISTBOX-002 cancelling an uncontrolled request vetoes the commit",
+        "LISTBOX-002 uncontrolled commit follows its request",
+        "LISTBOX-002 direct attachment callback refuses by returning false",
+        "LISTBOX-002 control mode cannot change during an attachment (controlled to uncontrolled)",
+        "LISTBOX-002 control mode cannot change during an attachment (uncontrolled to controlled)",
+        "LISTBOX-002 focus moves independently of a refused selection",
+        "LISTBOX-002 a host update inside the request handler is applied once",
+        "LISTBOX-002 reconnect preserves uncontrolled selection only (uncontrolled)",
+        "LISTBOX-002 reconnect preserves uncontrolled selection only (controlled)"
+      ]
+    },
+    {
+      "id": "LISTBOX-003",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-003 vertical stack moves and stops at the ends",
+        "LISTBOX-003 focus wrap in a vertical stack",
+        "LISTBOX-003 disabled items are skipped under disabledBehavior all",
+        "LISTBOX-003 disabled items stay navigable under disabledBehavior selection",
+        "LISTBOX-003 navigation crosses section boundaries",
+        "LISTBOX-003 hidden options are not navigable",
+        "LISTBOX-003 horizontal stack arrow mapping",
+        "LISTBOX-003 RTL horizontal stack reverses left and right",
+        "LISTBOX-003 a runtime direction change applies to the next key",
+        "LISTBOX-003 vertical stack ignores left and right",
+        "LISTBOX-003 vertical grid navigates by measured rows and columns (geometry)",
+        "LISTBOX-003 grid edges without wrap (geometry)",
+        "LISTBOX-003 grid edges with wrap (geometry)",
+        "LISTBOX-003 grid RTL reverses the row direction (geometry)",
+        "LISTBOX-003 horizontal grid navigation (geometry)",
+        "LISTBOX-003 page keys in a non-scrollable list jump to the ends",
+        "LISTBOX-003 first move and Shift+Home with no focus",
+        "LISTBOX-003 an empty list ignores navigation keys",
+        "LISTBOX-003 a fully disabled list ignores navigation keys",
+        "LISTBOX-003 headers, the empty part and the loader are never focus targets",
+        "LISTBOX-003 navigation does not select in toggle mode",
+        "LISTBOX-003 replace mode selects on focus move (single), the modifier suppresses it",
+        "LISTBOX-003 replace mode selects on focus move (multiple), the modifier suppresses it",
+        "LISTBOX-003 navigating onto a link item does not select it",
+        "LISTBOX-003 the listbox is a single tab stop that follows focus"
+      ]
+    },
+    {
+      "id": "LISTBOX-004",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-004 typing a prefix focuses the matching option",
+        "LISTBOX-004 repeating one character cycles and wraps",
+        "LISTBOX-004 rich option textValue drives typeahead (data-ui-text)",
+        "LISTBOX-004 rich option textValue drives typeahead (the icon text is ignored)",
+        "LISTBOX-004 the search buffer resets after one second",
+        "LISTBOX-004 Space belongs to the search only while a search is active",
+        "LISTBOX-004 an idle Space is a press, not a search",
+        "LISTBOX-004 a miss clears the buffer and is not prevented",
+        "LISTBOX-004 composition keys are not typeahead (isComposing, sim-ime)",
+        "LISTBOX-004 composition keys are not typeahead (keyCode 229, sim-ime)",
+        "LISTBOX-004 composition keys are not typeahead (key Process, sim-ime)",
+        "LISTBOX-004 modified keys are not typeahead (Control)",
+        "LISTBOX-004 modified keys are not typeahead (Meta)",
+        "LISTBOX-004 modified keys are not typeahead (Alt)",
+        "LISTBOX-004 typeahead ignores case and accents",
+        "LISTBOX-004 typeahead collation follows lang (tr)",
+        "LISTBOX-004 typeahead collation follows lang (en)",
+        "LISTBOX-004 typeahead respects disabledBehavior (all)",
+        "LISTBOX-004 typeahead respects disabledBehavior (selection)",
+        "LISTBOX-004 typeahead never selects",
+        "LISTBOX-004 typeahead ignores nested and editable targets"
+      ]
+    },
+    {
+      "id": "LISTBOX-005",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-005 default mode selects on mouse press",
+        "LISTBOX-005 releasing outside does not undo a mouse press selection",
+        "LISTBOX-005 select on press up waits for the release",
+        "LISTBOX-005 leaving before release cancels a press-up selection",
+        "LISTBOX-005 release over another item selects it when origins may differ",
+        "LISTBOX-005 release over another item selects nothing without hover focus",
+        "LISTBOX-005 a touch tap selects on release",
+        "LISTBOX-005 a cancelled touch press selects nothing (sim-pointer)",
+        "LISTBOX-005 a touch released outside the item selects nothing (sim-pointer)",
+        "LISTBOX-005 Space selects on key down once",
+        "LISTBOX-005 blur ends a keyboard press",
+        "LISTBOX-005 non-primary buttons do nothing (right)",
+        "LISTBOX-005 non-primary buttons do nothing (middle)",
+        "LISTBOX-005 pressing item content selects the item",
+        "LISTBOX-005 pressing an inert item does nothing and keeps focus",
+        "LISTBOX-005 one gesture is one selection request",
+        "LISTBOX-005 a press focuses the item",
+        "LISTBOX-005 mousedown on the root element is prevented",
+        "LISTBOX-005 presses leave no text selection (shift click)",
+        "LISTBOX-005 presses leave no text selection (double click)"
+      ]
+    },
+    {
+      "id": "LISTBOX-006",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-006 toggle mode link click acts and does not select",
+        "LISTBOX-006 toggle mode link Enter acts and Space is inert",
+        "LISTBOX-006 link actions forward modifier keys (control)",
+        "LISTBOX-006 link actions forward modifier keys (shift)",
+        "LISTBOX-006 replace mode link click selects without navigating",
+        "LISTBOX-006 replace mode link double click acts",
+        "LISTBOX-006 replace mode link Enter acts and Space selects",
+        "LISTBOX-006 replace mode link touch tap acts",
+        "LISTBOX-006 Shift click on a link item extends in replace mode",
+        "LISTBOX-006 a disabled link item never navigates",
+        "LISTBOX-006 toggle mode action item acts only while the selection is empty",
+        "LISTBOX-006 replace mode action item separates selection from action (click selects)",
+        "LISTBOX-006 replace mode action item separates selection from action (double click acts)",
+        "LISTBOX-006 replace mode action item separates selection from action (Enter acts)",
+        "LISTBOX-006 replace mode action item separates selection from action (Space selects)",
+        "LISTBOX-006 Enter selects an item that has no action",
+        "LISTBOX-006 root and item action declarations are equivalent (actions attribute)",
+        "LISTBOX-006 root and item action declarations are equivalent (direct attachment derives from onAction)",
+        "LISTBOX-006 one gesture gives one action",
+        "LISTBOX-006 ui-action is dispatched on the item with a full detail"
+      ]
+    },
+    {
+      "id": "LISTBOX-007",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-007 disabledBehavior all marks and removes the item from the tab order",
+        "LISTBOX-007 an inert item cannot be pressed or acted on",
+        "LISTBOX-007 an inert item is skipped by navigation, typeahead and select all",
+        "LISTBOX-007 selection-only disabled items stay focusable and actionable",
+        "LISTBOX-007 a selection-disabled link still acts",
+        "LISTBOX-007 disabling selection does not reactivate selection through keys",
+        "LISTBOX-007 host disabled signals are honoured and not overwritten (aria-disabled)",
+        "LISTBOX-007 host disabled signals are honoured and not overwritten (data-ui-disabled)",
+        "LISTBOX-007 host disabled signals are honoured and not overwritten (native disabled)",
+        "LISTBOX-007 disabledKeys changes do not feed back through aria-disabled",
+        "LISTBOX-007 a disabled key stays in an explicit selection (set)",
+        "LISTBOX-007 a disabled key is not in select all",
+        "LISTBOX-007 range selection skips disabled items",
+        "LISTBOX-007 disabling the focused item moves focus to the root"
+      ]
+    },
+    {
+      "id": "LISTBOX-008",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-008 sections are named groups",
+        "LISTBOX-008 a section can be named by aria-label",
+        "LISTBOX-008 headers are not options",
+        "LISTBOX-008 sections need unique keys (missing key)",
+        "LISTBOX-008 sections need unique keys (equal to an item key)",
+        "LISTBOX-008 invalid section structure is rejected (two headers in a section)",
+        "LISTBOX-008 invalid section structure is rejected (a section in a section)",
+        "LISTBOX-008 invalid section structure is rejected (two empty parts)",
+        "LISTBOX-008 the empty state appears when there are no options",
+        "LISTBOX-008 the empty state hides when options exist",
+        "LISTBOX-008 a list with no options is empty even with only a section",
+        "LISTBOX-008 a list with no options is empty even with only a loader",
+        "LISTBOX-008 the empty row is not selectable or navigable",
+        "LISTBOX-008 the load-more part is not an option while idle",
+        "LISTBOX-008 a section with no items is valid",
+        "LISTBOX-008 label and description parts name and describe the option",
+        "LISTBOX-008 roles and names are exposed"
+      ]
+    },
+    {
+      "id": "LISTBOX-009",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-009 a visible sentinel requests once",
+        "LISTBOX-009 scrolling the sentinel into range requests once (geometry)",
+        "LISTBOX-009 no second request while the first cycle is open",
+        "LISTBOX-009 no request while the host is loading",
+        "LISTBOX-009 arrival of items fills the viewport with one request per page",
+        "LISTBOX-009 a failed load does not loop or touch the items",
+        "LISTBOX-009 scrolling away and back retries once (geometry)",
+        "LISTBOX-009 scrollOffset sets the trigger distance (0) (geometry)",
+        "LISTBOX-009 scrollOffset sets the trigger distance (1) (geometry)",
+        "LISTBOX-009 scrollOffset sets the trigger distance (2) (geometry)",
+        "LISTBOX-009 the observer root is the nearest scrollable ancestor (viewport)",
+        "LISTBOX-009 late completion after removal does nothing",
+        "LISTBOX-009 an old load does not reach a replacement listbox",
+        "LISTBOX-009 the loader projects activity and role",
+        "LISTBOX-009 replacing the sentinel rebuilds the observer",
+        "LISTBOX-009 two load-more parts are invalid",
+        "LISTBOX-009 selection survives paging"
+      ]
+    },
+    {
+      "id": "LISTBOX-010",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-010 removing the focused item focuses the next one",
+        "LISTBOX-010 removing the last focused item focuses the previous one",
+        "LISTBOX-010 removing every item focuses the root",
+        "LISTBOX-010 hiding the focused item recovers like removal",
+        "LISTBOX-010 disabling the focused item moves focus to the root",
+        "LISTBOX-010 removal while unfocused does not steal focus",
+        "LISTBOX-010 the stored focused key is repaired while unfocused",
+        "LISTBOX-010 reordering keeps focus on the key",
+        "LISTBOX-010 replacing the node of the focused key restores focus",
+        "LISTBOX-010 aria-activedescendant never references a missing item (removal)",
+        "LISTBOX-010 aria-activedescendant never references a missing item (disabling)",
+        "LISTBOX-010 aria-activedescendant never references a missing item (hiding)",
+        "LISTBOX-010 the tab stop invariant holds after dynamic updates",
+        "LISTBOX-010 recovery never changes the selection"
+      ]
+    },
+    {
+      "id": "LISTBOX-011",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-011 a filtered-out selected item is still selected when it returns",
+        "LISTBOX-011 hidden items stay part of select all",
+        "LISTBOX-011 absent keys are kept and reported after the present ones",
+        "LISTBOX-011 select all covers items that load later",
+        "LISTBOX-011 a gesture on all collapses to the loaded keys",
+        "LISTBOX-011 keys are unique strings (duplicate)",
+        "LISTBOX-011 keys are unique strings (numeric equals string)",
+        "LISTBOX-011 navigation reveals unmounted items (host-subset)",
+        "LISTBOX-011 selection ignores what is mounted (host-subset)",
+        "LISTBOX-011 mounted items report their position in the whole list (host-subset)"
+      ]
+    },
+    {
+      "id": "LISTBOX-012",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-012 interactive content inside an option is rejected (button)",
+        "LISTBOX-012 interactive content inside an option is rejected (input)",
+        "LISTBOX-012 interactive content inside an option is rejected (link)",
+        "LISTBOX-012 interactive content inside an option is rejected (tabindex)",
+        "LISTBOX-012 interactive content inside an option is rejected (contenteditable)",
+        "LISTBOX-012 interactive content inside an option is rejected (role button)",
+        "LISTBOX-012 non-interactive rich content is accepted",
+        "LISTBOX-012 a link item is not an interactive descendant",
+        "LISTBOX-012 a rejected attach leaves nothing behind",
+        "LISTBOX-012 interactive content inserted later is reported once",
+        "LISTBOX-012 fixing the markup recovers",
+        "LISTBOX-012 a nested component's items do not enter the parent collection",
+        "LISTBOX-012 keys are scoped to their instance",
+        "LISTBOX-012 nested items are invalid",
+        "LISTBOX-012 missing, empty or duplicate keys are rejected and recoverable (missing)",
+        "LISTBOX-012 missing, empty or duplicate keys are rejected and recoverable (empty)",
+        "LISTBOX-012 missing, empty or duplicate keys are rejected and recoverable (duplicate)"
+      ]
+    },
+    {
+      "id": "LISTBOX-013",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-013 pointer reorder reports one drop and ends the drag",
+        "LISTBOX-013 keyboard drag reorders with the same contract",
+        "LISTBOX-013 a refused drop reports a cancelled operation",
+        "LISTBOX-013 an accepted reorder clears the drag state",
+        "LISTBOX-013 cancelling a keyboard drag restores focus",
+        "LISTBOX-013 vetoing the drag start prevents it",
+        "LISTBOX-013 external drops route to insert (sim-dt)",
+        "LISTBOX-013 external drops route to root drop on an empty list (sim-dt)",
+        "LISTBOX-013 an ineligible drop is not delivered (sim-dt)",
+        "LISTBOX-013 virtual clicks drop (virtual)",
+        "LISTBOX-013 virtual clicks cancel (virtual)",
+        "LISTBOX-013 removing the source item mid-drag leaves no residue",
+        "LISTBOX-013 removing the listbox mid-drag leaves no residue",
+        "LISTBOX-013 disabled drag and drop and inert items do not drag (disabled)",
+        "LISTBOX-013 disabled drag and drop and inert items do not drag (inert item)"
+      ]
+    },
+    {
+      "id": "LISTBOX-014",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-014 options assigned before upgrade are recovered",
+        "LISTBOX-014 registration is idempotent and the class is shared",
+        "LISTBOX-014 an empty listbox is ready",
+        "LISTBOX-014 late items and optional parts do not reattach",
+        "LISTBOX-014 invalid structure fails and recovers",
+        "LISTBOX-014 option, attribute and default precedence",
+        "LISTBOX-014 an options assignment replaces the whole snapshot",
+        "LISTBOX-014 boolean attributes use presence",
+        "LISTBOX-014 refresh reconciles synchronously",
+        "LISTBOX-014 a burst of mutations reconciles once",
+        "LISTBOX-014 events are not duplicated by the lifecycle",
+        "LISTBOX-014 host attribute changes on items are reconciled (data-ui-text)",
+        "LISTBOX-014 host attribute changes on items are reconciled (data-ui-action)",
+        "LISTBOX-014 host attribute changes on items are reconciled (data-ui-disabled)",
+        "LISTBOX-014 host attribute changes on items are reconciled (hidden)",
+        "LISTBOX-014 host attribute changes on items are reconciled (href)"
+      ]
+    },
+    {
+      "id": "LISTBOX-015",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-015 replacing the fixture releases everything",
+        "LISTBOX-015 reconnect starts a clean attachment",
+        "LISTBOX-015 a second attachment is rejected",
+        "LISTBOX-015 an obsolete handle cannot change a replacement",
+        "LISTBOX-015 destroy is idempotent and restores",
+        "LISTBOX-015 a removed listbox's typeahead timer does nothing",
+        "LISTBOX-015 a removed listbox's long press does nothing (sim-pointer)",
+        "LISTBOX-015 a removed listbox's observer reports nothing",
+        "LISTBOX-015 no document-level suppression outlives the listbox",
+        "LISTBOX-015 a pending request does not transfer to a replacement",
+        "LISTBOX-015 no drop reaches a removed listbox",
+        "LISTBOX-015 every counted resource is released"
+      ]
+    },
+    {
+      "id": "LISTBOX-016",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-016 two listboxes are independent",
+        "LISTBOX-016 equal keys in two instances do not collide",
+        "LISTBOX-016 an outer listbox writes nothing into a nested instance",
+        "LISTBOX-016 destroy restores the host's original attributes",
+        "LISTBOX-016 destroy keeps later host changes",
+        "LISTBOX-016 generated ids are removed on destroy",
+        "LISTBOX-016 the owner's attribute is restored"
+      ]
+    },
+    {
+      "id": "LISTBOX-017",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-017 scenario select repeated forward",
+        "LISTBOX-017 scenario navigate repeated forward",
+        "LISTBOX-017 scenario typeahead repeated forward",
+        "LISTBOX-017 scenario controlled refusal repeated forward",
+        "LISTBOX-017 scenario load-more repeated forward",
+        "LISTBOX-017 scenario drag repeated forward",
+        "LISTBOX-017 scenario reconnect repeated forward",
+        "LISTBOX-017 scenario link action repeated forward",
+        "LISTBOX-017 scenario virtual focus repeated forward",
+        "LISTBOX-017 scenario section structure repeated forward",
+        "LISTBOX-017 scenario inert item repeated forward",
+        "LISTBOX-017 scenario long press repeated forward",
+        "LISTBOX-017 scenario long press repeated in reverse order",
+        "LISTBOX-017 scenario inert item repeated in reverse order",
+        "LISTBOX-017 scenario section structure repeated in reverse order",
+        "LISTBOX-017 scenario virtual focus repeated in reverse order",
+        "LISTBOX-017 scenario link action repeated in reverse order",
+        "LISTBOX-017 scenario reconnect repeated in reverse order",
+        "LISTBOX-017 scenario drag repeated in reverse order",
+        "LISTBOX-017 scenario load-more repeated in reverse order",
+        "LISTBOX-017 scenario controlled refusal repeated in reverse order",
+        "LISTBOX-017 scenario typeahead repeated in reverse order",
+        "LISTBOX-017 scenario navigate repeated in reverse order",
+        "LISTBOX-017 scenario select repeated in reverse order"
+      ]
+    },
+    {
+      "id": "LISTBOX-101",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-101 virtual focus writes no tab stops and keeps focus on the owner",
+        "LISTBOX-101 highlight commands move the active descendant (first)",
+        "LISTBOX-101 highlight commands move the active descendant (last)",
+        "LISTBOX-101 highlight commands move the active descendant (next)",
+        "LISTBOX-101 highlight commands move the active descendant (previous)",
+        "LISTBOX-101 highlight commands move the active descendant (key)",
+        "LISTBOX-101 highlight commands move the active descendant (null)",
+        "LISTBOX-101 highlight respects focus wrap (wrap)",
+        "LISTBOX-101 highlight respects focus wrap (no wrap)",
+        "LISTBOX-101 highlight skips inert and hidden items",
+        "LISTBOX-101 the highlight shows focus-visible after keyboard use only",
+        "LISTBOX-101 activating the highlight selects",
+        "LISTBOX-101 activating the highlight acts on an action item",
+        "LISTBOX-101 a press highlights without taking focus",
+        "LISTBOX-101 option ids are generated only when needed",
+        "LISTBOX-101 the highlight is scrolled into view"
+      ]
+    },
+    {
+      "id": "LISTBOX-102",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-102 Shift click selects the range from the anchor",
+        "LISTBOX-102 shifting the range end replaces only the old range",
+        "LISTBOX-102 a range keeps non-contiguous selections",
+        "LISTBOX-102 Shift with arrows extends the selection",
+        "LISTBOX-102 Shift in single mode replaces",
+        "LISTBOX-102 extending from all selects one key",
+        "LISTBOX-102 control Shift Home extends to the first",
+        "LISTBOX-102 control Shift End extends to the last",
+        "LISTBOX-102 the non-contiguous modifier toggles with the keyboard",
+        "LISTBOX-102 select all is handled in multiple mode only (multiple)",
+        "LISTBOX-102 select all is handled in multiple mode only (already all)",
+        "LISTBOX-102 select all is handled in multiple mode only (single)",
+        "LISTBOX-102 Escape clears selection only when allowed (non-empty)",
+        "LISTBOX-102 Escape clears selection only when allowed (empty)",
+        "LISTBOX-102 Escape clears selection only when allowed (disallowEmptySelection)",
+        "LISTBOX-102 Escape clears selection only when allowed (escape-key-behavior none)",
+        "LISTBOX-102 an unhandled Escape propagates",
+        "LISTBOX-102 range clicks leave no text selection"
+      ]
+    },
+    {
+      "id": "LISTBOX-103",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-103 tabbing in lands on the first item",
+        "LISTBOX-103 tabbing in lands on the first selected item",
+        "LISTBOX-103 shift tabbing in lands on the last item",
+        "LISTBOX-103 shift tabbing in lands on the last selected item",
+        "LISTBOX-103 the focused key survives leaving and returning",
+        "LISTBOX-103 replace mode selects the entry item",
+        "LISTBOX-103 autoFocus focuses the right target (true)",
+        "LISTBOX-103 autoFocus focuses the right target (first)",
+        "LISTBOX-103 autoFocus focuses the right target (last)",
+        "LISTBOX-103 autoFocus focuses the right target (a selection)",
+        "LISTBOX-103 autoFocus waits for items",
+        "LISTBOX-103 focus within is the native focus events"
+      ]
+    },
+    {
+      "id": "LISTBOX-104",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-104 every enum value is accepted (selectionMode)",
+        "LISTBOX-104 invalid enum options are rejected (selectionMode)",
+        "LISTBOX-104 every enum value is accepted (selectionBehavior)",
+        "LISTBOX-104 invalid enum options are rejected (selectionBehavior)",
+        "LISTBOX-104 every enum value is accepted (disabledBehavior)",
+        "LISTBOX-104 invalid enum options are rejected (disabledBehavior)",
+        "LISTBOX-104 every enum value is accepted (layout)",
+        "LISTBOX-104 invalid enum options are rejected (layout)",
+        "LISTBOX-104 every enum value is accepted (orientation)",
+        "LISTBOX-104 invalid enum options are rejected (orientation)",
+        "LISTBOX-104 every enum value is accepted (escapeKeyBehavior)",
+        "LISTBOX-104 invalid enum options are rejected (escapeKeyBehavior)",
+        "LISTBOX-104 an invalid attribute value falls back to the default",
+        "LISTBOX-104 scrollOffset boundaries (0)",
+        "LISTBOX-104 scrollOffset boundaries (0.5)",
+        "LISTBOX-104 scrollOffset boundaries (-1)",
+        "LISTBOX-104 scrollOffset boundaries (NaN)",
+        "LISTBOX-104 scrollOffset boundaries (Infinity)",
+        "LISTBOX-104 key collections are validated (Set)",
+        "LISTBOX-104 key collections are validated (array)",
+        "LISTBOX-104 key collections are validated (generator)",
+        "LISTBOX-104 key collections are validated (all)",
+        "LISTBOX-104 key collections are validated (null)",
+        "LISTBOX-104 key collections are validated (number)",
+        "LISTBOX-104 key collections are validated (object)",
+        "LISTBOX-104 unknown drop routes are rejected",
+        "LISTBOX-104 a rejected update changes nothing"
+      ]
+    },
+    {
+      "id": "LISTBOX-105",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-105 hovering focuses the item",
+        "LISTBOX-105 hover does not steal focus after keyboard use",
+        "LISTBOX-105 touch pointers do not take hover focus (sim-pointer)",
+        "LISTBOX-105 inert items do not take hover focus",
+        "LISTBOX-105 hover focus is off by default"
+      ]
+    },
+    {
+      "id": "LISTBOX-106",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-106 a touch long press selects and switches to toggle (sim-pointer, clock)",
+        "LISTBOX-106 the release after a long press is consumed (sim-pointer, clock)",
+        "LISTBOX-106 a short touch is a tap (sim-pointer, clock)",
+        "LISTBOX-106 cancelling a touch cancels the long press (pointercancel)",
+        "LISTBOX-106 cancelling a touch cancels the long press (item removed)",
+        "LISTBOX-106 the runtime behaviour returns to the option (selection cleared)",
+        "LISTBOX-106 the runtime behaviour returns to the option (option change)",
+        "LISTBOX-106 contextmenu and drag are suppressed for a long press (contextmenu)",
+        "LISTBOX-106 contextmenu and drag are suppressed for a long press (dragstart)",
+        "LISTBOX-106 a mouse long press does nothing special"
+      ]
+    },
+    {
+      "id": "LISTBOX-107",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-107 the item policy table is exact (unit)",
+        "LISTBOX-107 double click is a mouse-only secondary action",
+        "LISTBOX-107 behaviour does not depend on host listeners",
+        "LISTBOX-107 toggling data-ui-action changes behaviour live"
+      ]
+    },
+    {
+      "id": "LISTBOX-108",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-108 root projections follow options and content (stack vertical)",
+        "LISTBOX-108 root projections follow options and content (grid horizontal)",
+        "LISTBOX-108 root projections follow options and content (empty)",
+        "LISTBOX-108 root projections follow options and content (runtime change)",
+        "LISTBOX-108 item projections are separate attributes and tokens (selected and disabled)",
+        "LISTBOX-108 item projections are separate attributes and tokens (pressed)",
+        "LISTBOX-108 item projections are separate attributes and tokens (unavailable)",
+        "LISTBOX-108 item projections are separate attributes and tokens (highlighted)",
+        "LISTBOX-108 no source-style aliases are written",
+        "LISTBOX-108 projections are derived, not commands (aria-selected)",
+        "LISTBOX-108 projections are derived, not commands (data-ui-state)",
+        "LISTBOX-108 aria-selected exists only when selection exists",
+        "LISTBOX-108 readiness is an explicit string"
+      ]
+    },
+    {
+      "id": "LISTBOX-109",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-109 a drag carries the item (unselected)",
+        "LISTBOX-109 a drag carries the whole selection (selected)",
+        "LISTBOX-109 an item without an action starts a keyboard drag with Enter",
+        "LISTBOX-109 an action item needs Alt+Enter to start a keyboard drag",
+        "LISTBOX-109 draggable items describe how to start a drag (one item)",
+        "LISTBOX-109 draggable items describe how to start a drag (selection)",
+        "LISTBOX-109 a draggable list selects on press up",
+        "LISTBOX-109 drag events carry the dragged keys",
+        "LISTBOX-109 enabling and disabling drag at run time",
+        "LISTBOX-109 touch long press selects before it can drag (sim-pointer)"
+      ]
+    },
+    {
+      "id": "LISTBOX-110",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-110 each declared route accepts exactly its targets (drop) (unit)",
+        "LISTBOX-110 each declared route accepts exactly its targets (reorder) (unit)",
+        "LISTBOX-110 each declared route accepts exactly its targets (move) (unit)",
+        "LISTBOX-110 each declared route accepts exactly its targets (insert) (unit)",
+        "LISTBOX-110 each declared route accepts exactly its targets (itemDrop) (unit)",
+        "LISTBOX-110 each declared route accepts exactly its targets (rootDrop) (unit)",
+        "LISTBOX-110 the drop route overrides specialised routes (sim-dt)",
+        "LISTBOX-110 sections are parents for reorder (same section reorders)",
+        "LISTBOX-110 sections are parents for reorder (across sections moves)",
+        "LISTBOX-110 an item cannot be dropped on itself (unit)",
+        "LISTBOX-110 acceptedDragTypes filters targets (rejected type) (sim-dt)",
+        "LISTBOX-110 acceptedDragTypes filters targets (accepted type) (sim-dt)",
+        "LISTBOX-110 shouldAcceptItemDrop filters on-item drops (sim-dt)",
+        "LISTBOX-110 the host chooses the drop operation (copy) (sim-dt)",
+        "LISTBOX-110 the host chooses the drop operation (cancel) (sim-dt)",
+        "LISTBOX-110 the host chooses the drop operation (outside the allowed set) (sim-dt)",
+        "LISTBOX-110 pointer positions map to drop targets (on) (sim-dt, geometry)",
+        "LISTBOX-110 pointer positions map to drop targets (before) (sim-dt, geometry)",
+        "LISTBOX-110 pointer positions map to drop targets (after) (sim-dt, geometry)",
+        "LISTBOX-110 pointer positions map to drop targets (outside items, RTL horizontal) (unit)",
+        "LISTBOX-110 an invalid item target falls back to the root (sim-dt)",
+        "LISTBOX-110 keyboard drop targets start after the focused key and follow the order",
+        "LISTBOX-110 the current drop position is projected and cleared",
+        "LISTBOX-110 holding over an item activates it (default delay) (sim-dt, clock)",
+        "LISTBOX-110 holding over an item activates it (custom delay) (sim-dt, clock)",
+        "LISTBOX-110 direct attachment drop callbacks (onDrop returning false refuses)",
+        "LISTBOX-110 direct attachment drop callbacks (other callbacks are called)"
+      ]
+    },
+    {
+      "id": "LISTBOX-111",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-111 inserted items are selected and focused (sim-dt, clock)",
+        "LISTBOX-111 feedback does not override a host selection change (sim-dt, clock)",
+        "LISTBOX-111 an on-item drop focuses the target (sim-dt, clock)",
+        "LISTBOX-111 a reorder keeps focus on the moved key",
+        "LISTBOX-111 refused drops give no feedback (sim-dt, clock)",
+        "LISTBOX-111 the latest drop wins (sim-dt, clock)"
+      ]
+    },
+    {
+      "id": "LISTBOX-112",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-112 typeahead reaches an unmounted entry (host-subset)",
+        "LISTBOX-112 range selection covers unmounted entries (host-subset)",
+        "LISTBOX-112 a mounted key that is not an entry is rejected (host-subset)",
+        "LISTBOX-112 an unmounted focused key is retained (host-subset)"
+      ]
+    },
+    {
+      "id": "LISTBOX-113",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-113 focusKey moves focus to an enabled key",
+        "LISTBOX-113 focusKey refuses a disabled key",
+        "LISTBOX-113 focusKey refuses an absent key",
+        "LISTBOX-113 focusKey null focuses the root",
+        "LISTBOX-113 readouts match the DOM (focusedKey)",
+        "LISTBOX-113 readouts match the DOM (selectedKeys)",
+        "LISTBOX-113 readouts match the DOM (selectionBehavior)",
+        "LISTBOX-113 readouts match the DOM (isEmpty)",
+        "LISTBOX-113 commands never request selection",
+        "LISTBOX-113 a destroyed handle is inert"
+      ]
+    },
+    {
+      "id": "LISTBOX-114",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-114 direct attachment behaves like the element (callbacks)",
+        "LISTBOX-114 attachment requires a connected root",
+        "LISTBOX-114 the behaviour module imports without a DOM (module worker)",
+        "LISTBOX-114 a listbox adds nothing to a form"
+      ]
+    },
+    {
+      "id": "LISTBOX-115",
+      "status": "covered",
+      "caseTitles": [
+        "LISTBOX-115 announcements use only the host status part (with)",
+        "LISTBOX-115 announcements use only the host status part (without)",
+        "LISTBOX-115 loading is announced",
+        "LISTBOX-115 no results is announced on becoming empty",
+        "LISTBOX-115 an initially empty list is not announced",
+        "LISTBOX-115 messages can be supplied by the host",
+        "LISTBOX-115 drag announcements use the module strings (en)",
+        "LISTBOX-115 drag announcements use the module strings (de)"
+      ]
+    }
+  ],
+  "commands": [
+    {
+      "command": "npm run build:browser",
+      "cwd": "packages/design-system",
+      "exit": 0
+    },
+    {
+      "command": "KEEL_TEST_PORT=43225 KEEL_TEST_OUTPUT=test-results/listbox npx playwright test -c playwright.config.js tests/browser/listbox.spec.js --workers=1",
+      "cwd": "packages/design-system",
+      "exit": 0,
+      "result": "1365 passed, 0 failed, 0 skipped, 0 flaky (455 per engine), 2.5 minutes"
+    },
+    {
+      "command": "npx tsc -p tsconfig.json --noEmit",
+      "cwd": "packages/design-system",
+      "exit": 0
+    },
+    {
+      "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/listbox src/elements/listbox.ts tests/browser/listbox.spec.js",
+      "cwd": "packages/design-system",
+      "exit": 0
+    }
+  ],
+  "browserResults": [
+    {
+      "project": "chromium",
+      "passed": 455,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "project": "firefox",
+      "passed": 455,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "project": "webkit",
+      "passed": 455,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "verificationLevel": "Local end-to-end in three real browser engines against the built plain-HTML element and the direct-attachment behaviour, using the integrated shared services and drag-and-drop module. Not deployed. Several rows rely on labelled simulation (simulationBoundaries). Not verified as a family: the orchestrator verifies on the integrated tree.",
+  "simulationBoundaries": {
+    "real": [
+      "mouse press, release, click, double click, hover and shift/control clicks",
+      "keyboard navigation, typeahead, select all, escape, space and enter, keyboard drag sessions",
+      "Tab and Shift+Tab entry",
+      "touchscreen taps",
+      "native pointer drags in Chromium and WebKit (internal reorder)",
+      "IntersectionObserver delivery for the load-more sentinel and page scrolling"
+    ],
+    "sim-pointer": "touch long press, touch scroll cancel (pointercancel), touch release outside, pen/touch hover: dispatched PointerEvent/MouseEvent sequences (8 cases). No physical touch.",
+    "sim-ime": "three composition guards: constructed KeyboardEvents (isComposing, keyCode 229, key Process).",
+    "sim-dt": "all external drops and every drag in Firefox: constructed DragEvents with a real DataTransfer (21 titled cases plus the Firefox runs of the real-drag cases).",
+    "host-subset": "a spec-defined renderer supplies the source option (7 cases). It proves the listbox side of the interface, not the virtualizer.",
+    "geometry": "13 cases measure the real unstyled layout (grid fixture of samp items in a width-limited table cell, sentinel distances) and derive expectations from it.",
+    "virtual": "two cases use element.click() (detail 0), which is how browse-mode assistive-technology activation reaches the page; not a screen reader.",
+    "unit": "pure exported functions called in the page: itemPolicy table, eligibleDropOperation table, dropTargetAtPoint, option validation."
+  },
+  "resourceChecks": [
+    "expectReleased ran after every case in all three engines (attachments, machines, listeners, timers, frames, observers, captures, subscriptions, operations, services all zero)",
+    "LISTBOX-015 black-box regressions: a removed listbox's typeahead timer, long press, load-more observer, pending request and keyboard drag do nothing and a replacement with the same ids is unaffected; no document-level key suppression or aria-hidden residue survives removal",
+    "LISTBOX-016 destroy restores only last-owned writes, keeps later host changes, removes generated ids and restores the virtual-focus owner's attribute"
+  ],
+  "sourceDifferences": [
+    "SD-1 to SD-14, SD-17, SD-18 as in the frozen contract (SD-15 and SD-16 withdrawn by the freeze)",
+    "Observed wording: lifetime() builds its messages from the lower-case behaviour kind, so a second attachment says 'listbox is already attached' and a disconnected root says 'attachlistbox requires a connected root' (contract 2.2 says 'ListBox')"
+  ],
+  "contractIssues": [
+    "CI-1 (shared dnd.ts): the keyboard and virtual drop request is built with isInternal false and keys null (KEYBOARD_DROP). A reorder by keyboard therefore routed to 'insert' and was refused. ListBox reads observeDragSession at delivery and corrects isInternal and keys when the session's source is inside its root. Suggested fix: pass the source's collection identity and keys in KEYBOARD_DROP.",
+    "CI-2 (shared dnd.ts): DropSessionInfo.isInternal is true for any registered source, even one outside the target's collection (an external ui-test-drag-source made 'insert' and 'rootDrop' ineligible). ListBox ignores the argument and tests root.contains(observeDragSession().source). Suggested: compute it as source.spec.collection === target.element, as the native path does.",
+    "CI-3 (shared dnd.ts): DragSourceHandle.update() re-installs the source's listeners; an update during the keydown that precedes a drag-start keyup (a selection request caused one) removed the pending keydown. ListBox updates a source only when its start keys, disabled state or description changed. Suggested: make update idempotent for unchanged listeners.",
+    "CI-4 (matrix wording): the acceptance row LISTBOX-009 'no repeat while open' said scrolling away and back leaves one request, but contract 6.11 and machine M (requested + not intersecting + not loading -> armed) make away-and-back a new cycle, which the 'retries once' row also states. The cases follow 6.11 and 8.3: repeated reports, refresh() and small scrolls inside the range do not repeat; away and back does.",
+    "CI-5: the element's options setter rethrows the controller's TypeError synchronously when the control mode changes (it runs inside the lifecycle owner); nothing is reported through reportError. Cases assert the throw.",
+    "CI-6 (test environment): Playwright's locator.focus() calls focus() twice, so on a listbox it moves focus from the entry item back to the root; the spec uses a single page-side focus() call. WebKit's default Tab order skips buttons, so the Tab-out case asserts 'leaves the listbox' rather than a specific element."
+  ],
+  "newRequirementIds": [
+    "LISTBOX-101",
+    "LISTBOX-102",
+    "LISTBOX-103",
+    "LISTBOX-104",
+    "LISTBOX-105",
+    "LISTBOX-106",
+    "LISTBOX-107",
+    "LISTBOX-108",
+    "LISTBOX-109",
+    "LISTBOX-110",
+    "LISTBOX-111",
+    "LISTBOX-112",
+    "LISTBOX-113",
+    "LISTBOX-114",
+    "LISTBOX-115"
+  ],
+  "blockers": [],
+  "unprovenOrGaps": [
+    "G-1 virtualizer integration (LISTBOX-011, 112): not counted; owned by the virtualizer spec (A-13)",
+    "G-2 PageUp/PageDown by visible page in a scrollable listbox, scroll restoration on focus entry, keyboard scroll-into-view in a nested scroller: no authored overflow container in the unstyled fixture. Only the non-scrollable page-to-ends rule is tested",
+    "G-3 load-more with a scroll parent other than the viewport (nearest-scrollable-ancestor root) is not tested; only the viewport root is",
+    "G-4 physical touch devices and OS long-press/context-menu behaviour",
+    "G-5 real IME and assistive technology; announcements are checked as DOM text only",
+    "G-6 edge auto-scroll during native drags (browser-owned)",
+    "G-7 drop indicators and drag previews (appearance, not created)",
+    "G-8 whether an engine opens a tab or window for a Ctrl/Meta/Shift link action is not asserted: the cases route the opening click through a client-side-router-style preventDefault and assert that the click and ui-action carry the modifiers",
+    "Touch: touchscreen.tap ran in all three engines (hasTouch context option); the long press is sim-pointer in all engines",
+    "Rows not covered or only partly covered: LISTBOX-110 keyboard drop target labels (insertBefore/insertBetween/... messages) are not asserted, only the order of targets and the initial target; LISTBOX-110 hit testing for a measured grid is not run (stack positions by simulated drag, RTL/horizontal and empty by the pure function); LISTBOX-112 'drop targets reveal unmounted items' has no case; LISTBOX-103 scroll restore (gap G-2); LISTBOX-107 behaviour matrix is proved by the pure function plus the click/Enter cases of LISTBOX-006, not by exercising every combination in the DOM",
+    "Real drags: Chromium and WebKit run native pointer drags for the internal reorder cases; Firefox runs the same cases with simulated DragEvents (decision D-036). Real ui-drag-move is not asserted in any engine here",
+    "Case count: 455 cases per engine ran; the contract matrix estimated 464 generated cases. The difference is not itemised row by row here; the rows known not to be covered are listed above, and several matrix rows were merged into fewer or more cases."
+  ],
+  "notes": "Do not describe the family as verified. The first full three-engine run after the last code change passed 1365 of 1365; earlier runs hit two Playwright WebKit pointer-delivery glitches (hover and a locator click; decisions D-035, D-039) which were addressed by using the shared pointer helpers and a retrying hover, not by changing the component."
+}
