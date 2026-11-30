@@ -1,0 +1,307 @@
+{
+  "schemaVersion": 1,
+  "familyId": "virtualizer",
+  "attemptId": "virtualizer-1",
+  "contractSha256": "20f6d3ea0196fd62f4b0d13c4fa73dea300db547320be451e7e3719c6dc636a6",
+  "contractRevision": 1,
+  "sharedRulesSha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851",
+  "baseCommit": "f60af02 (contract revision 1 on components/implementation, merged fast-forward into comp/virtualizer)",
+  "resultCommit": "the commit that adds this file (see the handback)",
+  "status": "implemented-partially-not-verified",
+  "statement": "Not verified. 47 of the 159 matrix rows have a case; the rest are not implemented. The family must not be called verified.",
+  "changedPaths": [
+    "packages/design-system/src/internal/virtual.ts",
+    "packages/design-system/src/behaviours/virtualizer/index.ts",
+    "packages/design-system/src/elements/virtualizer.ts",
+    "packages/design-system/tests/browser/virtualizer.spec.js",
+    "packages/design-system/docs/components/virtualizer.md",
+    "packages/design-system/docs/implementation/reports/virtualizer.json"
+  ],
+  "matrix": {
+    "totalRows": 159,
+    "requirementIds": 28,
+    "implementedCases": 47,
+    "note": "A case can cover more than one row, so these are case counts mapped by title, not row-proof."
+  },
+  "requirements": [
+    {
+      "id": "VIRTUALIZER-001",
+      "matrixRows": 7,
+      "implementedCases": 4,
+      "status": "partial"
+    },
+    {
+      "id": "VIRTUALIZER-002",
+      "matrixRows": 5,
+      "implementedCases": 1,
+      "status": "partial"
+    },
+    {
+      "id": "VIRTUALIZER-003",
+      "matrixRows": 6,
+      "implementedCases": 5,
+      "status": "partial"
+    },
+    {
+      "id": "VIRTUALIZER-004",
+      "matrixRows": 4,
+      "implementedCases": 3,
+      "status": "partial"
+    },
+    {
+      "id": "VIRTUALIZER-005",
+      "matrixRows": 3,
+      "implementedCases": 1,
+      "status": "partial"
+    },
+    {
+      "id": "VIRTUALIZER-006",
+      "matrixRows": 6,
+      "implementedCases": 3,
+      "status": "partial"
+    },
+    {
+      "id": "VIRTUALIZER-007",
+      "matrixRows": 3,
+      "implementedCases": 0,
+      "status": "not-implemented"
+    },
+    {
+      "id": "VIRTUALIZER-008",
+      "matrixRows": 3,
+      "implementedCases": 0,
+      "status": "not-implemented"
+    },
+    {
+      "id": "VIRTUALIZER-009",
+      "matrixRows": 4,
+      "implementedCases": 1,
+      "status": "partial"
+    },
+    {
+      "id": "VIRTUALIZER-010",
+      "matrixRows": 3,
+      "implementedCases": 0,
+      "status": "not-implemented"
+    },
+    {
+      "id": "VIRTUALIZER-011",
+      "matrixRows": 5,
+      "implementedCases": 1,
+      "status": "partial"
+    },
+    {
+      "id": "VIRTUALIZER-012",
+      "matrixRows": 4,
+      "implementedCases": 1,
+      "status": "partial"
+    },
+    {
+      "id": "VIRTUALIZER-013",
+      "matrixRows": 5,
+      "implementedCases": 2,
+      "status": "partial"
+    },
+    {
+      "id": "VIRTUALIZER-014",
+      "matrixRows": 4,
+      "implementedCases": 2,
+      "status": "partial"
+    },
+    {
+      "id": "VIRTUALIZER-015",
+      "matrixRows": 3,
+      "implementedCases": 1,
+      "status": "partial"
+    },
+    {
+      "id": "VIRTUALIZER-016",
+      "matrixRows": 1,
+      "implementedCases": 0,
+      "status": "not-implemented"
+    },
+    {
+      "id": "VIRTUALIZER-101",
+      "matrixRows": 11,
+      "implementedCases": 3,
+      "status": "partial"
+    },
+    {
+      "id": "VIRTUALIZER-102",
+      "matrixRows": 15,
+      "implementedCases": 6,
+      "status": "partial"
+    },
+    {
+      "id": "VIRTUALIZER-103",
+      "matrixRows": 13,
+      "implementedCases": 4,
+      "status": "partial"
+    },
+    {
+      "id": "VIRTUALIZER-104",
+      "matrixRows": 10,
+      "implementedCases": 2,
+      "status": "partial"
+    },
+    {
+      "id": "VIRTUALIZER-105",
+      "matrixRows": 10,
+      "implementedCases": 1,
+      "status": "partial"
+    },
+    {
+      "id": "VIRTUALIZER-106",
+      "matrixRows": 7,
+      "implementedCases": 1,
+      "status": "partial"
+    },
+    {
+      "id": "VIRTUALIZER-110",
+      "matrixRows": 5,
+      "implementedCases": 0,
+      "status": "not-implemented"
+    },
+    {
+      "id": "VIRTUALIZER-111",
+      "matrixRows": 2,
+      "implementedCases": 0,
+      "status": "not-implemented"
+    },
+    {
+      "id": "VIRTUALIZER-112",
+      "matrixRows": 8,
+      "implementedCases": 3,
+      "status": "partial"
+    },
+    {
+      "id": "VIRTUALIZER-114",
+      "matrixRows": 4,
+      "implementedCases": 2,
+      "status": "partial"
+    },
+    {
+      "id": "VIRTUALIZER-115",
+      "matrixRows": 3,
+      "implementedCases": 0,
+      "status": "not-implemented"
+    },
+    {
+      "id": "VIRTUALIZER-116",
+      "matrixRows": 5,
+      "implementedCases": 0,
+      "status": "not-implemented"
+    }
+  ],
+  "commands": [
+    {
+      "command": "worktree node_modules symlink to /Users/andy/dev/keel/node_modules",
+      "exit": 0
+    },
+    {
+      "command": "node_modules/.bin/tsc -p tsconfig.json --noEmit (packages/design-system)",
+      "exit": 0
+    },
+    {
+      "command": "node_modules/.bin/vite build -c vite.browser.config.ts  (npm run build:browser equivalent)",
+      "exit": 0
+    },
+    {
+      "command": "node_modules/.bin/biome check --error-on-warnings --no-errors-on-unmatched on the family paths",
+      "exit": 0
+    },
+    {
+      "command": "KEEL_TEST_PORT=43254 KEEL_TEST_OUTPUT=test-results/virtualizer playwright test -c playwright.config.js tests/browser/virtualizer.spec.js --workers=1 --project=chromium",
+      "exit": 0,
+      "result": "47 passed"
+    },
+    {
+      "command": "same, --project=firefox",
+      "exit": 0,
+      "result": "47 passed"
+    },
+    {
+      "command": "same, --project=webkit",
+      "exit": 0,
+      "result": "47 passed"
+    },
+    {
+      "command": "listbox.spec.js, one engine at a time, one worker",
+      "exit": 0,
+      "result": "chromium 459 passed; firefox 459 passed; webkit 459 passed"
+    },
+    {
+      "command": "grid-list.spec.js, one engine at a time, one worker",
+      "exit": 0,
+      "result": "chromium 422 passed; firefox 422 passed; webkit 422 passed"
+    },
+    {
+      "command": "drop-zone.spec.js, one engine at a time, one worker",
+      "exit": 0,
+      "result": "chromium 218 passed; firefox 218 passed; webkit 218 passed"
+    },
+    {
+      "command": "root npm run check",
+      "exit": null,
+      "result": "not run: this family is not exported yet and the root check was outside the coordinator list"
+    }
+  ],
+  "browserResults": [
+    {
+      "project": "chromium",
+      "virtualizerCases": 47,
+      "passed": 47,
+      "failed": 0
+    },
+    {
+      "project": "firefox",
+      "virtualizerCases": 47,
+      "passed": 47,
+      "failed": 0
+    },
+    {
+      "project": "webkit",
+      "virtualizerCases": 47,
+      "passed": 47,
+      "failed": 0
+    }
+  ],
+  "verificationLevel": "Local browser integration in three real engines, against the built plain-HTML element and the behaviour entry. The layout arithmetic is checked as unit cases in the page (a stub renderer host), and the renderer as real DOM geometry. Not a deployed test. Not the full matrix.",
+  "simulationBoundaries": {
+    "unit": "The layout cases (titles 101 to 105) run the layouts against a stub host object with exact expected numbers. They prove arithmetic, not the renderer.",
+    "real": "Scroll position, focus, wheel scrolling (trusted mouse.wheel) and IntersectionObserver-driven load-more are driven by the engine.",
+    "geometry": "Rectangles are measured from the unstyled DOM; expected client widths come from the layout guard.",
+    "host": "Selection and retention cases use a host set or host callbacks, not a collection family.",
+    "notSimulated": "No simulated pointer or key events were used for the renderer cases."
+  },
+  "resourceChecks": [
+    "componentFile runs expectReleased (attachments, observers, listeners, timers, frames, subscriptions, operations) after every case, so every passing case also returns the ledger to baseline."
+  ],
+  "sourceDifferences": [
+    "SD-1 to SD-25 as recorded in contract section 13.1 (none approved; orchestrator-classified).",
+    "SD-26 (new, not in the contract): ListLayout, GridLayout, WaterfallLayout and TableLayout rebuild the whole layout on each update from remembered sizes, instead of the source lazy build with validRect/requestedRect caches. Positions are the same arithmetic; only the cost differs.",
+    "SD-27 (new): the RTL scroll convention. The implementation reads visible x as -scrollLeft and writes -x, which matches the source getScrollLeft negation. The contract text said scrollLeft is used as is; the code follows the source.",
+    "SD-28 (new): a custom element is inline by default, so the renderer writes display block on an inline root (functional geometry). The contract style table did not list it (see contractIssues)."
+  ],
+  "contractIssues": [
+    "C-1: the root display property. The contract style ownership table lists no display property on the root, but an inline custom element has no client size, so nothing can mount. The implementation writes display block only when the computed display is inline. Needs an amendment to section 7.2 and the harness allowlist.",
+    "C-2: contract section 10.1 says RTL scrollLeft is used as is. The source negates it, and the implementation follows the source (SD-27).",
+    "C-3: contract section 5.5 says rowSize defaults to 48. The source constructor stores null and falls back to an estimate of 48, then measures. The implementation follows the source.",
+    "C-4: anchoring. The renderer does not call UNSTABLE_getScrollAnchorInfo, so matrix rows 007 and 008 are not implemented. The contract (amendment A-3) says the renderer calls it, so this is a gap in the implementation.",
+    "C-5: foreign children in the render region are not reported (contract section 8.5). Not implemented.",
+    "C-6: the drop-indicator element (renderDropIndicator) is not implemented; the renderer does not mount it.",
+    "C-7: nested views (virtual-children) are implemented for the element path but have no matrix case; table cell nesting is not exercised.",
+    "C-8: table row heights cannot be measured from cells that are absolutely positioned at the row height (the row height is an estimate). Not tested."
+  ],
+  "newRequirementIds": [],
+  "blockers": [],
+  "unprovenOrGaps": [
+    "No case for about 112 of the 159 matrix rows (159 minus 47 cases, and one case can cover more than one row; see requirements). Most unimplemented rows are geometry of GridLayout, WaterfallLayout and TableLayout measured in the DOM, the measurement bounds (002), reveal with estimated sizes beyond one case (003), retention ancestors (004), loader sentinels at the start (009), model and layout replacement races (010), drop indicators (011), clipping (012), the late-part and property-before-upgrade cases (013), reconnect and the nested component (014, 015), anchoring (007, 008), the cross-family listbox and grid-list scenarios (110, 111), the ledger rows (115) and scroll-end timing (116).",
+    "Cross-family: LISTBOX-011, LISTBOX-112, GRID-LIST-112 are not implemented here (their rows are in 110 and 111).",
+    "Edge auto-scroll during a native drag (G-6, CI-12) is not implemented; it belongs to the drag session.",
+    "Window scrolling is unsupported (CI-10, U-1).",
+    "Screen-reader order, physical touch and drop-indicator appearance are manual gaps (G-5, G-4, G-7).",
+    "Root npm run check was not run."
+  ],
+  "notes": "The implementation was checked against the frozen contract revision 1. The family is not verified: its status is partial, the evidence covers 47 cases, and the matrix is not complete. Do not call the family verified."
+}
