@@ -36,6 +36,8 @@ export function componentFile(test, {
   let pageErrors = [];
   // Messages a case consumed; a matching late pageerror is discounted once each.
   let consumed = [];
+  // Errors thrown by Playwright's own injected hit-testing (not page code); recorded, not failed.
+  let toolErrors = [];
   let consoleErrors = [];
   let hostCleanups = [];
   let traceStarted = false;
@@ -112,6 +114,10 @@ export function componentFile(test, {
     page.setDefaultTimeout(3_000);
     page.on('pageerror', error => {
       const message = String(error);
+      if (/non-finite/.test(message) && /elementsFromPoint/.test(error.stack ?? '')) {
+        toolErrors.push(error.stack);
+        return;
+      }
       const index = consumed.findIndex(entry => message.includes(entry));
       if (index === -1) pageErrors.push(message);
       else consumed.splice(index, 1);
@@ -195,6 +201,9 @@ export function componentFile(test, {
     await remember(failures, async () =>
       assert.deepEqual(await page.evaluate(() => window.__keelHarnessErrors.splice(0)), [], 'Uncaught browser error'));
     await remember(failures, async () => assert.deepEqual(consoleErrors, [], 'Browser console error'));
+    for (const stack of toolErrors.splice(0)) {
+      testInfo.annotations.push({ type: 'playwright-tool-error', description: stack });
+    }
     const failed = failures.length > 0 || testInfo.status !== testInfo.expectedStatus;
     if (chunkStarted) {
       if (failed) {

@@ -178,6 +178,16 @@
       "types": "./src/elements/color-swatch.ts",
       "@workspace/source": "./src/elements/color-swatch.ts",
       "default": "./src/elements/color-swatch.ts"
+    },
+    "./behaviours/form": {
+      "types": "./src/behaviours/form/index.ts",
+      "@workspace/source": "./src/behaviours/form/index.ts",
+      "default": "./src/behaviours/form/index.ts"
+    },
+    "./elements/form": {
+      "types": "./src/elements/form.ts",
+      "@workspace/source": "./src/elements/form.ts",
+      "default": "./src/elements/form.ts"
     }
   },
   "files": [

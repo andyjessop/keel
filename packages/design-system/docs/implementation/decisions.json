@@ -304,6 +304,19 @@
       "affects": [
         "POPOVER-*"
       ]
+    },
+    {
+      "id": "D-035",
+      "title": "Playwright hit-test errors in WebKit",
+      "decision": "Under parallel load, WebKit occasionally reports \"TypeError: The provided value is non-finite\" from Playwright's injected expectHitTarget/elementsFromPoint, surfaced as a pageerror but never as a page error event. The harness records these as a playwright-tool-error annotation instead of a page error. The accompanying click failure (html intercepts pointer events) is not suppressed and remains a failing case until its cause is fixed.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "FORM-003",
+        "FORM-004",
+        "FORM-014",
+        "FORM-105"
+      ]
     }
   ]
 }
