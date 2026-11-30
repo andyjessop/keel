@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "familyId": "menu",
+  "attemptId": "menu-1",
+  "baseCommit": "18c6c5c3edba0ce8e637bf80d3f3c95fc00fc802",
+  "worktree": "/Users/andy/dev/keel/.worktrees/menu",
+  "branch": "comp/menu",
+  "contract": {
+    "path": "packages/design-system/docs/implementation/contracts/menu.md",
+    "sha256": null,
+    "state": "drafting"
+  },
+  "conventions": {
+    "path": "packages/design-system/docs/implementation/conventions.md",
+    "sha256": "87e11f8ff61ab3304fcd2e805399413e4bcfe5b2a83ff5ad3ee9cd3a1934f010"
+  },
+  "sharedRules": {
+    "path": "docs/component-kit/contracts/shared-rules.md",
+    "sha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851"
+  },
+  "browserContract": {
+    "path": "docs/component-kit/contracts/browser-tests.md",
+    "sha256": "f58627c7a064cddb5e73d2c8c163a416bdd227a42198a71206a4b0dfcd167149"
+  },
+  "brief": {
+    "path": "docs/component-kit/components/menu.md",
+    "sha256": "59f009aa63d4d73aa287dbbc4c56db1486cd296b3b8cd5c1e9c1b868410461b2"
+  },
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "sourceSlice": "packages/design-system/docs/implementation/slices/menu.json",
+  "tag": "ui-menu",
+  "dependencies": [
+    "popover"
+  ],
+  "capabilities": [
+    "K02",
+    "K03",
+    "K04",
+    "K05",
+    "K06",
+    "K07",
+    "K08",
+    "K09",
+    "K14",
+    "K15",
+    "K17",
+    "K18",
+    "K19",
+    "K28",
+    "K29"
+  ],
+  "ownedParts": [
+    "MenuTrigger",
+    "Menu",
+    "MenuItem",
+    "MenuSection",
+    "SubmenuTrigger",
+    "MenuLoadMoreItem"
+  ],
+  "requirementIds": [
+    "MENU-001",
+    "MENU-002",
+    "MENU-003",
+    "MENU-004",
+    "MENU-005",
+    "MENU-006",
+    "MENU-007",
+    "MENU-008",
+    "MENU-009",
+    "MENU-010",
+    "MENU-011",
+    "MENU-012",
+    "MENU-013",
+    "MENU-014",
+    "MENU-015",
+    "MENU-016",
+    "MENU-017"
+  ],
+  "allowedPaths": [
+    "packages/design-system/src/behaviours/menu/",
+    "packages/design-system/src/elements/menu.ts",
+    "packages/design-system/tests/browser/menu.spec.js",
+    "packages/design-system/docs/components/menu.md",
+    "packages/design-system/docs/implementation/contracts/menu.md",
+    "packages/design-system/docs/implementation/reports/menu.json",
+    "packages/design-system/src/react/menu.tsx"
+  ],
+  "forbiddenSharedPaths": [
+    "package.json",
+    "package-lock.json",
+    "packages/design-system/package.json",
+    "packages/design-system/src/internal/",
+    "packages/design-system/src/elements/base.ts",
+    "packages/design-system/tests/browser/support/",
+    "packages/design-system/vite.browser.config.ts",
+    "packages/design-system/playwright.config.js",
+    "packages/design-system/biome.json",
+    "packages/design-system/src/index.ts",
+    "packages/design-system/docs/implementation/ (except your contract and report)"
+  ],
+  "browserTestFile": "packages/design-system/tests/browser/menu.spec.js",
+  "testPort": 43226,
+  "requiredProjects": [
+    "chromium",
+    "firefox",
+    "webkit"
+  ],
+  "reportPath": "packages/design-system/docs/implementation/reports/menu.json"
+}
