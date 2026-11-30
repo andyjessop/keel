@@ -686,21 +686,29 @@
       "evidence": []
     },
     "select": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "select-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "4c5a396bb178a00492418087341528d1008b13d9",
+      "owner": "sonnet-high worker",
       "dependencies": [
         "form",
         "listbox",
         "popover"
       ],
-      "allowedPaths": [],
+      "allowedPaths": [
+        "packages/design-system/src/behaviours/select/",
+        "packages/design-system/src/elements/select.ts",
+        "packages/design-system/tests/browser/select.spec.js",
+        "packages/design-system/docs/components/select.md",
+        "packages/design-system/docs/implementation/contracts/select.md",
+        "packages/design-system/docs/implementation/reports/select.json"
+      ],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "phase": "contract-drafting"
     },
     "separator": {
       "state": "pending",
