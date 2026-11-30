@@ -317,10 +317,10 @@
       "evidence": []
     },
     "disclosure": {
-      "state": "running",
+      "state": "contract-ready",
       "taskId": "a7db761cb3cae8dd5",
       "attemptId": "disclosure-1",
-      "contractSha256": null,
+      "contractSha256": "68e66a9efb9ca9ed67bc7c3e9400ab4561cc7fef4697fbb163d0da65ddabcd5e",
       "baseCommit": "836bb38ec2b5879853363e1ab1068c47ad1a5fa9",
       "owner": "sonnet-high worker",
       "dependencies": [],
@@ -335,7 +335,8 @@
       "resultCommit": null,
       "integrationCommit": null,
       "evidence": [],
-      "phase": "contract-drafting"
+      "phase": "implementation",
+      "contractRevision": 1
     },
     "disclosure-group": {
       "state": "pending",
