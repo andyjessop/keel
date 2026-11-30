@@ -37,7 +37,7 @@ export const STATE_EXTENSIONS = {
     'data-ui-placement': ['top', 'bottom', 'left', 'right'],
     /** Presence phase while an exit or entry is in progress. Owner: shared presence. */
     'data-ui-transition': ['entering', 'exiting'],
-    /** An item or surface that is the source of an active drag. Owner: shared drag and drop. */
+    /** An item or surface that is the source of an active drag. Owner: shared drag and drop; also a slider-type thumb while it is being dragged (slider family). */
     'data-ui-dragging': ['true'],
     /** Current drop position on a target. Owner: shared drag and drop. */
     'data-ui-drop-target': ['on', 'before', 'after', 'root'],

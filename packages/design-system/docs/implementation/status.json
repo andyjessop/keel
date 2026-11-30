@@ -765,7 +765,7 @@
       "contractRevision": 2
     },
     "search-field": {
-      "state": "contract-ready",
+      "state": "integrated",
       "taskId": "a41294ff6619a8e64",
       "attemptId": null,
       "contractSha256": "a1195de21bdd3bc4fa4ad7d8b3f241d998457e5f8c914d7da4d394b69d9b2989",
@@ -776,10 +776,13 @@
         "text-field"
       ],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "f75d04f",
       "integrationCommit": null,
-      "evidence": [],
-      "contractRevision": 1
+      "evidence": [
+        "worker report: 55 per engine; integrated run search-field+text-field+button+modal+form+combobox 1327 per engine, exit 0; SEARCH-FIELD-012 c 60/60 repeats"
+      ],
+      "contractRevision": 2,
+      "phase": "integrated"
     },
     "select": {
       "state": "verified",

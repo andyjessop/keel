@@ -681,6 +681,19 @@
         "radio-group",
         "search-field"
       ]
+    },
+    {
+      "id": "D-069",
+      "title": "Adjustment end event",
+      "decision": "Register ui-value-commit (non-cancelable; {value, reason}) for the source's onChangeEnd: the end of an adjustment session such as a slider drag released or cancelled, or a keyboard step. Named after the tabs family's onValueCommit callback. Used by slider, and later color-area, color-slider and color-wheel. data-ui-dragging may also mark a slider-type thumb while dragged.",
+      "authority": "orchestrator",
+      "kind": "shared-service",
+      "affects": [
+        "slider",
+        "color-area",
+        "color-slider",
+        "color-wheel"
+      ]
     }
   ]
 }
