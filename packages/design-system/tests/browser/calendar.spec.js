@@ -78,7 +78,9 @@ async function helpers() {
           ...grid.weeks.map((week) => {
             const tr = document.createElement("tr");
             tr.setAttribute("data-ui-key", week.key);
-            tr.append(...week.cells.map((cell) => (cell ? dateCell(cell) : document.createElement("td"))));
+            tr.append(
+              ...week.cells.map((cell) => (cell && !(c.skip === "all" || c.skip?.has(cell.date)) ? dateCell(cell) : document.createElement("td"))),
+            );
             return tr;
           }),
         );
@@ -93,7 +95,7 @@ async function helpers() {
     c.install = (calendar, mode = "sync") => {
       calendar.addEventListener("ui-view-change", (event) => {
         const { view, revision, reason } = event.detail;
-        c.log.push({ name: "ui-view-change", revision, reason, bubbles: event.bubbles, composed: event.composed, cancelable: event.cancelable });
+        c.log.push({ name: "ui-view-change", revision, reason, bubbles: event.bubbles, composed: event.composed, cancelable: event.cancelable, keys: Object.keys(event.detail) });
         c.last = { view, revision, reason };
         const act = () => {
           c.render(calendar, view);
@@ -152,7 +154,11 @@ async function helpers() {
       }
       if (o.createCalendar === "record") o.createCalendar = (id) => (c.calendars.push(id), lib.createCalendar(id));
       if (o.createCalendar === "throw") o.createCalendar = () => { throw new Error("no calendar"); };
-      if (o.hebrewValue) { o.defaultValue = lib.toCalendar(lib.parseDate(o.hebrewValue), lib.createCalendar("hebrew")); delete o.hebrewValue; }
+      if (o.hebrewValue) {
+        const date = lib.toCalendar(lib.parseDate(o.hebrewValue), lib.createCalendar("hebrew"));
+        o.defaultValue = o.selectionMode === "multiple" ? [date] : date;
+        delete o.hebrewValue;
+      }
       return o;
     };
 
@@ -169,6 +175,7 @@ async function helpers() {
       c.pending = [];
       c.later = [];
       c.calendars = [];
+      c.skip = undefined;
       c.last = undefined;
     };
   }, BEHAVIOUR);
@@ -1167,4 +1174,726 @@ test("CALENDAR-007 no date is current when today is not visible", async () => {
   await scene();
   await expect(page().locator('ui-calendar td[data-ui-state~="current"]')).toHaveCount(0);
   await expect(page().locator('ui-calendar [aria-current]')).toHaveCount(0);
+});
+
+// ---------------------------------------------------------------------------
+// CALENDAR-008 heading, month picker and year picker
+// ---------------------------------------------------------------------------
+const heading = () => page().locator('ui-calendar [data-ui-part="heading"]').first();
+const optionTexts = (select) => select.locator("option").allTextContents();
+
+test("CALENDAR-008 the heading shows the visible month and hides from assistive technology", async () => {
+  await scene();
+  await expect(heading()).toHaveText("March 2026");
+  await expect(heading()).toHaveAttribute("aria-hidden", "true");
+  await heading().evaluate((el) => {
+    window.__c.mutations = 0;
+    new MutationObserver((records) => (window.__c.mutations += records.length)).observe(el, { childList: true, characterData: true, subtree: true });
+  });
+  await nextButton().focus();
+  await press("Enter");
+  await expect(heading()).toHaveText("April 2026");
+  await prevButton().focus();
+  await press("Enter");
+  await expect(heading()).toHaveText("March 2026");
+  await cal().evaluate((el) => el.refresh());
+  await expect.poll(() => page().evaluate(() => window.__c.mutations)).toBe(2);
+});
+
+test("CALENDAR-008 headingFormat controls the heading text", async () => {
+  await scene({ options: { headingFormat: { month: "short", year: "2-digit" } } });
+  await expect(heading()).toHaveText("Mar 26");
+  await scene({ options: { visibleDuration: { weeks: 2 }, headingFormat: { month: "short", day: "numeric" } } });
+  await expect(heading()).toHaveText(/Mar 8/);
+});
+
+test("CALENDAR-008 headings follow their grids or show the range title", async () => {
+  await scene({ grids: 2, headings: 2, options: { visibleDuration: { months: 2 } } });
+  expect(await headingTexts()).toEqual(["March 2026", "April 2026"]);
+  await scene({ grids: 2, headings: 1, options: { visibleDuration: { months: 2 } } });
+  const [title] = await headingTexts();
+  expect(title).toMatch(/March/);
+  expect(title).toMatch(/April/);
+  expect(title).toMatch(/2026/);
+  expect(title).toBe((await viewOf()).title);
+});
+
+test("CALENDAR-008 the month picker lists the months and shows the focused one", async () => {
+  await scene();
+  const options = await optionTexts(monthSelect());
+  expect(options).toHaveLength(12);
+  expect(options[0]).toBe("Jan");
+  expect(await monthSelect().inputValue()).toBe("3");
+});
+
+test("CALENDAR-008 choosing a month moves focus and not the selection", async () => {
+  await scene();
+  await clear();
+  await monthSelect().selectOption("4");
+  await expect(heading()).toHaveText("April 2026");
+  const requests = await log("ui-focus-request");
+  expect(requests).toHaveLength(1);
+  expect(requests[0]).toMatchObject({ reason: "picker", iso: "2026-04-11" });
+  expect(await log("ui-value-request")).toHaveLength(0);
+  expect(await monthSelect().inputValue()).toBe("4");
+});
+
+test("CALENDAR-008 the year picker shows twenty years by default", async () => {
+  await scene();
+  const options = await optionTexts(yearSelect());
+  expect(options).toHaveLength(20);
+  expect([options[0], options[19]]).toEqual(["2016", "2035"]);
+  expect(await yearSelect().inputValue()).toBe("10");
+});
+
+test("CALENDAR-008 the year picker respects bounds and visibleYears", async () => {
+  await scene({ options: { minValue: "2020-01-01", maxValue: "2030-12-31" } });
+  const clamped = await optionTexts(yearSelect());
+  expect([clamped[0], clamped.at(-1), clamped.length]).toEqual(["2020", "2030", 11]);
+  await scene({ options: { visibleYears: 5 } });
+  expect(await optionTexts(yearSelect())).toEqual(["2024", "2025", "2026", "2027", "2028"]);
+  await scene({ options: { visibleYears: 21 } });
+  const wide = await optionTexts(yearSelect());
+  expect([wide[0], wide.at(-1), wide.length]).toEqual(["2016", "2036", 21]);
+});
+
+test("CALENDAR-008 choosing a year moves focus and not the selection", async () => {
+  await scene();
+  await clear();
+  await yearSelect().selectOption({ label: "2030" });
+  await expect(heading()).toHaveText("March 2030");
+  const requests = await log("ui-focus-request");
+  expect(requests).toHaveLength(1);
+  expect(requests[0]).toMatchObject({ reason: "picker", iso: "2030-03-11" });
+  expect(await log("ui-value-request")).toHaveLength(0);
+});
+
+test("CALENDAR-008 the pickers never create a second selected value", async () => {
+  await scene({ options: { defaultValue: "2026-03-12" } });
+  await monthSelect().selectOption("5");
+  await yearSelect().selectOption({ label: "2027" });
+  await expect(heading()).toHaveText("May 2027");
+  expect(await prop("value")).toBe("2026-03-12");
+  expect(await log("ui-value-request")).toHaveLength(0);
+  await scene({ options: { value: "2026-03-12", focusedValue: FOCUS }, policy: { focus: "accept" } });
+  await monthSelect().selectOption("5");
+  await expect(heading()).toHaveText("May 2026");
+  expect(await prop("value")).toBe("2026-03-12");
+  expect(await log("ui-value-request")).toHaveLength(0);
+});
+
+test("CALENDAR-008 a refused picker change restores the select", async () => {
+  await scene();
+  await cancelRequests("ui-focus-request");
+  await monthSelect().selectOption("5");
+  await expect.poll(() => monthSelect().inputValue()).toBe("3");
+  await expect(heading()).toHaveText("March 2026");
+});
+
+test("CALENDAR-008 default picker names yield to host names", async () => {
+  await scene();
+  await expect(monthSelect()).toHaveAttribute("aria-label", /month/i);
+  await expect(yearSelect()).toHaveAttribute("aria-label", /year/i);
+  await monthSelect().evaluate((el) => el.setAttribute("aria-label", "Month chooser"));
+  await yearSelect().evaluate((el) => {
+    el.id = "year-select";
+    const label = document.createElement("label");
+    label.htmlFor = "year-select";
+    label.textContent = "Year";
+    el.before(label);
+  });
+  await cal().evaluate((el) => el.refresh());
+  await expect(monthSelect()).toHaveAttribute("aria-label", "Month chooser");
+  await expect(yearSelect()).not.toHaveAttribute("aria-label");
+});
+
+test("CALENDAR-008 the pickers follow disabled but not read-only", async () => {
+  await scene({ options: { disabled: true } });
+  await expect(monthSelect()).toBeDisabled();
+  await expect(yearSelect()).toBeDisabled();
+  await scene({ options: { readOnly: true } });
+  await expect(monthSelect()).toBeEnabled();
+  await monthSelect().selectOption("6");
+  await expect(heading()).toHaveText("June 2026");
+});
+
+// ---------------------------------------------------------------------------
+// CALENDAR-009 locale, calendar system, zones and boundaries
+// ---------------------------------------------------------------------------
+const LOCALES = [
+  ["en-US", "Sunday", "", /^\d+$/],
+  ["de-DE", "Montag", "", /^\d+$/],
+  ["ja-JP", "日曜日", "", /^\d+$/],
+  ["ar-EG", "السبت", 'dir="rtl"', /^[٠-٩]+$/],
+];
+for (const [locale, first, attrs, numerals] of LOCALES) {
+  test(`CALENDAR-009 locale ${locale} sets week start, text and numerals`, async () => {
+    await scene({ attrs, options: { locale } });
+    const view = await viewOf();
+    expect(view.locale).toBe(locale);
+    expect(view.grids[0].weekdays[0].long).toBe(first);
+    expect(view.grids[0].weeks.flatMap((w) => w.cells).find((c) => c?.date === FOCUS).text).toMatch(numerals);
+    expect(view.direction).toBe(attrs ? "rtl" : "ltr");
+    if (locale === "de-DE") await expect(heading()).toHaveText("März 2026");
+    if (locale === "ja-JP") await expect(heading()).toHaveText("2026年3月");
+    if (locale === "ar-EG") await expect(heading()).toHaveText(/٢٠٢٦/);
+  });
+}
+
+test("CALENDAR-009 changing locale does not change committed dates", async () => {
+  await scene({ options: { defaultValue: FOCUS } });
+  const before = await revision();
+  const label = await btn(FOCUS).getAttribute("aria-label");
+  await clear();
+  await update({ locale: "de-DE" });
+  await expect.poll(async () => (await viewOf()).grids[0].weekdays[0].long).toBe("Montag");
+  expect(await prop("value")).toBe(FOCUS);
+  expect(await prop("focusedValue")).toBe(FOCUS);
+  expect(await selectedKeys()).toEqual([FOCUS]);
+  expect(await btn(FOCUS).getAttribute("aria-label")).not.toBe(label);
+  expect(await revision()).toBeGreaterThan(before);
+  expect((await log("ui-view-change")).at(-1).reason).toBe("options");
+  expect(await log("ui-value-request", "ui-value-change", "ui-focus-request")).toEqual([]);
+});
+
+test("CALENDAR-009 lang drives the locale at the next refresh", async () => {
+  await scene();
+  await cal().evaluate((el) => el.setAttribute("lang", "de-DE"));
+  await expect.poll(async () => (await viewOf()).locale).toBe("de-DE");
+  await cal().evaluate((el) => el.removeAttribute("lang"));
+  await expect.poll(async () => (await viewOf()).locale).toBe("en-GB");
+  suite.trackHostCleanup(() => page().evaluate(() => document.getElementById("fixture").removeAttribute("lang")));
+  await page().evaluate(() => document.getElementById("fixture").setAttribute("lang", "ja-JP"));
+  await page().evaluate(() => Promise.resolve());
+  expect((await viewOf()).locale).toBe("en-GB");
+  await cal().evaluate((el) => el.refresh());
+  await expect.poll(async () => (await viewOf()).locale).toBe("ja-JP");
+});
+
+for (const system of ["hebrew", "japanese", "buddhist", "islamic-umalqura"]) {
+  test(`CALENDAR-009 the ${system} calendar system displays and navigates`, async () => {
+    const locale = `en-US-u-ca-${system}`;
+    await scene({ options: { locale, defaultValue: FOCUS } });
+    const view = await viewOf();
+    expect(view.calendar).toBe(system);
+    const focusedCell = view.grids[0].weeks.flatMap((w) => w.cells).find((c) => c?.key === view.focusedCell);
+    expect(focusedCell.day).toBeGreaterThan(0);
+    if (system !== "islamic-umalqura") {
+      const expected = await page().evaluate(([tag]) => new Intl.DateTimeFormat(tag, { day: "numeric", timeZone: "UTC" }).format(new Date("2026-03-11T00:00:00Z")), [locale]);
+      expect(String(focusedCell.day)).toBe(expected);
+    }
+    await expect(heading()).not.toHaveText("March 2026");
+    await expect(heading()).not.toHaveText("");
+    expect(await prop("value")).toBe(FOCUS);
+    await focusDate(FOCUS);
+    await press("PageDown");
+    await expect.poll(async () => (await viewOf()).focused).not.toBe(FOCUS);
+    const next = await viewOf();
+    const moved = next.grids.flatMap((g) => g.weeks.flatMap((w) => w.cells)).find((c) => c?.key === next.focusedCell);
+    expect(Math.abs(moved.day - focusedCell.day)).toBeLessThanOrEqual(2);
+  });
+}
+
+test("CALENDAR-009 emitted values keep the calendar of the existing value", async () => {
+  await scene({ options: { hebrewValue: FOCUS, selectionMode: "multiple" } });
+  await activate("2026-03-20");
+  const request = (await log("ui-value-request")).at(-1);
+  expect(request.calendar).toBe("hebrew");
+  expect(request.iso).toEqual([FOCUS, "2026-03-20"]);
+});
+
+test("CALENDAR-009 a leap day is selectable and legal", async () => {
+  await scene({ options: { defaultFocusedValue: "2028-02-29" } });
+  await activate("2028-02-29");
+  expect((await log("ui-value-request")).at(-1).iso).toBe("2028-02-29");
+  expect(await selectedKeys()).toEqual(["2028-02-29"]);
+});
+
+test("CALENDAR-009 PageDown from the last day of January lands on the last day of February", async () => {
+  await move("2026-01-31", "PageDown", "2026-02-28");
+});
+
+test("CALENDAR-009 PageUp from the last day of March lands on the last day of February", async () => {
+  await move("2026-03-31", "PageUp", "2026-02-28");
+});
+
+test("CALENDAR-009 the month picker follows months per year of the calendar system", async () => {
+  await scene({ options: { locale: "en-US-u-ca-hebrew", defaultFocusedValue: "2024-02-15" } });
+  expect(await optionTexts(monthSelect())).toHaveLength(13);
+  await scene({ options: { locale: "en-US-u-ca-hebrew", defaultFocusedValue: "2025-02-15" } });
+  expect(await optionTexts(monthSelect())).toHaveLength(12);
+});
+
+test("CALENDAR-009 an era change inside a window is navigable and the picker id is an index", async () => {
+  await scene({ options: { locale: "ja-JP-u-ca-japanese", defaultFocusedValue: "2019-04-30" } });
+  await focusDate("2019-04-30");
+  await press("ArrowRight");
+  await expect(btn("2019-05-01")).toBeFocused();
+  const view = await viewOf();
+  view.yearPicker.items.forEach((item, index) => expect(item.id).toBe(String(index)));
+  const target = view.yearPicker.items[view.yearPicker.items.length - 1];
+  await clear();
+  await yearSelect().selectOption(target.id);
+  const request = (await log("ui-focus-request"))[0];
+  expect(request).toMatchObject({ reason: "picker", iso: target.date });
+});
+
+test("CALENDAR-009 a zoned value fixes the displayed time zone", async () => {
+  await scene({ options: { defaultValue: "2026-03-11T00:30:00+09:00[Asia/Tokyo]" } });
+  expect(await selectedKeys()).toEqual([FOCUS]);
+  expect((await viewOf()).timeZone).toBe("Asia/Tokyo");
+});
+
+test("CALENDAR-009 createCalendar receives the display calendar identifier", async () => {
+  await scene({ options: { createCalendar: "record" } });
+  expect(await page().evaluate(() => window.__c.calendars)).toEqual(["gregory"]);
+  await update({ locale: "en-US-u-ca-hebrew" });
+  await expect.poll(() => page().evaluate(() => window.__c.calendars)).toContain("hebrew");
+});
+
+test("CALENDAR-009 switching calendar system keeps the focused date", async () => {
+  await scene({ options: { focusedValue: FOCUS } });
+  await focusDate(FOCUS);
+  await update({ locale: "en-US-u-ca-hebrew" });
+  await expect.poll(async () => (await viewOf()).calendar).toBe("hebrew");
+  expect((await viewOf()).focused).toBe(FOCUS);
+  await expect(btn(FOCUS)).toBeFocused();
+});
+
+// ---------------------------------------------------------------------------
+// CALENDAR-010 the view protocol
+// ---------------------------------------------------------------------------
+const pending = () => page().evaluate(() => window.__c.pending.map((p) => p.revision));
+const renderPending = (index = -1) => page().evaluate((i) => (window.__c.pending.at(i) ?? window.__c.pending[0]).render(), index);
+const ackPending = (index = -1) => page().evaluate((i) => (window.__c.pending.at(i) ?? window.__c.pending[0]).ack(), index);
+const ownedAttributeCount = () => page().locator("ui-calendar [data-ui-part=date][aria-label]").count();
+const dateButtons = () => page().locator('ui-calendar [data-ui-part="date"]');
+
+test("CALENDAR-010 the descriptor has the specified shape and is read-only", async () => {
+  await scene({ options: { defaultValue: FOCUS } });
+  const shape = await cal().evaluate((el) => {
+    const { view, revision, reason } = el.view;
+    const frozen = (v) => Object.isFrozen(v) && Object.values(v).every((x) => !x || typeof x !== "object" || frozen(x));
+    const cells = view.grids.flatMap((g) => g.weeks.flatMap((w) => w.cells));
+    return {
+      keys: Object.keys(view),
+      frozen: frozen(view),
+      revision,
+      reason,
+      grid: Object.keys(view.grids[0]),
+      cell: Object.keys(cells.find(Boolean)),
+      picker: Object.keys(view.monthPicker),
+      iso: [view.visibleStart, view.visibleEnd, view.focused].every((v) => /^\d{4}-\d{2}-\d{2}$/.test(v)),
+      focusedCell: cells.some((c) => c && c.key === view.focusedCell),
+      unique: new Set(cells.filter(Boolean).map((c) => c.key)).size === cells.filter(Boolean).length,
+      previous: view.previous,
+      types: [typeof view.title, typeof view.rangeDescription, typeof view.timeZone],
+    };
+  });
+  expect(shape.keys.sort()).toEqual(["calendar", "direction", "focused", "focusedCell", "grids", "locale", "monthPicker", "next", "previous", "rangeDescription", "timeZone", "title", "visibleEnd", "visibleStart", "yearPicker"].sort());
+  expect(shape.frozen).toBe(true);
+  expect(shape.revision).toBe(1);
+  expect(shape.reason).toBe("attach");
+  expect(shape.grid.sort()).toEqual(["end", "heading", "index", "key", "start", "weekdays", "weeks"]);
+  expect(shape.cell.sort()).toEqual(["date", "day", "disabled", "focused", "invalid", "key", "label", "outsideMonth", "outsideVisibleRange", "selected", "text", "today", "unavailable"]);
+  expect(shape.picker.sort()).toEqual(["items", "label", "value"]);
+  expect(shape.iso && shape.focusedCell && shape.unique).toBe(true);
+  expect(shape.previous).toEqual({ available: true, label: "Previous" });
+});
+
+test("CALENDAR-010 the first descriptor is delivered after attachment and can be pulled", async () => {
+  await helpers();
+  await page().evaluate(() => window.__c.reset());
+  await suite.mount("", async () => undefined);
+  const result = await page().evaluate(async (html) => {
+    const fixture = document.getElementById("fixture");
+    const holder = document.createElement("div");
+    holder.innerHTML = html;
+    const calendar = holder.firstElementChild;
+    window.__c.install(calendar, "none");
+    fixture.append(calendar);
+    const sync = window.__c.log.length;
+    const pulled = calendar.view ? { revision: calendar.view.revision, reason: calendar.view.reason } : null;
+    await new Promise((resolve) => {
+      const check = () => (window.__c.log.length ? resolve() : queueMicrotask(() => setTimeout(check, 0)));
+      const channel = new MessageChannel();
+      channel.port1.onmessage = () => (window.__c.log.length ? resolve() : channel.port2.postMessage(0));
+      channel.port2.postMessage(0);
+      void check;
+    });
+    return { sync, pulled, log: window.__c.log };
+  }, markup());
+  expect(result.sync).toBe(0);
+  expect(result.pulled).toEqual({ revision: 1, reason: "attach" });
+  expect(result.log).toHaveLength(1);
+  expect(result.log[0]).toMatchObject({ revision: 1, reason: "attach" });
+});
+
+test("CALENDAR-010 a late listener pulls the current descriptor", async () => {
+  await scene({ host: null, wait: false });
+  await expect.poll(() => cal().evaluate((el) => el.view?.revision ?? 0)).toBe(1);
+  await cal().evaluate((el) => {
+    window.__c.install(el, "sync");
+    const { view, revision } = el.view;
+    window.__c.render(el, view);
+    el.refresh({ viewRevision: revision });
+  });
+  await rendered();
+  await expect(tabStops()).toHaveCount(1);
+});
+
+test("CALENDAR-010 only a matching acknowledgement projects and plain refresh does not", async () => {
+  await scene({ host: "render", wait: false, options: { defaultValue: "2026-03-12" } });
+  await expect(dateButtons().first()).toBeAttached();
+  await expect(tabStops()).toHaveCount(0);
+  await expect(selected()).toHaveCount(0);
+  await expect(page().locator("ui-calendar td[data-ui-state]")).toHaveCount(0);
+  await cal().evaluate((el) => el.focus());
+  expect(await page().evaluate(() => document.activeElement?.matches?.('[data-ui-part="date"]'))).toBe(false);
+  await cal().evaluate((el) => el.refresh());
+  await expect(tabStops()).toHaveCount(0);
+  await cal().evaluate((el) => el.refresh({ viewRevision: el.view.revision }));
+  await expect(tabStops()).toHaveCount(1);
+  await expect(selected()).toHaveCount(1);
+});
+
+for (const [name, argument, throws] of [
+  ["unknown", "revision + 1", false],
+  ["zero", "0", true],
+  ["negative", "-3", true],
+]) {
+  test(`CALENDAR-010 an ${name} acknowledgement is ignored`, async () => {
+    await scene({ host: "manual", wait: false });
+    await expect.poll(pending).toHaveLength(1);
+    await renderPending();
+    const attempt = cal().evaluate((el, expr) => {
+      const revision = el.view.revision;
+      el.refresh({ viewRevision: expr === "revision + 1" ? revision + 1 : Number(expr) });
+    }, argument);
+    if (throws) await expect(attempt).rejects.toThrow(/viewRevision/);
+    else await attempt;
+    expect(await ownedAttributeCount()).toBe(0);
+    await ackPending();
+    await expect(tabStops()).toHaveCount(1);
+    await cal().evaluate((el) => el.refresh({ viewRevision: el.view.revision }));
+    await expect(tabStops()).toHaveCount(1);
+  });
+}
+
+test("CALENDAR-010 an obsolete acknowledgement is ignored", async () => {
+  await scene({ host: "manual", wait: false });
+  await expect.poll(pending).toHaveLength(1);
+  await renderPending();
+  await ackPending();
+  await expect(tabStops()).toHaveCount(1);
+  await nextButton().focus();
+  await press("Enter");
+  await press("Enter");
+  await expect.poll(pending).toHaveLength(3);
+  await renderPending(1);
+  await ackPending(1);
+  expect(await ownedAttributeCount()).toBe(0);
+  await renderPending(2);
+  await ackPending(2);
+  await expect(tabStops()).toHaveCount(1);
+});
+
+test("CALENDAR-010 a stale render and its acknowledgement cannot take effect", async () => {
+  await scene();
+  await page().evaluate(() => (window.__c.first = window.__c.last));
+  await nextButton().focus();
+  await press("Enter");
+  await expect(heading()).toHaveText("April 2026");
+  await expect(tabStops()).toHaveCount(1);
+  await cal().evaluate((el) => {
+    const first = window.__c.first;
+    window.__c.render(el, first.view);
+    el.refresh({ viewRevision: first.revision });
+  });
+  await cal().evaluate((el) => el.refresh());
+  expect(await ownedAttributeCount()).toBe(0);
+  await expect(tabStops()).toHaveCount(0);
+  await expect(heading()).toHaveText("April 2026");
+});
+
+test("CALENDAR-010 a superseded render is never acknowledged", async () => {
+  await scene({ host: "manual", wait: false, options: { defaultFocusedValue: "2026-03-31" } });
+  await expect.poll(pending).toHaveLength(1);
+  await renderPending();
+  await ackPending();
+  await focusDate("2026-03-31");
+  await clear();
+  await press("ArrowRight");
+  await press("PageDown");
+  await expect.poll(pending).toHaveLength(3);
+  const revisions = await pending();
+  expect(revisions[2]).toBe(revisions[1] + 1);
+  await renderPending(1);
+  await ackPending(1);
+  expect(await ownedAttributeCount()).toBe(0);
+  await renderPending(2);
+  await ackPending(2);
+  await expect(btn("2026-05-01")).toBeFocused();
+  expect((await log("ui-focus-request")).map((r) => r.iso)).toEqual(["2026-04-01", "2026-05-01"]);
+});
+
+test("CALENDAR-010 focus is not applied to a cell that has not been rendered", async () => {
+  await scene({ host: "manual", wait: false, options: { defaultFocusedValue: "2026-03-31" } });
+  await expect.poll(pending).toHaveLength(1);
+  await renderPending();
+  await ackPending();
+  await focusDate("2026-03-31");
+  await press("ArrowRight");
+  await expect.poll(pending).toHaveLength(2);
+  await expect(btn("2026-03-31")).toBeFocused();
+  await renderPending();
+  expect(await page().evaluate(() => document.activeElement === document.body)).toBe(true);
+  await expect(page().locator('ui-calendar [data-ui-part="date"][tabindex="0"]')).toHaveCount(0);
+  await ackPending();
+  await expect(btn("2026-04-01")).toBeFocused();
+});
+
+test("CALENDAR-010 state changes are projected without a new revision", async () => {
+  await scene({ options: { selectionMode: "multiple", defaultValue: [] } });
+  const before = await revision();
+  await clear();
+  await activate("2026-03-12");
+  await press("ArrowRight");
+  await update({ unavailable: "weekends" });
+  await update({ invalid: true });
+  await suite.advance(1000);
+  await cal().evaluate((el) => el.refresh());
+  await expect(td("2026-03-12")).toHaveAttribute("data-ui-state", /selected/);
+  await expect(td("2026-03-14")).toHaveAttribute("data-ui-unavailable", "true");
+  await expect(cal()).toHaveAttribute("data-ui-state", /invalid/);
+  expect(await revision()).toBe(before);
+  expect(await log("ui-view-change")).toHaveLength(0);
+});
+
+for (const [name, patch] of [
+  ["weekdayStyle", { weekdayStyle: "short" }],
+  ["locale", { locale: "de-DE" }],
+  ["visibleDuration", { visibleDuration: { months: 2 } }],
+]) {
+  test(`CALENDAR-010 ${name} changes issue one revision`, async () => {
+    await scene({ grids: 2, headings: 2 });
+    const before = await revision();
+    await clear();
+    await update(patch);
+    await expect.poll(async () => (await log("ui-view-change")).length).toBe(1);
+    expect(await revision()).toBe(before + 1);
+    expect((await log("ui-view-change"))[0].reason).toBe("options");
+  });
+}
+
+test("CALENDAR-010 revisions increase by one", async () => {
+  await scene();
+  const start = await revision();
+  await clear();
+  await nextButton().focus();
+  await press("Enter");
+  await press("Enter");
+  await prevButton().focus();
+  await press("Enter");
+  await update({ weekdayStyle: "long" });
+  await update({ weekdayStyle: "short" });
+  await monthSelect().selectOption("1");
+  await expect.poll(async () => (await log("ui-view-change")).length).toBe(6);
+  const revisions = (await log("ui-view-change")).map((e) => e.revision);
+  expect(revisions).toEqual([1, 2, 3, 4, 5, 6].map((n) => start + n));
+});
+
+test("CALENDAR-010 ui-view-change bubbles, is not cancelable and carries view, revision and reason", async () => {
+  await scene();
+  await page().evaluate(() => {
+    window.__c.docEvents = [];
+    const listener = (event) => window.__c.docEvents.push([event.bubbles, event.composed, event.cancelable, Object.keys(event.detail).join()]);
+    document.addEventListener("ui-view-change", listener);
+    window.__c.dropDoc = () => document.removeEventListener("ui-view-change", listener);
+  });
+  suite.trackHostCleanup(() => page().evaluate(() => window.__c.dropDoc?.()));
+  await update({ weekdayStyle: "short" });
+  await expect.poll(() => page().evaluate(() => window.__c.docEvents.length)).toBe(1);
+  expect(await page().evaluate(() => window.__c.docEvents[0])).toEqual([true, true, false, "view,revision,reason"]);
+  await update({});
+  await update({ invalid: true });
+  expect(await page().evaluate(() => window.__c.docEvents.length)).toBe(1);
+  expect((await log("ui-view-change")).at(-1)).toMatchObject({ bubbles: true, composed: true, cancelable: false });
+});
+
+test("CALENDAR-010 the plain-JavaScript host renderer produces a complete grid", async () => {
+  await scene({ host: "render", wait: false });
+  await expect(dateButtons().first()).toBeAttached();
+  const before = await page().evaluate(() => ({
+    rows: document.querySelectorAll("ui-calendar tbody tr").length,
+    cells: [...document.querySelectorAll("ui-calendar tbody tr")].map((row) => row.children.length),
+    header: document.querySelectorAll("ui-calendar thead th").length,
+    tabindex: [...document.querySelectorAll('ui-calendar [data-ui-part="date"]')].every((b) => b.getAttribute("tabindex") === "-1"),
+    labels: document.querySelectorAll('ui-calendar [data-ui-part="date"][aria-label]').length,
+  }));
+  expect(before.rows).toBe(5);
+  expect(before.cells).toEqual([7, 7, 7, 7, 7]);
+  expect(before.header).toBe(7);
+  expect(before.tabindex).toBe(true);
+  expect(before.labels).toBe(0);
+  await cal().evaluate((el) => el.refresh({ viewRevision: el.view.revision }));
+  await expect(page().locator('ui-calendar [data-ui-part="date"][aria-label]')).toHaveCount(35);
+  await expect(tabStops()).toHaveCount(1);
+});
+
+test("CALENDAR-010 a throwing view listener does not corrupt the protocol", async () => {
+  await scene({ host: "manual", wait: false });
+  await expect.poll(pending).toHaveLength(1);
+  await renderPending();
+  await ackPending();
+  await cal().evaluate((el) => el.addEventListener("ui-view-change", () => { throw new Error("host listener failure"); }));
+  await nextButton().focus();
+  await press("Enter");
+  await expect.poll(pending).toHaveLength(2);
+  await expect.poll(async () => (await suite.consumeBrowserErrors(/host listener failure/)).length).toBe(1);
+  await renderPending();
+  await ackPending();
+  await expect(heading()).toHaveText("April 2026");
+  await expect(tabStops()).toHaveCount(1);
+});
+
+test("CALENDAR-010 direct attachment uses the same protocol", async () => {
+  await helpers();
+  await suite.mount(markup().replaceAll("ui-calendar", "div"));
+  const outcome = await page().evaluate(async () => {
+    const root = document.querySelector("#fixture > div");
+    const events = [];
+    let handle;
+    let returned = false;
+    handle = window.__c.lib.attachCalendar(root, {
+      defaultFocusedValue: "2026-03-11",
+      onViewChange: ({ view, revision, reason }) => {
+        events.push({ revision, reason, afterReturn: returned });
+        window.__c.render(root, view);
+        handle.refresh({ viewRevision: revision });
+      },
+    });
+    returned = true;
+    const first = handle.view();
+    await new Promise((resolve) => {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = () => (events.length ? resolve() : channel.port2.postMessage(0));
+      channel.port2.postMessage(0);
+    });
+    const stops = root.querySelectorAll('[data-ui-part="date"][tabindex="0"]').length;
+    handle.destroy();
+    return { events, first: first && { revision: first.revision, reason: first.reason }, stops };
+  });
+  expect(outcome.events).toEqual([{ revision: 1, reason: "attach", afterReturn: true }]);
+  expect(outcome.first).toEqual({ revision: 1, reason: "attach" });
+  expect(outcome.stops).toBe(1);
+});
+
+test("CALENDAR-010 a malformed render is refused and recoverable", async () => {
+  await scene({ host: "manual", wait: false });
+  await expect.poll(pending).toHaveLength(1);
+  const damages = {
+    duplicate: [/duplicate data-ui-key/, () => { const c = document.querySelector('ui-calendar [data-ui-part="cell"]'); c.after(c.cloneNode(true)); }],
+    missing: [/non-empty data-ui-key/, () => document.querySelector('ui-calendar [data-ui-part="cell"]').removeAttribute("data-ui-key")],
+    wrongElement: [/native <button>/, () => { const b = document.querySelector('ui-calendar [data-ui-part="date"]'); const d = document.createElement("div"); d.setAttribute("data-ui-part", "date"); b.replaceWith(d); }],
+  };
+  for (const [name, [pattern]] of Object.entries(damages)) {
+    await renderPending();
+    await page().evaluate((which) => {
+      const make = {
+        duplicate: () => { const c = document.querySelector('ui-calendar [data-ui-part="cell"]'); c.after(c.cloneNode(true)); },
+        missing: () => document.querySelector('ui-calendar [data-ui-part="cell"]').removeAttribute("data-ui-key"),
+        wrongElement: () => { const b = document.querySelector('ui-calendar [data-ui-part="date"]'); const d = document.createElement("div"); d.setAttribute("data-ui-part", "date"); b.replaceWith(d); },
+      };
+      make[which]();
+    }, name);
+    await expect(ackPending()).rejects.toThrow(pattern);
+    expect(await ownedAttributeCount()).toBe(0);
+    await expect(tabStops()).toHaveCount(0);
+  }
+  await renderPending();
+  await ackPending();
+  await expect(tabStops()).toHaveCount(1);
+});
+
+// ---------------------------------------------------------------------------
+// CALENDAR-011 focus recovery
+// ---------------------------------------------------------------------------
+const settledOnButton = () =>
+  page().evaluate(() => document.activeElement?.isConnected && document.activeElement.matches('[data-ui-part="date"]'));
+
+test("CALENDAR-011 focus follows to the rendered cell after a window change", async () => {
+  await scene({ options: { defaultFocusedValue: "2026-03-31" } });
+  await focusDate("2026-03-31");
+  await press("ArrowRight");
+  await expect(btn("2026-04-01")).toBeFocused();
+  expect(await settledOnButton()).toBe(true);
+});
+
+test("CALENDAR-011 a focused date that becomes disabled hands focus to the constrained date", async () => {
+  await scene();
+  await focusDate(FOCUS);
+  await clear();
+  await update({ minValue: "2026-03-20" });
+  await expect(btn("2026-03-20")).toBeFocused();
+  expect(await prop("focusedValue")).toBe("2026-03-20");
+  expect(await focusCount()).toBe(0);
+});
+
+test("CALENDAR-011 a missing focused cell is replaced by the nearest rendered enabled cell", async () => {
+  await scene();
+  await focusDate(FOCUS);
+  await clear();
+  await cal().evaluate((el) => {
+    window.__c.skip = new Set(["2026-03-11"]);
+    window.__c.render(el, el.view.view);
+    el.refresh();
+  });
+  await expect(btn("2026-03-10")).toBeFocused();
+  const requests = await log("ui-focus-request");
+  expect(requests).toHaveLength(1);
+  expect(requests[0]).toMatchObject({ reason: "focus", iso: "2026-03-10" });
+  await expect.poll(() => prop("focusedValue")).toBe("2026-03-10");
+});
+
+test("CALENDAR-011 recovery gives up quietly when no cell can take focus", async () => {
+  await scene();
+  await focusDate(FOCUS);
+  await cal().evaluate((el) => {
+    window.__c.skip = "all";
+    window.__c.render(el, el.view.view);
+    el.refresh();
+  });
+  await expect.poll(() => page().evaluate(() => document.activeElement === document.body)).toBe(true);
+  await cal().evaluate((el) => el.refresh());
+  expect(await prop("focusedValue")).toBe(FOCUS);
+});
+
+test("CALENDAR-011 a render never steals focus from outside", async () => {
+  await scene();
+  await outside().focus();
+  await update({ weekdayStyle: "long" });
+  await update({ locale: "de-DE" });
+  await expect.poll(async () => (await viewOf()).locale).toBe("de-DE");
+  await expect(outside()).toBeFocused();
+});
+
+test("CALENDAR-011 a previous button that becomes disabled hands focus to the grid", async () => {
+  await scene({ options: { minValue: "2026-02-01" } });
+  await prevButton().focus();
+  await expect(prevButton()).toBeEnabled();
+  await press("Enter");
+  await expect(heading()).toHaveText("February 2026");
+  await expect(prevButton()).toBeDisabled();
+  await expect(btn("2026-02-11")).toBeFocused();
+});
+
+test("CALENDAR-011 disabling the calendar while focused is handled quietly", async () => {
+  await scene();
+  await focusDate(FOCUS);
+  await update({ disabled: true });
+  await expect.poll(() => page().evaluate(() => document.activeElement === document.body)).toBe(true);
+  await update({ disabled: false });
+  await expect(tabStops()).toHaveCount(1);
+  expect(await page().evaluate(() => document.activeElement === document.body)).toBe(true);
 });

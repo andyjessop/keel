@@ -366,7 +366,7 @@ export type ViewEffect =
     | { type: 'generate'; revision: number }
     | { type: 'scan'; revision: number }
     | { type: 'project' }
-    | { type: 'applyFocus' }
+    | { type: 'applyFocus'; recover: boolean }
     | { type: 'fail'; error: unknown }
     | { type: 'release' };
 
@@ -375,7 +375,7 @@ export const viewMachine: Machine<ViewState, ViewCtx, ViewEvent, ViewEffect> = d
     states: ['starting', 'awaiting', 'settled', 'stopped'],
     any: {
         WANT_FOCUS: (s, e) =>
-            accept(s.state, { ...s.context, intent: e.kind }, ...(s.state === 'settled' ? [{ type: 'applyFocus' } as ViewEffect] : [])),
+            accept(s.state, { ...s.context, intent: e.kind }, ...(s.state === 'settled' ? [{ type: 'applyFocus', recover: false } as ViewEffect] : [])),
         FOCUS_WITHIN: (s, e) =>
             accept(s.state, { ...s.context, focusWithin: e.within, intent: e.within ? s.context.intent : null }),
         INTENT_DONE: (s) => accept(s.state, { ...s.context, intent: null }),
@@ -422,7 +422,7 @@ export const viewMachine: Machine<ViewState, ViewCtx, ViewEvent, ViewEffect> = d
             MODEL: (s, e) => {
                 const structural = e.model.signature !== s.context.signature;
                 if (!structural)
-                    return accept('settled', { ...s.context, view: e.model.view, invalid: e.model.invalid }, { type: 'project' }, { type: 'applyFocus' });
+                    return accept('settled', { ...s.context, view: e.model.view, invalid: e.model.invalid }, { type: 'project' }, { type: 'applyFocus', recover: false });
                 const revision = s.context.revision + 1;
                 return accept(
                     'awaiting',
@@ -435,7 +435,7 @@ export const viewMachine: Machine<ViewState, ViewCtx, ViewEvent, ViewEffect> = d
             REFRESH: (s) => accept('settled', s.context, { type: 'scan', revision: s.context.revision }),
             SCANNED: (s, e) =>
                 e.revision === s.context.revision
-                    ? accept('settled', { ...s.context, cells: e.cells }, { type: 'project' }, { type: 'applyFocus' })
+                    ? accept('settled', { ...s.context, cells: e.cells }, { type: 'project' }, { type: 'applyFocus', recover: true })
                     : ignore(s, 'superseded'),
             SCAN_FAILED: (s, e) =>
                 e.revision === s.context.revision ? accept('awaiting', s.context, { type: 'fail', error: e.error }) : ignore(s, 'superseded'),

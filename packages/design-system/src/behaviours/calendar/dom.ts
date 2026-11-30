@@ -177,7 +177,7 @@ function hasName(el: HTMLElement): boolean {
     const label = el.getAttribute('aria-label');
     if (label && label !== ownedLabels.get(el)) return true;
     if (el.hasAttribute('aria-labelledby')) return true;
-    if ((el.textContent ?? '').trim() !== '') return true;
+    if (el.localName !== 'select' && (el.textContent ?? '').trim() !== '') return true;
     const labels = (el as HTMLSelectElement).labels;
     return Boolean(labels?.length);
 }

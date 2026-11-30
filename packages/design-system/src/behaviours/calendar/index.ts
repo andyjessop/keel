@@ -216,14 +216,14 @@ export function attachCalendar(root: HTMLElement, initial: CalendarOptions = {})
     };
 
     // --- DOM focus (the only code that focuses a date) ---------------------------------
-    const applyFocus = (): void => {
+    const applyFocus = (recover: boolean): void => {
         const ctx = viewOwner.snapshot.context;
         const view = ctx.view;
         if (!view || viewOwner.snapshot.state !== 'settled') return;
         const active = doc.activeElement;
         let lost = false;
         let want = ctx.intent !== null;
-        if (!want && ctx.focusWithin && (active === null || active === doc.body)) {
+        if (!want && recover && ctx.focusWithin && (active === null || active === doc.body)) {
             want = true;
             lost = true;
         }
@@ -389,7 +389,7 @@ export function attachCalendar(root: HTMLElement, initial: CalendarOptions = {})
                 return;
             }
             case 'applyFocus':
-                applyFocus();
+                applyFocus(effect.recover);
                 return;
             case 'fail':
                 throw effect.error;
@@ -481,8 +481,18 @@ export function attachCalendar(root: HTMLElement, initial: CalendarOptions = {})
         const target = e.target;
         if (!(target instanceof Node) || !parts.grids.some((grid) => grid.contains(target))) return;
         const related = e.relatedTarget;
-        if (related instanceof Node && parts.grids.some((grid) => grid.contains(related))) return;
-        modelOwner.send({ type: 'FOCUS_WITHIN', within: false });
+        if (related instanceof Node) {
+            if (!parts.grids.some((grid) => grid.contains(related))) modelOwner.send({ type: 'FOCUS_WITHIN', within: false });
+            return;
+        }
+        // No new focus target: a click on blank space, a window blur, or the focused node being removed
+        // by a render. Decide a task later, when a removed node is detached and an active cell is not.
+        life.task(() => {
+            if (!target.isConnected) return;
+            const active = doc.activeElement;
+            if (active && parts.grids.some((grid) => grid.contains(active))) return;
+            modelOwner.send({ type: 'FOCUS_WITHIN', within: false });
+        });
     });
     life.listen(root, 'change', (event) => {
         const target = event.target;
