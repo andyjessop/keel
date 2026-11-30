@@ -32,23 +32,7 @@ Direct/React `onOpenChange` receives a boolean. Browser dismissal is authoritati
 
 ## Menu
 
-Parts: one native button `trigger`; one named, ID-bearing `popup` with `popover="auto"`; zero or more native action buttons with unique nonempty `data-ui-item` IDs. Native separators can sit between actions. Item labels are plain text. No links, checkable items, nested menus or interactive descendants.
-
-Options: `disabled`, `defaultOpen`, `side`, `align`, `onOpenChange`, `onAction(id)`. React adds `label`, `items: {id,label,disabled?,tone?:'danger'}[]`, optional custom `trigger` content, `className`, `triggerClassName` and `triggerVariant` (`outline` | `ghost`). Element: `ui-menu`.
-
-Owned: root `data-ui-root`; trigger `aria-haspopup`, `aria-controls`, `aria-expanded`, enhancement `disabled` and removal of `popovertarget`; popup `popover`, `role`, `tabindex`; items `role`, `tabindex`, `aria-disabled`; popup position styles. Do not combine a controller toggle with `popovertarget`.
-
-Enter/Space click activation opens at the first enabled item, ArrowDown opens first, ArrowUp last. Arrows wrap; Home/End select endpoints. Unmodified printable keys use case-insensitive prefix matching with a 500 ms reset; repeating one character cycles matches. Composition and modified shortcuts are ignored. Enter/Space produce one native activation, close and restore owned focus. Escape closes and restores focus; outside pointer dismissal leaves native destination focus alone. Tab/Shift+Tab close, restore the trigger's sequential starting point and let the browser continue, including the browser's keyboard-navigation preferences. Empty menus focus the labelled popup. Refresh moves focus off removed/disabled items to an enabled neighbour.
-
-```html
-<ui-menu>
-    <button type="button" data-ui-part="trigger" disabled>Actions</button>
-    <div id="actions" data-ui-part="popup" class="ui-popup" popover="auto" aria-label="Actions">
-        <button type="button" data-ui-item="rename">Rename</button>
-        <button type="button" data-ui-item="archive" disabled>Archive</button>
-    </div>
-</ui-menu>
-```
+The narrow version 1 menu has been replaced by the full menu family: sections, separators, links, single and multiple selection channels, submenus with hover intent, long-press and context-menu triggers, load-more and a modal root popup. The consumer documentation, including migration notes from version 1 (B-1 to B-16), is `docs/components/menu.md`; the frozen contract is `docs/implementation/contracts/menu.md`.
 
 ## Popover
 

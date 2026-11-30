@@ -1664,3 +1664,12 @@ Frozen by the orchestrator on 2026-11-30 against integration commit b2da0f8. The
 - **A-8.** P-1 to P-13 are accepted as orchestrator-classified Keel decisions; the remaining SD and all B-1 to B-16 are recorded compatibility differences and breaking changes, not user-approved deviations. Update the Menu section of `packages/design-system/docs/contracts.md` is the orchestrator's job at integration; put the migration notes in your `docs/components/menu.md`.
 - **A-9.** Use `pointerPress`/`pointerPressAt` for pointer input (D-047); the harness warms up input and engines run in sequence in the full suite (D-048).
 - **A-10.** Before implementing: delete your untracked draft of this contract, then `git merge --ff-only components/implementation` (or a normal merge if your branch already has merge commits) and confirm the hash.
+
+## Orchestrator correction (revision 2)
+
+Recorded by the orchestrator on 2026-11-30 under contract change control, from the implementation report.
+
+- **R2-1 (CI-1).** Fixed centrally (decision D-061): positioning stops clip checks at a fixed-position ancestor, so second-level submenus open. All MENU-006, MENU-007 and MENU-108 depth-2 cases pass on the integration tree in three engines.
+- **R2-2 (CI-2).** The root menu is modal (A-7), and a modal popover prevents document scrolling, so no root dismissal with reason `scroll` exists. MENU-108 asserts that document scrolling raises no root request; MENU-010 covers the submenu scroll close.
+- **R2-3 (CI-3, MENU-104).** A natively disabled item carries native `disabled` and the `disabled` token; `aria-disabled="true"` is written only for `disabledKeys` items.
+- **R2-4.** CI-4 (popover toggle coalescing; see D-042), CI-5 (per-variant titles), the submenu trigger native `disabled` for `disabledKeys`, and the load-more machine remembering item arrival during loading are accepted as reported.
