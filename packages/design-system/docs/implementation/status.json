@@ -529,10 +529,10 @@
       "evidence": []
     },
     "popover": {
-      "state": "running",
+      "state": "contract-ready",
       "taskId": "adba0ca2f884be630",
       "attemptId": "popover-1",
-      "contractSha256": null,
+      "contractSha256": "97857069f3ceba0de9c0ad290754fe7878e280cf5440e5e8f9d7777a7526bdff",
       "baseCommit": "e4d13af1991615ae6609ac578dd7b6b62fceccff",
       "owner": "sonnet-high worker",
       "dependencies": [],
@@ -548,7 +548,9 @@
       "resultCommit": null,
       "integrationCommit": null,
       "evidence": [],
-      "phase": "contract-drafting"
+      "phase": "implementation",
+      "contractRevision": 1,
+      "implementationBase": "039dae5"
     },
     "preview-trigger": {
       "state": "pending",

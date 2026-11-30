@@ -294,6 +294,16 @@
       "affects": [
         "POPOVER-108"
       ]
+    },
+    {
+      "id": "D-034",
+      "title": "Popover differences and breaking changes",
+      "decision": "Keel keeps non-modal as the default popover mode (source default is modal); modal mode is implemented with containment, hide-outside and scroll prevention. Token-based gap and padding defaults, start alignment default (source centres), viewport boundary, DOM-ancestry nesting, edge-offset arrow geometry and consumed trigger clicks are recorded differences. Breaking changes from the legacy Keel popover: a second trigger press closes, popovertarget is written, trigger click default is cancelled, positioning moves to overlay.ts, closeOnFocusOut defaults true (source parity), open popovers close on trigger-ancestor scroll (source parity).",
+      "authority": "orchestrator classification, not user-approved",
+      "kind": "compatibility-difference",
+      "affects": [
+        "POPOVER-*"
+      ]
     }
   ]
 }
