@@ -717,7 +717,7 @@ type SEvent =
     | { type: 'TARGET_REMOVED'; reg: TargetReg }
     | { type: 'KEY_DOWN_SOURCE'; reg: SourceReg; match: boolean }
     | { type: 'KEY_UP_SOURCE'; reg: SourceReg; start: StartInfo | null }
-    | { type: 'CLICK_SOURCE'; reg: SourceReg; virtual: boolean; start: StartInfo | null }
+    | { type: 'CLICK_SOURCE'; reg: SourceReg; virtual: boolean; modality?: 'keyboard' | 'virtual'; start: StartInfo | null }
     | { type: 'START_API'; reg: SourceReg; modality: 'keyboard' | 'virtual'; start: StartInfo | null; sample: Sample }
     | { type: 'NATIVE_START'; reg: SourceReg; start: StartInfo }
     | { type: 'MARK'; session: number }
@@ -865,7 +865,7 @@ const sessionMachine = defineMachine<SState, SContext, SEvent, SEffect>({
                 return startKeyboard(context, e.reg, 'keyboard', e.start);
             },
             CLICK_SOURCE: (s, e) =>
-                e.virtual && e.start && !e.reg.spec.disabled ? startKeyboard(s.context, e.reg, 'virtual', e.start) : ignore(s, 'pointer click'),
+                e.virtual && e.start && !e.reg.spec.disabled ? startKeyboard(s.context, e.reg, e.modality ?? 'virtual', e.start) : ignore(s, 'pointer click'),
             START_API: (s, e) =>
                 e.start && !e.reg.spec.disabled ? startKeyboard(s.context, e.reg, e.modality, e.start) : reject(s, 'cannot start'),
             NATIVE_START: (s, e) => {
@@ -1436,9 +1436,14 @@ function acquireService(doc: Document): Service {
         const send = (event: SEvent): void => {
             service.owner.send(event);
         };
+        // Keys pressed while this session is active. The release of a key that went down before the session began (the
+        // Enter that clicked an affordance, whose click arrives on key down) belongs to the start, not to the session.
+        const down = new Set<string>();
         const key = (phase: 'down' | 'up') => (raw: Event) => {
             const e = raw as KeyboardEvent;
             suppress(e);
+            if (phase === 'down') down.add(e.key);
+            else if (!down.delete(e.key)) return;
             const session = service.owner.snapshot.context.session;
             if (!session || service.owner.snapshot.state !== 'keyboard') return;
             const sample = sampleOf(service);
@@ -1633,6 +1638,25 @@ export function registerDragSource(life: LifetimeControls, initial: DragSourceSp
         const send = (event: SEvent): void => {
             service.owner.send(event);
         };
+        // Whether the next click was produced by Enter or Space on the source or its affordance (key down marks it; the mark
+        // outlives the release only until the next task, which is after the click a Space release produces).
+        let keyClick = false;
+        const takeKeyClick = (): boolean => {
+            const was = keyClick;
+            keyClick = false;
+            return was;
+        };
+        for (const el of [spec.element, spec.affordance].filter((x): x is HTMLElement => !!x)) {
+            b.listen(el, 'keydown', (raw) => {
+                const k = (raw as KeyboardEvent).key;
+                if (k === 'Enter' || k === ' ') keyClick = true;
+            }, true);
+            b.listen(el, 'keyup', () => {
+                b.task(() => {
+                    keyClick = false;
+                });
+            }, true);
+        }
         const pointer = pointerElement(spec);
         b.listen(pointer, 'dragstart', (raw) => {
             const e = raw as DragEvent;
@@ -1680,8 +1704,11 @@ export function registerDragSource(life: LifetimeControls, initial: DragSourceSp
                 e.preventDefault();
                 e.stopPropagation();
                 const point = elementCentre(reg.spec.element);
-                const start = service.owner.snapshot.state === 'idle' ? tryStart('virtual', point.x, point.y, e) : null;
-                send({ type: 'CLICK_SOURCE', reg, virtual: true, start });
+                // A click that Enter or Space produced is keyboard interaction (source useDrag: keyboard presses start a keyboard drag);
+                // only a click with no key behind it is virtual.
+                const modality = takeKeyClick() ? 'keyboard' : 'virtual';
+                const start = service.owner.snapshot.state === 'idle' ? tryStart(modality, point.x, point.y, e) : null;
+                send({ type: 'CLICK_SOURCE', reg, virtual: true, modality, start });
             });
             return;
         }
@@ -1710,7 +1737,8 @@ export function registerDragSource(life: LifetimeControls, initial: DragSourceSp
             e.preventDefault();
             e.stopPropagation();
             const point = elementCentre(reg.spec.element);
-            send({ type: 'CLICK_SOURCE', reg, virtual: true, start: tryStart('virtual', point.x, point.y, e) });
+            const modality = takeKeyClick() ? 'keyboard' : 'virtual';
+            send({ type: 'CLICK_SOURCE', reg, virtual: true, modality, start: tryStart(modality, point.x, point.y, e) });
         });
     };
 

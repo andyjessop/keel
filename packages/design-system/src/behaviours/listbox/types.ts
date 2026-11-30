@@ -2,6 +2,7 @@
  * Public types of the ListBox behaviour (contract `listbox`, revision 1).
  * Type-only: importing this file has no effect at run time.
  */
+import type { CollectionSource, CollectionSourceEntry } from '../../internal/collection';
 import type { Controller } from '../../internal/controller';
 import type {
     DragEndDetail,
@@ -109,17 +110,9 @@ export interface ListBoxMessages {
     noResults: string;
 }
 
-/** One entry of a mounted-subset renderer's collection (6.12). */
-export interface ListBoxSourceEntry {
-    key: string;
-    textValue: string;
-    disabled?: boolean;
-    section?: string | null;
-}
-export interface ListBoxCollectionSource {
-    entries: () => readonly ListBoxSourceEntry[];
-    reveal: (key: string) => HTMLElement | null;
-}
+/** One entry of a mounted-subset renderer's collection (6.12); the shared declaration lives in `collection.ts`. */
+export type ListBoxSourceEntry = CollectionSourceEntry;
+export type ListBoxCollectionSource = CollectionSource;
 
 export interface ListBoxOptions {
     selectionMode?: SelectionMode;

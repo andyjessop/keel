@@ -1002,6 +1002,42 @@ test('DROP-ZONE-004 virtual click on the affordance starts a drag (virtual)', as
   await run(() => document.querySelector('#source').click());
 });
 
+test('DROP-ZONE-004 Enter on the affordance starts a keyboard session that survives the key release', async () => {
+  await mountPage(SOURCE('', AFFORDANCE) + ZONE());
+  await configure('#source', () => ({ affordance: true }));
+  await run(() => document.querySelector('[data-ui-part="affordance"]').focus());
+  await key('Enter');
+  expect((await log('#source')).map((entry) => [entry.type, entry.detail.modality])).toEqual([['ui-drag-start', 'keyboard']]);
+  expect(await attr('#source', 'data-ui-dragging')).toBe('true');
+  expect((await log('#source')).filter((entry) => entry.type === 'ui-drag-end')).toEqual([]);
+  // A keyboard session moves to the first target by itself; Enter drops there and the reason is keyboard.
+  await key('Enter');
+  const entries = await log();
+  expect(entries.map((entry) => entry.type)).toEqual(['ui-drop-enter', 'ui-drop', 'ui-drop-exit']);
+  expect(entries[1].detail.reason).toBe('keyboard');
+  expect((await dragEnd()).detail).toMatchObject({ reason: 'drop', modality: 'keyboard' });
+});
+
+test('DROP-ZONE-004 Space on the affordance starts a keyboard session', async () => {
+  await mountPage(SOURCE('', AFFORDANCE) + ZONE());
+  await configure('#source', () => ({ affordance: true }));
+  await run(() => document.querySelector('[data-ui-part="affordance"]').focus());
+  await key('Space');
+  expect((await log('#source')).map((entry) => [entry.type, entry.detail.modality])).toEqual([['ui-drag-start', 'keyboard']]);
+  await key('Escape');
+  expect((await dragEnd()).detail).toMatchObject({ reason: 'cancel' });
+});
+
+test('DROP-ZONE-004 a click on the affordance with no key behind it is virtual even after other keys (virtual)', async () => {
+  await mountPage(SOURCE('', AFFORDANCE) + ZONE());
+  await configure('#source', () => ({ affordance: true }));
+  await run(() => document.querySelector('[data-ui-part="affordance"]').focus());
+  await key('Shift');
+  await run(() => document.querySelector('[data-ui-part="affordance"]').click());
+  expect((await log('#source')).map((entry) => [entry.type, entry.detail.modality])).toEqual([['ui-drag-start', 'virtual']]);
+  await run(() => document.querySelector('#source').click());
+});
+
 test('DROP-ZONE-004 virtual click on a target drops (virtual)', async () => {
   await mountPage(SOURCE('', AFFORDANCE) + ZONE());
   await configure('#source', () => ({ affordance: true }));
