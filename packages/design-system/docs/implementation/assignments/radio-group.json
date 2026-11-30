@@ -7,8 +7,8 @@
   "branch": "comp/radio-group",
   "contract": {
     "path": "packages/design-system/docs/implementation/contracts/radio-group.md",
-    "sha256": null,
-    "state": "drafting"
+    "sha256": "07782e4d36a4536ab9cbc661e76cfa9027ac860f28355d0dacdf76a3107eade3",
+    "state": "frozen"
   },
   "conventions": {
     "path": "packages/design-system/docs/implementation/conventions.md",
