@@ -1,0 +1,102 @@
+{
+  "family": "date-field",
+  "attempt": "date-field-1-phase-b",
+  "contract": {
+    "path": "packages/design-system/docs/implementation/contracts/date-field.md",
+    "revision": 1,
+    "sha256": "e0ff1417c545fde0976d5a61ac41126d2a3240f348a963f2b6d5d1b57429ad2e",
+    "frozenCommit": "145dde4"
+  },
+  "baseCommit": "145dde4",
+  "resultCommit": null,
+  "status": "implemented and locally tested in three engines; not verified; matrix coverage incomplete",
+  "changedPaths": [
+    "packages/design-system/src/behaviours/date-field/index.ts",
+    "packages/design-system/src/behaviours/date-field/model.ts",
+    "packages/design-system/src/behaviours/date-field/renderer.ts",
+    "packages/design-system/src/behaviours/date-field/strings.ts",
+    "packages/design-system/src/elements/date-field.ts",
+    "packages/design-system/tests/browser/date-field.spec.js",
+    "packages/design-system/docs/implementation/reports/date-field.json"
+  ],
+  "notWritten": [
+    "packages/design-system/docs/components/date-field.md"
+  ],
+  "a1Measurement": {
+    "method": "Playwright 1.65.1, page.setContent with <input type=text role=spinbutton> carrying aria-label, aria-valuenow, aria-valuemin, aria-valuemax and aria-valuetext; getByRole and ariaSnapshot",
+    "results": {
+      "chromium": "role spinbutton exposed; names month and day exposed; value 14 exposed",
+      "firefox": "same as chromium",
+      "webkit": "same as chromium"
+    },
+    "verdict": "pass in all three engines. aria-valuetext exposure is checked by the spec, not by this measurement."
+  },
+  "a2SourceReading": {
+    "file": "packages/react-stately/src/datepicker/useDateFieldState.ts at aadf9e27",
+    "lines": {
+      "setValue": "305-340",
+      "clearedCommitsNull": "312-315: setDate(null) only when every displayed segment is cleared",
+      "completeCommit": "326-335: commit only when complete and validate passes; an equal value is not re-committed",
+      "partialKeepsCommitted": "338-339: setDisplayValue only; the committed value is unchanged",
+      "blurConstrain": "422-436: confirmPlaceholder commits a complete buffer, constrained",
+      "isClearedHelper": "packages/react-stately/src/datepicker/IncompleteDate.ts line 97"
+    },
+    "verdict": "D-B rejected. A partial edit keeps the committed value. SD-2 and the incomplete reason are removed."
+  },
+  "commandsAndExitStatuses": [
+    { "command": "npm run build:browser", "exit": 0 },
+    { "command": "npx tsc -p tsconfig.json --noEmit", "exit": 0 },
+    { "command": "npx biome check --error-on-warnings --no-errors-on-unmatched on the family paths (after biome check --write --unsafe on those paths)", "exit": 0 },
+    { "command": "KEEL_TEST_PORT=43214 KEEL_TEST_OUTPUT=test-results/date-field npx playwright test -c playwright.config.js tests/browser/date-field.spec.js tests/browser/form.spec.js tests/browser/text-field.spec.js --workers=1 --project=chromium", "exit": 0, "result": "414 passed; 34 are date-field" },
+    { "command": "same command with --project=firefox", "exit": 0, "result": "414 passed; 34 are date-field" },
+    { "command": "same command with --project=webkit", "exit": 0, "result": "414 passed; 34 are date-field" }
+  ],
+  "browserProjects": {
+    "chromium": { "dateFieldCases": 34, "passed": 34 },
+    "firefox": { "dateFieldCases": 34, "passed": 34 },
+    "webkit": { "dateFieldCases": 34, "passed": 34 }
+  },
+  "requirementResults": [
+    { "id": "DATE-FIELD-001", "matrixRows": 4, "specCases": 2, "status": "passing; partial coverage" },
+    { "id": "DATE-FIELD-002", "matrixRows": 7, "specCases": 4, "status": "passing; partial coverage" },
+    { "id": "DATE-FIELD-003", "matrixRows": 18, "specCases": 5, "status": "passing; partial coverage" },
+    { "id": "DATE-FIELD-004", "matrixRows": 11, "specCases": 2, "status": "passing; partial coverage" },
+    { "id": "DATE-FIELD-005", "matrixRows": 8, "specCases": 3, "status": "passing; partial coverage" },
+    { "id": "DATE-FIELD-006", "matrixRows": 11, "specCases": 2, "status": "passing; partial coverage" },
+    { "id": "DATE-FIELD-007", "matrixRows": 5, "specCases": 1, "status": "passing; partial coverage" },
+    { "id": "DATE-FIELD-008", "matrixRows": 4, "specCases": 1, "status": "passing; partial coverage; stale-revision and focus-recovery rows not covered" },
+    { "id": "DATE-FIELD-009", "matrixRows": 10, "specCases": 4, "status": "passing; partial coverage; native required and server-error rows not covered" },
+    { "id": "DATE-FIELD-010", "matrixRows": 6, "specCases": 3, "status": "passing; partial coverage" },
+    { "id": "DATE-FIELD-011", "matrixRows": 4, "specCases": 2, "status": "passing; partial coverage" },
+    { "id": "DATE-FIELD-012", "matrixRows": 4, "specCases": 2, "status": "passing; partial coverage" },
+    { "id": "DATE-FIELD-013", "matrixRows": 5, "specCases": 1, "status": "passing; partial coverage; disconnect-during-edit and resource rows not covered" },
+    { "id": "DATE-FIELD-014", "matrixRows": 4, "specCases": 1, "status": "passing; partial coverage" },
+    { "id": "DATE-FIELD-015", "matrixRows": 2, "specCases": 1, "status": "passing; partial coverage; repeat-twice and alternative-order sequences not covered" },
+    { "id": "DATE-FIELD-101 to 111", "matrixRows": 24, "specCases": 0, "status": "no cases written" }
+  ],
+  "matrixAdjustments": {
+    "applied": "A-2, A-3, A-6 and A-7 behaviour is implemented in the controller and the Enter, partial-edit and typing cases follow it.",
+    "notApplied": "No separate final matrix was written. Rows that describe the superseded D-B policy (partial clears the committed value, the incomplete reason) were not rewritten or removed from the contract's matrix."
+  },
+  "implementationNotes": [
+    "The editor is one flat machine (ready and editing states). Buffer and committed value are machine context. Transitions are pure; effects emit the DOM events and report back.",
+    "The view publishes a new revision only when the rendered structure changes. Text, ARIA state and the carrier value are projected onto the host's nodes on each change.",
+    "generateParts renderer is implemented in renderer.ts but has no case in the spec."
+  ],
+  "sourceDifferences": [
+    { "id": "SD-1", "text": "Segments are <input type=text role=spinbutton>. Accepted as D-A, gated by A-1." },
+    { "id": "SD-5", "text": "One hidden carrier submits value.toString(). The source's HiddenDateInput is an autofill-only input with form=\"\" that never submits, so autofill is recorded as the lost capability (A-4)." },
+    { "id": "SD-11", "text": "The required-missing message is English, because the source leaves it to the browser's own bubble." },
+    { "id": "SD-strings", "text": "strings.ts is a plain table with a language-then-en-US fallback, not @internationalized/string (C-4, C-5)." },
+    { "id": "SD-A6", "text": "A structural change alone publishes a revision. Typing never waits for an acknowledgement (A-6)." }
+  ],
+  "contractIssues": [
+    "A-5: this family runs the form group with events 'manual', so invalid and focusout are not handled by the form family. The blocked-submission display and touched state are not covered by a case."
+  ],
+  "verificationLevel": "Local browser integration against the built plain bundle, real keyboard input, 34 cases, three engines run one at a time. Not a deployed test. Not verified as a family.",
+  "blockers": [
+    "Cases for DATE-FIELD-101 to 111 and most rows of the matrix are not written (34 cases against 127 rows).",
+    "No case exercises the generateParts renderer.",
+    "No case for C-3 (validate and required changes follow the displayed validation) or for the A-5 blocked-submission display."
+  ]
+}
