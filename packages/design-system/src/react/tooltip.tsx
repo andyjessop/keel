@@ -3,7 +3,7 @@ import { useId, type ReactNode } from 'react';
 import { attachTooltip, type TooltipOptions } from '../behaviours/tooltip';
 import { useController } from './use-controller';
 
-export interface TooltipProps extends TooltipOptions {
+export interface TooltipProps extends Pick<TooltipOptions, 'hoverDelay' | 'leaveDelay' | 'disabled' | 'side' | 'align'> {
     label: string;
     children: ReactNode;
 }

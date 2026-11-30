@@ -2,6 +2,8 @@
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 
 import { attachTooltip, type TooltipOptions } from '../behaviours/tooltip';
+
+type LegacyTooltipOptions = Pick<TooltipOptions, 'hoverDelay' | 'leaveDelay' | 'disabled' | 'side' | 'align'>;
 import { formatInstantDisplay, type FormatInstantInput, type InstantDisplay } from '../instant/format';
 import { cx } from '../shared';
 import { useController } from './use-controller';
@@ -33,7 +35,7 @@ const InstantWithTooltip = ({
     label: string;
     tooltip: string;
     className?: string;
-    tooltipOptions?: TooltipOptions;
+    tooltipOptions?: LegacyTooltipOptions;
 }): ReactNode => {
     const id = useId();
     const { root } = useController(attachTooltip, tooltipOptions ?? {});
@@ -69,7 +71,7 @@ export interface InstantProps extends Omit<FormatInstantInput, 'nowMs' | 'iso'> 
     /** Pin `now` for tests; live UI uses a clock that ticks once per minute when relative. */
     now?: number;
     live?: boolean;
-    tooltipOptions?: TooltipOptions;
+    tooltipOptions?: LegacyTooltipOptions;
 }
 
 export const Instant = ({
