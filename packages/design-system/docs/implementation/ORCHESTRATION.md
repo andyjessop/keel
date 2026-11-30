@@ -39,6 +39,7 @@ Up to five workers run at once. Test ports come from `path-map.json`; engines ru
 - A full verification run of the 11 integrated families (and those merged after).
 - Toggle-button-group: defer an item's remount when `selectionMode` changes inside its own request handler (contract revision 3, A-R3-2).
 - Text-field: adopt the DOM value in `PROPOSE` when uncontrolled (search-field contract revision 2, A-R2-2).
+- Virtualizer rows only partly covered (contract revision 2, A-R2-1): cover them through table and tree.
 - Edge auto-scroll during a drag belongs to `dnd.ts` (virtualizer CI-12, grid-list G-6).
 - Listbox and grid-list adopting the virtualizer for virtualised modes (after table and tree).
 - Remove the legacy `src/internal/position.ts`, `src/elements/lifecycle.ts` and `src/elements/register.ts` once tree and toast are migrated; update the Tree, Dialog and Toast sections of `docs/contracts.md` as those land.

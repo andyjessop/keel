@@ -1105,7 +1105,7 @@
       "evidence": []
     },
     "virtualizer": {
-      "state": "contract-ready",
+      "state": "integrated",
       "taskId": "ac1d1c18982e8430d",
       "attemptId": null,
       "contractSha256": "20f6d3ea0196fd62f4b0d13c4fa73dea300db547320be451e7e3719c6dc636a6",
@@ -1115,10 +1115,13 @@
         "drop-zone"
       ],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "9d0fd3a",
       "integrationCommit": null,
-      "evidence": [],
-      "contractRevision": 1
+      "evidence": [
+        "worker report: 51 per engine; listbox+grid-list+drop-zone 1099 per engine, exit 0 (process revision 2); partial rows recorded in revision 2"
+      ],
+      "contractRevision": 2,
+      "phase": "integrated"
     }
   },
   "sharedCapabilityOwners": {}

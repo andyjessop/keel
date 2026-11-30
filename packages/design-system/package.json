@@ -388,6 +388,16 @@
       "types": "./src/elements/toggle-button-group.ts",
       "@workspace/source": "./src/elements/toggle-button-group.ts",
       "default": "./src/elements/toggle-button-group.ts"
+    },
+    "./behaviours/virtualizer": {
+      "types": "./src/behaviours/virtualizer/index.ts",
+      "@workspace/source": "./src/behaviours/virtualizer/index.ts",
+      "default": "./src/behaviours/virtualizer/index.ts"
+    },
+    "./elements/virtualizer": {
+      "types": "./src/elements/virtualizer.ts",
+      "@workspace/source": "./src/elements/virtualizer.ts",
+      "default": "./src/elements/virtualizer.ts"
     }
   },
   "files": [
