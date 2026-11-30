@@ -134,6 +134,41 @@
         "[webkit] LISTBOX-005 default mode selects on mouse press"
       ],
       "diagnosis": "Targeted run after the dnd fixes; the failing case passes 20/20 alone (WebKit pointer timing). Not accepted as evidence."
+    },
+    {
+      "date": "2026-11-30",
+      "integrationCommit": "2c4d0ca",
+      "command": "KEEL_BROWSER_WORKERS=4 npm run test:browser (engines in sequence; quiet machine, load average about 2.8 at start)",
+      "exit": 0,
+      "projects": [
+        "chromium",
+        "firefox",
+        "webkit"
+      ],
+      "passed": 11880,
+      "duration": "1.5m",
+      "families": [
+        "color-swatch",
+        "drop-zone",
+        "form",
+        "button",
+        "popover",
+        "modal",
+        "text-field",
+        "listbox",
+        "disclosure",
+        "tabs",
+        "disclosure-group",
+        "calendar",
+        "select",
+        "menu"
+      ],
+      "gate": "check:suite passed for 14 families (15 spec files); registration check passed for 18 element entries",
+      "results": {
+        "chromium": "3960/3960",
+        "firefox": "3960/3960",
+        "webkit": "3960/3960"
+      }
     }
   ]
 }

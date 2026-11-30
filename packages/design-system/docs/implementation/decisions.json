@@ -595,6 +595,17 @@
         "MENU-007",
         "MENU-108"
       ]
+    },
+    {
+      "id": "D-062",
+      "title": "Calendar overlay for range selection",
+      "decision": "The calendar gains an additive, default-off overlay surface (calendar contract revision 3) so RangeCalendar composes the calendar instead of forking its view, focus and projection code. Implemented by the range-calendar worker with explicit permission to edit behaviours/calendar, the calendar spec and doc; all existing calendar cases must pass unmodified and CALENDAR-114 to 119 are added.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "CALENDAR-114",
+        "RANGE-CALENDAR-*"
+      ]
     }
   ]
 }
