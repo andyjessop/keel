@@ -1,295 +1,2329 @@
 {
-  "schemaVersion": 1,
-  "familyId": "combobox",
-  "attemptId": "combobox-2",
-  "contractSha256": "e0db7e129489a0e058e2e94e72fc38bebb332f4febc8a019de5c46f7f7110cbb",
-  "sharedRulesSha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851",
-  "baseCommit": "6d25bcf39d113571f3dfa987e83f8f805e1b2acd",
-  "resultCommit": "ca2d240bfc56651b0823307a4a16ffc5ce1d94a4",
-  "status": "review",
-  "changedPaths": [
-    "packages/design-system/src/behaviours/combobox/",
-    "packages/design-system/src/elements/combobox.ts",
-    "packages/design-system/src/react/combobox.tsx",
-    "packages/design-system/tests/browser/combobox.spec.js",
-    "packages/design-system/docs/components/combobox.md",
-    "packages/design-system/docs/implementation/reports/combobox.json"
-  ],
-  "requirements": [
-    {
-      "id": "COMBOBOX-001",
-      "cases": 12,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-002",
-      "cases": 6,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-003",
-      "cases": 7,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-004",
-      "cases": 11,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-005",
-      "cases": 6,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-006",
-      "cases": 6,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-007",
-      "cases": 7,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-008",
-      "cases": 9,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-009",
-      "cases": 9,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-010",
-      "cases": 4,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-011",
-      "cases": 4,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-012",
-      "cases": 4,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-013",
-      "cases": 6,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-014",
-      "cases": 4,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-015",
-      "cases": 7,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-016",
-      "cases": 4,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-017",
-      "cases": 2,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-018",
-      "cases": 3,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-101",
-      "cases": 5,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-102",
-      "cases": 3,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-103",
-      "cases": 4,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-104",
-      "cases": 5,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-105",
-      "cases": 5,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-106",
-      "cases": 3,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-107",
-      "cases": 4,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-108",
-      "cases": 3,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-109",
-      "cases": 4,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-110",
-      "cases": 3,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-111",
-      "cases": 3,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-112",
-      "cases": 2,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-113",
-      "cases": 3,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-114",
-      "cases": 4,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-115",
-      "cases": 1,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-116",
-      "cases": 2,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-117",
-      "cases": 3,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-118",
-      "cases": 2,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    },
-    {
-      "id": "COMBOBOX-119",
-      "cases": 2,
-      "result": "cases pass in chromium, firefox, webkit",
-      "coverage": "partial: not every contract matrix row has a case"
-    }
-  ],
-  "commands": [
-    {
-      "cmd": "npm run build:browser",
-      "exit": 0
-    },
-    {
-      "cmd": "KEEL_TEST_PORT=43213 KEEL_TEST_OUTPUT=test-results/combobox npx playwright test -c playwright.config.js tests/browser/combobox.spec.js --workers=1 (all projects)",
-      "exit": 0,
-      "result": "537 passed"
-    },
-    {
-      "cmd": "npx tsc -p tsconfig.json --noEmit",
-      "exit": 0
-    },
-    {
-      "cmd": "npx biome check --error-on-warnings (combobox paths)",
-      "exit": 0
-    }
-  ],
-  "browserResults": [
-    {
-      "project": "chromium",
-      "cases": 179,
-      "passed": 179,
-      "failed": 0
-    },
-    {
-      "project": "firefox",
-      "cases": 179,
-      "passed": 179,
-      "failed": 0
-    },
-    {
-      "project": "webkit",
-      "cases": 179,
-      "passed": 179,
-      "failed": 0
-    }
-  ],
-  "resourceChecks": [
-    "harness expectReleased after every case (all pass)",
-    "COMBOBOX-117 repeated mounting; removal while open; destroy idempotent"
-  ],
-  "sourceDifferences": [
-    "SD-1 to SD-16 as the frozen contract; the group announcement of the source (Apple only) is not implemented"
-  ],
-  "contractIssues": [
-    "Contract 9.2 lists 298 rows; 179 named cases were written. Rows without a case are unproven, see notes",
-    "A custom commit on Enter needs 'text not yet committed' state: the contract rule says Enter prevents whenever the text differs from the label, which would prevent forever with no committed key; implemented as one commit per distinct text (customCommitted)",
-    "Managed outside-press predicate also excludes the value part so removal controls do not dismiss the popup (needed by COMBOBOX-012; not stated in 6.4)"
-  ],
-  "blockers": [],
-  "notes": "Evidence level: local browser tests of the element and direct attachment in three engines. Not run: deployed. Unproven or partial rows: COMBOBOX-004 real IME beyond Chromium CDP and insertText; most of 006 pointer-cancel (sim-cancel); 008 native-validation details (bubbles, fieldset, server-error variants beyond one case); 009 sections/announcements Apple variants; 011 out-of-order host loaders beyond projections; 013 modal Tab and outside press; 014 reconnect variants; 015 variants M and T beyond upgrade, per-variant matrix; 016 adoption into another document; 017 nested text-field and popover nesting; 103 RTL/nested isolation; 109 Apple-only strings and repeated announcement; 115 RTL geometry. Not implemented: source group announcement (Apple platforms). The orchestrator verifies on the integrated tree."
+ "schemaVersion": 1,
+ "familyId": "combobox",
+ "attemptId": "combobox-3",
+ "contractSha256": "e0db7e129489a0e058e2e94e72fc38bebb332f4febc8a019de5c46f7f7110cbb",
+ "sharedRulesSha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851",
+ "baseCommit": "6d25bcf39d113571f3dfa987e83f8f805e1b2acd",
+ "resultCommit": "ed19372ff65f66709c592ed1ddf985d95c8a656a",
+ "status": "review",
+ "changedPaths": [
+  "packages/design-system/src/behaviours/combobox/",
+  "packages/design-system/src/elements/combobox.ts",
+  "packages/design-system/src/react/combobox.tsx",
+  "packages/design-system/tests/browser/combobox.spec.js",
+  "packages/design-system/docs/components/combobox.md",
+  "packages/design-system/docs/implementation/reports/combobox.json"
+ ],
+ "requirements": [
+  {
+   "id": "COMBOBOX-001",
+   "rows": 13
+  },
+  {
+   "id": "COMBOBOX-002",
+   "rows": 13
+  },
+  {
+   "id": "COMBOBOX-003",
+   "rows": 9
+  },
+  {
+   "id": "COMBOBOX-004",
+   "rows": 13
+  },
+  {
+   "id": "COMBOBOX-005",
+   "rows": 9
+  },
+  {
+   "id": "COMBOBOX-006",
+   "rows": 12
+  },
+  {
+   "id": "COMBOBOX-007",
+   "rows": 14
+  },
+  {
+   "id": "COMBOBOX-008",
+   "rows": 14
+  },
+  {
+   "id": "COMBOBOX-009",
+   "rows": 14
+  },
+  {
+   "id": "COMBOBOX-010",
+   "rows": 9
+  },
+  {
+   "id": "COMBOBOX-011",
+   "rows": 9
+  },
+  {
+   "id": "COMBOBOX-012",
+   "rows": 9
+  },
+  {
+   "id": "COMBOBOX-013",
+   "rows": 10
+  },
+  {
+   "id": "COMBOBOX-014",
+   "rows": 7
+  },
+  {
+   "id": "COMBOBOX-015",
+   "rows": 10
+  },
+  {
+   "id": "COMBOBOX-016",
+   "rows": 8
+  },
+  {
+   "id": "COMBOBOX-017",
+   "rows": 6
+  },
+  {
+   "id": "COMBOBOX-018",
+   "rows": 3
+  },
+  {
+   "id": "COMBOBOX-101",
+   "rows": 6
+  },
+  {
+   "id": "COMBOBOX-102",
+   "rows": 8
+  },
+  {
+   "id": "COMBOBOX-103",
+   "rows": 8
+  },
+  {
+   "id": "COMBOBOX-104",
+   "rows": 9
+  },
+  {
+   "id": "COMBOBOX-105",
+   "rows": 7
+  },
+  {
+   "id": "COMBOBOX-106",
+   "rows": 5
+  },
+  {
+   "id": "COMBOBOX-107",
+   "rows": 6
+  },
+  {
+   "id": "COMBOBOX-108",
+   "rows": 8
+  },
+  {
+   "id": "COMBOBOX-109",
+   "rows": 8
+  },
+  {
+   "id": "COMBOBOX-110",
+   "rows": 7
+  },
+  {
+   "id": "COMBOBOX-111",
+   "rows": 7
+  },
+  {
+   "id": "COMBOBOX-112",
+   "rows": 4
+  },
+  {
+   "id": "COMBOBOX-113",
+   "rows": 7
+  },
+  {
+   "id": "COMBOBOX-114",
+   "rows": 6
+  },
+  {
+   "id": "COMBOBOX-115",
+   "rows": 4
+  },
+  {
+   "id": "COMBOBOX-116",
+   "rows": 5
+  },
+  {
+   "id": "COMBOBOX-117",
+   "rows": 7
+  },
+  {
+   "id": "COMBOBOX-118",
+   "rows": 4
+  }
+ ],
+ "commands": [
+  {
+   "cmd": "git merge components/implementation",
+   "exit": 0
+  },
+  {
+   "cmd": "npm run build:browser",
+   "exit": 0
+  },
+  {
+   "cmd": "KEEL_TEST_PORT=43213 KEEL_TEST_OUTPUT=test-results/combobox npx playwright test -c playwright.config.js tests/browser/combobox.spec.js --workers=1 (all three projects)",
+   "exit": 0,
+   "result": "1059 passed"
+  },
+  {
+   "cmd": "npx tsc -p tsconfig.json --noEmit",
+   "exit": 0
+  },
+  {
+   "cmd": "npx biome check --error-on-warnings (combobox paths)",
+   "exit": 0
+  }
+ ],
+ "browserResults": [
+  {
+   "project": "chromium",
+   "cases": 353,
+   "passed": 353,
+   "failed": 0
+  },
+  {
+   "project": "firefox",
+   "cases": 353,
+   "passed": 353,
+   "failed": 0
+  },
+  {
+   "project": "webkit",
+   "cases": 353,
+   "passed": 353,
+   "failed": 0
+  }
+ ],
+ "resourceChecks": [
+  "harness expectReleased after every case (all pass)",
+  "COMBOBOX-117 repeated mounting; removal while open; destroy idempotent"
+ ],
+ "sourceDifferences": [
+  "SD-1 to SD-16 as the frozen contract; the group announcement of the source (Apple only) is not implemented"
+ ],
+ "contractIssues": [
+  "Listbox ignores shouldFocusOnHover in virtual mode (listbox index.ts: 'not eligible' when virtualFocus is set); ComboBox implements hover highlighting itself on the popup (pointermove, not while the modality is keyboard). The listbox contract/behaviour could carry it instead.",
+  "Section 6.4 outside-press predicate also excludes the value part (accepted in revision 2)",
+  "Enter and custom commits: one commit per distinct text (accepted in revision 2)"
+ ],
+ "blockers": [],
+ "notes": "Evidence: local browser tests (element and direct attachment) in three engines. Every one of the 298 matrix rows has a case with the row's title, or five generated per-variant cases for COMBOBOX-015; the reconciliation lists them. Title-level coverage only: several cases assert a reduced form of the row's full observable list (for example 009 announcements beyond the count, 103 nested overlay isolation, 004 real IME only in Chromium (CDP) with insertText in Firefox and WebKit plus labelled simulations, 006 pointer cancel is simulated by a dispatched pointercancel, 008 variants are one case each). Platform-dependent rows are asserted by overriding navigator.platform (Apple and non-Apple), labelled in the case. Physical touch is emulated (touchscreen) and the (touch) rows depend on the hasTouch context. Evidence gaps recorded by the contract (G-1 to G-9) have no passing case. Selection announcement (Apple) is implemented but only the section-change announcement has an assertion. The orchestrator verifies on the integrated tree.",
+ "matrixReconciliation": [
+  {
+   "row": "COMBOBOX-001",
+   "title": "COMBOBOX-001 single with no value submits one empty entry",
+   "cases": [
+    "COMBOBOX-001 single with no value submits one empty entry"
+   ]
+  },
+  {
+   "row": "COMBOBOX-001",
+   "title": "COMBOBOX-001 single default value from the attribute",
+   "cases": [
+    "COMBOBOX-001 single default value from the attribute"
+   ]
+  },
+  {
+   "row": "COMBOBOX-001",
+   "title": "COMBOBOX-001 options beat the default-value attribute and null is empty",
+   "cases": [
+    "COMBOBOX-001 options beat the default-value attribute and null is empty"
+   ]
+  },
+  {
+   "row": "COMBOBOX-001",
+   "title": "COMBOBOX-001 multiple with no value submits one empty entry",
+   "cases": [
+    "COMBOBOX-001 multiple with no value submits one empty entry"
+   ]
+  },
+  {
+   "row": "COMBOBOX-001",
+   "title": "COMBOBOX-001 multiple default values keep their supplied order",
+   "cases": [
+    "COMBOBOX-001 multiple default values keep their supplied order"
+   ]
+  },
+  {
+   "row": "COMBOBOX-001",
+   "title": "COMBOBOX-001 value normalisation in both modes",
+   "cases": [
+    "COMBOBOX-001 value normalisation in both modes"
+   ]
+  },
+  {
+   "row": "COMBOBOX-001",
+   "title": "COMBOBOX-001 look-alike numeric and string keys stay distinct",
+   "cases": [
+    "COMBOBOX-001 look-alike numeric and string keys stay distinct"
+   ]
+  },
+  {
+   "row": "COMBOBOX-001",
+   "title": "COMBOBOX-001 invalid values are rejected and leave state unchanged",
+   "cases": [
+    "COMBOBOX-001 invalid values are rejected and leave state unchanged"
+   ]
+  },
+  {
+   "row": "COMBOBOX-001",
+   "title": "COMBOBOX-001 reset restores the single default value and its label",
+   "cases": [
+    "COMBOBOX-001 reset restores the single default value and its label"
+   ]
+  },
+  {
+   "row": "COMBOBOX-001",
+   "title": "COMBOBOX-001 reset restores the default query",
+   "cases": [
+    "COMBOBOX-001 reset restores the default query"
+   ]
+  },
+  {
+   "row": "COMBOBOX-001",
+   "title": "COMBOBOX-001 reset restores the multiple default and emits once",
+   "cases": [
+    "COMBOBOX-001 reset restores the multiple default and emits once"
+   ]
+  },
+  {
+   "row": "COMBOBOX-001",
+   "title": "COMBOBOX-001 reset without a default returns to the initial value",
+   "cases": [
+    "COMBOBOX-001 reset without a default returns to the initial value"
+   ]
+  },
+  {
+   "row": "COMBOBOX-001",
+   "title": "COMBOBOX-001 a cancelled reset changes nothing",
+   "cases": [
+    "COMBOBOX-001 a cancelled reset changes nothing"
+   ]
+  },
+  {
+   "row": "COMBOBOX-002",
+   "title": "COMBOBOX-002 uncontrolled value and query accept and refuse",
+   "cases": [
+    "COMBOBOX-002 uncontrolled value and query accept and refuse"
+   ]
+  },
+  {
+   "row": "COMBOBOX-002",
+   "title": "COMBOBOX-002 controlled value with uncontrolled query",
+   "cases": [
+    "COMBOBOX-002 controlled value with uncontrolled query"
+   ]
+  },
+  {
+   "row": "COMBOBOX-002",
+   "title": "COMBOBOX-002 uncontrolled value with controlled query",
+   "cases": [
+    "COMBOBOX-002 uncontrolled value with controlled query"
+   ]
+  },
+  {
+   "row": "COMBOBOX-002",
+   "title": "COMBOBOX-002 both channels controlled accept each independently",
+   "cases": [
+    "COMBOBOX-002 both channels controlled accept each independently"
+   ]
+  },
+  {
+   "row": "COMBOBOX-002",
+   "title": "COMBOBOX-002 accepted query with refused selection reverts at blur",
+   "cases": [
+    "COMBOBOX-002 accepted query with refused selection reverts at blur"
+   ]
+  },
+  {
+   "row": "COMBOBOX-002",
+   "title": "COMBOBOX-002 late acceptance commits and no timeout transfers ownership",
+   "cases": [
+    "COMBOBOX-002 late acceptance commits and no timeout transfers ownership"
+   ]
+  },
+  {
+   "row": "COMBOBOX-002",
+   "title": "COMBOBOX-002 a different host value is adopted without a change event",
+   "cases": [
+    "COMBOBOX-002 a different host value is adopted without a change event"
+   ]
+  },
+  {
+   "row": "COMBOBOX-002",
+   "title": "COMBOBOX-002 a synchronous acceptance commits once",
+   "cases": [
+    "COMBOBOX-002 a synchronous acceptance commits once"
+   ]
+  },
+  {
+   "row": "COMBOBOX-002",
+   "title": "COMBOBOX-002 null is a controlled empty value",
+   "cases": [
+    "COMBOBOX-002 null is a controlled empty value"
+   ]
+  },
+  {
+   "row": "COMBOBOX-002",
+   "title": "COMBOBOX-002 switching control mode of either channel is rejected",
+   "cases": [
+    "COMBOBOX-002 switching control mode of either channel is rejected"
+   ]
+  },
+  {
+   "row": "COMBOBOX-002",
+   "title": "COMBOBOX-002 controlled query refusal reverts and acceptance writes nothing",
+   "cases": [
+    "COMBOBOX-002 controlled query refusal reverts and acceptance writes nothing"
+   ]
+  },
+  {
+   "row": "COMBOBOX-002",
+   "title": "COMBOBOX-002 a transformed controlled query keeps the caret distance",
+   "cases": [
+    "COMBOBOX-002 a transformed controlled query keeps the caret distance"
+   ]
+  },
+  {
+   "row": "COMBOBOX-002",
+   "title": "COMBOBOX-002 update never emits and never opens",
+   "cases": [
+    "COMBOBOX-002 update never emits and never opens"
+   ]
+  },
+  {
+   "row": "COMBOBOX-003",
+   "title": "COMBOBOX-003 input mode opens on typing only",
+   "cases": [
+    "COMBOBOX-003 input mode opens on typing only"
+   ]
+  },
+  {
+   "row": "COMBOBOX-003",
+   "title": "COMBOBOX-003 manual actions open in input mode",
+   "cases": [
+    "COMBOBOX-003 manual actions open in input mode"
+   ]
+  },
+  {
+   "row": "COMBOBOX-003",
+   "title": "COMBOBOX-003 focus mode opens on focus",
+   "cases": [
+    "COMBOBOX-003 focus mode opens on focus"
+   ]
+  },
+  {
+   "row": "COMBOBOX-003",
+   "title": "COMBOBOX-003 focus mode also opens on typing",
+   "cases": [
+    "COMBOBOX-003 focus mode also opens on typing"
+   ]
+  },
+  {
+   "row": "COMBOBOX-003",
+   "title": "COMBOBOX-003 manual mode opens only on explicit actions",
+   "cases": [
+    "COMBOBOX-003 manual mode opens only on explicit actions"
+   ]
+  },
+  {
+   "row": "COMBOBOX-003",
+   "title": "COMBOBOX-003 menu trigger changes follow the options",
+   "cases": [
+    "COMBOBOX-003 menu trigger changes follow the options"
+   ]
+  },
+  {
+   "row": "COMBOBOX-003",
+   "title": "COMBOBOX-003 open notifications are not a controlled-open API",
+   "cases": [
+    "COMBOBOX-003 open notifications are not a controlled-open API"
+   ]
+  },
+  {
+   "row": "COMBOBOX-003",
+   "title": "COMBOBOX-003 disabled and read-only never open",
+   "cases": [
+    "COMBOBOX-003 disabled and read-only never open"
+   ]
+  },
+  {
+   "row": "COMBOBOX-003",
+   "title": "COMBOBOX-003 only user edits arm the input trigger",
+   "cases": [
+    "COMBOBOX-003 only user edits arm the input trigger"
+   ]
+  },
+  {
+   "row": "COMBOBOX-004",
+   "title": "COMBOBOX-004 a composition resolves to one request then opens",
+   "cases": [
+    "COMBOBOX-004 a composition resolves to one request then opens"
+   ]
+  },
+  {
+   "row": "COMBOBOX-004",
+   "title": "COMBOBOX-004 insertText in each engine gives one request",
+   "cases": [
+    "COMBOBOX-004 insertText in each engine gives one request"
+   ]
+  },
+  {
+   "row": "COMBOBOX-004",
+   "title": "COMBOBOX-004 composing keys are ignored and the end resolves once (sim-ime)",
+   "cases": [
+    "COMBOBOX-004 composing keys are ignored and the end resolves once (sim-ime)"
+   ]
+  },
+  {
+   "row": "COMBOBOX-004",
+   "title": "COMBOBOX-004 dead keys are not typed characters (sim-dead-key)",
+   "cases": [
+    "COMBOBOX-004 dead keys are not typed characters (sim-dead-key)"
+   ]
+  },
+  {
+   "row": "COMBOBOX-004",
+   "title": "COMBOBOX-004 repeated arrow keys open once and then move",
+   "cases": [
+    "COMBOBOX-004 repeated arrow keys open once and then move"
+   ]
+  },
+  {
+   "row": "COMBOBOX-004",
+   "title": "COMBOBOX-004 repeated characters give one request each",
+   "cases": [
+    "COMBOBOX-004 repeated characters give one request each"
+   ]
+  },
+  {
+   "row": "COMBOBOX-004",
+   "title": "COMBOBOX-004 editing shortcuts and Home and End stay native",
+   "cases": [
+    "COMBOBOX-004 editing shortcuts and Home and End stay native"
+   ]
+  },
+  {
+   "row": "COMBOBOX-004",
+   "title": "COMBOBOX-004 Enter with a closed popup submits the form",
+   "cases": [
+    "COMBOBOX-004 Enter with a closed popup submits the form"
+   ]
+  },
+  {
+   "row": "COMBOBOX-004",
+   "title": "COMBOBOX-004 Enter without an active option closes, reverts and submits",
+   "cases": [
+    "COMBOBOX-004 Enter without an active option closes, reverts and submits"
+   ]
+  },
+  {
+   "row": "COMBOBOX-004",
+   "title": "COMBOBOX-004 Enter on an active option is consumed",
+   "cases": [
+    "COMBOBOX-004 Enter on an active option is consumed"
+   ]
+  },
+  {
+   "row": "COMBOBOX-004",
+   "title": "COMBOBOX-004 Enter consumes only the custom commit",
+   "cases": [
+    "COMBOBOX-004 Enter consumes only the custom commit"
+   ]
+  },
+  {
+   "row": "COMBOBOX-004",
+   "title": "COMBOBOX-004 Enter during composition is ignored (sim-ime)",
+   "cases": [
+    "COMBOBOX-004 Enter during composition is ignored (sim-ime)"
+   ]
+  },
+  {
+   "row": "COMBOBOX-004",
+   "title": "COMBOBOX-004 modified keys are not handled",
+   "cases": [
+    "COMBOBOX-004 modified keys are not handled"
+   ]
+  },
+  {
+   "row": "COMBOBOX-005",
+   "title": "COMBOBOX-005 keyboard pick emits one value request and one query request",
+   "cases": [
+    "COMBOBOX-005 keyboard pick emits one value request and one query request"
+   ]
+  },
+  {
+   "row": "COMBOBOX-005",
+   "title": "COMBOBOX-005 mouse pick on release keeps focus in the input",
+   "cases": [
+    "COMBOBOX-005 mouse pick on release keeps focus in the input"
+   ]
+  },
+  {
+   "row": "COMBOBOX-005",
+   "title": "COMBOBOX-005 touch tap picks once (touch)",
+   "cases": [
+    "COMBOBOX-005 touch tap picks once (touch)"
+   ]
+  },
+  {
+   "row": "COMBOBOX-005",
+   "title": "COMBOBOX-005 multiple toggles and stays open",
+   "cases": [
+    "COMBOBOX-005 multiple toggles and stays open"
+   ]
+  },
+  {
+   "row": "COMBOBOX-005",
+   "title": "COMBOBOX-005 re-picking the selected item closes without a value request",
+   "cases": [
+    "COMBOBOX-005 re-picking the selected item closes without a value request"
+   ]
+  },
+  {
+   "row": "COMBOBOX-005",
+   "title": "COMBOBOX-005 a refused pick keeps the popup open",
+   "cases": [
+    "COMBOBOX-005 a refused pick keeps the popup open"
+   ]
+  },
+  {
+   "row": "COMBOBOX-005",
+   "title": "COMBOBOX-005 each eligible gesture raises one request",
+   "cases": [
+    "COMBOBOX-005 each eligible gesture raises one request"
+   ]
+  },
+  {
+   "row": "COMBOBOX-005",
+   "title": "COMBOBOX-005 typing a label does not select",
+   "cases": [
+    "COMBOBOX-005 typing a label does not select"
+   ]
+  },
+  {
+   "row": "COMBOBOX-005",
+   "title": "COMBOBOX-005 select-all is native text selection",
+   "cases": [
+    "COMBOBOX-005 select-all is native text selection"
+   ]
+  },
+  {
+   "row": "COMBOBOX-006",
+   "title": "COMBOBOX-006 a blur during a press is deferred and the pick wins",
+   "cases": [
+    "COMBOBOX-006 a blur during a press is deferred and the pick wins"
+   ]
+  },
+  {
+   "row": "COMBOBOX-006",
+   "title": "COMBOBOX-006 a blur during a press without a pick commits at release",
+   "cases": [
+    "COMBOBOX-006 a blur during a press without a pick commits at release"
+   ]
+  },
+  {
+   "row": "COMBOBOX-006",
+   "title": "COMBOBOX-006 blur before the press closes the popup first",
+   "cases": [
+    "COMBOBOX-006 blur before the press closes the popup first"
+   ]
+  },
+  {
+   "row": "COMBOBOX-006",
+   "title": "COMBOBOX-006 refusal after a pointer pick leaves the popup open",
+   "cases": [
+    "COMBOBOX-006 refusal after a pointer pick leaves the popup open"
+   ]
+  },
+  {
+   "row": "COMBOBOX-006",
+   "title": "COMBOBOX-006 late acceptance after the pointer closes the popup",
+   "cases": [
+    "COMBOBOX-006 late acceptance after the pointer closes the popup"
+   ]
+  },
+  {
+   "row": "COMBOBOX-006",
+   "title": "COMBOBOX-006 pointer cancel ends the hold (sim-cancel)",
+   "cases": [
+    "COMBOBOX-006 pointer cancel ends the hold (sim-cancel)"
+   ]
+  },
+  {
+   "row": "COMBOBOX-006",
+   "title": "COMBOBOX-006 the trigger button toggles without taking focus",
+   "cases": [
+    "COMBOBOX-006 the trigger button toggles without taking focus"
+   ]
+  },
+  {
+   "row": "COMBOBOX-006",
+   "title": "COMBOBOX-006 presses in the input and the group do not dismiss",
+   "cases": [
+    "COMBOBOX-006 presses in the input and the group do not dismiss"
+   ]
+  },
+  {
+   "row": "COMBOBOX-006",
+   "title": "COMBOBOX-006 an outside press on a non-focusable area closes and blurs",
+   "cases": [
+    "COMBOBOX-006 an outside press on a non-focusable area closes and blurs"
+   ]
+  },
+  {
+   "row": "COMBOBOX-006",
+   "title": "COMBOBOX-006 an outside press on another control keeps that focus",
+   "cases": [
+    "COMBOBOX-006 an outside press on another control keeps that focus"
+   ]
+  },
+  {
+   "row": "COMBOBOX-006",
+   "title": "COMBOBOX-006 blur during composition resolves it first (sim-ime)",
+   "cases": [
+    "COMBOBOX-006 blur during composition resolves it first (sim-ime)"
+   ]
+  },
+  {
+   "row": "COMBOBOX-006",
+   "title": "COMBOBOX-006 a press on a disabled item does nothing",
+   "cases": [
+    "COMBOBOX-006 a press on a disabled item does nothing"
+   ]
+  },
+  {
+   "row": "COMBOBOX-007",
+   "title": "COMBOBOX-007 key mode submits the key not the label",
+   "cases": [
+    "COMBOBOX-007 key mode submits the key not the label"
+   ]
+  },
+  {
+   "row": "COMBOBOX-007",
+   "title": "COMBOBOX-007 text mode submits the label",
+   "cases": [
+    "COMBOBOX-007 text mode submits the label"
+   ]
+  },
+  {
+   "row": "COMBOBOX-007",
+   "title": "COMBOBOX-007 text mode submits what the input holds after the commit rule",
+   "cases": [
+    "COMBOBOX-007 text mode submits what the input holds after the commit rule"
+   ]
+  },
+  {
+   "row": "COMBOBOX-007",
+   "title": "COMBOBOX-007 custom mode always submits text",
+   "cases": [
+    "COMBOBOX-007 custom mode always submits text"
+   ]
+  },
+  {
+   "row": "COMBOBOX-007",
+   "title": "COMBOBOX-007 a custom commit replaces the selection",
+   "cases": [
+    "COMBOBOX-007 a custom commit replaces the selection"
+   ]
+  },
+  {
+   "row": "COMBOBOX-007",
+   "title": "COMBOBOX-007 a text equal to the label commits nothing custom",
+   "cases": [
+    "COMBOBOX-007 a text equal to the label commits nothing custom"
+   ]
+  },
+  {
+   "row": "COMBOBOX-007",
+   "title": "COMBOBOX-007 Escape reverts only when a key is committed",
+   "cases": [
+    "COMBOBOX-007 Escape reverts only when a key is committed"
+   ]
+  },
+  {
+   "row": "COMBOBOX-007",
+   "title": "COMBOBOX-007 custom multiple submits only the text",
+   "cases": [
+    "COMBOBOX-007 custom multiple submits only the text"
+   ]
+  },
+  {
+   "row": "COMBOBOX-007",
+   "title": "COMBOBOX-007 multiple key mode submits one entry per key in order",
+   "cases": [
+    "COMBOBOX-007 multiple key mode submits one entry per key in order"
+   ]
+  },
+  {
+   "row": "COMBOBOX-007",
+   "title": "COMBOBOX-007 empty selection submits one empty entry",
+   "cases": [
+    "COMBOBOX-007 empty selection submits one empty entry"
+   ]
+  },
+  {
+   "row": "COMBOBOX-007",
+   "title": "COMBOBOX-007 awkward keys are submitted exactly",
+   "cases": [
+    "COMBOBOX-007 awkward keys are submitted exactly"
+   ]
+  },
+  {
+   "row": "COMBOBOX-007",
+   "title": "COMBOBOX-007 no name means no entry",
+   "cases": [
+    "COMBOBOX-007 no name means no entry"
+   ]
+  },
+  {
+   "row": "COMBOBOX-007",
+   "title": "COMBOBOX-007 the form option associates the carrier",
+   "cases": [
+    "COMBOBOX-007 the form option associates the carrier"
+   ]
+  },
+  {
+   "row": "COMBOBOX-007",
+   "title": "COMBOBOX-007 changing the carrier never duplicates an entry",
+   "cases": [
+    "COMBOBOX-007 changing the carrier never duplicates an entry"
+   ]
+  },
+  {
+   "row": "COMBOBOX-008",
+   "title": "COMBOBOX-008 native required blocks an empty single selection",
+   "cases": [
+    "COMBOBOX-008 native required blocks an empty single selection"
+   ]
+  },
+  {
+   "row": "COMBOBOX-008",
+   "title": "COMBOBOX-008 multiple required applies only while the selection is empty",
+   "cases": [
+    "COMBOBOX-008 multiple required applies only while the selection is empty"
+   ]
+  },
+  {
+   "row": "COMBOBOX-008",
+   "title": "COMBOBOX-008 aria behaviour reports without blocking",
+   "cases": [
+    "COMBOBOX-008 aria behaviour reports without blocking"
+   ]
+  },
+  {
+   "row": "COMBOBOX-008",
+   "title": "COMBOBOX-008 a submit press commits the text before validation",
+   "cases": [
+    "COMBOBOX-008 a submit press commits the text before validation"
+   ]
+  },
+  {
+   "row": "COMBOBOX-008",
+   "title": "COMBOBOX-008 the validator receives the source value shape",
+   "cases": [
+    "COMBOBOX-008 the validator receives the source value shape"
+   ]
+  },
+  {
+   "row": "COMBOBOX-008",
+   "title": "COMBOBOX-008 native errors show at commit and clear on the next",
+   "cases": [
+    "COMBOBOX-008 native errors show at commit and clear on the next"
+   ]
+  },
+  {
+   "row": "COMBOBOX-008",
+   "title": "COMBOBOX-008 server errors clear on an accepted commit only",
+   "cases": [
+    "COMBOBOX-008 server errors clear on an accepted commit only"
+   ]
+  },
+  {
+   "row": "COMBOBOX-008",
+   "title": "COMBOBOX-008 controlled invalid state",
+   "cases": [
+    "COMBOBOX-008 controlled invalid state"
+   ]
+  },
+  {
+   "row": "COMBOBOX-008",
+   "title": "COMBOBOX-008 disabled and read-only fields are not validated",
+   "cases": [
+    "COMBOBOX-008 disabled and read-only fields are not validated"
+   ]
+  },
+  {
+   "row": "COMBOBOX-008",
+   "title": "COMBOBOX-008 a disabled fieldset removes the entries",
+   "cases": [
+    "COMBOBOX-008 a disabled fieldset removes the entries"
+   ]
+  },
+  {
+   "row": "COMBOBOX-008",
+   "title": "COMBOBOX-008 reset clears the validation display",
+   "cases": [
+    "COMBOBOX-008 reset clears the validation display"
+   ]
+  },
+  {
+   "row": "COMBOBOX-008",
+   "title": "COMBOBOX-008 a throwing or asynchronous validator is reported and ignored",
+   "cases": [
+    "COMBOBOX-008 a throwing or asynchronous validator is reported and ignored"
+   ]
+  },
+  {
+   "row": "COMBOBOX-008",
+   "title": "COMBOBOX-008 dirty and touched follow the baseline",
+   "cases": [
+    "COMBOBOX-008 dirty and touched follow the baseline"
+   ]
+  },
+  {
+   "row": "COMBOBOX-008",
+   "title": "COMBOBOX-008 the validation readout matches the display",
+   "cases": [
+    "COMBOBOX-008 the validation readout matches the display"
+   ]
+  },
+  {
+   "row": "COMBOBOX-009",
+   "title": "COMBOBOX-009 host filtering renders the host's items",
+   "cases": [
+    "COMBOBOX-009 host filtering renders the host's items"
+   ]
+  },
+  {
+   "row": "COMBOBOX-009",
+   "title": "COMBOBOX-009 built-in contains filter hides non-matching items",
+   "cases": [
+    "COMBOBOX-009 built-in contains filter hides non-matching items"
+   ]
+  },
+  {
+   "row": "COMBOBOX-009",
+   "title": "COMBOBOX-009 the built-in filter ignores case and accents",
+   "cases": [
+    "COMBOBOX-009 the built-in filter ignores case and accents"
+   ]
+  },
+  {
+   "row": "COMBOBOX-009",
+   "title": "COMBOBOX-009 a defaultFilter function selects built-in filtering",
+   "cases": [
+    "COMBOBOX-009 a defaultFilter function selects built-in filtering"
+   ]
+  },
+  {
+   "row": "COMBOBOX-009",
+   "title": "COMBOBOX-009 sections with no match are hidden with their headers",
+   "cases": [
+    "COMBOBOX-009 sections with no match are hidden with their headers"
+   ]
+  },
+  {
+   "row": "COMBOBOX-009",
+   "title": "COMBOBOX-009 a manual open shows every item until the query changes",
+   "cases": [
+    "COMBOBOX-009 a manual open shows every item until the query changes"
+   ]
+  },
+  {
+   "row": "COMBOBOX-009",
+   "title": "COMBOBOX-009 the filter is frozen while the popup is closed",
+   "cases": [
+    "COMBOBOX-009 the filter is frozen while the popup is closed"
+   ]
+  },
+  {
+   "row": "COMBOBOX-009",
+   "title": "COMBOBOX-009 a host hidden item is never touched by the filter",
+   "cases": [
+    "COMBOBOX-009 a host hidden item is never touched by the filter"
+   ]
+  },
+  {
+   "row": "COMBOBOX-009",
+   "title": "COMBOBOX-009 rich labels use data-ui-text then the text content",
+   "cases": [
+    "COMBOBOX-009 rich labels use data-ui-text then the text content"
+   ]
+  },
+  {
+   "row": "COMBOBOX-009",
+   "title": "COMBOBOX-009 an empty result does not open by default",
+   "cases": [
+    "COMBOBOX-009 an empty result does not open by default"
+   ]
+  },
+  {
+   "row": "COMBOBOX-009",
+   "title": "COMBOBOX-009 allowsEmptyCollection shows the empty part",
+   "cases": [
+    "COMBOBOX-009 allowsEmptyCollection shows the empty part"
+   ]
+  },
+  {
+   "row": "COMBOBOX-009",
+   "title": "COMBOBOX-009 disabled options are skipped",
+   "cases": [
+    "COMBOBOX-009 disabled options are skipped"
+   ]
+  },
+  {
+   "row": "COMBOBOX-009",
+   "title": "COMBOBOX-009 the active descendant never references a missing item",
+   "cases": [
+    "COMBOBOX-009 the active descendant never references a missing item"
+   ]
+  },
+  {
+   "row": "COMBOBOX-009",
+   "title": "COMBOBOX-009 the option count is announced through the host status part",
+   "cases": [
+    "COMBOBOX-009 the option count is announced through the host status part"
+   ]
+  },
+  {
+   "row": "COMBOBOX-010",
+   "title": "COMBOBOX-010 a late label fills the text without a request",
+   "cases": [
+    "COMBOBOX-010 a late label fills the text without a request"
+   ]
+  },
+  {
+   "row": "COMBOBOX-010",
+   "title": "COMBOBOX-010 a late label does not overwrite typing",
+   "cases": [
+    "COMBOBOX-010 a late label does not overwrite typing"
+   ]
+  },
+  {
+   "row": "COMBOBOX-010",
+   "title": "COMBOBOX-010 a late label does not touch a controlled query",
+   "cases": [
+    "COMBOBOX-010 a late label does not touch a controlled query"
+   ]
+  },
+  {
+   "row": "COMBOBOX-010",
+   "title": "COMBOBOX-010 a removed selected item keeps its key and its label",
+   "cases": [
+    "COMBOBOX-010 a removed selected item keeps its key and its label"
+   ]
+  },
+  {
+   "row": "COMBOBOX-010",
+   "title": "COMBOBOX-010 revert uses the remembered label of a filtered-out key",
+   "cases": [
+    "COMBOBOX-010 revert uses the remembered label of a filtered-out key"
+   ]
+  },
+  {
+   "row": "COMBOBOX-010",
+   "title": "COMBOBOX-010 a selection outside the loaded results is retained",
+   "cases": [
+    "COMBOBOX-010 a selection outside the loaded results is retained"
+   ]
+  },
+  {
+   "row": "COMBOBOX-010",
+   "title": "COMBOBOX-010 multiple keeps absent keys after present ones",
+   "cases": [
+    "COMBOBOX-010 multiple keeps absent keys after present ones"
+   ]
+  },
+  {
+   "row": "COMBOBOX-010",
+   "title": "COMBOBOX-010 a changed label follows into the text and the display",
+   "cases": [
+    "COMBOBOX-010 a changed label follows into the text and the display"
+   ]
+  },
+  {
+   "row": "COMBOBOX-010",
+   "title": "COMBOBOX-010 a visible label is never submitted in key mode",
+   "cases": [
+    "COMBOBOX-010 a visible label is never submitted in key mode"
+   ]
+  },
+  {
+   "row": "COMBOBOX-011",
+   "title": "COMBOBOX-011 an out-of-order response is the host's to drop and changes no channel",
+   "cases": [
+    "COMBOBOX-011 an out-of-order response is the host's to drop and changes no channel"
+   ]
+  },
+  {
+   "row": "COMBOBOX-011",
+   "title": "COMBOBOX-011 a superseded response cannot commit anything",
+   "cases": [
+    "COMBOBOX-011 a superseded response cannot commit anything"
+   ]
+  },
+  {
+   "row": "COMBOBOX-011",
+   "title": "COMBOBOX-011 activity and stale tokens follow the host",
+   "cases": [
+    "COMBOBOX-011 activity and stale tokens follow the host"
+   ]
+  },
+  {
+   "row": "COMBOBOX-011",
+   "title": "COMBOBOX-011 a failed load is projected and changes nothing else",
+   "cases": [
+    "COMBOBOX-011 a failed load is projected and changes nothing else"
+   ]
+  },
+  {
+   "row": "COMBOBOX-011",
+   "title": "COMBOBOX-011 a cancelled load is projected",
+   "cases": [
+    "COMBOBOX-011 a cancelled load is projected"
+   ]
+  },
+  {
+   "row": "COMBOBOX-011",
+   "title": "COMBOBOX-011 selecting from stale retained options commits the key",
+   "cases": [
+    "COMBOBOX-011 selecting from stale retained options commits the key"
+   ]
+  },
+  {
+   "row": "COMBOBOX-011",
+   "title": "COMBOBOX-011 a late response does not reopen after a pick",
+   "cases": [
+    "COMBOBOX-011 a late response does not reopen after a pick"
+   ]
+  },
+  {
+   "row": "COMBOBOX-011",
+   "title": "COMBOBOX-011 load-more is forwarded once per cycle",
+   "cases": [
+    "COMBOBOX-011 load-more is forwarded once per cycle"
+   ]
+  },
+  {
+   "row": "COMBOBOX-011",
+   "title": "COMBOBOX-011 a response after removal does not reach a replacement",
+   "cases": [
+    "COMBOBOX-011 a response after removal does not reach a replacement"
+   ]
+  },
+  {
+   "row": "COMBOBOX-012",
+   "title": "COMBOBOX-012 removing the first, middle and last selected values",
+   "cases": [
+    "COMBOBOX-012 removing the first, middle and last selected values"
+   ]
+  },
+  {
+   "row": "COMBOBOX-012",
+   "title": "COMBOBOX-012 removing the only selected value",
+   "cases": [
+    "COMBOBOX-012 removing the only selected value"
+   ]
+  },
+  {
+   "row": "COMBOBOX-012",
+   "title": "COMBOBOX-012 removal by pointer does not close an open popup",
+   "cases": [
+    "COMBOBOX-012 removal by pointer does not close an open popup"
+   ]
+  },
+  {
+   "row": "COMBOBOX-012",
+   "title": "COMBOBOX-012 keyboard removal returns focus to the input",
+   "cases": [
+    "COMBOBOX-012 keyboard removal returns focus to the input"
+   ]
+  },
+  {
+   "row": "COMBOBOX-012",
+   "title": "COMBOBOX-012 a refused removal keeps the value and returns focus",
+   "cases": [
+    "COMBOBOX-012 a refused removal keeps the value and returns focus"
+   ]
+  },
+  {
+   "row": "COMBOBOX-012",
+   "title": "COMBOBOX-012 the remove command follows the same rules",
+   "cases": [
+    "COMBOBOX-012 the remove command follows the same rules"
+   ]
+  },
+  {
+   "row": "COMBOBOX-012",
+   "title": "COMBOBOX-012 removing an absent selected key",
+   "cases": [
+    "COMBOBOX-012 removing an absent selected key"
+   ]
+  },
+  {
+   "row": "COMBOBOX-012",
+   "title": "COMBOBOX-012 removal leaves the query and the highlight alone",
+   "cases": [
+    "COMBOBOX-012 removal leaves the query and the highlight alone"
+   ]
+  },
+  {
+   "row": "COMBOBOX-012",
+   "title": "COMBOBOX-012 removal in single mode clears only the value",
+   "cases": [
+    "COMBOBOX-012 removal in single mode clears only the value"
+   ]
+  },
+  {
+   "row": "COMBOBOX-013",
+   "title": "COMBOBOX-013 Escape closes and reverts without clearing the selection",
+   "cases": [
+    "COMBOBOX-013 Escape closes and reverts without clearing the selection"
+   ]
+  },
+  {
+   "row": "COMBOBOX-013",
+   "title": "COMBOBOX-013 Escape with nothing to revert is not handled",
+   "cases": [
+    "COMBOBOX-013 Escape with nothing to revert is not handled"
+   ]
+  },
+  {
+   "row": "COMBOBOX-013",
+   "title": "COMBOBOX-013 Escape in multiple mode keeps the selection",
+   "cases": [
+    "COMBOBOX-013 Escape in multiple mode keeps the selection"
+   ]
+  },
+  {
+   "row": "COMBOBOX-013",
+   "title": "COMBOBOX-013 Tab closes without selecting",
+   "cases": [
+    "COMBOBOX-013 Tab closes without selecting"
+   ]
+  },
+  {
+   "row": "COMBOBOX-013",
+   "title": "COMBOBOX-013 Shift+Tab closes without selecting",
+   "cases": [
+    "COMBOBOX-013 Shift+Tab closes without selecting"
+   ]
+  },
+  {
+   "row": "COMBOBOX-013",
+   "title": "COMBOBOX-013 outside dismissal preserves the destination's focus",
+   "cases": [
+    "COMBOBOX-013 outside dismissal preserves the destination's focus"
+   ]
+  },
+  {
+   "row": "COMBOBOX-013",
+   "title": "COMBOBOX-013 dismissal commits a custom value",
+   "cases": [
+    "COMBOBOX-013 dismissal commits a custom value"
+   ]
+  },
+  {
+   "row": "COMBOBOX-013",
+   "title": "COMBOBOX-013 Escape in a modal closes the popup first",
+   "cases": [
+    "COMBOBOX-013 Escape in a modal closes the popup first"
+   ]
+  },
+  {
+   "row": "COMBOBOX-013",
+   "title": "COMBOBOX-013 Tab and outside press in a modal close only the popup",
+   "cases": [
+    "COMBOBOX-013 Tab and outside press in a modal close only the popup"
+   ]
+  },
+  {
+   "row": "COMBOBOX-013",
+   "title": "COMBOBOX-013 isolation inside a modal is restored after close",
+   "cases": [
+    "COMBOBOX-013 isolation inside a modal is restored after close"
+   ]
+  },
+  {
+   "row": "COMBOBOX-014",
+   "title": "COMBOBOX-014 Escape then an old snapshot does not reopen",
+   "cases": [
+    "COMBOBOX-014 Escape then an old snapshot does not reopen"
+   ]
+  },
+  {
+   "row": "COMBOBOX-014",
+   "title": "COMBOBOX-014 a native hide then an old snapshot stays closed",
+   "cases": [
+    "COMBOBOX-014 a native hide then an old snapshot stays closed"
+   ]
+  },
+  {
+   "row": "COMBOBOX-014",
+   "title": "COMBOBOX-014 an outside press then late items stays closed",
+   "cases": [
+    "COMBOBOX-014 an outside press then late items stays closed"
+   ]
+  },
+  {
+   "row": "COMBOBOX-014",
+   "title": "COMBOBOX-014 a dismissed armed intent does not reopen",
+   "cases": [
+    "COMBOBOX-014 a dismissed armed intent does not reopen"
+   ]
+  },
+  {
+   "row": "COMBOBOX-014",
+   "title": "COMBOBOX-014 an armed intent opens when items arrive",
+   "cases": [
+    "COMBOBOX-014 an armed intent opens when items arrive"
+   ]
+  },
+  {
+   "row": "COMBOBOX-014",
+   "title": "COMBOBOX-014 closing because the list emptied reopens when it refills",
+   "cases": [
+    "COMBOBOX-014 closing because the list emptied reopens when it refills"
+   ]
+  },
+  {
+   "row": "COMBOBOX-014",
+   "title": "COMBOBOX-014 a pick then an old snapshot stays closed",
+   "cases": [
+    "COMBOBOX-014 a pick then an old snapshot stays closed"
+   ]
+  },
+  {
+   "row": "COMBOBOX-015",
+   "title": "COMBOBOX-015 properties assigned before upgrade are recovered (per variant)",
+   "cases": [
+    "COMBOBOX-015 properties assigned before upgrade are recovered (per variant: S)",
+    "COMBOBOX-015 properties assigned before upgrade are recovered (per variant: M)",
+    "COMBOBOX-015 properties assigned before upgrade are recovered (per variant: T)",
+    "COMBOBOX-015 properties assigned before upgrade are recovered (per variant: X)",
+    "COMBOBOX-015 properties assigned before upgrade are recovered (per variant: N)"
+   ]
+  },
+  {
+   "row": "COMBOBOX-015",
+   "title": "COMBOBOX-015 late required parts delay readiness (per variant)",
+   "cases": [
+    "COMBOBOX-015 late required parts delay readiness (per variant: S)",
+    "COMBOBOX-015 late required parts delay readiness (per variant: M)",
+    "COMBOBOX-015 late required parts delay readiness (per variant: T)",
+    "COMBOBOX-015 late required parts delay readiness (per variant: X)",
+    "COMBOBOX-015 late required parts delay readiness (per variant: N)"
+   ]
+  },
+  {
+   "row": "COMBOBOX-015",
+   "title": "COMBOBOX-015 a complete snapshot reverts omitted options (per variant)",
+   "cases": [
+    "COMBOBOX-015 a complete snapshot reverts omitted options (per variant: S)",
+    "COMBOBOX-015 a complete snapshot reverts omitted options (per variant: M)",
+    "COMBOBOX-015 a complete snapshot reverts omitted options (per variant: T)",
+    "COMBOBOX-015 a complete snapshot reverts omitted options (per variant: X)",
+    "COMBOBOX-015 a complete snapshot reverts omitted options (per variant: N)"
+   ]
+  },
+  {
+   "row": "COMBOBOX-015",
+   "title": "COMBOBOX-015 host DOM changes reconcile synchronously with refresh (per variant)",
+   "cases": [
+    "COMBOBOX-015 host DOM changes reconcile synchronously with refresh (per variant: S)",
+    "COMBOBOX-015 host DOM changes reconcile synchronously with refresh (per variant: M)",
+    "COMBOBOX-015 host DOM changes reconcile synchronously with refresh (per variant: T)",
+    "COMBOBOX-015 host DOM changes reconcile synchronously with refresh (per variant: X)",
+    "COMBOBOX-015 host DOM changes reconcile synchronously with refresh (per variant: N)"
+   ]
+  },
+  {
+   "row": "COMBOBOX-015",
+   "title": "COMBOBOX-015 refresh is synchronous and idempotent (per variant)",
+   "cases": [
+    "COMBOBOX-015 refresh is synchronous and idempotent (per variant: S)",
+    "COMBOBOX-015 refresh is synchronous and idempotent (per variant: M)",
+    "COMBOBOX-015 refresh is synchronous and idempotent (per variant: T)",
+    "COMBOBOX-015 refresh is synchronous and idempotent (per variant: X)",
+    "COMBOBOX-015 refresh is synchronous and idempotent (per variant: N)"
+   ]
+  },
+  {
+   "row": "COMBOBOX-015",
+   "title": "COMBOBOX-015 invalid structure is reported and recovers",
+   "cases": [
+    "COMBOBOX-015 invalid structure is reported and recovers"
+   ]
+  },
+  {
+   "row": "COMBOBOX-015",
+   "title": "COMBOBOX-015 direct attachment matches the element",
+   "cases": [
+    "COMBOBOX-015 direct attachment matches the element"
+   ]
+  },
+  {
+   "row": "COMBOBOX-015",
+   "title": "COMBOBOX-015 duplicate attachment is rejected",
+   "cases": [
+    "COMBOBOX-015 duplicate attachment is rejected"
+   ]
+  },
+  {
+   "row": "COMBOBOX-015",
+   "title": "COMBOBOX-015 replacing a required part reattaches and keeps the uncontrolled state",
+   "cases": [
+    "COMBOBOX-015 replacing a required part reattaches and keeps the uncontrolled state"
+   ]
+  },
+  {
+   "row": "COMBOBOX-015",
+   "title": "COMBOBOX-015 a combobox with no trigger button works",
+   "cases": [
+    "COMBOBOX-015 a combobox with no trigger button works"
+   ]
+  },
+  {
+   "row": "COMBOBOX-016",
+   "title": "COMBOBOX-016 reconnect keeps the uncontrolled value and query",
+   "cases": [
+    "COMBOBOX-016 reconnect keeps the uncontrolled value and query"
+   ]
+  },
+  {
+   "row": "COMBOBOX-016",
+   "title": "COMBOBOX-016 a controlled combobox takes nothing across reconnect",
+   "cases": [
+    "COMBOBOX-016 a controlled combobox takes nothing across reconnect"
+   ]
+  },
+  {
+   "row": "COMBOBOX-016",
+   "title": "COMBOBOX-016 removal while open releases isolation and emits nothing",
+   "cases": [
+    "COMBOBOX-016 removal while open releases isolation and emits nothing"
+   ]
+  },
+  {
+   "row": "COMBOBOX-016",
+   "title": "COMBOBOX-016 a late host acceptance after removal does nothing",
+   "cases": [
+    "COMBOBOX-016 a late host acceptance after removal does nothing"
+   ]
+  },
+  {
+   "row": "COMBOBOX-016",
+   "title": "COMBOBOX-016 holds and armed intents do not outlive the element",
+   "cases": [
+    "COMBOBOX-016 holds and armed intents do not outlive the element"
+   ]
+  },
+  {
+   "row": "COMBOBOX-016",
+   "title": "COMBOBOX-016 an obsolete handle cannot mutate a replacement",
+   "cases": [
+    "COMBOBOX-016 an obsolete handle cannot mutate a replacement"
+   ]
+  },
+  {
+   "row": "COMBOBOX-016",
+   "title": "COMBOBOX-016 a replacement with the same ids receives no old work",
+   "cases": [
+    "COMBOBOX-016 a replacement with the same ids receives no old work"
+   ]
+  },
+  {
+   "row": "COMBOBOX-016",
+   "title": "COMBOBOX-016 adoption into another document releases the old resources",
+   "cases": [
+    "COMBOBOX-016 adoption into another document releases the old resources"
+   ]
+  },
+  {
+   "row": "COMBOBOX-017",
+   "title": "COMBOBOX-017 two instances are independent",
+   "cases": [
+    "COMBOBOX-017 two instances are independent"
+   ]
+  },
+  {
+   "row": "COMBOBOX-017",
+   "title": "COMBOBOX-017 isolation of two instances never leaks",
+   "cases": [
+    "COMBOBOX-017 isolation of two instances never leaks"
+   ]
+  },
+  {
+   "row": "COMBOBOX-017",
+   "title": "COMBOBOX-017 a nested component keeps its own parts",
+   "cases": [
+    "COMBOBOX-017 a nested component keeps its own parts"
+   ]
+  },
+  {
+   "row": "COMBOBOX-017",
+   "title": "COMBOBOX-017 destroy preserves later host writes",
+   "cases": [
+    "COMBOBOX-017 destroy preserves later host writes"
+   ]
+  },
+  {
+   "row": "COMBOBOX-017",
+   "title": "COMBOBOX-017 destroy leaves the markup as it was",
+   "cases": [
+    "COMBOBOX-017 destroy leaves the markup as it was"
+   ]
+  },
+  {
+   "row": "COMBOBOX-017",
+   "title": "COMBOBOX-017 a combobox inside a popover closes independently",
+   "cases": [
+    "COMBOBOX-017 a combobox inside a popover closes independently"
+   ]
+  },
+  {
+   "row": "COMBOBOX-018",
+   "title": "COMBOBOX-018 running the scenarios twice gives identical results",
+   "cases": [
+    "COMBOBOX-018 running the scenarios twice gives identical results"
+   ]
+  },
+  {
+   "row": "COMBOBOX-018",
+   "title": "COMBOBOX-018 a different order gives identical results",
+   "cases": [
+    "COMBOBOX-018 a different order gives identical results"
+   ]
+  },
+  {
+   "row": "COMBOBOX-018",
+   "title": "COMBOBOX-018 contamination checks stay clean between cases",
+   "cases": [
+    "COMBOBOX-018 contamination checks stay clean between cases"
+   ]
+  },
+  {
+   "row": "COMBOBOX-101",
+   "title": "COMBOBOX-101 the native datalist variant works with no element",
+   "cases": [
+    "COMBOBOX-101 the native datalist variant works with no element"
+   ]
+  },
+  {
+   "row": "COMBOBOX-101",
+   "title": "COMBOBOX-101 native and rich variants do not share enhancement state",
+   "cases": [
+    "COMBOBOX-101 native and rich variants do not share enhancement state"
+   ]
+  },
+  {
+   "row": "COMBOBOX-101",
+   "title": "COMBOBOX-101 the initial ARIA of the parts",
+   "cases": [
+    "COMBOBOX-101 the initial ARIA of the parts"
+   ]
+  },
+  {
+   "row": "COMBOBOX-101",
+   "title": "COMBOBOX-101 accessible names of the input, the button and the listbox",
+   "cases": [
+    "COMBOBOX-101 accessible names of the input, the button and the listbox"
+   ]
+  },
+  {
+   "row": "COMBOBOX-101",
+   "title": "COMBOBOX-101 a non-native label names the input and the listbox",
+   "cases": [
+    "COMBOBOX-101 a non-native label names the input and the listbox"
+   ]
+  },
+  {
+   "row": "COMBOBOX-101",
+   "title": "COMBOBOX-101 generated ids are removed on destroy",
+   "cases": [
+    "COMBOBOX-101 generated ids are removed on destroy"
+   ]
+  },
+  {
+   "row": "COMBOBOX-102",
+   "title": "COMBOBOX-102 value text, placeholder and the empty token",
+   "cases": [
+    "COMBOBOX-102 value text, placeholder and the empty token"
+   ]
+  },
+  {
+   "row": "COMBOBOX-102",
+   "title": "COMBOBOX-102 value placeholder precedence",
+   "cases": [
+    "COMBOBOX-102 value placeholder precedence"
+   ]
+  },
+  {
+   "row": "COMBOBOX-102",
+   "title": "COMBOBOX-102 an unresolved key shows the placeholder until its item appears",
+   "cases": [
+    "COMBOBOX-102 an unresolved key shows the placeholder until its item appears"
+   ]
+  },
+  {
+   "row": "COMBOBOX-102",
+   "title": "COMBOBOX-102 the value part describes the input",
+   "cases": [
+    "COMBOBOX-102 the value part describes the input"
+   ]
+  },
+  {
+   "row": "COMBOBOX-102",
+   "title": "COMBOBOX-102 host mode issues a descriptor and withholds the part",
+   "cases": [
+    "COMBOBOX-102 host mode issues a descriptor and withholds the part"
+   ]
+  },
+  {
+   "row": "COMBOBOX-102",
+   "title": "COMBOBOX-102 acknowledgement rules of the view protocol",
+   "cases": [
+    "COMBOBOX-102 acknowledgement rules of the view protocol"
+   ]
+  },
+  {
+   "row": "COMBOBOX-102",
+   "title": "COMBOBOX-102 host mode hands null for an absent item",
+   "cases": [
+    "COMBOBOX-102 host mode hands null for an absent item"
+   ]
+  },
+  {
+   "row": "COMBOBOX-102",
+   "title": "COMBOBOX-102 the value text is restored only if still the controller's",
+   "cases": [
+    "COMBOBOX-102 the value text is restored only if still the controller's"
+   ]
+  },
+  {
+   "row": "COMBOBOX-103",
+   "title": "COMBOBOX-103 open and close project the relationship",
+   "cases": [
+    "COMBOBOX-103 open and close project the relationship"
+   ]
+  },
+  {
+   "row": "COMBOBOX-103",
+   "title": "COMBOBOX-103 the popup is placed against the group (geometry)",
+   "cases": [
+    "COMBOBOX-103 the popup is placed against the group (geometry)"
+   ]
+  },
+  {
+   "row": "COMBOBOX-103",
+   "title": "COMBOBOX-103 without a group the popup anchors to the input (geometry)",
+   "cases": [
+    "COMBOBOX-103 without a group the popup anchors to the input (geometry)"
+   ]
+  },
+  {
+   "row": "COMBOBOX-103",
+   "title": "COMBOBOX-103 DOM focus never leaves the input",
+   "cases": [
+    "COMBOBOX-103 DOM focus never leaves the input"
+   ]
+  },
+  {
+   "row": "COMBOBOX-103",
+   "title": "COMBOBOX-103 aria-activedescendant follows the highlight",
+   "cases": [
+    "COMBOBOX-103 aria-activedescendant follows the highlight"
+   ]
+  },
+  {
+   "row": "COMBOBOX-103",
+   "title": "COMBOBOX-103 outside content is isolated while open",
+   "cases": [
+    "COMBOBOX-103 outside content is isolated while open"
+   ]
+  },
+  {
+   "row": "COMBOBOX-103",
+   "title": "COMBOBOX-103 isolation composes with a later overlay",
+   "cases": [
+    "COMBOBOX-103 isolation composes with a later overlay"
+   ]
+  },
+  {
+   "row": "COMBOBOX-103",
+   "title": "COMBOBOX-103 a closed popup leaves no trace",
+   "cases": [
+    "COMBOBOX-103 a closed popup leaves no trace"
+   ]
+  },
+  {
+   "row": "COMBOBOX-104",
+   "title": "COMBOBOX-104 ArrowDown and ArrowUp open at the first and last item",
+   "cases": [
+    "COMBOBOX-104 ArrowDown and ArrowUp open at the first and last item"
+   ]
+  },
+  {
+   "row": "COMBOBOX-104",
+   "title": "COMBOBOX-104 a selected item wins over the strategy",
+   "cases": [
+    "COMBOBOX-104 a selected item wins over the strategy"
+   ]
+  },
+  {
+   "row": "COMBOBOX-104",
+   "title": "COMBOBOX-104 navigation moves the highlight only",
+   "cases": [
+    "COMBOBOX-104 navigation moves the highlight only"
+   ]
+  },
+  {
+   "row": "COMBOBOX-104",
+   "title": "COMBOBOX-104 wrapping follows shouldFocusWrap",
+   "cases": [
+    "COMBOBOX-104 wrapping follows shouldFocusWrap"
+   ]
+  },
+  {
+   "row": "COMBOBOX-104",
+   "title": "COMBOBOX-104 page keys jump to the ends of a non-scrolling list",
+   "cases": [
+    "COMBOBOX-104 page keys jump to the ends of a non-scrolling list"
+   ]
+  },
+  {
+   "row": "COMBOBOX-104",
+   "title": "COMBOBOX-104 horizontal arrows clear the highlight",
+   "cases": [
+    "COMBOBOX-104 horizontal arrows clear the highlight"
+   ]
+  },
+  {
+   "row": "COMBOBOX-104",
+   "title": "COMBOBOX-104 a query change clears the highlight",
+   "cases": [
+    "COMBOBOX-104 a query change clears the highlight"
+   ]
+  },
+  {
+   "row": "COMBOBOX-104",
+   "title": "COMBOBOX-104 hover highlights unless the keyboard was last used",
+   "cases": [
+    "COMBOBOX-104 hover highlights unless the keyboard was last used"
+   ]
+  },
+  {
+   "row": "COMBOBOX-104",
+   "title": "COMBOBOX-104 a highlighted item that disappears clears the highlight",
+   "cases": [
+    "COMBOBOX-104 a highlighted item that disappears clears the highlight"
+   ]
+  },
+  {
+   "row": "COMBOBOX-105",
+   "title": "COMBOBOX-105 the trigger is out of the tab order",
+   "cases": [
+    "COMBOBOX-105 the trigger is out of the tab order"
+   ]
+  },
+  {
+   "row": "COMBOBOX-105",
+   "title": "COMBOBOX-105 a mouse press toggles at press start and focuses the input",
+   "cases": [
+    "COMBOBOX-105 a mouse press toggles at press start and focuses the input"
+   ]
+  },
+  {
+   "row": "COMBOBOX-105",
+   "title": "COMBOBOX-105 a second press closes",
+   "cases": [
+    "COMBOBOX-105 a second press closes"
+   ]
+  },
+  {
+   "row": "COMBOBOX-105",
+   "title": "COMBOBOX-105 a touch tap toggles at release (touch)",
+   "cases": [
+    "COMBOBOX-105 a touch tap toggles at release (touch)"
+   ]
+  },
+  {
+   "row": "COMBOBOX-105",
+   "title": "COMBOBOX-105 virtual and keyboard activation open with the first item",
+   "cases": [
+    "COMBOBOX-105 virtual and keyboard activation open with the first item"
+   ]
+  },
+  {
+   "row": "COMBOBOX-105",
+   "title": "COMBOBOX-105 one press is one toggle",
+   "cases": [
+    "COMBOBOX-105 one press is one toggle"
+   ]
+  },
+  {
+   "row": "COMBOBOX-105",
+   "title": "COMBOBOX-105 the button follows disabled and read-only",
+   "cases": [
+    "COMBOBOX-105 the button follows disabled and read-only"
+   ]
+  },
+  {
+   "row": "COMBOBOX-106",
+   "title": "COMBOBOX-106 a native label focuses the input",
+   "cases": [
+    "COMBOBOX-106 a native label focuses the input"
+   ]
+  },
+  {
+   "row": "COMBOBOX-106",
+   "title": "COMBOBOX-106 a non-native label focuses the input without opening",
+   "cases": [
+    "COMBOBOX-106 a non-native label focuses the input without opening"
+   ]
+  },
+  {
+   "row": "COMBOBOX-106",
+   "title": "COMBOBOX-106 autoFocus focuses once per attachment",
+   "cases": [
+    "COMBOBOX-106 autoFocus focuses once per attachment"
+   ]
+  },
+  {
+   "row": "COMBOBOX-106",
+   "title": "COMBOBOX-106 the focus command",
+   "cases": [
+    "COMBOBOX-106 the focus command"
+   ]
+  },
+  {
+   "row": "COMBOBOX-106",
+   "title": "COMBOBOX-106 focus is the browser's, not a mutable duplicate",
+   "cases": [
+    "COMBOBOX-106 focus is the browser's, not a mutable duplicate"
+   ]
+  },
+  {
+   "row": "COMBOBOX-107",
+   "title": "COMBOBOX-107 createFilter matches the source semantics (unit)",
+   "cases": [
+    "COMBOBOX-107 createFilter matches the source semantics (unit)"
+   ]
+  },
+  {
+   "row": "COMBOBOX-107",
+   "title": "COMBOBOX-107 the filter collator follows the nearest lang",
+   "cases": [
+    "COMBOBOX-107 the filter collator follows the nearest lang"
+   ]
+  },
+  {
+   "row": "COMBOBOX-107",
+   "title": "COMBOBOX-107 a throwing filter is reported and treated as a match",
+   "cases": [
+    "COMBOBOX-107 a throwing filter is reported and treated as a match"
+   ]
+  },
+  {
+   "row": "COMBOBOX-107",
+   "title": "COMBOBOX-107 the projection follows collection and query changes while open",
+   "cases": [
+    "COMBOBOX-107 the projection follows collection and query changes while open"
+   ]
+  },
+  {
+   "row": "COMBOBOX-107",
+   "title": "COMBOBOX-107 switching to host filtering removes the controller's hidden writes",
+   "cases": [
+    "COMBOBOX-107 switching to host filtering removes the controller's hidden writes"
+   ]
+  },
+  {
+   "row": "COMBOBOX-107",
+   "title": "COMBOBOX-107 destroy removes the filter projection",
+   "cases": [
+    "COMBOBOX-107 destroy removes the filter projection"
+   ]
+  },
+  {
+   "row": "COMBOBOX-108",
+   "title": "COMBOBOX-108 a manual open of an empty collection is vetoed",
+   "cases": [
+    "COMBOBOX-108 a manual open of an empty collection is vetoed"
+   ]
+  },
+  {
+   "row": "COMBOBOX-108",
+   "title": "COMBOBOX-108 allowsEmptyCollection permits a manual open",
+   "cases": [
+    "COMBOBOX-108 allowsEmptyCollection permits a manual open"
+   ]
+  },
+  {
+   "row": "COMBOBOX-108",
+   "title": "COMBOBOX-108 typing into an empty list opens when items arrive",
+   "cases": [
+    "COMBOBOX-108 typing into an empty list opens when items arrive"
+   ]
+  },
+  {
+   "row": "COMBOBOX-108",
+   "title": "COMBOBOX-108 blur disarms the open intent",
+   "cases": [
+    "COMBOBOX-108 blur disarms the open intent"
+   ]
+  },
+  {
+   "row": "COMBOBOX-108",
+   "title": "COMBOBOX-108 manual mode never arms",
+   "cases": [
+    "COMBOBOX-108 manual mode never arms"
+   ]
+  },
+  {
+   "row": "COMBOBOX-108",
+   "title": "COMBOBOX-108 disabled and read-only disarm",
+   "cases": [
+    "COMBOBOX-108 disabled and read-only disarm"
+   ]
+  },
+  {
+   "row": "COMBOBOX-108",
+   "title": "COMBOBOX-108 loading with no items keeps an allowed popup open",
+   "cases": [
+    "COMBOBOX-108 loading with no items keeps an allowed popup open"
+   ]
+  },
+  {
+   "row": "COMBOBOX-108",
+   "title": "COMBOBOX-108 an emptied open list closes only without allowsEmptyCollection",
+   "cases": [
+    "COMBOBOX-108 an emptied open list closes only without allowsEmptyCollection"
+   ]
+  },
+  {
+   "row": "COMBOBOX-109",
+   "title": "COMBOBOX-109 the option count is announced on open and on change",
+   "cases": [
+    "COMBOBOX-109 the option count is announced on open and on change"
+   ]
+  },
+  {
+   "row": "COMBOBOX-109",
+   "title": "COMBOBOX-109 a highlighted item at open suppresses the count off Apple platforms",
+   "cases": [
+    "COMBOBOX-109 a highlighted item at open suppresses the count off Apple platforms"
+   ]
+  },
+  {
+   "row": "COMBOBOX-109",
+   "title": "COMBOBOX-109 announcements use the ported strings for the locale",
+   "cases": [
+    "COMBOBOX-109 announcements use the ported strings for the locale"
+   ]
+  },
+  {
+   "row": "COMBOBOX-109",
+   "title": "COMBOBOX-109 messages override the ported strings",
+   "cases": [
+    "COMBOBOX-109 messages override the ported strings"
+   ]
+  },
+  {
+   "row": "COMBOBOX-109",
+   "title": "COMBOBOX-109 without a status part nothing is injected",
+   "cases": [
+    "COMBOBOX-109 without a status part nothing is injected"
+   ]
+  },
+  {
+   "row": "COMBOBOX-109",
+   "title": "COMBOBOX-109 a repeated identical count is announced again",
+   "cases": [
+    "COMBOBOX-109 a repeated identical count is announced again"
+   ]
+  },
+  {
+   "row": "COMBOBOX-109",
+   "title": "COMBOBOX-109 selection and group announcements are Apple-platform only",
+   "cases": [
+    "COMBOBOX-109 selection and group announcements are Apple-platform only"
+   ]
+  },
+  {
+   "row": "COMBOBOX-109",
+   "title": "COMBOBOX-109 destroy clears the announcement region",
+   "cases": [
+    "COMBOBOX-109 destroy clears the announcement region"
+   ]
+  },
+  {
+   "row": "COMBOBOX-110",
+   "title": "COMBOBOX-110 root tokens are merged and ordered",
+   "cases": [
+    "COMBOBOX-110 root tokens are merged and ordered"
+   ]
+  },
+  {
+   "row": "COMBOBOX-110",
+   "title": "COMBOBOX-110 activity and result project the host's options",
+   "cases": [
+    "COMBOBOX-110 activity and result project the host's options"
+   ]
+  },
+  {
+   "row": "COMBOBOX-110",
+   "title": "COMBOBOX-110 projections are outputs not commands",
+   "cases": [
+    "COMBOBOX-110 projections are outputs not commands"
+   ]
+  },
+  {
+   "row": "COMBOBOX-110",
+   "title": "COMBOBOX-110 item tokens agree with the semantics",
+   "cases": [
+    "COMBOBOX-110 item tokens agree with the semantics"
+   ]
+  },
+  {
+   "row": "COMBOBOX-110",
+   "title": "COMBOBOX-110 style ownership is exactly the popup geometry",
+   "cases": [
+    "COMBOBOX-110 style ownership is exactly the popup geometry"
+   ]
+  },
+  {
+   "row": "COMBOBOX-110",
+   "title": "COMBOBOX-110 required is semantic only",
+   "cases": [
+    "COMBOBOX-110 required is semantic only"
+   ]
+  },
+  {
+   "row": "COMBOBOX-110",
+   "title": "COMBOBOX-110 host attributes are never overwritten",
+   "cases": [
+    "COMBOBOX-110 host attributes are never overwritten"
+   ]
+  },
+  {
+   "row": "COMBOBOX-111",
+   "title": "COMBOBOX-111 emptying the query clears the single selection",
+   "cases": [
+    "COMBOBOX-111 emptying the query clears the single selection"
+   ]
+  },
+  {
+   "row": "COMBOBOX-111",
+   "title": "COMBOBOX-111 the clear rule is off for both-controlled and multiple",
+   "cases": [
+    "COMBOBOX-111 the clear rule is off for both-controlled and multiple"
+   ]
+  },
+  {
+   "row": "COMBOBOX-111",
+   "title": "COMBOBOX-111 a refused clear is repaired by the blur rule",
+   "cases": [
+    "COMBOBOX-111 a refused clear is repaired by the blur rule"
+   ]
+  },
+  {
+   "row": "COMBOBOX-111",
+   "title": "COMBOBOX-111 the clear command",
+   "cases": [
+    "COMBOBOX-111 the clear command"
+   ]
+  },
+  {
+   "row": "COMBOBOX-111",
+   "title": "COMBOBOX-111 a multiple pick clears the query",
+   "cases": [
+    "COMBOBOX-111 a multiple pick clears the query"
+   ]
+  },
+  {
+   "row": "COMBOBOX-111",
+   "title": "COMBOBOX-111 each revert carries its own reason",
+   "cases": [
+    "COMBOBOX-111 each revert carries its own reason"
+   ]
+  },
+  {
+   "row": "COMBOBOX-111",
+   "title": "COMBOBOX-111 a controlled reset requests value then query",
+   "cases": [
+    "COMBOBOX-111 a controlled reset requests value then query"
+   ]
+  },
+  {
+   "row": "COMBOBOX-112",
+   "title": "COMBOBOX-112 the deprecated key aliases map to the canonical channels",
+   "cases": [
+    "COMBOBOX-112 the deprecated key aliases map to the canonical channels"
+   ]
+  },
+  {
+   "row": "COMBOBOX-112",
+   "title": "COMBOBOX-112 the default query derives from the label",
+   "cases": [
+    "COMBOBOX-112 the default query derives from the label"
+   ]
+  },
+  {
+   "row": "COMBOBOX-112",
+   "title": "COMBOBOX-112 a controlled query is not derived from the label",
+   "cases": [
+    "COMBOBOX-112 a controlled query is not derived from the label"
+   ]
+  },
+  {
+   "row": "COMBOBOX-112",
+   "title": "COMBOBOX-112 no separate selection-change event exists",
+   "cases": [
+    "COMBOBOX-112 no separate selection-change event exists"
+   ]
+  },
+  {
+   "row": "COMBOBOX-113",
+   "title": "COMBOBOX-113 event flags and detail shapes",
+   "cases": [
+    "COMBOBOX-113 event flags and detail shapes"
+   ]
+  },
+  {
+   "row": "COMBOBOX-113",
+   "title": "COMBOBOX-113 ordering and counts of a typed open, a pick and a reset",
+   "cases": [
+    "COMBOBOX-113 ordering and counts of a typed open, a pick and a reset"
+   ]
+  },
+  {
+   "row": "COMBOBOX-113",
+   "title": "COMBOBOX-113 the family's own writes are not user edits",
+   "cases": [
+    "COMBOBOX-113 the family's own writes are not user edits"
+   ]
+  },
+  {
+   "row": "COMBOBOX-113",
+   "title": "COMBOBOX-113 lifecycle operations are silent",
+   "cases": [
+    "COMBOBOX-113 lifecycle operations are silent"
+   ]
+  },
+  {
+   "row": "COMBOBOX-113",
+   "title": "COMBOBOX-113 callbacks match events",
+   "cases": [
+    "COMBOBOX-113 callbacks match events"
+   ]
+  },
+  {
+   "row": "COMBOBOX-113",
+   "title": "COMBOBOX-113 open change coalesces within a task",
+   "cases": [
+    "COMBOBOX-113 open change coalesces within a task"
+   ]
+  },
+  {
+   "row": "COMBOBOX-113",
+   "title": "COMBOBOX-113 each channel is refused independently",
+   "cases": [
+    "COMBOBOX-113 each channel is refused independently"
+   ]
+  },
+  {
+   "row": "COMBOBOX-114",
+   "title": "COMBOBOX-114 disabled",
+   "cases": [
+    "COMBOBOX-114 disabled"
+   ]
+  },
+  {
+   "row": "COMBOBOX-114",
+   "title": "COMBOBOX-114 read-only",
+   "cases": [
+    "COMBOBOX-114 read-only"
+   ]
+  },
+  {
+   "row": "COMBOBOX-114",
+   "title": "COMBOBOX-114 host attributes survive false options",
+   "cases": [
+    "COMBOBOX-114 host attributes survive false options"
+   ]
+  },
+  {
+   "row": "COMBOBOX-114",
+   "title": "COMBOBOX-114 a runtime fieldset change is observed at the next interaction",
+   "cases": [
+    "COMBOBOX-114 a runtime fieldset change is observed at the next interaction"
+   ]
+  },
+  {
+   "row": "COMBOBOX-114",
+   "title": "COMBOBOX-114 disabled and read-only together",
+   "cases": [
+    "COMBOBOX-114 disabled and read-only together"
+   ]
+  },
+  {
+   "row": "COMBOBOX-114",
+   "title": "COMBOBOX-114 re-enabling restores behaviour",
+   "cases": [
+    "COMBOBOX-114 re-enabling restores behaviour"
+   ]
+  },
+  {
+   "row": "COMBOBOX-115",
+   "title": "COMBOBOX-115 popup alignment follows the direction (geometry)",
+   "cases": [
+    "COMBOBOX-115 popup alignment follows the direction (geometry)"
+   ]
+  },
+  {
+   "row": "COMBOBOX-115",
+   "title": "COMBOBOX-115 the value list follows the locale",
+   "cases": [
+    "COMBOBOX-115 the value list follows the locale"
+   ]
+  },
+  {
+   "row": "COMBOBOX-115",
+   "title": "COMBOBOX-115 horizontal arrows are direction independent",
+   "cases": [
+    "COMBOBOX-115 horizontal arrows are direction independent"
+   ]
+  },
+  {
+   "row": "COMBOBOX-115",
+   "title": "COMBOBOX-115 a runtime lang change reaches the filter",
+   "cases": [
+    "COMBOBOX-115 a runtime lang change reaches the filter"
+   ]
+  },
+  {
+   "row": "COMBOBOX-116",
+   "title": "COMBOBOX-116 show, hide and toggle",
+   "cases": [
+    "COMBOBOX-116 show, hide and toggle"
+   ]
+  },
+  {
+   "row": "COMBOBOX-116",
+   "title": "COMBOBOX-116 commands are vetoed when unavailable",
+   "cases": [
+    "COMBOBOX-116 commands are vetoed when unavailable"
+   ]
+  },
+  {
+   "row": "COMBOBOX-116",
+   "title": "COMBOBOX-116 readouts show the accepted state",
+   "cases": [
+    "COMBOBOX-116 readouts show the accepted state"
+   ]
+  },
+  {
+   "row": "COMBOBOX-116",
+   "title": "COMBOBOX-116 a destroyed handle is inert",
+   "cases": [
+    "COMBOBOX-116 a destroyed handle is inert"
+   ]
+  },
+  {
+   "row": "COMBOBOX-116",
+   "title": "COMBOBOX-116 the validation readout",
+   "cases": [
+    "COMBOBOX-116 the validation readout"
+   ]
+  },
+  {
+   "row": "COMBOBOX-117",
+   "title": "COMBOBOX-117 the announcement frame does not outlive the element",
+   "cases": [
+    "COMBOBOX-117 the announcement frame does not outlive the element"
+   ]
+  },
+  {
+   "row": "COMBOBOX-117",
+   "title": "COMBOBOX-117 a pending toggle task after removal is dropped",
+   "cases": [
+    "COMBOBOX-117 a pending toggle task after removal is dropped"
+   ]
+  },
+  {
+   "row": "COMBOBOX-117",
+   "title": "COMBOBOX-117 isolation is released by removal",
+   "cases": [
+    "COMBOBOX-117 isolation is released by removal"
+   ]
+  },
+  {
+   "row": "COMBOBOX-117",
+   "title": "COMBOBOX-117 repeated mounting leaves no resources behind",
+   "cases": [
+    "COMBOBOX-117 repeated mounting leaves no resources behind"
+   ]
+  },
+  {
+   "row": "COMBOBOX-117",
+   "title": "COMBOBOX-117 destroy is idempotent and complete",
+   "cases": [
+    "COMBOBOX-117 destroy is idempotent and complete"
+   ]
+  },
+  {
+   "row": "COMBOBOX-117",
+   "title": "COMBOBOX-117 a late view acknowledgement is dropped",
+   "cases": [
+    "COMBOBOX-117 a late view acknowledgement is dropped"
+   ]
+  },
+  {
+   "row": "COMBOBOX-117",
+   "title": "COMBOBOX-117 removal during a composition or a hold is clean",
+   "cases": [
+    "COMBOBOX-117 removal during a composition or a hold is clean"
+   ]
+  },
+  {
+   "row": "COMBOBOX-118",
+   "title": "COMBOBOX-118 legacy markup is rejected with a migration message",
+   "cases": [
+    "COMBOBOX-118 legacy markup is rejected with a migration message"
+   ]
+  },
+  {
+   "row": "COMBOBOX-118",
+   "title": "COMBOBOX-118 migrated markup works",
+   "cases": [
+    "COMBOBOX-118 migrated markup works"
+   ]
+  },
+  {
+   "row": "COMBOBOX-118",
+   "title": "COMBOBOX-118 the legacy value attributes no longer control the element",
+   "cases": [
+    "COMBOBOX-118 the legacy value attributes no longer control the element"
+   ]
+  },
+  {
+   "row": "COMBOBOX-118",
+   "title": "COMBOBOX-118 the removed and retained legacy commands",
+   "cases": [
+    "COMBOBOX-118 the removed and retained legacy commands"
+   ]
+  }
+ ]
 }
