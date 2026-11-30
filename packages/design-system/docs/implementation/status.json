@@ -972,19 +972,20 @@
       "evidence": []
     },
     "toggle-button": {
-      "state": "pending",
-      "taskId": null,
+      "state": "contract-ready",
+      "taskId": "a4e3e8d0f4a7c249f",
       "attemptId": null,
-      "contractSha256": null,
+      "contractSha256": "d115ae16444d894c52cdc4d35bbbbdbbabc624aeef06b9de75f7e33e23144d5f",
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "button"
       ],
       "allowedPaths": [],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "contractRevision": 1
     },
     "toggle-button-group": {
       "state": "pending",

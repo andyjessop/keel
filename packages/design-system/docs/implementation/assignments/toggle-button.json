@@ -7,8 +7,8 @@
   "branch": "comp/toggle-button",
   "contract": {
     "path": "packages/design-system/docs/implementation/contracts/toggle-button.md",
-    "sha256": null,
-    "state": "drafting"
+    "sha256": "d115ae16444d894c52cdc4d35bbbbdbbabc624aeef06b9de75f7e33e23144d5f",
+    "state": "frozen"
   },
   "conventions": {
     "path": "packages/design-system/docs/implementation/conventions.md",
@@ -61,7 +61,9 @@
     "packages/design-system/tests/browser/toggle-button.spec.js",
     "packages/design-system/docs/components/toggle-button.md",
     "packages/design-system/docs/implementation/contracts/toggle-button.md",
-    "packages/design-system/docs/implementation/reports/toggle-button.json"
+    "packages/design-system/docs/implementation/reports/toggle-button.json",
+    "packages/design-system/src/internal/native-button.ts",
+    "packages/design-system/src/behaviours/button/index.ts"
   ],
   "forbiddenSharedPaths": [
     "package.json",

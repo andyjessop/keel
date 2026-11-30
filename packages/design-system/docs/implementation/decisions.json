@@ -638,6 +638,13 @@
         "FORM-111",
         "CHECKBOX-GROUP-*"
       ]
+    },
+    {
+      "id": "D-066",
+      "title": "Shared native-button module",
+      "decision": "The button family's behaviour-neutral native-button wiring (claimed-button set, native button check, disabled observation, non-primary release filter, absent-only type=\"button\" default) moves to src/internal/native-button.ts so toggle-button, search-field, toolbar and toggle-button-group reuse it without composing attachButton (which projects pending and result) and without copies. Extracted by the toggle-button worker as a separate behaviour-neutral commit proved by the unmodified button spec.",
+      "authority": "orchestrator",
+      "kind": "shared-service"
     }
   ]
 }
