@@ -188,6 +188,41 @@
         "BUTTON-003",
         "BUTTON-006"
       ]
+    },
+    {
+      "id": "D-023",
+      "title": "Observing form reset",
+      "decision": "observeFormReset(scope, control, onReset({event, cancelled})) runs onReset in the next task via the new counted scope.task (MessageChannel). A microtask runs before the browser restores values for a trusted reset-button click in all three engines (found by the form worker, proved by FOUNDATION-026/027). scope.task does not depend on an installed fake clock.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "FORM-*",
+        "*-K13"
+      ]
+    },
+    {
+      "id": "D-024",
+      "title": "Generated IDs",
+      "decision": "generateId(doc, family) in controller.ts returns ui-<family>-<n>, skipping IDs in use, one counter per document. Controllers write it through life.attr so destroy removes it.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": []
+    },
+    {
+      "id": "D-025",
+      "title": "Failed elements retry on corrected input",
+      "decision": "UiElement in state failed now probes and retries attachment on OPTIONS and ATTRIBUTE as well as on subtree mutations (found by the color-swatch worker; proved by FOUNDATION-028).",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": []
+    },
+    {
+      "id": "D-026",
+      "title": "Harness error collection",
+      "decision": "WebKit coalesces identical repeated console messages, so Playwright pageerror misses a repeated identical uncaught error. The harness installs an in-page error/unhandledrejection collector; consumeBrowserErrors is async and reads it; afterEach fails on any unconsumed error from either source.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": []
     }
   ]
 }

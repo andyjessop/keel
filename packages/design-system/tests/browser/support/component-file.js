@@ -1,6 +1,8 @@
 // Adapted from docs/component-kit/testing/component-file.js for the Keel
 // design-system package. Owned by the orchestrator; component workers use it
-// unchanged. Additions: harness path, consumeBrowserErrors.
+// unchanged. Additions: harness path, consumeBrowserErrors, and an in-page
+// uncaught-error collector (WebKit coalesces identical repeated console
+// messages, so Playwright's pageerror alone misses a repeated error).
 import assert from 'node:assert/strict';
 
 /**
@@ -32,6 +34,8 @@ export function componentFile(test, {
   let baseline;
   let epoch;
   let pageErrors = [];
+  // Messages a case consumed; a matching late pageerror is discounted once each.
+  let consumed = [];
   let consoleErrors = [];
   let hostCleanups = [];
   let traceStarted = false;
@@ -106,7 +110,22 @@ export function componentFile(test, {
     traceStarted = true;
     page = await context.newPage();
     page.setDefaultTimeout(3_000);
-    page.on('pageerror', error => pageErrors.push(String(error)));
+    page.on('pageerror', error => {
+      const message = String(error);
+      const index = consumed.findIndex(entry => message.includes(entry));
+      if (index === -1) pageErrors.push(message);
+      else consumed.splice(index, 1);
+    });
+    await context.addInitScript(() => {
+      const errors = [];
+      Object.defineProperty(window, '__keelHarnessErrors', { value: errors });
+      window.addEventListener('error', event => {
+        errors.push(String(event.error?.message ?? event.message));
+      });
+      window.addEventListener('unhandledrejection', event => {
+        errors.push(String(event.reason?.message ?? event.reason));
+      });
+    });
     page.on('console', message => {
       if (message.type() === 'error') consoleErrors.push(message.text());
     });
@@ -145,6 +164,8 @@ export function componentFile(test, {
     pageErrors = [];
     consoleErrors = [];
     hostCleanups = [];
+    consumed = [];
+    await page.evaluate(() => window.__keelHarnessErrors.splice(0));
     await assertDocumentBaseline();
     assert.equal(await fixture.evaluate(element => element.childNodes.length), 0);
     await page.mouse.move(0, 0);
@@ -171,6 +192,8 @@ export function componentFile(test, {
       await assertDocumentBaseline();
     });
     await remember(failures, async () => assert.deepEqual(pageErrors, [], 'Uncaught browser error'));
+    await remember(failures, async () =>
+      assert.deepEqual(await page.evaluate(() => window.__keelHarnessErrors.splice(0)), [], 'Uncaught browser error'));
     await remember(failures, async () => assert.deepEqual(consoleErrors, [], 'Browser console error'));
     const failed = failures.length > 0 || testInfo.status !== testInfo.expectedStatus;
     if (chunkStarted) {
@@ -241,9 +264,26 @@ export function componentFile(test, {
      * markup asserts its reported error this way; any other error still fails
      * the case in afterEach.
      */
-    consumeBrowserErrors(pattern) {
-      const matched = pageErrors.filter(message => pattern.test(message));
-      pageErrors = pageErrors.filter(message => !pattern.test(message));
+    /**
+     * Remove and return the uncaught browser errors captured since this case
+     * started whose message matches `pattern`. Async: reads the in-page
+     * collector. A case that deliberately supplies invalid input asserts its
+     * reported error this way; any other error still fails the case.
+     */
+    async consumeBrowserErrors(pattern) {
+      const matched = await page.evaluate(source => {
+        const regex = new RegExp(source.pattern, source.flags);
+        const errors = window.__keelHarnessErrors;
+        const taken = errors.filter(message => regex.test(message));
+        const kept = errors.filter(message => !regex.test(message));
+        errors.splice(0, errors.length, ...kept);
+        return taken;
+      }, { pattern: pattern.source, flags: pattern.flags.replace('g', '') });
+      for (const message of matched) {
+        const index = pageErrors.findIndex(entry => entry.includes(message));
+        if (index === -1) consumed.push(message);
+        else pageErrors.splice(index, 1);
+      }
       return matched;
     },
     async advance(milliseconds) {

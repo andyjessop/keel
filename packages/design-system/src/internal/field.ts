@@ -68,17 +68,26 @@ export function formOf(control: Element): HTMLFormElement | null {
     return control.closest('form');
 }
 
+export interface ResetObservation {
+    /** The form's `reset` event. */
+    readonly event: Event;
+    /** True when a listener cancelled the reset, so values were not restored. */
+    readonly cancelled: boolean;
+}
+
 /**
- * Call `onReset` after the owning form resets, once native controls have
- * restored their default values. The listener is owned by `scope`.
+ * Call `onReset` after the owning form's reset has finished restoring native
+ * values. Browsers restore values after dispatching `reset`; for a trusted
+ * reset-button click a microtask still runs before restoration (observed in
+ * Chromium, Firefox and WebKit), so the callback runs in the next task. The
+ * listener and the pending task are owned by `scope`.
  */
-export function observeFormReset(scope: Scope, control: Element, onReset: () => void): void {
+export function observeFormReset(scope: Scope, control: Element, onReset: (observation: ResetObservation) => void): void {
     const form = formOf(control);
     if (!form) return;
-    scope.listen(form, 'reset', () => {
-        // Native reset restores values after the event; observe in a microtask.
-        queueMicrotask(() => {
-            if (scope.alive) onReset();
+    scope.listen(form, 'reset', (event) => {
+        scope.task(() => {
+            if (scope.alive) onReset({ event, cancelled: event.defaultPrevented });
         });
     });
 }

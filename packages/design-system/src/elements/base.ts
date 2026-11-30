@@ -16,7 +16,7 @@
  *   attaching --FAILED-->         failed    (error reported, data-ui-ready="false")
  *   ready     --MUTATED-->        ready     (probe: refresh, reattach, or back to waiting)
  *   ready     --OPTIONS|ATTRIBUTE--> ready  (controller.update with the complete composed snapshot)
- *   failed    --MUTATED-->        failed    (probe; a complete structure retries attachment)
+ *   failed    --MUTATED|OPTIONS|ATTRIBUTE--> failed (probe; a complete structure retries attachment)
  *   any       --DISCONNECT-->     detached  (preserve declared values, destroy, stop observing)
  */
 import type { Controller } from '../internal/controller';
@@ -77,12 +77,17 @@ const lifecycle = defineMachine<State, Context, Event, Effect>({
     any: {
         OPTIONS: (s, e) => {
             const context = { ...s.context, explicit: e.value, overrides: new Set<string>(), preserved: {} };
-            return s.state === 'ready' ? accept(s.state, context, { type: 'update' }) : accept(s.state, context);
+            if (s.state === 'ready') return accept(s.state, context, { type: 'update' });
+            // A failed attachment may have failed on invalid options; corrected options retry it.
+            if (s.state === 'failed') return accept(s.state, context, { type: 'probe' });
+            return accept(s.state, context);
         },
         ATTRIBUTE: (s, e) => {
             const overrides = new Set(s.context.overrides).add(e.key);
             const context = { ...s.context, overrides };
-            return s.state === 'ready' ? accept(s.state, context, { type: 'update' }) : accept(s.state, context);
+            if (s.state === 'ready') return accept(s.state, context, { type: 'update' });
+            if (s.state === 'failed') return accept(s.state, context, { type: 'probe' });
+            return accept(s.state, context);
         },
         PRESERVED: (s, e) => accept(s.state, { ...s.context, preserved: e.value }),
         DISCONNECT: (s) =>

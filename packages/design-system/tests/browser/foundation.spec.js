@@ -260,7 +260,7 @@ test("FOUNDATION-011 invalid structure reports an error, stays unready and recov
     </ui-test-probe>`);
   const page = suite.page;
   await expect(page.locator("ui-test-probe")).toHaveAttribute("data-ui-ready", "false");
-  await expect.poll(() => suite.consumeBrowserErrors(/Expected one increment part/).length).toBe(1);
+  await expect.poll(async () => (await suite.consumeBrowserErrors(/Expected one increment part/)).length).toBe(1);
   await page.evaluate(() => document.querySelectorAll('[data-ui-part="increment"]')[1].remove());
   await expect(page.locator("ui-test-probe")).toHaveAttribute("data-ui-ready", "true");
 });
@@ -572,3 +572,70 @@ test("FOUNDATION-025 production consumer bundles keep custom-element registratio
   }, consumers.map((consumer) => consumer.name));
   expect(missing).toEqual([]);
 });
+
+for (const trigger of ["trusted reset button", "scripted form.reset()"]) {
+  test(`FOUNDATION-026 form reset is observed after native values are restored (${trigger})`, async () => {
+    await suite.mount(`
+      <form id="reset-form">
+        <input name="title" value="Default" aria-label="Title">
+        <button type="reset">Reset</button>
+      </form>`);
+    const page = suite.page;
+    await page.evaluate(async (url) => {
+      const { createScope, observeFormReset } = await import(url);
+      const scope = createScope("reset-probe", document);
+      window.__reset = { scope, seen: [] };
+      observeFormReset(scope, document.querySelector('[name="title"]'), ({ cancelled }) => {
+        window.__reset.seen.push([document.querySelector('[name="title"]').value, cancelled]);
+      });
+    }, INTERNALS);
+    suite.trackHostCleanup(async () => page.evaluate(() => delete window.__reset));
+    await page.getByLabel("Title").fill("Edited");
+    if (trigger === "trusted reset button") await page.getByRole("button", { name: "Reset" }).click();
+    else await page.evaluate(() => document.getElementById("reset-form").reset());
+    await expect.poll(() => page.evaluate(() => window.__reset.seen)).toEqual([["Default", false]]);
+    await page.evaluate(() => window.__reset.scope.destroy());
+  });
+}
+
+test("FOUNDATION-027 a cancelled reset is reported as cancelled and generated IDs skip IDs in use", async () => {
+  await suite.mount(`
+    <form id="reset-form"><input name="title" value="Default" aria-label="Title"></form>
+    <p id="ui-sample-1">Taken</p>`);
+  const page = suite.page;
+  const result = await page.evaluate(async (url) => {
+    const { createScope, observeFormReset, generateId } = await import(url);
+    const scope = createScope("reset-probe", document);
+    const seen = [];
+    const form = document.getElementById("reset-form");
+    form.addEventListener("reset", (event) => event.preventDefault());
+    observeFormReset(scope, form.elements.title, ({ cancelled }) => seen.push([form.elements.title.value, cancelled]));
+    form.elements.title.value = "Edited";
+    form.reset();
+    await new Promise((resolve) => {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = () => channel.port1.onmessage = () => resolve();
+      channel.port2.postMessage(null);
+      channel.port2.postMessage(null);
+    });
+    scope.destroy();
+    return { seen, id: generateId(document, "sample") };
+  }, INTERNALS);
+  expect(result).toEqual({ seen: [["Edited", true]], id: "ui-sample-2" });
+});
+
+for (const path of ["options", "attribute"]) {
+  test(`FOUNDATION-028 a failed element retries when corrected ${path} arrive`, async () => {
+    await suite.mount(probe('delay="-1"'));
+    const page = suite.page;
+    await expect(page.locator("ui-test-probe")).toHaveAttribute("data-ui-ready", "false");
+    await expect.poll(async () => (await suite.consumeBrowserErrors(/delay must not be negative/)).length).toBe(1);
+    await page.evaluate((how) => {
+      const element = document.querySelector("ui-test-probe");
+      if (how === "options") element.options = { delay: 5, defaultValue: 4 };
+      else element.setAttribute("delay", "5");
+    }, path);
+    await expect(page.locator("ui-test-probe")).toHaveAttribute("data-ui-ready", "true");
+    await expect(page.getByLabel("Count")).toHaveText(path === "options" ? "4" : "0");
+  });
+}

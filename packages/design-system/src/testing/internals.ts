@@ -2,7 +2,7 @@
  * Test-support only: exposes shared services to tests/browser/foundation.spec.js
  * so their contracts are proved in real browsers. Not exported by the package.
  */
-export { lifetime, owned, part } from '../internal/controller';
+export { generateId, lifetime, owned, part } from '../internal/controller';
 export { createScope } from '../internal/scope';
 export { attachPress } from '../internal/press';
 export { observeModality, currentModality } from '../internal/modality';

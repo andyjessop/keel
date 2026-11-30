@@ -64,6 +64,24 @@ export function enabled(el: HTMLElement): boolean {
 export function unmodified(event: KeyboardEvent): boolean {
     return !event.altKey && !event.ctrlKey && !event.metaKey && !event.isComposing;
 }
+const idCounters = new WeakMap<Document, number>();
+
+/**
+ * Generate a document-unique ID `ui-<family>-<n>` for a controller-owned
+ * relationship when the host supplied none. Skips IDs already in use. The
+ * caller writes it with `life.attr(el, 'id', id)` so destroy removes it.
+ */
+export function generateId(doc: Document, family: string): string {
+    let next = idCounters.get(doc) ?? 0;
+    let id: string;
+    do {
+        next += 1;
+        id = `ui-${family}-${next}`;
+    } while (doc.getElementById(id));
+    idCounters.set(doc, next);
+    return id;
+}
+
 /**
  * Write controller-owned text only when it differs. Some engines report a
  * mutation for an identical write, which would otherwise wake observers.

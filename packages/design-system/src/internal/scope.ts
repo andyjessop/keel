@@ -33,6 +33,13 @@ export interface Scope {
     timeout: (callback: () => void, milliseconds: number) => () => void;
     interval: (callback: () => void, milliseconds: number) => () => void;
     frame: (callback: (time: number) => void) => () => void;
+    /**
+     * Run `callback` in a later task (a MessageChannel message), counted as a
+     * timer. Use it to observe the result of a synchronous browser algorithm
+     * that finishes after its event, such as form reset restoring values.
+     * Unlike `timeout(…, 0)` it does not depend on an installed fake clock.
+     */
+    task: (callback: () => void) => () => void;
     /** Count an observer created by the caller and disconnect it on release. */
     observe: <T extends { disconnect: () => void }>(observer: T) => () => void;
     /** Capture a pointer on `element` and release it on cancel or scope end. */
@@ -124,6 +131,22 @@ export function createScope(owner: string, view?: EventTarget): Scope {
             release = hold('frames', () => {
                 win.cancelAnimationFrame(handle);
             });
+            return release;
+        },
+        task(callback) {
+            if (!alive) return dead();
+            const channel = new win.MessageChannel();
+            let release: () => void = () => undefined;
+            channel.port1.onmessage = () => {
+                release();
+                callback();
+            };
+            release = hold('timers', () => {
+                channel.port1.onmessage = null;
+                channel.port1.close();
+                channel.port2.close();
+            });
+            channel.port2.postMessage(null);
             return release;
         },
         observe(observer) {

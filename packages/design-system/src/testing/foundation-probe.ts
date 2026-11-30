@@ -112,6 +112,7 @@ export interface ProbeHandle extends Controller<ProbeOptions> {
 }
 
 export function attachProbe(root: HTMLElement, initial: ProbeOptions = {}): ProbeHandle {
+    if (initial.delay !== undefined && initial.delay < 0) throw new Error('Probe delay must not be negative');
     const life = lifetime(root, 'probe');
     let increment: HTMLElement;
     let output: HTMLOutputElement;
