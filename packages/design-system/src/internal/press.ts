@@ -36,6 +36,11 @@ export interface PressDetail {
     readonly ctrlKey: boolean;
     readonly metaKey: boolean;
     readonly altKey: boolean;
+    /** Pointer position relative to the target's border box, in CSS pixels. Pointer phases only. */
+    readonly x?: number;
+    readonly y?: number;
+    /** The key that drives a keyboard press. Keyboard phases only. */
+    readonly key?: string;
 }
 
 export interface ActivationDetail {
@@ -75,6 +80,9 @@ interface Modifiers {
     ctrlKey: boolean;
     metaKey: boolean;
     altKey: boolean;
+    x?: number;
+    y?: number;
+    key?: string;
 }
 type Event =
     | ({ type: 'POINTER_DOWN'; pointerId: number; pointerType: PointerKind } & Modifiers)
@@ -97,12 +105,18 @@ type Effect =
     | { type: 'release' };
 
 const blocked = (o: PressOptions): boolean => Boolean(o.disabled || o.pending);
-const mods = (e: Partial<Modifiers>): Modifiers => ({
-    shiftKey: Boolean(e.shiftKey),
-    ctrlKey: Boolean(e.ctrlKey),
-    metaKey: Boolean(e.metaKey),
-    altKey: Boolean(e.altKey),
-});
+const mods = (e: Partial<Modifiers>): Modifiers => {
+    const m: Modifiers = {
+        shiftKey: Boolean(e.shiftKey),
+        ctrlKey: Boolean(e.ctrlKey),
+        metaKey: Boolean(e.metaKey),
+        altKey: Boolean(e.altKey),
+    };
+    if (e.x !== undefined) m.x = e.x;
+    if (e.y !== undefined) m.y = e.y;
+    if (e.key !== undefined) m.key = e.key;
+    return m;
+};
 const phase = (p: PressPhase, pointerType: PointerKind, m: Modifiers, pressed?: boolean): Effect => ({
     type: 'phase',
     detail: pressed === undefined ? { phase: p, pointerType, ...m } : { phase: p, pointerType, pressed, ...m },
@@ -203,6 +217,17 @@ const pressMachine = defineMachine<State, Context, Event, Effect>({
     },
 });
 
+/** Modifiers plus the pointer position relative to `target`. */
+function pointerMods(target: Element, e: PointerEvent): Modifiers {
+    const rect = target.getBoundingClientRect();
+    return { ...mods(e), x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+
+/** Modifiers plus the key. */
+function keyMods(e: KeyboardEvent): Modifiers {
+    return { ...mods(e), key: e.key };
+}
+
 function pointerKind(type: string): PointerKind {
     return type === 'touch' || type === 'pen' ? type : 'mouse';
 }
@@ -249,8 +274,8 @@ export function attachPress(target: HTMLElement, scope: Scope, initial: PressOpt
                             if (e.pointerId !== self.snapshot.context.pointerId) return;
                             const over = inside(target, e);
                             const state = self.snapshot.state;
-                            if (over && state === 'pointer-outside') self.send({ type: 'POINTER_ENTER', ...mods(e) });
-                            if (!over && state === 'pointer-inside') self.send({ type: 'POINTER_LEAVE', ...mods(e) });
+                            if (over && state === 'pointer-outside') self.send({ type: 'POINTER_ENTER', ...pointerMods(target, e) });
+                            if (!over && state === 'pointer-inside') self.send({ type: 'POINTER_LEAVE', ...pointerMods(target, e) });
                         });
                         child.listen(
                             doc,
@@ -263,14 +288,14 @@ export function attachPress(target: HTMLElement, scope: Scope, initial: PressOpt
                                     pointerId: e.pointerId,
                                     pointerType: pointerKind(e.pointerType),
                                     inside: inside(target, e),
-                                    ...mods(e),
+                                    ...pointerMods(target, e),
                                 });
                             },
                             true,
                         );
                         child.listen(doc, 'pointercancel', (event) => {
                             const e = event as PointerEvent;
-                            if (e.pointerId === self.snapshot.context.pointerId) self.send({ type: 'POINTER_CANCEL', ...mods(e) });
+                            if (e.pointerId === self.snapshot.context.pointerId) self.send({ type: 'POINTER_CANCEL', ...pointerMods(target, e) });
                         });
                         return;
                     }
@@ -293,7 +318,7 @@ export function attachPress(target: HTMLElement, scope: Scope, initial: PressOpt
     local.listen(target, 'pointerdown', (event) => {
         const e = event as PointerEvent;
         if (!e.isPrimary || e.button !== 0) return;
-        owner.send({ type: 'POINTER_DOWN', pointerId: e.pointerId, pointerType: pointerKind(e.pointerType), ...mods(e) });
+        owner.send({ type: 'POINTER_DOWN', pointerId: e.pointerId, pointerType: pointerKind(e.pointerType), ...pointerMods(target, e) });
     });
     local.listen(target, 'mousedown', (event) => {
         if (owner.snapshot.context.options.preventFocusOnPress) event.preventDefault();
@@ -302,17 +327,17 @@ export function attachPress(target: HTMLElement, scope: Scope, initial: PressOpt
         const e = event as PointerEvent;
         // A release that began elsewhere: the document listener is not tracking.
         if (!handled.has(e) && owner.snapshot.state === 'idle')
-            owner.send({ type: 'POINTER_UP', pointerId: e.pointerId, pointerType: pointerKind(e.pointerType), inside: true, ...mods(e) });
+            owner.send({ type: 'POINTER_UP', pointerId: e.pointerId, pointerType: pointerKind(e.pointerType), inside: true, ...pointerMods(target, e) });
     });
     local.listen(target, 'keydown', (event) => {
         const e = event as KeyboardEvent;
         if (e.isComposing) return;
         if (e.repeat && e.key === 'Enter') e.preventDefault();
-        owner.send({ type: 'KEY_DOWN', key: e.key, repeat: e.repeat, ...mods(e) });
+        owner.send({ type: 'KEY_DOWN', repeat: e.repeat, ...keyMods(e), key: e.key });
     });
     local.listen(target, 'keyup', (event) => {
         const e = event as KeyboardEvent;
-        owner.send({ type: 'KEY_UP', key: e.key, ...mods(e) });
+        owner.send({ type: 'KEY_UP', ...keyMods(e), key: e.key });
     });
     local.listen(target, 'blur', () => {
         owner.send({ type: 'BLUR' });
