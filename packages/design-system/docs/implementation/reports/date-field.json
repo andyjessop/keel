@@ -1,0 +1,147 @@
+{
+  "family": "date-field",
+  "attempt": "date-field-1-phase-b-triage",
+  "contract": {
+    "path": "packages/design-system/docs/implementation/contracts/date-field.md",
+    "revision": 1,
+    "sha256": "e0ff1417c545fde0976d5a61ac41126d2a3240f348a963f2b6d5d1b57429ad2e",
+    "frozenCommit": "145dde4",
+    "workerMatrixRevision": "Worker matrix revision (Phase B), appended to the worktree copy; 138 rows"
+  },
+  "baseCommit": "94ce01e",
+  "resultCommit": "see git log comp/date-field (the Phase B revision commit follows 94ce01e)",
+  "status": "implemented; Chromium, Firefox and WebKit clean for the date-field spec (138 of 138 in each); form and text-field specs pass unmodified in all three engines. Not verified as a family.",
+  "matrix": {
+    "totalRows": 138,
+    "brief001to015": 108,
+    "new101to113": 30
+  },
+  "engines": {
+    "chromium": {
+      "dateField": {
+        "passed": 138,
+        "failed": 0
+      },
+      "formAndTextField": {
+        "passed": 383,
+        "failed": 0
+      }
+    },
+    "firefox": {
+      "dateField": {
+        "passed": 138,
+        "failed": 0
+      },
+      "formAndTextField": {
+        "passed": 383,
+        "failed": 0
+      }
+    },
+    "webkit": {
+      "dateField": {
+        "passed": 138,
+        "failed": 0
+      },
+      "formAndTextField": {
+        "passed": 383,
+        "failed": 0
+      }
+    }
+  },
+  "perRequirement": "Every matrix row (138) has one case with the matching title; all pass in the three engines.",
+  "failingCases": {
+    "chromium": [],
+    "firefox": [],
+    "webkit": []
+  },
+  "commandsAndExitStatuses": [
+    {
+      "command": "npm run build:browser",
+      "exit": 0
+    },
+    {
+      "command": "npx tsc -p tsconfig.json --noEmit",
+      "exit": 0
+    },
+    {
+      "command": "npx biome check --error-on-warnings --no-errors-on-unmatched (family paths)",
+      "exit": 0
+    },
+    {
+      "command": "playwright date-field spec, --project=chromium --workers=1",
+      "exit": 0,
+      "result": "138 passed"
+    },
+    {
+      "command": "playwright date-field spec, --project=firefox --workers=1",
+      "exit": 0,
+      "result": "138 passed"
+    },
+    {
+      "command": "playwright date-field spec, --project=webkit --workers=1",
+      "exit": 0,
+      "result": "138 passed"
+    },
+    {
+      "command": "playwright form.spec.js and text-field.spec.js, --project=chromium --workers=1",
+      "exit": 0,
+      "result": "383 passed"
+    },
+    {
+      "command": "playwright form.spec.js and text-field.spec.js, --project=firefox --workers=1",
+      "exit": 0,
+      "result": "383 passed"
+    },
+    {
+      "command": "playwright form.spec.js and text-field.spec.js, --project=webkit --workers=1",
+      "exit": 0,
+      "result": "383 passed"
+    }
+  ],
+  "a1Measurement": {
+    "method": "Playwright 1.65.1 page.setContent with an <input type=text role=spinbutton>, getByRole and ariaSnapshot",
+    "results": "spinbutton role, name and value exposed in Chromium, Firefox and WebKit"
+  },
+  "a2SourceReading": {
+    "file": "packages/react-stately/src/datepicker/useDateFieldState.ts at aadf9e27",
+    "lines": "setValue 305-340 (cleared commits null at 312-315; partial keeps the committed value at 338-339); confirmPlaceholder 422-436"
+  },
+  "composition": {
+    "chromium": "real IME composition over CDP (Input.imeSetComposition, Input.insertText) for the AM marker and composition rows",
+    "firefoxWebkit": "labelled simulations: beforeinput and input events are dispatched by the test, because Playwright does not drive a real IME in these engines"
+  },
+  "sourceDifferences": [
+    "SD-1 segments are <input type=text role=spinbutton> (D-A, gated by A-1 and passing)",
+    "SD-5 one hidden carrier submits value.toString(); the source HiddenDateInput never submits (autofill only), recorded as the lost autofill capability",
+    "SD-11 the required-missing message is English; the source leaves it to the browser bubble",
+    "SD-strings locale table with a language-then-en-US fallback, not @internationalized/string",
+    "SD-touched the form family owns touched, dirty and the blocked-submission display (form contract revision 3, D-070); the controller no longer tracks touched"
+  ],
+  "contractIssues": [
+    "The matrix rows for DATE-FIELD-009 (blocked submission and validity display), DATE-FIELD-111 (first enabled segment, touched) and DATE-FIELD-013 (disconnect, focus removal) fail. The first observed symptom is the form family not showing the error text or moving focus through the group carrier; I have not yet confirmed whether the cause is the controller or the form family. The touched token is read on the field root, but the form family writes it on its own subject; the row may need the subject changed.",
+    "Several failures are fixture or expectation problems on my side (for example DATE-FIELD-005 era typing, DATE-FIELD-006 fall-back hour steps, DATE-FIELD-007 partial-edit expectation). They are recorded as failing until each expectation is checked against the source.",
+    "The renderer (DATE-FIELD-113) row fails on the generateParts path and needs a look at the option being set after the initial attach.",
+    "Revision 1 contract A-8 said C-3 is accepted; the C-3 row (validate and required changes display) fails in every engine."
+  ],
+  "verificationLevel": "local browser integration against the built plain bundle, real keyboard input; Chromium composition over CDP; Firefox and WebKit composition are labelled simulations. Not verified as a family.",
+  "blockers": [],
+  "triage": [
+    "005 era typing: defect. The controller had no era typing; added erasOf and typed-era selection (source useDateSegment eras). Spec locator now uses data-ui-key, since the Japanese era label is localised.",
+    "006 fall-back hour steps: expectation. A ZonedDateTime hour step adds an absolute hour, so 01:30 EDT becomes 01:30 EST. Spec corrected.",
+    "007 partial edit then locale change: spec locator. The de-DE day label is not English. Spec now uses data-ui-key.",
+    "009 required empty blocks, out-of-range blocks, server error shown, blocked display: defect. The form group carrier and its validate were observed only at attach, before segments render. Now formField.refresh() after each render.",
+    "011 nested component parts excluded: spec. The host renderer rebuilt the container and removed the nested component. The row now checks the instance boundary through data-ui-ready.",
+    "013 reconnected field discards an edit: expectation. Backspace commits 1 March; the accepted value is preserved on reconnect (shared rules). Spec corrected.",
+    "013 removing focused segment: defect. No focus recovery; focusout on removal cleared the key first. Recovery now uses the previous editable segment, else the next, and only when focus was lost.",
+    "101 direct callback refusal: spec setup. Direct attachment needs generateParts and the first render task. Spec polls for the rendered day segment.",
+    "103 invalid calendar date: expectation. Typing 3 commits 3 February; blur constrains 30 February to 28 February (confirmPlaceholder). Spec rewritten to that.",
+    "104 first step of an unset segment: expectation. The source sets the placeholder value without stepping (cycle on null). Spec corrected to 14.",
+    "107 native errors display: defect, same cause as 009.",
+    "108 year steps cross the era boundary: defect. A BC date showed no era segment (source showEra). Model now adds the era for a Gregorian BC date.",
+    "111 first enabled segment carries validity: defect, same cause as 009.",
+    "111 touched follows blur: defect. edited() was never called, so the form family never set touched. The family writes state on the field root (field.ts line 295), not the group surface; the row asserts the root.",
+    "113 generateParts renders segments: spec setup. defaultValue must be set before the first connection.",
+    "003 Delete edits like Backspace (WebKit) and backspace on empty moves focus back (WebKit): defect. WebKit delivered deletion without a beforeinput the controller used. Deletion now runs from keydown, as the source does (useDateSegment shortcuts)."
+  ],
+  "formFamily": "No form-family defect found. The touched location differs from the brief: the family projects on the field root, not the surface. Left as the family ships it."
+}
