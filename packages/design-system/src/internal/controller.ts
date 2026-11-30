@@ -125,6 +125,17 @@ export interface LifetimeControls extends Scope {
     restoreStyles: (el: HTMLElement | SVGElement, properties?: readonly string[]) => void;
     /** The same rule for attributes. */
     restoreAttrs: (el: Element, names?: readonly string[]) => void;
+    /**
+     * Own some tokens of a space-separated attribute such as `aria-describedby`
+     * or `aria-labelledby`, leaving every other token to the host or another
+     * lifetime. After each call the tokens this lifetime contributes are exactly
+     * `wanted` (empty entries ignored): owned tokens no longer wanted are removed
+     * and new ones appended. A token already present when first wanted belongs to
+     * whoever put it there and is never removed by this lifetime. On destroy the
+     * owned tokens are removed and nothing else changes; an attribute left with no
+     * tokens is removed.
+     */
+    tokens: (el: Element, name: string, wanted: readonly (string | null | undefined)[]) => void;
     /** Legacy cleanup list. Prefer `defer`. */
     cleanup: Array<() => void>;
 }
@@ -143,6 +154,7 @@ export function lifetime(root: HTMLElement, kind: string): LifetimeControls {
     const scope = createScope(kind, root);
     const attrs = new Map<Element, Map<string, Written>>();
     const styles = new Map<HTMLElement | SVGElement, Map<string, Written>>();
+    const owned = new Map<Element, Map<string, Set<string>>>();
     const cleanup: Array<() => void> = [];
 
     function attr(el: Element, name: string, value: string | null): void {
@@ -154,6 +166,39 @@ export function lifetime(root: HTMLElement, kind: string): LifetimeControls {
         if (el.getAttribute(name) === value) return;
         if (value === null) el.removeAttribute(name);
         else el.setAttribute(name, value);
+    }
+    function writeTokens(el: Element, name: string, list: readonly string[]): void {
+        const value = list.join(' ');
+        if (!list.length) {
+            if (el.hasAttribute(name)) el.removeAttribute(name);
+        } else if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+    }
+    function tokens(el: Element, name: string, wanted: readonly (string | null | undefined)[]): void {
+        if (!scope.alive) return;
+        const names = owned.get(el) ?? new Map<string, Set<string>>();
+        owned.set(el, names);
+        const mine = names.get(name) ?? new Set<string>();
+        names.set(name, mine);
+        const want = [...new Set(wanted.filter((token): token is string => !!token))];
+        const current = (el.getAttribute(name) ?? '').split(/\s+/).filter(Boolean);
+        const next = current.filter((token) => !mine.has(token) || want.includes(token));
+        for (const token of [...mine]) if (!want.includes(token)) mine.delete(token);
+        for (const token of want) {
+            if (next.includes(token)) continue;
+            next.push(token);
+            mine.add(token);
+        }
+        writeTokens(el, name, next);
+    }
+    function releaseTokens(el: Element): void {
+        const names = owned.get(el);
+        if (!names) return;
+        for (const [name, mine] of names) {
+            if (!mine.size) continue;
+            const current = (el.getAttribute(name) ?? '').split(/\s+/).filter(Boolean);
+            writeTokens(el, name, current.filter((token) => !mine.has(token)));
+        }
+        owned.delete(el);
     }
     function style(el: HTMLElement | SVGElement, property: string, value: string | null): void {
         if (!scope.alive) return;
@@ -206,6 +251,7 @@ export function lifetime(root: HTMLElement, kind: string): LifetimeControls {
     scope.defer(() => {
         for (const fn of cleanup.reverse()) fn();
         cleanup.length = 0;
+        for (const el of [...owned.keys()]) releaseTokens(el);
         for (const el of [...attrs.keys()]) restoreAttrsOf(el);
         for (const el of [...styles.keys()]) restoreStylesOf(el);
         set.delete(kind);
@@ -213,5 +259,5 @@ export function lifetime(root: HTMLElement, kind: string): LifetimeControls {
         releaseAttachment();
     });
     attr(root, 'data-ui-root', kind);
-    return Object.assign(scope, { attr, style, restoreStyles: restoreStylesOf, restoreAttrs: restoreAttrsOf, cleanup });
+    return Object.assign(scope, { attr, style, tokens, restoreStyles: restoreStylesOf, restoreAttrs: restoreAttrsOf, cleanup });
 }

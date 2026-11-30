@@ -28,18 +28,16 @@ export interface FieldRelations {
 
 /**
  * Project label/description/error relationships onto `control`. IDs on the
- * parts are required. Host-supplied tokens in aria-labelledby and
- * aria-describedby are preserved; only this call's tokens are added or removed.
+ * parts are required. The tokens are owned token by token (`life.tokens`):
+ * host-supplied tokens in aria-labelledby and aria-describedby, including ones
+ * added after attach, are never removed, and destroy removes only this call's
+ * tokens. `previous` is accepted for compatibility and no longer needed.
  */
-export function projectFieldRelations(life: LifetimeControls, control: HTMLElement, relations: FieldRelations, previous: FieldRelations = {}): void {
-    const managed = [previous.label?.id, previous.description?.id, previous.error?.id].filter((id): id is string => !!id);
-    const labelIds = relations.label?.id ? [relations.label.id] : [];
+export function projectFieldRelations(life: LifetimeControls, control: HTMLElement, relations: FieldRelations, _previous: FieldRelations = {}): void {
     const isNativeLabel = relations.label?.localName === 'label' && (relations.label as HTMLLabelElement).control === control;
-    if (!isNativeLabel)
-        life.attr(control, 'aria-labelledby', mergeTokens(control.getAttribute('aria-labelledby'), labelIds, managed));
+    life.tokens(control, 'aria-labelledby', isNativeLabel ? [] : [relations.label?.id]);
     const showError = !!relations.invalid && !!relations.error && (relations.error.textContent ?? '').trim() !== '';
-    const described = [relations.description?.id, showError ? relations.error?.id : null];
-    life.attr(control, 'aria-describedby', mergeTokens(control.getAttribute('aria-describedby'), described, managed));
+    life.tokens(control, 'aria-describedby', [relations.description?.id, showError ? relations.error?.id : null]);
 }
 
 export type ValidationBehavior = 'native' | 'aria';

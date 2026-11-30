@@ -1123,6 +1123,71 @@ test("FOUNDATION-046 composed attachments merge their state tokens on one elemen
   expect(result).toEqual({ both: "disabled invalid empty open", updated: "disabled invalid empty", afterA: "invalid empty", final: "host" });
 });
 
+test("FOUNDATION-048 owned attribute tokens leave host tokens alone, including ones added after attach", async () => {
+  await suite.mount(`<input id="tok" aria-describedby="host-a">`);
+  const result = await suite.page.evaluate(async (url) => {
+    const { lifetime } = await import(url);
+    const el = document.getElementById("tok");
+    const read = () => el.getAttribute("aria-describedby");
+    const out = {};
+    const a = lifetime(el, "tokens-a");
+    a.tokens(el, "aria-describedby", ["desc", null, "host-a"]);
+    out.first = read();
+    el.setAttribute("aria-describedby", `${read()} host-b`);
+    a.tokens(el, "aria-describedby", ["desc", "error"]);
+    out.second = read();
+    const b = lifetime(el, "tokens-b");
+    b.tokens(el, "aria-describedby", ["value"]);
+    out.both = read();
+    a.tokens(el, "aria-describedby", ["error"]);
+    out.withdrawn = read();
+    a.destroy();
+    out.afterA = read();
+    el.setAttribute("aria-describedby", `${read()} host-c`);
+    b.destroy();
+    out.afterB = read();
+    return out;
+  }, INTERNALS);
+  expect(result).toEqual({
+    // "host-a" was already there when first wanted, so it stays the host's.
+    first: "host-a desc",
+    second: "host-a desc host-b error",
+    both: "host-a desc host-b error value",
+    withdrawn: "host-a host-b error value",
+    // Destroy removes only owned tokens, even though the host wrote the attribute after the last projection.
+    afterA: "host-a host-b value",
+    afterB: "host-a host-b host-c",
+  });
+});
+
+test("FOUNDATION-048 an attribute left with no tokens is removed and field relations keep late host tokens", async () => {
+  await suite.mount(`<span id="lab">Label</span><span id="des">Help</span><input id="ctl">`);
+  const result = await suite.page.evaluate(async (url) => {
+    const { lifetime, projectFieldRelations } = await import(url);
+    const control = document.getElementById("ctl");
+    const label = document.getElementById("lab");
+    const description = document.getElementById("des");
+    const out = {};
+    const only = lifetime(control, "tokens-only");
+    only.tokens(control, "aria-describedby", ["des"]);
+    only.destroy();
+    out.present = control.hasAttribute("aria-describedby");
+    const life = lifetime(control, "tokens-field");
+    projectFieldRelations(life, control, { label, description });
+    control.setAttribute("aria-describedby", `${control.getAttribute("aria-describedby")} late`);
+    projectFieldRelations(life, control, { label, description });
+    out.projected = { labelledby: control.getAttribute("aria-labelledby"), describedby: control.getAttribute("aria-describedby") };
+    life.destroy();
+    out.after = { labelledby: control.getAttribute("aria-labelledby"), describedby: control.getAttribute("aria-describedby") };
+    return out;
+  }, INTERNALS);
+  expect(result).toEqual({
+    present: false,
+    projected: { labelledby: "lab", describedby: "des late" },
+    after: { labelledby: null, describedby: "late" },
+  });
+});
+
 test("FOUNDATION-047 press accepts filters events from interactive children", async () => {
   await suite.mount(`
     <div id="press-root">

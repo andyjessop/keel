@@ -14,7 +14,7 @@
  */
 import { CollectionError, scanCollection } from '../../internal/collection';
 import { generateId, lifetime, optionalPart, owned, part, setText } from '../../internal/controller';
-import { formOf, mergeTokens, observeFormReset } from '../../internal/field';
+import { formOf, observeFormReset } from '../../internal/field';
 import { localeOf } from '../../internal/locale';
 import { createOwner, type MachineOwner } from '../../internal/machine';
 import { createTypeahead, directionOf, isTypeaheadKey, moveForKey } from '../../internal/navigation';
@@ -175,7 +175,6 @@ export function attachSelect(root: HTMLElement, initial: SelectOptions = {}): Se
     let formBehaviour: ValidationBehavior = 'native';
     let selectedText = '';
     let managedLabelled: string[] = [];
-    let managedDescribed: string[] = [];
     let listLabelledWritten: string | null = null;
     let createdOptions: HTMLOptionElement[] = [];
 
@@ -323,13 +322,12 @@ export function attachSelect(root: HTMLElement, initial: SelectOptions = {}): Se
         const ids = [ensureId(valuePart)];
         if (label) ids.push(ensureId(label));
         if (trigger.hasAttribute('aria-label') && hostTokens.length === 0) ids.push(ensureId(trigger));
-        life.attr(trigger, 'aria-labelledby', mergeTokens(trigger.getAttribute('aria-labelledby'), ids, managedLabelled));
+        life.tokens(trigger, 'aria-labelledby', ids);
         managedLabelled = ids;
         // Description and error: mirror what the field projected on the hidden select.
         const own = [description?.id, error?.id].filter((id): id is string => !!id);
         const mirrored = tokens(input.getAttribute('aria-describedby')).filter((token) => own.includes(token));
-        life.attr(trigger, 'aria-describedby', mergeTokens(trigger.getAttribute('aria-describedby'), mirrored, [...managedDescribed, ...own]));
-        managedDescribed = mirrored;
+        life.tokens(trigger, 'aria-describedby', mirrored);
         // The popup list: named by the label, required and invalid (the role supports both).
         const hostNamed =
             listboxEl.hasAttribute('aria-label') ||

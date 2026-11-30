@@ -663,6 +663,24 @@
         "search-field",
         "text-field"
       ]
+    },
+    {
+      "id": "D-068",
+      "title": "Token-level ownership of space-separated attributes",
+      "decision": "Found by the switch worker (CI-4). Writing aria-describedby or aria-labelledby with life.attr(mergeTokens(...)) restored the whole attribute on destroy: a host token added after attach was lost if the field had projected since, and the field's own tokens were left behind if the host had written the attribute after the last projection. LifetimeControls gains tokens(el, name, wanted): each call makes wanted exactly the tokens this lifetime contributes, a token already present when first wanted is never owned, and destroy removes only owned tokens (an empty attribute is removed). projectFieldRelations, combobox and select use it; mergeTokens stays for callers that need a computed list. Any family writing a space-separated ARIA reference list must use life.tokens. Proved by FOUNDATION-048 and the unmodified field-family specs.",
+      "authority": "orchestrator",
+      "kind": "shared-service",
+      "affects": [
+        "form",
+        "text-field",
+        "checkbox",
+        "checkbox-group",
+        "select",
+        "combobox",
+        "switch",
+        "radio-group",
+        "search-field"
+      ]
     }
   ]
 }

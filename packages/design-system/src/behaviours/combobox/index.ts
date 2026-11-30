@@ -14,7 +14,7 @@
  */
 import { CollectionError, scanCollection } from '../../internal/collection';
 import { generateId, lifetime, optionalPart, owned, part, setValue } from '../../internal/controller';
-import { formOf, mergeTokens, observeFormReset } from '../../internal/field';
+import { formOf, observeFormReset } from '../../internal/field';
 import { localeOf } from '../../internal/locale';
 import { createOwner, type MachineOwner } from '../../internal/machine';
 import { isApplePlatform, isEditingShortcut } from '../../internal/navigation';
@@ -185,7 +185,6 @@ export function attachCombobox(root: HTMLElement, initial: ComboBoxOptions = {})
     let releaseIsolation: (() => void) | undefined;
     let created: HTMLInputElement[] = [];
     let ownedHidden = new Set<HTMLElement>();
-    let managedDescribed: string[] = [];
     let atFocus: { query: string; value: readonly string[] } = { query: '', value: [] };
     let displayedText = '';
     let written: { text?: string; last?: string | null } = {};
@@ -360,8 +359,7 @@ export function attachCombobox(root: HTMLElement, initial: ComboBoxOptions = {})
         // The input is described by the value part, after the field's own tokens.
         if (valuePart) {
             const ids = [ensureId(valuePart)];
-            life.attr(input, 'aria-describedby', mergeTokens(input.getAttribute('aria-describedby'), ids, managedDescribed));
-            managedDescribed = ids;
+            life.tokens(input, 'aria-describedby', ids);
         }
         if (trigger) {
             life.attr(trigger, 'tabindex', '-1');
