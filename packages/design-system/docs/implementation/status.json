@@ -977,7 +977,7 @@
     },
     "tooltip": {
       "state": "running",
-      "taskId": null,
+      "taskId": "ad20cb7c2e615780c",
       "attemptId": "tooltip-1",
       "contractSha256": null,
       "baseCommit": "170f29e6287c488d413230ff3893eb059d9b46b5",
