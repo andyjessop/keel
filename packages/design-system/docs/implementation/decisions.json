@@ -562,6 +562,16 @@
         "TABS-109",
         "TABS-013"
       ]
+    },
+    {
+      "id": "D-059",
+      "title": "Calendar invalid selected cells",
+      "decision": "A selected date that becomes unavailable stays selected and is shown invalid, as the pinned useCalendarCell does (invalid and not disabled forces isSelected). The frozen contract said unselected; corrected in calendar contract revision 2 after reading the source. 258/258 calendar cases pass in three engines.",
+      "authority": "orchestrator (source parity, verified against source)",
+      "kind": "finding",
+      "affects": [
+        "CALENDAR-004"
+      ]
     }
   ]
 }

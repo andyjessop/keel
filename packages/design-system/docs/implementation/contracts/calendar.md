@@ -1330,3 +1330,10 @@ Frozen by the orchestrator on 2026-11-30 against integration commit 0e957bc. The
 - **A-5.** P-2 to P-9 are accepted as orchestrator-classified decisions; SD-1 to SD-21 are recorded compatibility differences, not user-approved deviations. Keep the full 255-case matrix (ignore the section 9 trim guidance).
 - **A-6.** Verify the section 5.10 engine assumptions first; if one fails, return a contract issue before implementing the affected rows. Use `pointerPress`/`pointerPressAt` (D-047).
 - **A-7.** Before implementing: delete your untracked draft of this contract, merge the integration branch and confirm the hash.
+
+## Orchestrator correction (revision 2)
+
+Recorded by the orchestrator on 2026-11-30 under contract change control, from the implementation report.
+
+- **R2-1 (CAL-IMPL-1, CALENDAR-004).** Source parity, checked against the pinned `useCalendarCell.ts` (an invalid cell that is not disabled has `isSelected = true`): a selected date that becomes unavailable stays selected and is shown invalid; the committed value is unchanged. The orchestrator changed `model.ts` and the CALENDAR-004 case at integration (decision D-059).
+- **R2-2.** CAL-IMPL-2 to CAL-IMPL-5 and the listed implementation differences (click reason from a keydown flag, `generateParts` fixed per attachment, the counted document `focusin` listener, the two one-task deferrals, heading era honouring `format.era`) are accepted as reported.

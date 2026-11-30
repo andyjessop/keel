@@ -248,6 +248,16 @@
       "types": "./src/elements/disclosure-group.ts",
       "@workspace/source": "./src/elements/disclosure-group.ts",
       "default": "./src/elements/disclosure-group.ts"
+    },
+    "./behaviours/calendar": {
+      "types": "./src/behaviours/calendar/index.ts",
+      "@workspace/source": "./src/behaviours/calendar/index.ts",
+      "default": "./src/behaviours/calendar/index.ts"
+    },
+    "./elements/calendar": {
+      "types": "./src/elements/calendar.ts",
+      "@workspace/source": "./src/elements/calendar.ts",
+      "default": "./src/elements/calendar.ts"
     }
   },
   "files": [

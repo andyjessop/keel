@@ -675,8 +675,10 @@ export function build(core: Core): Model {
                 const disabled = disabledByState || outsideMonth;
                 const isUnavailable = unavailable(date);
                 const selectable = !disabled && !isUnavailable;
-                const selected = isSelectedDate(date) && selectable;
                 const isInvalidCell = invalid && isSelectedDate(date);
+                // Source parity (useCalendarCell): an invalid selected cell that is not disabled stays
+                // selected, so a selected date that becomes unavailable shows as selected and invalid (D-059).
+                const selected = (isSelectedDate(date) && selectable) || (isInvalidCell && !disabled);
                 const today = isSameDay(date, core.today);
                 let label = labelFormat.format(date.toDate(tz));
                 if (today) label = formatString(selected ? strings.todayDateSelected : strings.todayDate, { date: label });

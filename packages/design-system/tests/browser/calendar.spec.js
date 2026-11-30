@@ -847,12 +847,12 @@ test("CALENDAR-004 keyboard focus moves through unavailable dates", async () => 
   await expect(btn("2026-03-08")).toBeFocused();
 });
 
-test("CALENDAR-004 a selected date that becomes unavailable is shown unselected and invalid", async () => {
+test("CALENDAR-004 a selected date that becomes unavailable stays selected and is shown invalid (source parity)", async () => {
   await scene({ options: { defaultValue: "2026-03-12" } });
   await expect(td("2026-03-12")).toHaveAttribute("aria-selected", "true");
   await update({ unavailable: { dates: ["2026-03-12"] } });
-  await expect(td("2026-03-12")).not.toHaveAttribute("aria-selected");
-  await expect(td("2026-03-12")).not.toHaveAttribute("data-ui-state", /selected/);
+  await expect(td("2026-03-12")).toHaveAttribute("aria-selected", "true");
+  await expect(td("2026-03-12")).toHaveAttribute("data-ui-state", /selected/);
   await expect(td("2026-03-12")).toHaveAttribute("aria-invalid", "true");
   expect(await prop("value")).toBe("2026-03-12");
   await expect(cal()).toHaveAttribute("data-ui-state", /invalid/);

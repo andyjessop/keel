@@ -66,10 +66,10 @@
       "implementationBase": "35afcc8"
     },
     "calendar": {
-      "state": "contract-ready",
+      "state": "integrated",
       "taskId": "a343b83e610b57045",
       "attemptId": "calendar-1",
-      "contractSha256": "e574f2b340a4f56f752b0b8ad3ad8de1bafb6e28df82d443167f0fcecf59f251",
+      "contractSha256": "0b8a6dc81ee0ee02ddcf23f8121b5a2a3434a7eb99a405cd9b37f64d40486b49",
       "baseCommit": "0a84c908a567594bb403ae0d89b055874411de14",
       "owner": "sonnet-high worker",
       "dependencies": [
@@ -83,11 +83,11 @@
         "packages/design-system/docs/implementation/contracts/calendar.md",
         "packages/design-system/docs/implementation/reports/calendar.json"
       ],
-      "resultCommit": null,
+      "resultCommit": "f191f66",
       "integrationCommit": null,
       "evidence": [],
-      "phase": "implementation",
-      "contractRevision": 1
+      "phase": "integration",
+      "contractRevision": 2
     },
     "checkbox": {
       "state": "running",
