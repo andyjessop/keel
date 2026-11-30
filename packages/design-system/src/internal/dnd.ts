@@ -559,6 +559,20 @@ export interface CollectionDropDelegate {
     reveal(target: DropTarget): HTMLElement | null;
     label(target: DropTarget): string;
     orientation?: 'vertical' | 'horizontal';
+    /**
+     * Where a keyboard or virtual session enters the collection (source
+     * useDroppableCollection.onDropEnter: after the focused key, or after the
+     * last selected key). Return null to fall back to the first valid target.
+     */
+    initialTarget?(types: DragTypes, isValid: (target: DropTarget) => boolean): DropTarget | null;
+}
+
+/** What a target's operation resolver can know about the current session. */
+export interface DropSessionInfo {
+    /** True when the drag started from a registered source in this document. */
+    readonly isInternal: boolean;
+    /** Keys of the dragged collection items, when the source is a collection. */
+    readonly keys: ReadonlySet<string> | null;
 }
 
 export interface DropTargetSpec {
@@ -567,7 +581,7 @@ export interface DropTargetSpec {
     focusTarget?: HTMLElement;
     activateElement?: HTMLElement;
     acceptedDragTypes?: 'all' | readonly DragType[];
-    getDropOperation?(types: DragTypes, allowed: readonly DropOperation[], target: DropTarget): DropOperation;
+    getDropOperation?(types: DragTypes, allowed: readonly DropOperation[], target: DropTarget, session: DropSessionInfo): DropOperation;
     acceptsItemDrop?(target: ItemDropTarget, types: DragTypes): boolean;
     collection?: CollectionDropDelegate;
     dropActivateDelay?: number;
@@ -1134,7 +1148,9 @@ function evaluate(reg: TargetReg, target: DropTarget, types: DragTypes, allowed:
     const spec = reg.spec;
     if (spec.disabled || !acceptsTypes(types, spec.acceptedDragTypes ?? 'all')) return 'cancel';
     if (target.type === 'item' && target.dropPosition === 'on' && spec.acceptsItemDrop && !spec.acceptsItemDrop(target, types)) return 'cancel';
-    const requested = spec.getDropOperation ? spec.getDropOperation(types, allowed, target) : (allowed[0] ?? 'cancel');
+    const info = observersOf(spec.element.ownerDocument).info();
+    const session: DropSessionInfo = { isInternal: info.active && info.source !== null, keys: info.active ? info.keys : null };
+    const requested = spec.getDropOperation ? spec.getDropOperation(types, allowed, target, session) : (allowed[0] ?? 'cancel');
     return resolveOperation(allowed, requested);
 }
 
@@ -1145,6 +1161,9 @@ function usable(el: HTMLElement): boolean {
 function firstValidSub(reg: TargetReg, types: DragTypes, allowed: readonly DropOperation[]): DropTarget | null {
     const delegate = reg.spec.collection;
     if (!delegate) return evaluate(reg, { type: 'root' }, types, allowed) === 'cancel' ? null : { type: 'root' };
+    const isValid = (target: DropTarget): boolean => delegate.has(target) && evaluate(reg, target, types, allowed) !== 'cancel';
+    const preferred = delegate.initialTarget?.(types, isValid);
+    if (preferred && isValid(preferred)) return preferred;
     for (const target of delegate.targets()) {
         if (delegate.has(target) && evaluate(reg, target, types, allowed) !== 'cancel') return target;
     }

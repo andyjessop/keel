@@ -123,8 +123,31 @@ export interface Typeahead {
     reset: () => void;
 }
 
-/** Typeahead whose reset timer is owned by `scope`. Default timeout 1000 ms. */
-export function createTypeahead(scope: Scope, timeout = 1000): Typeahead {
+export interface TypeaheadOptions {
+    /** Locale for case- and accent-insensitive matching (Intl.Collator, usage search, sensitivity base). */
+    readonly locale?: string | (() => string);
+}
+
+const collators = new Map<string, Intl.Collator>();
+function collatorFor(locale: string): Intl.Collator {
+    let collator = collators.get(locale);
+    if (!collator) {
+        try {
+            collator = new Intl.Collator(locale, { usage: 'search', sensitivity: 'base' });
+        } catch {
+            collator = new Intl.Collator('en-US', { usage: 'search', sensitivity: 'base' });
+        }
+        collators.set(locale, collator);
+    }
+    return collator;
+}
+
+/**
+ * Typeahead whose reset timer is owned by `scope`. Default timeout 1000 ms.
+ * Prefix matching uses a locale collator (case- and accent-insensitive), as
+ * the source does; without a locale it uses the document default.
+ */
+export function createTypeahead(scope: Scope, timeout = 1000, options: TypeaheadOptions = {}): Typeahead {
     let buffer = '';
     let cancel: () => void = () => undefined;
     const reset = (): void => {
@@ -132,18 +155,24 @@ export function createTypeahead(scope: Scope, timeout = 1000): Typeahead {
         cancel = () => undefined;
         buffer = '';
     };
+    const locale = (): string => (typeof options.locale === 'function' ? options.locale() : options.locale) ?? 'en-US';
+    const startsWith = (label: string, needle: string): boolean => {
+        const text = label.trim();
+        if (!text || text.length < needle.length) return false;
+        return collatorFor(locale()).compare(text.slice(0, needle.length), needle) === 0;
+    };
     return {
         search(char, labels, from, available) {
             cancel();
-            const repeated = buffer.length > 0 && [...buffer].every((c) => c === char.toLowerCase());
-            buffer += char.toLowerCase();
+            const repeated = buffer.length > 0 && [...buffer].every((c) => collatorFor(locale()).compare(c, char) === 0);
+            buffer += char;
             cancel = scope.timeout(reset, timeout);
             const count = labels.length;
-            const needle = repeated ? char.toLowerCase() : buffer;
+            const needle = repeated ? char : buffer;
             const start = repeated || buffer.length === 1 ? from + 1 : from;
             for (let n = 0; n < count; n++) {
                 const i = (((start + n) % count) + count) % count;
-                if (available(i) && (labels[i] ?? '').trim().toLowerCase().startsWith(needle)) return i;
+                if (available(i) && startsWith(labels[i] ?? '', needle)) return i;
             }
             return -1;
         },
@@ -152,6 +181,23 @@ export function createTypeahead(scope: Scope, timeout = 1000): Typeahead {
         },
         reset,
     };
+}
+
+/** True on Apple platforms, where Meta is the control modifier and Alt the non-contiguous one. */
+export function isApplePlatform(): boolean {
+    const nav = (globalThis as { navigator?: Navigator & { userAgentData?: { platform?: string } } }).navigator;
+    const platform = nav?.userAgentData?.platform ?? nav?.platform ?? '';
+    return /mac|iphone|ipad|ipod/i.test(platform);
+}
+
+/** The platform's control modifier: Meta on Apple platforms, Ctrl elsewhere. */
+export function isControlModifier(event: { ctrlKey: boolean; metaKey: boolean }): boolean {
+    return isApplePlatform() ? event.metaKey : event.ctrlKey;
+}
+
+/** The non-contiguous selection modifier: Alt on Apple platforms, Ctrl elsewhere (source parity). */
+export function isNonContiguousModifier(event: { ctrlKey: boolean; metaKey: boolean; altKey: boolean }): boolean {
+    return isApplePlatform() ? event.altKey : event.ctrlKey;
 }
 
 /** Normalised visible label for typeahead and announcements. */

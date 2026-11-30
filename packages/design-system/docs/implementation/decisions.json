@@ -411,6 +411,32 @@
       "affects": [
         "TEXT-FIELD-*"
       ]
+    },
+    {
+      "id": "D-045",
+      "title": "Shared collection services",
+      "decision": "Added for every collection family (requested by listbox LB-01..LB-12): extendSelection (source extendSelection: replaces only the previous range, keeps non-contiguous keys, tracks current); createListDelegate in list-delegate.ts (stack/grid, vertical/horizontal, RTL, paging, typeahead search, disabledBehavior); createTypeahead with an Intl.Collator (usage search, sensitivity base) for the given locale; isApplePlatform, isControlModifier, isNonContiguousModifier; observeSentinel in sentinel.ts (scroll-parent root, rootMargin from scrollOffset, rebuild); data-ui-layout extension (stack, grid); scanCollection isDisabled option; dnd.ts getDropOperation session argument {isInternal, keys} and CollectionDropDelegate.initialTarget; press longPress option (threshold, pointer types, click and touch context-menu suppression). A delegated press service was declined: one press handle per rendered item is acceptable because virtualisation bounds rendered items.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "LISTBOX-*",
+        "MENU-*",
+        "GRID-LIST-*",
+        "TREE-*",
+        "TABLE-*",
+        "TAG-GROUP-*"
+      ]
+    },
+    {
+      "id": "D-046",
+      "title": "Collection vocabulary",
+      "decision": "Every collection family uses: parts item, section, header, label, description, empty, load-more, status; keys in data-ui-key; selection request reasons pointer, touch, pen, keyboard, virtual, select-all, escape, focus, drop; ui-action dispatched on the item with {key, reason, element, href?, shiftKey, ctrlKey, metaKey, altKey}; selection value 'all' or keys in collection order.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "LISTBOX-006",
+        "LISTBOX-001"
+      ]
     }
   ]
 }

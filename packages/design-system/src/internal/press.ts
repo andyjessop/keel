@@ -58,6 +58,18 @@ export interface PressOptions {
     readonly onPhase?: (detail: PressDetail) => void;
     /** One permitted activation. */
     readonly onActivate?: (detail: ActivationDetail) => void;
+    /**
+     * Long press (source useLongPress): when a pointer press of one of
+     * `pointerTypes` (default touch, mouse, pen) stays down for `threshold`
+     * milliseconds (default 500), `onLongPress` is called once and the click
+     * that ends that press does not activate. Touch context menus are
+     * suppressed while a long-pressable press is in progress.
+     */
+    readonly longPress?: {
+        readonly threshold?: number;
+        readonly pointerTypes?: readonly PointerKind[];
+        readonly onLongPress: (detail: PressDetail) => void;
+    };
 }
 
 export interface PressHandle {
@@ -74,6 +86,8 @@ interface Context {
     readonly key: string | null;
     /** Modality of the most recent press, used to label the following click. */
     readonly lastModality: PointerKind | null;
+    /** The current pointer press reached the long-press threshold; its click does not activate. */
+    readonly longPressed: boolean;
 }
 interface Modifiers {
     shiftKey: boolean;
@@ -94,13 +108,15 @@ type Event =
     | ({ type: 'KEY_UP'; key: string } & Modifiers)
     | { type: 'BLUR' }
     | { type: 'CLICK'; event: MouseEvent }
+    | { type: 'LONG_PRESS'; pointerId: number }
     | { type: 'UPDATE'; options: PressOptions }
     | { type: 'DESTROY' };
 type Effect =
     | { type: 'phase'; detail: PressDetail }
     | { type: 'activate'; detail: ActivationDetail }
     | { type: 'suppress'; event: MouseEvent }
-    | { type: 'track' }
+    | { type: 'track'; longPress: boolean }
+    | { type: 'longpress'; detail: PressDetail }
     | { type: 'untrack' }
     | { type: 'release' };
 
@@ -143,6 +159,8 @@ const pressMachine = defineMachine<State, Context, Event, Effect>({
         },
         CLICK: (s, e) => {
             if (blocked(s.context.options)) return accept(s.state, s.context, { type: 'suppress', event: e.event });
+            if (s.context.longPressed)
+                return accept(s.state, { ...s.context, longPressed: false, lastModality: null }, { type: 'suppress', event: e.event });
             const pointerType: PointerKind =
                 e.event.detail === 0 && s.context.lastModality !== 'keyboard' ? 'virtual' : (s.context.lastModality ?? 'virtual');
             return accept(s.state, { ...s.context, lastModality: null }, { type: 'activate', detail: { pointerType, originalEvent: e.event } });
@@ -163,8 +181,13 @@ const pressMachine = defineMachine<State, Context, Event, Effect>({
                     ? reject(s, s.context.options.pending ? 'pending' : 'disabled')
                     : accept(
                           'pointer-inside',
-                          { ...s.context, pointerId: e.pointerId, pointerType: e.pointerType, lastModality: e.pointerType },
-                          { type: 'track' },
+                          { ...s.context, pointerId: e.pointerId, pointerType: e.pointerType, lastModality: e.pointerType, longPressed: false },
+                          {
+                              type: 'track',
+                              longPress:
+                                  !!s.context.options.longPress &&
+                                  (s.context.options.longPress.pointerTypes ?? ['touch', 'mouse', 'pen']).includes(e.pointerType),
+                          },
                           phase('start', e.pointerType, mods(e)),
                           phase('change', e.pointerType, mods(e), true),
                       ),
@@ -181,6 +204,13 @@ const pressMachine = defineMachine<State, Context, Event, Effect>({
             },
         },
         'pointer-inside': {
+            LONG_PRESS: (s, e) =>
+                e.pointerId === s.context.pointerId && !s.context.longPressed
+                    ? accept('pointer-inside', { ...s.context, longPressed: true }, {
+                          type: 'longpress',
+                          detail: { phase: 'start', pointerType: s.context.pointerType, ...none },
+                      })
+                    : ignore(s, 'stale long press'),
             POINTER_LEAVE: (s, e) => accept('pointer-outside', s.context, phase('change', s.context.pointerType, mods(e), false)),
             POINTER_UP: (s, e) =>
                 e.pointerId === s.context.pointerId
@@ -248,7 +278,7 @@ export function attachPress(target: HTMLElement, scope: Scope, initial: PressOpt
     const handled = new WeakSet<globalThis.Event>();
     const owner = createOwner(
         pressMachine,
-        { state: 'idle', context: { options: initial, pointerId: null, pointerType: 'mouse', key: null, lastModality: null } },
+        { state: 'idle', context: { options: initial, pointerId: null, pointerType: 'mouse', key: null, lastModality: null, longPressed: false } },
         {
             owner: scope.owner,
             run(effect, self) {
@@ -264,11 +294,21 @@ export function attachPress(target: HTMLElement, scope: Scope, initial: PressOpt
                         effect.event.preventDefault();
                         effect.event.stopImmediatePropagation();
                         return;
+                    case 'longpress':
+                        options.longPress?.onLongPress(effect.detail);
+                        return;
                     case 'track': {
                         tracking.scope?.destroy();
                         const child = scope.child('press');
                         tracking.scope = child;
                         const doc = target.ownerDocument;
+                        if (effect.longPress && options.longPress) {
+                            const pointerId = self.snapshot.context.pointerId ?? -1;
+                            child.timeout(() => self.send({ type: 'LONG_PRESS', pointerId }), options.longPress.threshold ?? 500);
+                            child.listen(target, 'contextmenu', (event) => {
+                                if (self.snapshot.context.pointerType === 'touch') event.preventDefault();
+                            });
+                        }
                         child.listen(doc, 'pointermove', (event) => {
                             const e = event as PointerEvent;
                             if (e.pointerId !== self.snapshot.context.pointerId) return;

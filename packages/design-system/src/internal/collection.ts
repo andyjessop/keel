@@ -33,7 +33,21 @@ export function itemDisabled(el: HTMLElement): boolean {
  * Owned items matching `selector` in document order. Throws CollectionError
  * for a missing or duplicate key, naming the offending key.
  */
-export function scanCollection(root: HTMLElement, selector: string, sectionSelector = '[data-ui-part="section"]'): CollectionItem[] {
+export interface ScanOptions {
+    /**
+     * Classify host disabled state. Default `itemDisabled`. A controller that
+     * writes `aria-disabled` itself passes a classifier that ignores its own write.
+     */
+    readonly isDisabled?: (element: HTMLElement) => boolean;
+}
+
+export function scanCollection(
+    root: HTMLElement,
+    selector: string,
+    sectionSelector = '[data-ui-part="section"]',
+    options: ScanOptions = {},
+): CollectionItem[] {
+    const isDisabled = options.isDisabled ?? itemDisabled;
     const items = owned(root, selector);
     const seen = new Set<string>();
     return items.map((element) => {
@@ -45,7 +59,7 @@ export function scanCollection(root: HTMLElement, selector: string, sectionSelec
         return {
             key,
             element,
-            disabled: itemDisabled(element),
+            disabled: isDisabled(element),
             textValue: textLabel(element),
             section: section && boundaryOf(section, root) === root && root.contains(section) ? section.getAttribute('data-ui-key') : null,
         };
@@ -130,6 +144,53 @@ export function applySelection(
         if (!next.size && policy.disallowEmpty) return result(selection, selection, anchor);
     } else next.add(key);
     return result(selection, next, key);
+}
+
+export interface RangeResult extends SelectionResult {
+    /** The far end of the most recent range, for the next extension. */
+    readonly current: string | null;
+}
+
+/**
+ * Extend the selection to `toKey` (source SelectionManager.extendSelection).
+ * Multiple mode: from `all` the result is just `toKey`; otherwise the previous
+ * range [anchor, current] is removed and the range [anchor, toKey] is added,
+ * keeping keys outside both ranges (non-contiguous selections survive).
+ * Ranges follow `order`, are inclusive and contain only selectable keys.
+ * Single mode behaves as replace. `none` changes nothing.
+ */
+export function extendSelection(
+    policy: SelectionPolicy,
+    selection: Selection,
+    anchor: string | null,
+    current: string | null,
+    toKey: string,
+    order: readonly string[],
+    selectable: (key: string) => boolean,
+): RangeResult {
+    const ok = (key: string): boolean => selectable(key) && !policy.disabledKeys?.has(key);
+    if (policy.mode === 'none') return { ...result(selection, selection, anchor), current };
+    if (policy.mode === 'single') {
+        if (!ok(toKey)) return { ...result(selection, selection, anchor), current };
+        return { ...result(selection, new Set([toKey]), toKey), current: toKey };
+    }
+    if (selection === 'all') {
+        const next = ok(toKey) ? new Set([toKey]) : new Set<string>();
+        return { ...result(selection, next, toKey), current: toKey };
+    }
+    const start = anchor ?? toKey;
+    const range = (from: string, to: string): string[] => {
+        const a = order.indexOf(from);
+        const b = order.indexOf(to);
+        if (a === -1 || b === -1) return [];
+        const [lo, hi] = a < b ? [a, b] : [b, a];
+        return order.slice(lo, hi + 1);
+    };
+    const next = new Set(selection);
+    for (const key of range(start, current ?? toKey)) next.delete(key);
+    for (const key of range(start, toKey)) if (ok(key)) next.add(key);
+    if (!next.size && policy.disallowEmpty) return { ...result(selection, selection, anchor), current };
+    return { ...result(selection, next, start), current: toKey };
 }
 
 /** Select every selectable item (`all`) in multiple mode. */

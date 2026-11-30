@@ -891,3 +891,143 @@ test("FOUNDATION-037 a scroll-locked root does not clip anchors, and re-serialis
   expect(result).toEqual({ lost: 0, side: "bottom", rootStyle: null, htmlStyle: null });
   await expectReleased(page);
 });
+
+test("FOUNDATION-038 range extension replaces only the previous range and keeps other keys", async () => {
+  await suite.mount(`<div id="range"></div>`);
+  const result = await suite.page.evaluate(async (url) => {
+    const { extendSelection, selectionDetail } = await import(url);
+    const order = ["a", "b", "c", "d", "e", "f"];
+    const multi = { mode: "multiple", behavior: "toggle", disallowEmpty: false };
+    const selectable = (k) => k !== "e";
+    const view = (r) => [selectionDetail(r.selection, order), r.anchor, r.current];
+    const first = extendSelection(multi, new Set(["a", "c"]), "c", "c", "d", order, selectable);
+    const second = extendSelection(multi, first.selection, first.anchor, first.current, "f", order, selectable);
+    const back = extendSelection(multi, second.selection, second.anchor, second.current, "b", order, selectable);
+    const fromAll = extendSelection(multi, "all", null, null, "d", order, selectable);
+    const single = extendSelection({ mode: "single", behavior: "replace", disallowEmpty: false }, new Set(["a"]), "a", "a", "c", order, selectable);
+    return { first: view(first), second: view(second), back: view(back), fromAll: view(fromAll), single: view(single) };
+  }, INTERNALS);
+  expect(result).toEqual({
+    first: [["a", "c", "d"], "c", "d"],
+    second: [["a", "c", "d", "f"], "c", "f"],
+    back: [["a", "b", "c"], "c", "b"],
+    fromAll: [["d"], "d", "d"],
+    single: [["c"], "c", "c"],
+  });
+});
+
+test("FOUNDATION-039 the list delegate navigates stacks and grids, skips disabled items and follows RTL", async () => {
+  await suite.mount(`
+    <div id="grid">${Array.from({ length: 6 }, (_, i) => `<canvas width="100" height="20" data-key="k${i}"></canvas>${i % 3 === 2 ? "<br>" : ""}`).join("")}</div>`);
+  const result = await suite.page.evaluate(async (url) => {
+    const { createListDelegate, itemRect } = await import(url);
+    const container = document.getElementById("grid");
+    // Three 100px items per 300px-wide row: canvases are inline, so set the container width with a native attribute-free wrapper.
+    const keys = [...container.querySelectorAll("canvas")].map((c) => c.dataset.key);
+    const entries = () => keys.map((key) => ({ key, textValue: `Item ${key}`, disabled: key === "k1" }));
+    const rect = (key) => itemRect(container, container.querySelector(`[data-key="${key}"]`));
+    const make = (layout, orientation, direction = "ltr", disabledBehavior = "all") =>
+      createListDelegate({
+        entries,
+        rect,
+        visible: () => ({ x: 0, y: 0, width: container.clientWidth, height: container.clientHeight }),
+        content: () => ({ width: container.scrollWidth, height: container.scrollHeight }),
+        scrollable: () => false,
+        layout,
+        orientation,
+        direction: () => direction,
+        disabledBehavior,
+      });
+    const stack = make("stack", "vertical");
+    const horizontalRtl = make("stack", "horizontal", "rtl");
+    const grid = make("grid", "vertical");
+    const columns = new Set(keys.map((k) => rect(k).x)).size;
+    return {
+      stackBelow: stack.below("k0"),
+      stackNoHorizontal: typeof stack.rightOf,
+      selectionBehaviour: make("stack", "vertical", "ltr", "selection").below("k0"),
+      rtlRight: horizontalRtl.rightOf("k3"),
+      first: stack.first(),
+      last: stack.last(),
+      page: stack.pageBelow("k0"),
+      gridBelow: grid.below("k0"),
+      gridAbove: grid.above("k4"),
+      columns,
+      search: stack.search("item k4", "k0"),
+    };
+  }, INTERNALS);
+  expect(result).toEqual({
+    stackBelow: "k2",
+    stackNoHorizontal: "undefined",
+    selectionBehaviour: "k1",
+    rtlRight: "k2",
+    first: "k0",
+    last: "k5",
+    page: "k5",
+    gridBelow: "k3",
+    gridAbove: null,
+    columns: 3,
+    search: "k4",
+  });
+});
+
+test("FOUNDATION-040 typeahead matches accent- and case-insensitively in the given locale", async () => {
+  await suite.mount(`<div id="ta"></div>`);
+  const page = suite.page;
+  const result = await page.evaluate(async (url) => {
+    const { createScope, createTypeahead } = await import(url);
+    const scope = createScope("typeahead", document);
+    const ta = createTypeahead(scope, 1000, { locale: "fr-FR" });
+    const labels = ["Zèbre", "Élan", "écureuil"];
+    const first = ta.search("e", labels, -1, () => true);
+    const second = ta.search("e", labels, first, () => true);
+    scope.destroy();
+    return [first, second];
+  }, INTERNALS);
+  expect(result).toEqual([1, 2]);
+  await expectReleased(page);
+});
+
+test("FOUNDATION-041 the load-more sentinel reports visibility and releases its observer", async () => {
+  await suite.mount(`<div id="list"><p>Item</p><span id="sentinel">Loading</span></div>`);
+  const page = suite.page;
+  await page.evaluate(async (url) => {
+    const { createScope, observeSentinel } = await import(url);
+    const scope = createScope("sentinel", document);
+    window.__sentinel = { scope, seen: [] };
+    observeSentinel(scope, document.getElementById("sentinel"), { scrollOffset: 0, onChange: (visible) => window.__sentinel.seen.push(visible) });
+  }, INTERNALS);
+  suite.trackHostCleanup(async () => page.evaluate(() => delete window.__sentinel));
+  await expect.poll(() => page.evaluate(() => window.__sentinel.seen)).toEqual([true]);
+  expect((await readResources(page)).totals.observers).toBe(1);
+  await page.evaluate(() => window.__sentinel.scope.destroy());
+  await expectReleased(page);
+});
+
+test("FOUNDATION-042 long press fires once at the threshold and suppresses that press's activation", async () => {
+  await suite.mount(pressMarkup);
+  const page = suite.page;
+  await pressFixture(page);
+  await page.evaluate(() => {
+    // Options with a function must be set inside the page: replace the handle's options with the long-press callback.
+    window.__press.handle.update({
+      onPhase: (d) => window.__press.log.push(`${d.phase}:${d.pointerType}`),
+      onActivate: (d) => window.__press.log.push(`activate:${d.pointerType}`),
+      longPress: { threshold: 500, onLongPress: () => window.__press.log.push("long") },
+    });
+    document.getElementById("press-form").addEventListener("submit", (e) => e.preventDefault());
+  });
+  const box = await page.getByRole("button", { name: "Press me" }).boundingBox();
+  await page.mouse.move(box.x + 5, box.y + 5);
+  await page.mouse.down();
+  await suite.advance(499);
+  expect(await page.evaluate(() => window.__press.log.includes("long"))).toBe(false);
+  await suite.advance(1);
+  await page.mouse.up();
+  const log = await page.evaluate(() => window.__press.log);
+  expect(log.filter((e) => e === "long")).toHaveLength(1);
+  expect(log.some((e) => e.startsWith("activate"))).toBe(false);
+  await page.getByRole("button", { name: "Press me" }).click();
+  expect((await page.evaluate(() => window.__press.log)).filter((e) => e.startsWith("activate"))).toEqual(["activate:mouse"]);
+  await page.evaluate(() => document.getElementById("press-root").dispatchEvent(new Event("remove-press")));
+});
