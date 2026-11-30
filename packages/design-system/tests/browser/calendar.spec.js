@@ -3520,3 +3520,248 @@ test(`CALENDAR-113 a seeded random sequence keeps the invariants (seed ${SEED})`
   }
   await expect.poll(async () => (await tabStops().count()) <= 1).toBe(true);
 });
+
+// ---------------------------------------------------------------------------
+// CALENDAR-114 to 119: the overlay surface that range-calendar builds on
+// (contract revision 3, range-calendar section 12.1). Direct attachment only.
+// ---------------------------------------------------------------------------
+async function overlayScene({ options = {}, overlay = null, replaceOnFocus = false } = {}) {
+  await helpers();
+  await suite.mount(markup().replaceAll("ui-calendar", "div"));
+  await page().evaluate(
+    async (args) => {
+      const c = window.__c;
+      c.reset();
+      const root = document.querySelector("#fixture > div");
+      const build = (raw) => {
+        if (!raw) return raw;
+        const o = { ...raw };
+        if (o.blocked) {
+          const blocked = o.blocked;
+          delete o.blocked;
+          o.isDateUnavailable = (d) => blocked.includes(d.toString());
+        }
+        return o;
+      };
+      c.build = build;
+      const tab = () => root.querySelector('[data-ui-part="date"][tabindex="0"]')?.closest('[data-ui-part="cell"]')?.getAttribute("data-ui-key")?.split(":").pop() ?? null;
+      c.tab = tab;
+      c.h = c.lib.attachCalendar(root, {
+        defaultFocusedValue: "2026-03-11",
+        externalSelection: true,
+        overlay: build(args.overlay),
+        ...c.options(args.options),
+        onViewChange: ({ view, revision, reason }) => {
+          c.log.push({ name: "ui-view-change", revision, reason });
+          c.render(root, view);
+          c.h.refresh({ viewRevision: revision });
+        },
+        onValueRequest: () => c.log.push({ name: "ui-value-request" }),
+        onValueChange: () => c.log.push({ name: "ui-value-change" }),
+        onFocusRequest: (r) => {
+          c.log.push({ name: "ui-focus-request", iso: r.iso, reason: r.reason });
+          if (args.replaceOnFocus) c.h.setOverlay({ highlight: null, committed: null, anchor: null, invalid: false, invalidRange: null, min: null, max: null, isDateUnavailable: null, prompt: null });
+        },
+        onFocusChange: (f) => c.log.push({ name: "focus-change", iso: f.iso, reason: f.reason, visibleStart: f.visibleStart, tab: tab() }),
+      });
+      await new Promise((resolve) => {
+        const channel = new MessageChannel();
+        channel.port1.onmessage = () => (tab() ? resolve() : channel.port2.postMessage(0));
+        channel.port2.postMessage(0);
+      });
+    },
+    { options, overlay, replaceOnFocus },
+  );
+}
+const dbtn = (iso) => page().locator(`#fixture > div [data-ui-part="cell"][data-ui-key$=":${iso}"] [data-ui-part="date"]`);
+const dtd = (iso) => page().locator(`#fixture > div [data-ui-part="cell"][data-ui-key$=":${iso}"]`);
+const droot = () => page().locator("#fixture > div");
+const handleCall = (fn, arg) => page().evaluate(([source, a]) => new Function("c", "a", `return (${source})(c, a)`)(window.__c, a), [fn.toString(), arg]);
+const RANGE = { highlight: { start: "2026-03-10", end: "2026-03-14" }, committed: { start: "2026-03-10", end: "2026-03-14" }, anchor: null, invalid: false, invalidRange: null, min: null, max: null, isDateUnavailable: null, prompt: null };
+
+test("CALENDAR-114 an overlay projects the range, its labels and its descriptor metadata", async () => {
+  await overlayScene({ overlay: RANGE });
+  for (const [iso, position] of [["2026-03-10", "start"], ["2026-03-11", "middle"], ["2026-03-13", "middle"], ["2026-03-14", "end"]]) {
+    await expect(dtd(iso)).toHaveAttribute("data-ui-range", position);
+    await expect(dtd(iso)).toHaveAttribute("aria-selected", "true");
+  }
+  await expect(dtd("2026-03-15")).not.toHaveAttribute("data-ui-range");
+  await expect(dtd("2026-03-15")).not.toHaveAttribute("aria-selected");
+  await expect(dbtn("2026-03-10")).toHaveAttribute("aria-label", /^Selected Range: .*, Tuesday, March 10, 2026 selected$/);
+  await expect(dbtn("2026-03-12")).toHaveAttribute("aria-label", "Thursday, March 12, 2026 selected");
+  await expect(droot()).not.toHaveAttribute("data-ui-state", /empty/);
+  await expect(page().locator('#fixture > div [data-ui-part="grid"]')).not.toHaveAttribute("aria-multiselectable");
+  const selection = await droot().evaluate(() => window.__c.h.view().view.selection);
+  expect(selection).toEqual({ anchor: null, highlight: RANGE.highlight, committed: RANGE.committed });
+  const cell = await droot().evaluate(() => window.__c.h.view().view.grids[0].weeks.flatMap((w) => w.cells).find((c) => c?.date === "2026-03-10"));
+  expect(cell.range).toBe("start");
+  // A one-day highlight is `single`; an anchor suppresses the endpoint prefix; the empty token follows `committed`.
+  await handleCall((c, o) => c.h.setOverlay(c.build(o)), { ...RANGE, highlight: { start: "2026-03-12", end: "2026-03-12" }, committed: null, anchor: "2026-03-12" });
+  await expect(dtd("2026-03-12")).toHaveAttribute("data-ui-range", "single");
+  await expect(dtd("2026-03-10")).not.toHaveAttribute("data-ui-range");
+  await expect(dbtn("2026-03-12")).toHaveAttribute("aria-label", "Thursday, March 12, 2026 selected");
+  await expect(droot()).toHaveAttribute("data-ui-state", /empty/);
+  // Invalid range cells stay selected and invalid; disabled cells never carry a range position.
+  await handleCall((c, o) => c.h.setOverlay(c.build(o)), { ...RANGE, invalid: true, invalidRange: RANGE.committed });
+  await expect(droot()).toHaveAttribute("data-ui-state", /invalid/);
+  await expect(dtd("2026-03-12")).toHaveAttribute("aria-invalid", "true");
+  await expect(dtd("2026-03-12")).toHaveAttribute("data-ui-range", "middle");
+  await handleCall((c) => c.h.setOverlay(null));
+  await expect(dtd("2026-03-12")).not.toHaveAttribute("data-ui-range");
+  await expect(dbtn("2026-03-12")).not.toHaveAttribute("aria-description");
+  await handleCall((c) => c.h.destroy());
+});
+
+test("CALENDAR-114 the prompt is written on the focused selectable date only", async () => {
+  await overlayScene({ overlay: { ...RANGE, highlight: null, committed: null, prompt: "start" } });
+  await expect(dbtn("2026-03-11")).toHaveAttribute("aria-description", "Click to start selecting date range");
+  await expect(dbtn("2026-03-12")).not.toHaveAttribute("aria-description");
+  await handleCall((c) => c.h.setOverlay({ highlight: null, committed: null, anchor: "2026-03-11", invalid: false, invalidRange: null, min: null, max: null, isDateUnavailable: null, prompt: "finish" }));
+  await expect(dbtn("2026-03-11")).toHaveAttribute("aria-description", "Click to finish selecting date range");
+  expect(await droot().evaluate(() => window.__c.h.view().revision)).toBeGreaterThan(0);
+  await handleCall((c) => c.h.destroy());
+  await expect(dbtn("2026-03-11")).not.toHaveAttribute("aria-description");
+});
+
+test("CALENDAR-115 setOverlay keeps the epoch and raises no request", async () => {
+  await overlayScene({ overlay: RANGE });
+  await clear();
+  const before = await handleCall((c) => c.log.length);
+  await handleCall((c, o) => c.h.setOverlay(c.build(o)), { ...RANGE, highlight: { start: "2026-03-10", end: "2026-03-16" } });
+  expect((await log()).filter((e) => e.name !== "ui-view-change")).toEqual([]);
+  expect(before).toBe(0);
+  await handleCall((c) => c.h.destroy());
+});
+
+test("CALENDAR-115 a request in flight still commits when its listener replaces the overlay", async () => {
+  // An `update` made inside the listener would make the commit stale (epoch); `setOverlay` must not.
+  await overlayScene({ replaceOnFocus: true });
+  await dbtn("2026-03-11").focus();
+  await press("ArrowRight");
+  await expect(dbtn("2026-03-12")).toBeFocused();
+  expect(await handleCall((c) => c.h.focusedValue.toString())).toBe("2026-03-12");
+  await handleCall((c) => c.h.destroy());
+});
+
+test("CALENDAR-116 moveFocus raises one focus request per call and none for the same or a disabled date", async () => {
+  await overlayScene({ options: { maxValue: "2026-03-20" } });
+  await clear();
+  await handleCall((c) => c.h.moveFocus("2026-03-14", "pointer"));
+  expect((await log("ui-focus-request")).map((e) => [e.iso, e.reason])).toEqual([["2026-03-14", "pointer"]]);
+  expect(await handleCall((c) => c.h.focusedValue.toString())).toBe("2026-03-14");
+  await expect(dbtn("2026-03-14")).toBeFocused();
+  await clear();
+  await handleCall((c) => c.h.moveFocus("2026-03-14", "pen"));
+  await handleCall((c) => c.h.moveFocus("2026-03-25", "pointer"));
+  expect(await log("ui-focus-request")).toEqual([]);
+  await handleCall((c) => c.h.moveFocus("2026-03-16", "keyboard"));
+  expect((await log("ui-focus-request")).map((e) => e.reason)).toEqual(["keyboard"]);
+  expect(await handleCall((c) => { try { c.h.moveFocus("not a date", "pointer"); return "ok"; } catch (e) { return e.constructor.name; } })).toBe("TypeError");
+  await handleCall((c) => c.h.destroy());
+  await handleCall((c) => c.h.moveFocus("2026-03-17", "pointer"));
+});
+
+test("CALENDAR-117 onFocusChange fires once per accepted change, after projection, and never at attach", async () => {
+  await overlayScene();
+  expect((await log("focus-change"))).toEqual([]);
+  await dbtn("2026-03-11").focus();
+  await clear();
+  await press("ArrowRight");
+  await expect.poll(async () => (await log("focus-change")).length).toBe(1);
+  const [change] = await log("focus-change");
+  expect(change).toMatchObject({ iso: "2026-03-12", reason: "keyboard", tab: "2026-03-12", visibleStart: "2026-03-01" });
+  await clear();
+  await press("ArrowRight");
+  await handleCall((c) => c.h.update({ externalSelection: true, defaultFocusedValue: "2026-03-11", onFocusChange: (f) => c.log.push({ name: "focus-change", iso: f.iso, reason: f.reason }) }));
+  const after = await log("focus-change");
+  expect(after.map((e) => e.reason)).toEqual(["keyboard"]);
+  await clear();
+  await press("PageDown");
+  await expect.poll(async () => (await log("focus-change")).length).toBe(1);
+  expect((await log("focus-change"))[0]).toMatchObject({ iso: "2026-04-13" });
+  // A refused request is not a change.
+  await clear();
+  await handleCall((c) => c.h.moveFocus("2026-04-13", "pointer"));
+  expect(await log("focus-change")).toEqual([]);
+  await handleCall((c) => c.h.destroy());
+});
+
+test("CALENDAR-117 an accepted controlled focus change reports reason options", async () => {
+  await overlayScene({ options: { focusedValue: "2026-03-11" } });
+  await clear();
+  await handleCall((c) => c.h.update({ externalSelection: true, focusedValue: "2026-03-20", onFocusChange: (f) => c.log.push({ name: "focus-change", iso: f.iso, reason: f.reason }) }));
+  expect(await log("focus-change")).toEqual([{ name: "focus-change", iso: "2026-03-20", reason: "options" }]);
+  expect(await log("ui-focus-request")).toEqual([]);
+  await handleCall((c) => c.h.destroy());
+});
+
+test("CALENDAR-118 overlay bounds and availability narrow the cells, paging and labels", async () => {
+  await overlayScene({
+    options: { minValue: "2026-03-02" },
+    overlay: { ...RANGE, highlight: null, committed: null, anchor: "2026-03-10", min: "2026-03-07", max: "2026-03-13", prompt: "finish" },
+  });
+  for (const iso of ["2026-03-06", "2026-03-14", "2026-03-20"]) await expect(dbtn(iso)).toBeDisabled();
+  for (const iso of ["2026-03-07", "2026-03-10", "2026-03-13"]) await expect(dbtn(iso)).toBeEnabled();
+  await expect(dbtn("2026-03-07")).toHaveAttribute("aria-label", /First available date$/);
+  await expect(dbtn("2026-03-13")).toHaveAttribute("aria-label", /Last available date$/);
+  await expect(page().locator('#fixture > div [data-ui-part="previous"]')).toBeDisabled();
+  await expect(page().locator('#fixture > div [data-ui-part="next"]')).toBeDisabled();
+  // The tighter of the option and the overlay applies: the option bound 2 March is looser than the overlay's 7 March.
+  await handleCall((c, o) => c.h.setOverlay(c.build(o)), { ...RANGE, highlight: null, committed: null, min: "2026-02-01", max: null });
+  await expect(dbtn("2026-03-03")).toBeEnabled();
+  await expect(dbtn("2026-03-01")).toBeDisabled();
+  // Availability is replaced while the overlay is set.
+  await handleCall((c, o) => c.h.setOverlay(c.build(o)), { ...RANGE, highlight: null, committed: null, blocked: ["2026-03-12"] });
+  await expect(dbtn("2026-03-12")).toHaveAttribute("aria-disabled", "true");
+  await expect(dtd("2026-03-12")).toHaveAttribute("data-ui-unavailable", "true");
+  await handleCall((c) => c.h.setOverlay(null));
+  await expect(dbtn("2026-03-12")).not.toHaveAttribute("aria-disabled");
+  await handleCall((c) => c.h.destroy());
+});
+
+test("CALENDAR-119 externalSelection raises no value request and is validated", async () => {
+  await overlayScene();
+  await clear();
+  await dbtn("2026-03-13").evaluate((el) => el.click());
+  await expect.poll(async () => (await log("ui-focus-request")).length).toBe(1);
+  expect(await log("ui-value-request", "ui-value-change")).toEqual([]);
+  await expect(page().locator("#fixture > div td[aria-selected]")).toHaveCount(0);
+  const outcome = await page().evaluate(() => {
+    const c = window.__c;
+    const root = document.querySelector("#fixture > div");
+    const attempt = (fn) => {
+      try {
+        fn();
+        return "ok";
+      } catch (error) {
+        return error.constructor.name;
+      }
+    };
+    return {
+      value: attempt(() => c.h.update({ externalSelection: true, value: "2026-03-12" })),
+      mode: attempt(() => c.h.update({ externalSelection: true, selectionMode: "multiple" })),
+      switched: attempt(() => c.h.update({ defaultFocusedValue: "2026-03-11" })),
+      badOverlay: attempt(() => c.h.setOverlay({ highlight: { start: "x", end: "y" } })),
+      badFlag: attempt(() => c.h.update({ externalSelection: "yes" })),
+      root: root.getAttribute("data-ui-root"),
+    };
+  });
+  expect(outcome).toMatchObject({ value: "TypeError", mode: "TypeError", switched: "Error", badOverlay: "TypeError", badFlag: "TypeError", root: "calendar" });
+  await handleCall((c) => c.h.destroy());
+  // Without externalSelection setOverlay is refused.
+  await suite.mount(markup().replaceAll("ui-calendar", "div"));
+  const refused = await page().evaluate(() => {
+    const c = window.__c;
+    const root = document.querySelector("#fixture > div");
+    const handle = c.lib.attachCalendar(root, { defaultFocusedValue: "2026-03-11" });
+    try {
+      handle.setOverlay(null);
+      return "ok";
+    } catch (error) {
+      return error.constructor.name;
+    } finally {
+      handle.destroy();
+    }
+  });
+  expect(refused).toBe("Error");
+});

@@ -227,3 +227,21 @@ With a `status` part, Keel writes `role="status"`, `aria-live="polite"` and the 
 ## Differences from React Aria
 
 The date model, alignment, navigation and strings come from the pinned React Aria source. Keel's differences are listed in the contract (SD-1 to SD-21 and the approved proposals): request-and-accept events instead of `onChange`, a native `<button>` for the date, calendar-level `weekdayStyle`, no `pressed` projection, a held Enter acting once, fixed selection mode, no `value` attribute, and announcements through a host status part.
+
+## The selection overlay (for range calendars)
+
+`attachCalendar` can be driven by a caller that owns the selection, which is how `range-calendar` reuses everything above without copying it (calendar contract revision 3, decision D-062). All of this is direct-attachment only, off by default, and invisible unless you opt in.
+
+```js
+const handle = attachCalendar(root, {
+  externalSelection: true,            // value and defaultValue must be undefined; date presses raise no ui-value-request
+  overlay,                            // the selection state, replaced wholesale
+  onFocusChange({ value, iso, reason, visibleStart }) {},   // after every accepted focus or window change
+});
+handle.setOverlay(nextOverlay);       // no epoch bump, no request event
+handle.moveFocus('2026-03-14', 'pointer', originalEvent);  // one ordinary ui-focus-request
+```
+
+An overlay is plain data (ISO strings are Gregorian, ranges are inclusive and ordered): `highlight` (the dates painted as selected), `committed` (the accepted range, which drives the endpoint label prefix, the selection description and the `empty` token), `anchor`, `invalid`, `invalidRange`, `min` and `max` (narrowing: the tighter of these and `minValue` and `maxValue` applies everywhere the calendar reads a bound), `isDateUnavailable` (replaces the option while set) and `prompt` (`start` or `finish`).
+
+With an overlay the calendar writes `data-ui-range` (`start`, `middle`, `end`, `single`) on selected cells inside the highlight and `aria-description` (the localised range prompt) on the focused selectable date. The descriptor gains `selection` (`anchor`, `highlight`, `committed`) and cells gain `range` and `prompt`; none of them is part of the structural signature, so no revision is issued for a selection change. `externalSelection` is fixed for an attachment, like the control modes.

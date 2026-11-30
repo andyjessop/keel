@@ -6,6 +6,9 @@ import type { Calendar as ICalendar, CalendarDate, CalendarIdentifier, DateDurat
 import { coerceDateValue, isDateValue, parseDateValue, type DateValue } from '../../internal/date';
 import type {
     CalendarOptions,
+    CalendarOverlay,
+    CalendarRange,
+    FocusChange,
     CalendarSelectionMode,
     DayOfWeekName,
     FocusRequest,
@@ -55,6 +58,9 @@ export interface Normalised {
     readonly yearPickerFormat: YearPickerFormat;
     readonly visibleYears: number;
     readonly generateParts: boolean;
+    readonly externalSelection: boolean;
+    readonly overlay: CalendarOverlay | null;
+    readonly onFocusChange: ((change: FocusChange) => void) | undefined;
     readonly onValueRequest: ((request: ValueRequest) => boolean | undefined) | undefined;
     readonly onValueChange: ((change: ValueChange) => void) | undefined;
     readonly onFocusRequest: ((request: FocusRequest) => boolean | undefined) | undefined;
@@ -144,10 +150,51 @@ function formatObject<T extends object>(name: string, value: unknown, keys: read
     return { ...(value as T) };
 }
 
+function isoRange(name: string, value: unknown): CalendarRange | null {
+    if (value === null || value === undefined) return null;
+    if (typeof value !== 'object') throw new TypeError(`Calendar overlay ${name} must be an object or null`);
+    const { start, end } = value as { start?: unknown; end?: unknown };
+    for (const [key, text] of [['start', start], ['end', end]] as const) {
+        if (typeof text !== 'string' || !parseDateValue(text)) throw new TypeError(`Calendar overlay ${name}.${key} must be an ISO date string`);
+    }
+    return { start: start as string, end: end as string };
+}
+function isoOrNull(name: string, value: unknown): string | null {
+    if (value === null || value === undefined) return null;
+    if (typeof value !== 'string' || !parseDateValue(value)) throw new TypeError(`Calendar overlay ${name} must be an ISO date string or null`);
+    return value;
+}
+/** Validate an overlay. Throws `TypeError` and touches nothing. */
+export function overlayOf(value: unknown): CalendarOverlay | null {
+    if (value === undefined || value === null) return null;
+    if (typeof value !== 'object') throw new TypeError('Calendar option overlay must be an object or null');
+    const o = value as Record<string, unknown>;
+    if (o['isDateUnavailable'] !== undefined && o['isDateUnavailable'] !== null && typeof o['isDateUnavailable'] !== 'function')
+        throw new TypeError('Calendar overlay isDateUnavailable must be a function or null');
+    const prompt = o['prompt'];
+    if (prompt !== undefined && prompt !== null && prompt !== 'start' && prompt !== 'finish')
+        throw new TypeError('Calendar overlay prompt must be start, finish or null');
+    return {
+        highlight: isoRange('highlight', o['highlight']),
+        committed: isoRange('committed', o['committed']),
+        anchor: isoOrNull('anchor', o['anchor']),
+        invalid: o['invalid'] === true,
+        invalidRange: isoRange('invalidRange', o['invalidRange']),
+        min: isoOrNull('min', o['min']),
+        max: isoOrNull('max', o['max']),
+        isDateUnavailable: (o['isDateUnavailable'] as CalendarOverlay['isDateUnavailable']) ?? null,
+        prompt: (prompt as CalendarOverlay['prompt']) ?? null,
+    };
+}
+
 /** Validate a complete snapshot and apply defaults. Throws `TypeError` and touches nothing. */
 export function normalise(options: CalendarOptions | undefined): Normalised {
     const o = (options ?? {}) as Record<string, unknown>;
     const mode = oneOf<CalendarSelectionMode>('selectionMode', o['selectionMode'], ['single', 'multiple'], 'single');
+    const externalSelection = flag('externalSelection', o['externalSelection']);
+    if (externalSelection && (o['value'] !== undefined || o['defaultValue'] !== undefined))
+        throw new TypeError('Calendar option externalSelection requires value and defaultValue to be undefined');
+    if (externalSelection && mode !== 'single') throw new TypeError('Calendar option externalSelection requires selectionMode single');
     const rawValue = o['value'];
     const valueControlled = rawValue !== undefined;
     const value = valueControlled ? valueList('value', mode, rawValue) : [];
@@ -202,6 +249,9 @@ export function normalise(options: CalendarOptions | undefined): Normalised {
         yearPickerFormat,
         visibleYears: positiveInteger('visibleYears', o['visibleYears'], 20) as number,
         generateParts: flag('generateParts', o['generateParts']),
+        externalSelection,
+        overlay: overlayOf(o['overlay']),
+        onFocusChange: callback('onFocusChange', o['onFocusChange'] as Normalised['onFocusChange']),
         onValueRequest: callback('onValueRequest', o['onValueRequest'] as Normalised['onValueRequest']),
         onValueChange: callback('onValueChange', o['onValueChange'] as Normalised['onValueChange']),
         onFocusRequest: callback('onFocusRequest', o['onFocusRequest'] as Normalised['onFocusRequest']),

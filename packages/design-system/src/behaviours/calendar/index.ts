@@ -47,12 +47,15 @@ import {
     type ViewEvent,
     type ViewState,
 } from './machine';
-import { build, type Env, type Model, resolveCalendar } from './model';
-import { type Normalised, normalise } from './options';
+import { build, type Env, type Model, parseIso, resolveCalendar } from './model';
+import { type Normalised, normalise, overlayOf } from './options';
 import { createRenderer } from './renderer';
-import type { CalendarHandle, CalendarOptions, FocusRequest, SelectReason, ValueChange, ValueRequest, ViewChange } from './types';
+import type { CalendarHandle, CalendarOptions, FocusChange, FocusRequest, SelectReason, ValueChange, ValueRequest, ViewChange } from './types';
 
 export type {
+    CalendarOverlay,
+    CalendarRange,
+    FocusChange,
     CalendarCellView,
     CalendarGridView,
     CalendarHandle,
@@ -296,6 +299,17 @@ export function attachCalendar(root: HTMLElement, initial: CalendarOptions = {})
                 const ok = request(opts.onFocusRequest as never, detail);
                 if (ok && !opts.focusControlled && !closing)
                     owner.send({ type: 'COMMIT_FOCUS', target: effect.target, reason: effect.reason, epoch: effect.epoch });
+                return;
+            }
+            case 'notifyFocus': {
+                if (closing) return;
+                const change: FocusChange = {
+                    value: ctx.focused,
+                    iso: ctx.focused.toString(),
+                    reason: effect.reason,
+                    visibleStart: ctx.start.toString(),
+                };
+                ctx.opts.onFocusChange?.(change);
                 return;
             }
             case 'notifyChange': {
@@ -568,6 +582,18 @@ export function attachCalendar(root: HTMLElement, initial: CalendarOptions = {})
         focus() {
             if (closing) return;
             modelOwner.send({ type: 'FOCUS' });
+        },
+        setOverlay(overlay) {
+            const checked = overlayOf(overlay);
+            if (closing) return;
+            if (!modelOwner.snapshot.context.opts.externalSelection) throw new Error('setOverlay requires the externalSelection option');
+            modelOwner.send({ type: 'OVERLAY', overlay: checked });
+        },
+        moveFocus(iso, reason, originalEvent) {
+            if (typeof iso !== 'string') throw new TypeError('moveFocus expects an ISO date string');
+            parseIso(iso);
+            if (closing) return;
+            modelOwner.send({ type: 'MOVE_FOCUS', date: iso, reason, ...(originalEvent ? { originalEvent } : {}) });
         },
         destroy() {
             if (closing) return;

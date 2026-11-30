@@ -130,6 +130,7 @@ export function projectCells(
     }
     const stop = tabStop(cells, view);
     const states = cellsOf(view);
+    const overlayOn = view.selection !== undefined;
     for (const [key, { td, button }] of cells) {
         const cell = states.get(key);
         if (!cell) continue;
@@ -147,6 +148,9 @@ export function projectCells(
         life.attr(button, 'aria-current', cell.today ? 'date' : null);
         life.attr(button, 'aria-invalid', cell.invalid ? 'true' : null);
         life.attr(button, 'aria-describedby', cell.invalid && errorId ? errorId : null);
+        // Range selection (overlay) projections: written only while an overlay exists or an earlier write must be cleared.
+        if (overlayOn || td.hasAttribute('data-ui-range')) projectExtension(life, td, 'data-ui-range', cell.range ?? null);
+        if (overlayOn || button.hasAttribute('aria-description')) life.attr(button, 'aria-description', cell.prompt ?? null);
     }
     syncPicker(parts.monthPicker, view.monthPicker.value);
     syncPicker(parts.yearPicker, view.yearPicker.value);

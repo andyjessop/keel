@@ -15,6 +15,7 @@ import { accept, defineMachine, ignore, reject, type Machine } from '../../inter
 import {
     availability,
     type Core,
+    effectiveOptions,
     type Env,
     followWindow,
     initialStart,
@@ -39,7 +40,7 @@ import {
     type Model,
 } from './model';
 import type { Normalised } from './options';
-import type { CalendarCellView, CalendarView, FocusReason, SelectReason, ViewReason } from './types';
+import type { CalendarCellView, CalendarOverlay, CalendarView, FocusReason, SelectReason, ViewReason } from './types';
 
 // ------------------------------------------------------------------ model owner
 
@@ -51,6 +52,8 @@ export interface Pending {
 }
 
 export interface ModelCtx extends Core {
+    /** The validated snapshot; `opts` is this with the overlay's bounds and availability applied. */
+    readonly base: Normalised;
     readonly epoch: number;
     readonly pending: Pending | null;
     readonly focusWithin: boolean;
@@ -67,6 +70,8 @@ export type ModelEvent =
     | { type: 'KEY'; key: string; shift: boolean; direction: 'ltr' | 'rtl'; originalEvent?: Event }
     | { type: 'CLICK'; date: string; reason: SelectReason; originalEvent?: Event }
     | { type: 'PRESS_FOCUS'; date: string; reason: SelectReason; originalEvent?: Event }
+    | { type: 'OVERLAY'; overlay: CalendarOverlay | null }
+    | { type: 'MOVE_FOCUS'; date: string; reason: SelectReason; originalEvent?: Event }
     | { type: 'FOCUSED'; date: string; originalEvent?: Event }
     | { type: 'FOCUS_WITHIN'; within: boolean }
     | { type: 'PAGE'; direction: 'previous' | 'next'; originalEvent?: Event }
@@ -91,6 +96,7 @@ export type ModelEffect =
     | { type: 'wantFocus'; kind: FocusIntent }
     | { type: 'mirrorFocus' }
     | { type: 'resync' }
+    | { type: 'notifyFocus'; reason: FocusReason | 'options' | 'refresh' }
     | { type: 'release' };
 
 const focusReasonView = (reason: FocusReason): ViewReason => (reason === 'page' ? 'page' : reason === 'picker' ? 'picker' : 'navigate');
@@ -117,42 +123,49 @@ function announceEffects(prev: ModelCtx, next: ModelCtx): ModelEffect[] {
 /** Initial context. */
 function initial(options: Normalised, env: Env, cal: Calendar, today: CalendarDate): ModelCtx {
     const values = options.valueControlled ? options.value : options.defaultValue;
-    const base = { opts: options, env, cal, today, values };
+    const overlay = options.overlay;
+    const eff = effectiveOptions(options, overlay);
+    const base = { opts: eff, env, cal, today, values, overlay };
     let focused: CalendarDate;
-    if (options.focusControlled && options.focusedValue) focused = constrainValue(toDisplay(options.focusedValue, cal), options.min, options.max);
-    else if (options.defaultFocusedValue) focused = constrainValue(toDisplay(options.defaultFocusedValue, cal), options.min, options.max);
-    else if (values[0]) focused = constrainValue(toDisplay(values[0], cal), options.min, options.max);
-    else focused = constrainValue(today, options.min, options.max);
-    const start = initialStart({ opts: options, env }, focused);
+    if (options.focusControlled && options.focusedValue) focused = constrainValue(toDisplay(options.focusedValue, cal), eff.min, eff.max);
+    else if (options.defaultFocusedValue) focused = constrainValue(toDisplay(options.defaultFocusedValue, cal), eff.min, eff.max);
+    else if (values[0]) focused = constrainValue(toDisplay(values[0], cal), eff.min, eff.max);
+    else focused = constrainValue(today, eff.min, eff.max);
+    const start = initialStart({ opts: eff, env }, focused);
     const core: Core = { ...base, focused, start };
-    return { ...core, epoch: 0, pending: null, focusWithin: false, ...describe(core), intent: false };
+    return { ...core, base: options, epoch: 0, pending: null, focusWithin: false, ...describe(core), intent: false };
 }
 
 /** Re-derive the context after new options and/or environment. */
-function reconcile(prev: ModelCtx, options: Normalised, env: Env, cal: Calendar, today: CalendarDate): ModelCtx {
+function reconcile(prev: ModelCtx, options: Normalised, env: Env, cal: Calendar, today: CalendarDate, overlay: CalendarOverlay | null): ModelCtx {
     const calendarChanged = prev.cal.identifier !== cal.identifier;
+    const eff = effectiveOptions(options, overlay);
     const values = options.valueControlled ? options.value : prev.values;
     let focused: CalendarDate;
     if (options.focusControlled && options.focusedValue) focused = toDisplay(options.focusedValue, cal);
     else focused = calendarChanged ? toDisplay(prev.focused, cal) : prev.focused;
-    focused = constrainValue(focused, options.min, options.max);
-    const carry = { opts: options, env, cal, today, values, focused, start: prev.start };
+    focused = constrainValue(focused, eff.min, eff.max);
+    const carry = { opts: eff, env, cal, today, values, overlay, focused, start: prev.start };
     let start = prev.start;
-    if (calendarChanged) start = alignCenter(focused, options.duration, env.locale, options.min, options.max, options.firstDayOfWeek);
+    if (calendarChanged) start = alignCenter(focused, options.duration, env.locale, eff.min, eff.max, options.firstDayOfWeek);
     else if (!isEqualDuration(prev.opts.duration, options.duration) || prev.opts.selectionAlignment !== options.selectionAlignment)
-        start = initialStart({ opts: options, env }, focused);
+        start = initialStart({ opts: eff, env }, focused);
     let pending = prev.pending;
     if (pending && options.focusControlled && isSameDay(parseIso(pending.date), focused)) {
         start = pending.start;
     }
     pending = null;
-    start = followWindow({ opts: options, env }, focused, start);
+    start = followWindow({ opts: eff, env }, focused, start);
     const core: Core = { ...carry, start };
-    return { ...prev, ...core, pending, epoch: prev.epoch + 1, ...describe(core) };
+    return { ...prev, ...core, base: options, pending, epoch: prev.epoch + 1, ...describe(core) };
 }
 
 function sameFocus(a: ModelCtx, b: ModelCtx): boolean {
     return isSameDay(a.focused, b.focused);
+}
+
+function focusOrWindowChanged(a: ModelCtx, b: ModelCtx): boolean {
+    return !isSameDay(a.focused, b.focused) || !isSameDay(a.start, b.start);
 }
 
 export const modelMachine: Machine<ModelState, ModelCtx, ModelEvent, ModelEffect> = defineMachine<ModelState, ModelCtx, ModelEvent, ModelEffect>({
@@ -178,9 +191,11 @@ export const modelMachine: Machine<ModelState, ModelCtx, ModelEvent, ModelEffect
                     return reject(s, 'control mode cannot change during an attachment');
                 if (o.selectionMode !== prev.opts.selectionMode) return reject(s, 'selection mode cannot change during an attachment');
                 if (o.generateParts !== prev.opts.generateParts) return reject(s, 'generateParts cannot change during an attachment');
-                const next = reconcile(prev, o, e.env, e.cal, toDisplay(e.today, e.cal));
+                if (o.externalSelection !== prev.opts.externalSelection) return reject(s, 'externalSelection cannot change during an attachment');
+                const next = reconcile(prev, o, e.env, e.cal, toDisplay(e.today, e.cal), o.overlay);
                 const effects: ModelEffect[] = [{ type: 'rebind' }, { type: 'projectRoot' }, { type: 'publish', reason: 'options' }, ...announceEffects(prev, next), { type: 'resync' }];
                 if (prev.focusWithin && !sameFocus(prev, next)) effects.push({ type: 'wantFocus', kind: 'follow' });
+                if (focusOrWindowChanged(prev, next)) effects.push({ type: 'notifyFocus', reason: 'options' });
                 return accept('active', next, ...effects);
             },
             REFRESH: (s, e) => {
@@ -192,8 +207,10 @@ export const modelMachine: Machine<ModelState, ModelCtx, ModelEvent, ModelEffect
                     prev.env.direction !== e.env.direction ||
                     !isSameDay(prev.today, e.today);
                 if (!changed) return accept('active', prev, { type: 'rebind' }, { type: 'projectRoot' }, { type: 'publish', reason: 'refresh' });
-                const next = { ...reconcile(prev, prev.opts, e.env, e.cal, toDisplay(e.today, e.cal)), epoch: prev.epoch };
-                return accept('active', next, { type: 'rebind' }, { type: 'projectRoot' }, { type: 'publish', reason: 'refresh' }, ...announceEffects(prev, next));
+                const next = { ...reconcile(prev, prev.base, e.env, e.cal, toDisplay(e.today, e.cal), prev.overlay ?? null), epoch: prev.epoch };
+                const effects: ModelEffect[] = [{ type: 'rebind' }, { type: 'projectRoot' }, { type: 'publish', reason: 'refresh' }, ...announceEffects(prev, next)];
+                if (focusOrWindowChanged(prev, next)) effects.push({ type: 'notifyFocus', reason: 'refresh' });
+                return accept('active', next, ...effects);
             },
             KEY: (s, e) => {
                 const ctx = s.context;
@@ -215,7 +232,7 @@ export const modelMachine: Machine<ModelState, ModelCtx, ModelEvent, ModelEffect
                 const effects: ModelEffect[] = [];
                 const unavailable = availability(ctx.opts)(date);
                 const original = e.originalEvent ? { originalEvent: e.originalEvent } : {};
-                if (!unavailable && !ctx.opts.readOnly) {
+                if (!unavailable && !ctx.opts.readOnly && !ctx.opts.externalSelection) {
                     const made = proposal(ctx, date);
                     if (!made) return ignore(s, 'no available date');
                     effects.push({ type: 'requestValue', values: made.values, date: made.date, reason: e.reason, epoch: ctx.epoch, ...original });
@@ -224,6 +241,32 @@ export const modelMachine: Machine<ModelState, ModelCtx, ModelEvent, ModelEffect
                 // The value is committed first; the press then asks for focus (source order: select, then focus).
                 effects.push({ type: 'followPress', date: e.date, reason: e.reason, ...original });
                 return accept('active', next, ...effects);
+            },
+            OVERLAY: (s, e) => {
+                const prev = s.context;
+                const overlay = e.overlay;
+                const opts = effectiveOptions(prev.base, overlay);
+                // The narrowed bounds may exclude the accepted focused date: it is shown constrained (no request).
+                const focused = constrainValue(prev.focused, opts.min, opts.max);
+                const core: Core = { ...prev, opts, overlay, focused };
+                const next: ModelCtx = { ...prev, opts, overlay, focused, ...describe(core) };
+                const effects: ModelEffect[] = [{ type: 'projectRoot' }, { type: 'publish', reason: 'navigate' }, ...announceEffects(prev, next)];
+                if (prev.focusWithin && !sameFocus(prev, next)) effects.push({ type: 'wantFocus', kind: 'follow' });
+                if (!sameFocus(prev, next)) effects.push({ type: 'notifyFocus', reason: 'options' });
+                return accept('active', next, ...effects);
+            },
+            MOVE_FOCUS: (s, e) => {
+                const ctx = s.context;
+                const date = toDisplay(parseIso(e.date), ctx.cal);
+                const next: ModelCtx = { ...ctx, intent: true };
+                if (cellDisabled(ctx, date) || isSameDay(date, ctx.focused)) return accept('active', next, { type: 'resync' });
+                const target = moveTo(ctx, date);
+                return accept(
+                    'active',
+                    { ...next, pending: { date: target.date.toString(), start: target.start } },
+                    { type: 'requestFocus', target, reason: e.reason, epoch: ctx.epoch, ...(e.originalEvent ? { originalEvent: e.originalEvent } : {}) },
+                    { type: 'resync' },
+                );
             },
             PRESS_FOCUS: (s, e) => {
                 const ctx = s.context;
@@ -297,6 +340,7 @@ export const modelMachine: Machine<ModelState, ModelCtx, ModelEvent, ModelEffect
                 const next: ModelCtx = { ...ctx, focused: e.target.date, start, pending: null, ...describe(core) };
                 const effects: ModelEffect[] = [{ type: 'projectRoot' }, { type: 'publish', reason: focusReasonView(e.reason) }, ...announceEffects(ctx, next)];
                 if (ctx.focusWithin) effects.push({ type: 'wantFocus', kind: 'follow' });
+                if (focusOrWindowChanged(ctx, next)) effects.push({ type: 'notifyFocus', reason: e.reason });
                 return accept('active', next, ...effects);
             },
             RESYNC: (s) => {
@@ -314,6 +358,8 @@ export const modelMachine: Machine<ModelState, ModelCtx, ModelEvent, ModelEffect
             KEY: (s) => ignore(s, 'stopped'),
             CLICK: (s) => ignore(s, 'stopped'),
             PRESS_FOCUS: (s) => ignore(s, 'stopped'),
+            OVERLAY: (s) => ignore(s, 'stopped'),
+            MOVE_FOCUS: (s) => ignore(s, 'stopped'),
             FOCUSED: (s) => ignore(s, 'stopped'),
             FOCUS_WITHIN: (s) => ignore(s, 'stopped'),
             PAGE: (s) => ignore(s, 'stopped'),
