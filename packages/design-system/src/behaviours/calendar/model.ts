@@ -44,6 +44,7 @@ import { formatString, stringsFor, type CalendarStrings } from './strings';
 import type {
     CalendarCellView,
     CalendarGridView,
+    CalendarOverlay,
     CalendarPickerView,
     CalendarView,
     CalendarWeekView,
@@ -67,6 +68,31 @@ export interface Core {
     readonly values: readonly DateValue[];
     readonly focused: CalendarDate;
     readonly start: CalendarDate;
+    /** Externally supplied selection state (range-calendar), or null/absent. */
+    readonly overlay?: CalendarOverlay | null;
+}
+
+/** The options the pure functions read: the overlay narrows the bounds and replaces availability. */
+export function effectiveOptions(base: Normalised, overlay: CalendarOverlay | null | undefined): Normalised {
+    if (!overlay) return base;
+    let min = base.min;
+    let max = base.max;
+    if (overlay.min) {
+        const narrowed = parseIso(overlay.min);
+        min = min ? (maxDate(min, narrowed) ?? narrowed) : narrowed;
+    }
+    if (overlay.max) {
+        const narrowed = parseIso(overlay.max);
+        max = max ? (minDate(max, narrowed) ?? narrowed) : narrowed;
+    }
+    return { ...base, min, max, isDateUnavailable: overlay.isDateUnavailable ?? base.isDateUnavailable };
+}
+
+function inIsoRange(date: CalendarDate, range: { start: CalendarDate; end: CalendarDate } | null): boolean {
+    return range !== null && date.compare(range.start) >= 0 && date.compare(range.end) <= 0;
+}
+function parsedRange(range: { readonly start: string; readonly end: string } | null): { start: CalendarDate; end: CalendarDate } | null {
+    return range ? { start: parseIso(range.start), end: parseIso(range.end) } : null;
 }
 
 // --- helpers ported from react-stately/src/calendar/utils.ts -------------------------
@@ -444,7 +470,23 @@ export function rangeText(core: Core, startDate: CalendarDate, endDate: Calendar
 }
 
 export function selectionText(core: Core): string {
-    const { env, values } = core;
+    const { env, values, overlay } = core;
+    if (overlay) {
+        if (overlay.anchor || !overlay.committed) return '';
+        const start = toCalendar(parseIso(overlay.committed.start), core.cal);
+        const end = toCalendar(parseIso(overlay.committed.end), core.cal);
+        const strings = stringsFor(env.locale);
+        const f = formatter(env.locale, {
+            weekday: 'long',
+            month: 'long',
+            year: 'numeric',
+            day: 'numeric',
+            era: eraFormat(start) ?? eraFormat(end),
+            timeZone: env.timeZone,
+        });
+        if (isSameDay(start, end)) return formatString(strings.selectedDateDescription, { date: f.format(start.toDate(env.timeZone)) });
+        return formatString(strings.selectedRangeDescription, { dateRange: formatRange(f, strings, start, end, env.timeZone) });
+    }
     if (!values.length) return '';
     const strings = stringsFor(env.locale);
     const first = toDisplay(values[0] as DateValue, core.cal);
@@ -642,12 +684,17 @@ export function build(core: Core): Model {
     const end = visibleEnd(core.start, opts.duration);
     const starts = gridStarts(core);
     const monthBased = !(opts.duration.days || opts.duration.weeks);
+    const overlay = core.overlay ?? null;
     const displayValues = core.values.map((value) => toDisplay(value, cal));
-    const isSelectedDate = (date: CalendarDate): boolean => displayValues.some((value) => isSameDay(value, date));
+    const highlight = overlay ? parsedRange(overlay.highlight) : null;
+    const invalidRange = overlay ? parsedRange(overlay.invalidRange) : null;
+    const committed = overlay ? parsedRange(overlay.committed) : null;
+    const isSelectedDate = (date: CalendarDate): boolean => (overlay ? inIsoRange(date, highlight) : displayValues.some((value) => isSameDay(value, date)));
 
-    const invalid =
-        opts.invalid ||
-        displayValues.some((value) => unavailable(value) || isOutOfBounds(value, opts.min, opts.max));
+    const invalid = overlay
+        ? opts.invalid || overlay.invalid
+        : opts.invalid || displayValues.some((value) => unavailable(value) || isOutOfBounds(value, opts.min, opts.max));
+    const prefix = overlay && committed && !overlay.anchor ? `${selectionText(core)}, ` : '';
 
     const labelFormat = formatter(env.locale, {
         weekday: 'long',
@@ -675,12 +722,13 @@ export function build(core: Core): Model {
                 const disabled = disabledByState || outsideMonth;
                 const isUnavailable = unavailable(date);
                 const selectable = !disabled && !isUnavailable;
-                const isInvalidCell = invalid && isSelectedDate(date);
+                const isInvalidCell = overlay ? inIsoRange(date, invalidRange) : invalid && isSelectedDate(date);
                 // Source parity (useCalendarCell): an invalid selected cell that is not disabled stays
                 // selected, so a selected date that becomes unavailable shows as selected and invalid (D-059).
                 const selected = (isSelectedDate(date) && selectable) || (isInvalidCell && !disabled);
                 const today = isSameDay(date, core.today);
                 let label = labelFormat.format(date.toDate(tz));
+                if (committed && prefix && (isSameDay(date, committed.start) || isSameDay(date, committed.end))) label = prefix + label;
                 if (today) label = formatString(selected ? strings.todayDateSelected : strings.todayDate, { date: label });
                 else if (selected) label = formatString(strings.dateSelected, { date: label });
                 if (opts.min && isSameDay(date, opts.min)) label += `, ${strings.minimumDate}`;
@@ -688,6 +736,17 @@ export function build(core: Core): Model {
                 const focused = !disabled && !outsideMonth && isSameDay(date, core.focused) && !stopOccupied.done;
                 if (focused) stopOccupied.done = true;
                 const dayPart = dayFormat.formatToParts(date.toDate(tz)).find((part) => part.type === 'day');
+                let range: CalendarCellView['range'];
+                let prompt: string | undefined;
+                if (overlay) {
+                    if (selected && highlight && inIsoRange(date, highlight)) {
+                        const atStart = isSameDay(date, highlight.start);
+                        const atEnd = isSameDay(date, highlight.end);
+                        range = atStart && atEnd ? 'single' : atStart ? 'start' : atEnd ? 'end' : 'middle';
+                    }
+                    if (focused && overlay.prompt && selectable)
+                        prompt = overlay.prompt === 'start' ? strings.startRangeSelectionPrompt : strings.finishRangeSelectionPrompt;
+                }
                 return {
                     key: `${isoOf(gridStart)}:${isoOf(date)}`,
                     date: isoOf(date),
@@ -702,6 +761,8 @@ export function build(core: Core): Model {
                     invalid: isInvalidCell,
                     today,
                     focused,
+                    ...(range ? { range } : {}),
+                    ...(prompt ? { prompt } : {}),
                 };
             });
             weeks.push({ key: `${isoOf(gridStart)}:w${isoOf(first ?? gridStart)}`, cells });
@@ -750,6 +811,7 @@ export function build(core: Core): Model {
         yearPicker: years,
         focused: isoOf(core.focused),
         focusedCell,
+        ...(overlay ? { selection: { anchor: overlay.anchor, highlight: overlay.highlight, committed: overlay.committed } } : {}),
     };
 
     const structure = {
@@ -773,7 +835,7 @@ export function build(core: Core): Model {
         view: freeze(view),
         signature: JSON.stringify(structure),
         invalid,
-        empty: core.values.length === 0,
+        empty: overlay ? overlay.committed === null : core.values.length === 0,
         rangeDescription,
         selectionDescription: selectionText(core),
         gridDescriptions: starts.map((gridStart, index) => (monthBased ? rangeText(core, gridStart, endOfMonth(gridStart), true) : rangeDescription)),

@@ -63,6 +63,10 @@ export interface CalendarCellView {
     readonly invalid: boolean;
     readonly today: boolean;
     readonly focused: boolean;
+    /** Range position; present only with an overlay, and only on selected cells inside `overlay.highlight`. */
+    readonly range?: 'start' | 'middle' | 'end' | 'single';
+    /** The localised range prompt; present only on the focused cell with an overlay prompt. */
+    readonly prompt?: string;
 }
 export interface CalendarWeekView {
     readonly key: string;
@@ -103,6 +107,46 @@ export interface CalendarView {
     readonly yearPicker: CalendarPickerView;
     readonly focused: string;
     readonly focusedCell: string | null;
+    /** Selection metadata; present only with an overlay. Never part of the structural signature. */
+    readonly selection?: {
+        readonly anchor: string | null;
+        readonly highlight: CalendarRange | null;
+        readonly committed: CalendarRange | null;
+    };
+}
+
+/** An inclusive ISO range, start <= end, Gregorian. */
+export interface CalendarRange {
+    readonly start: string;
+    readonly end: string;
+}
+
+/** Externally supplied selection state (contract range-calendar section 12.1). */
+export interface CalendarOverlay {
+    /** The dates painted as selected: the committed range while resting, or the anchor-to-focus preview while choosing. */
+    readonly highlight: CalendarRange | null;
+    /** The accepted range: endpoint label prefix, selection description and the `empty` token. */
+    readonly committed: CalendarRange | null;
+    /** The anchor while choosing; suppresses the endpoint label prefix and the selection description. */
+    readonly anchor: string | null;
+    /** Contributes to the effective invalid flag. */
+    readonly invalid: boolean;
+    /** Cells inside it are invalid, and stay selected when not disabled. */
+    readonly invalidRange: CalendarRange | null;
+    /** Narrowing of the effective bounds (the tighter of these and minValue / maxValue). */
+    readonly min: string | null;
+    readonly max: string | null;
+    /** Replaces options.isDateUnavailable while the overlay is set. */
+    readonly isDateUnavailable: ((date: CalendarDate) => boolean) | null;
+    /** The prompt kind written as `aria-description` on the focused selectable date. */
+    readonly prompt: 'start' | 'finish' | null;
+}
+
+export interface FocusChange {
+    value: CalendarDate;
+    iso: string;
+    reason: FocusReason | 'options' | 'refresh';
+    visibleStart: string;
 }
 export interface ViewChange {
     view: CalendarView;
@@ -137,6 +181,10 @@ export interface CalendarOptions {
     yearPickerFormat?: YearPickerFormat;
     visibleYears?: number;
     generateParts?: boolean;
+    /** Direct attachment only. The caller owns selection: no value request, `value`/`defaultValue` must be undefined. */
+    externalSelection?: boolean;
+    overlay?: CalendarOverlay | null;
+    onFocusChange?: (change: FocusChange) => void;
     onValueRequest?: (request: ValueRequest) => boolean | undefined | undefined;
     onValueChange?: (change: ValueChange) => void;
     onFocusRequest?: (request: FocusRequest) => boolean | undefined;
@@ -149,4 +197,8 @@ export interface CalendarHandle extends Controller<CalendarOptions> {
     readonly value: DateValue | readonly DateValue[] | null;
     readonly focusedValue: CalendarDate;
     focus: () => void;
+    /** Replace the overlay without bumping the epoch and without any request. */
+    setOverlay: (overlay: CalendarOverlay | null) => void;
+    /** Ask for focus to move to a date through the ordinary request protocol. */
+    moveFocus: (iso: string, reason: 'keyboard' | 'pointer' | 'touch' | 'pen' | 'virtual', originalEvent?: Event) => void;
 }
