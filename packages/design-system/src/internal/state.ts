@@ -53,6 +53,8 @@ export const STATE_EXTENSIONS = {
     'data-ui-outside': ['true'],
     /** An item or date that cannot be selected but can still be focused. */
     'data-ui-unavailable': ['true'],
+    /** The kind of component that opened a popup. Owner: popover (written by the family that opens it). */
+    'data-ui-trigger': ['popover', 'menu', 'select', 'combobox', 'dialog', 'date-picker', 'preview'],
 } as const satisfies Record<string, readonly string[]>;
 export type StateExtension = keyof typeof STATE_EXTENSIONS;
 

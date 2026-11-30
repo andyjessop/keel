@@ -639,3 +639,106 @@ for (const path of ["options", "attribute"]) {
     await expect(page.getByLabel("Count")).toHaveText(path === "options" ? "4" : "0");
   });
 }
+
+test("FOUNDATION-029 hideOutside hides non-kept content, composes nested callers and restores conditionally", async () => {
+  await suite.mount(`
+    <section id="outside-a"><p>Outside A</p></section>
+    <section id="host"><div id="keep">Keep</div><div id="sibling">Sibling</div></section>
+    <aside id="outside-b" aria-hidden="false">Outside B</aside>`);
+  const page = suite.page;
+  const result = await page.evaluate(async (url) => {
+    const { createScope, hideOutside } = await import(url);
+    const read = () =>
+      Object.fromEntries(
+        ["before-fixture", "after-fixture", "outside-a", "sibling", "outside-b", "keep", "host"].map((id) => [id, document.getElementById(id).getAttribute("aria-hidden")]),
+      );
+    const one = createScope("hide-a", document);
+    const two = createScope("hide-b", document);
+    const stopOne = hideOutside(one, [document.getElementById("keep")]);
+    const during = read();
+    const stopTwo = hideOutside(two, [document.getElementById("keep")]);
+    const late = document.createElement("p");
+    late.id = "late";
+    document.getElementById("outside-a").after(late);
+    await Promise.resolve();
+    const lateHidden = late.getAttribute("aria-hidden");
+    stopOne();
+    const afterOne = read();
+    document.getElementById("sibling").setAttribute("aria-hidden", "false");
+    stopTwo();
+    late.remove();
+    one.destroy();
+    two.destroy();
+    return { during, lateHidden, afterOne, after: read() };
+  }, INTERNALS);
+  expect(result.during).toEqual({
+    "before-fixture": "true",
+    "after-fixture": "true",
+    "outside-a": "true",
+    sibling: "true",
+    "outside-b": "true",
+    keep: null,
+    host: null,
+  });
+  expect(result.lateHidden).toBe("true");
+  expect(result.afterOne).toEqual(result.during);
+  expect(result.after).toEqual({
+    "before-fixture": null,
+    "after-fixture": null,
+    "outside-a": null,
+    sibling: "false",
+    "outside-b": "false",
+    keep: null,
+    host: null,
+  });
+  await expectReleased(page);
+});
+
+test("FOUNDATION-030 placement strings resolve to side and logical alignment in LTR and RTL", async () => {
+  await suite.mount(`<div id="placement"></div>`);
+  const result = await suite.page.evaluate(async (url) => {
+    const { resolvePlacement } = await import(url);
+    const cases = ["bottom", "bottom left", "bottom right", "top start", "left top", "right bottom", "start", "end top"];
+    return Object.fromEntries(cases.map((p) => [p, [resolvePlacement(p, "ltr"), resolvePlacement(p, "rtl")].map((r) => `${r.side}/${r.align}`).join(" ")]));
+  }, INTERNALS);
+  expect(result).toEqual({
+    bottom: "bottom/center bottom/center",
+    "bottom left": "bottom/start bottom/end",
+    "bottom right": "bottom/end bottom/start",
+    "top start": "top/start top/start",
+    "left top": "left/start left/start",
+    "right bottom": "right/end right/end",
+    start: "left/center right/center",
+    "end top": "right/start left/start",
+  });
+});
+
+test("FOUNDATION-031 stopping positioning restores geometry now; themed calc() gaps resolve to pixels", async () => {
+  await suite.mount(`
+    <div id="pos-root">
+      <button type="button" id="anchor">Anchor</button>
+      <div id="pop" popover="manual">Popup content</div>
+    </div>`);
+  const page = suite.page;
+  const result = await page.evaluate(async (url) => {
+    const { lifetime, attachPosition } = await import(url);
+    const root = document.getElementById("pos-root");
+    const pop = document.getElementById("pop");
+    const life = lifetime(root, "position-probe");
+    pop.style.setProperty("--ui-popup-gap", "calc(2px * 5)");
+    pop.showPopover();
+    const placed = [];
+    const positioning = attachPosition(life, document.getElementById("anchor"), pop, { side: "bottom", align: "start", onPlaced: (p) => placed.push(p.side) }, () => undefined);
+    const gap = Math.round(pop.getBoundingClientRect().top - document.getElementById("anchor").getBoundingClientRect().bottom);
+    positioning.stop();
+    const afterStop = { position: pop.style.position, placement: pop.getAttribute("data-ui-placement") };
+    pop.style.removeProperty("--ui-popup-gap");
+    // The case's own custom-property write leaves an empty style attribute behind.
+    if (pop.getAttribute("style") === "") pop.removeAttribute("style");
+    pop.hidePopover();
+    life.destroy();
+    return { gap, placed, afterStop, style: pop.getAttribute("style") };
+  }, INTERNALS);
+  expect(result).toEqual({ gap: 10, placed: ["bottom"], afterStop: { position: "", placement: null }, style: null });
+  await expectReleased(page);
+});

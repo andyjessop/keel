@@ -115,6 +115,15 @@ export interface LifetimeControls extends Scope {
      * priority on destroy if the current value still equals the last write.
      */
     style: (el: HTMLElement | SVGElement, property: string, value: string | null) => void;
+    /**
+     * Restore now, conditionally, the listed style properties on `el` (all
+     * properties written on `el` when omitted) and forget them: a property whose
+     * current value still equals the last write gets its original value and
+     * priority back (or is removed); a newer host value is left alone.
+     */
+    restoreStyles: (el: HTMLElement | SVGElement, properties?: readonly string[]) => void;
+    /** The same rule for attributes. */
+    restoreAttrs: (el: Element, names?: readonly string[]) => void;
     /** Legacy cleanup list. Prefer `defer`. */
     cleanup: Array<() => void>;
 }
@@ -160,31 +169,43 @@ export function lifetime(root: HTMLElement, kind: string): LifetimeControls {
         else el.style.setProperty(property, value);
         if (el.getAttribute('style') === '') el.removeAttribute('style');
     }
+    function restoreAttrsOf(el: Element, names?: readonly string[]): void {
+        const fields = attrs.get(el);
+        if (!fields) return;
+        for (const name of names ?? [...fields.keys()]) {
+            const written = fields.get(name);
+            if (!written) continue;
+            fields.delete(name);
+            if (el.getAttribute(name) !== written.last) continue;
+            if (written.before === null) el.removeAttribute(name);
+            else el.setAttribute(name, written.before);
+        }
+        if (!fields.size) attrs.delete(el);
+    }
+    function restoreStylesOf(el: HTMLElement | SVGElement, properties?: readonly string[]): void {
+        const fields = styles.get(el);
+        if (!fields) return;
+        for (const property of properties ?? [...fields.keys()]) {
+            const written = fields.get(property);
+            if (!written) continue;
+            fields.delete(property);
+            const now = el.style.getPropertyValue(property);
+            if ((now === '' ? null : now) !== written.last) continue;
+            if (written.before === null) el.style.removeProperty(property);
+            else el.style.setProperty(property, written.before, written.beforePriority);
+        }
+        if (!fields.size) styles.delete(el);
+        if (el.getAttribute('style') === '') el.removeAttribute('style');
+    }
     scope.defer(() => {
         for (const fn of cleanup.reverse()) fn();
         cleanup.length = 0;
-        for (const [el, fields] of attrs) {
-            for (const [name, { before, last }] of fields) {
-                if (el.getAttribute(name) !== last) continue;
-                if (before === null) el.removeAttribute(name);
-                else el.setAttribute(name, before);
-            }
-        }
-        attrs.clear();
-        for (const [el, fields] of styles) {
-            for (const [property, { before, beforePriority, last }] of fields) {
-                const now = el.style.getPropertyValue(property);
-                if ((now === '' ? null : now) !== last) continue;
-                if (before === null) el.style.removeProperty(property);
-                else el.style.setProperty(property, before, beforePriority);
-            }
-            if (el.getAttribute('style') === '') el.removeAttribute('style');
-        }
-        styles.clear();
+        for (const el of [...attrs.keys()]) restoreAttrsOf(el);
+        for (const el of [...styles.keys()]) restoreStylesOf(el);
         set.delete(kind);
         if (!set.size) attachments.delete(root);
         releaseAttachment();
     });
     attr(root, 'data-ui-root', kind);
-    return Object.assign(scope, { attr, style, cleanup });
+    return Object.assign(scope, { attr, style, restoreStyles: restoreStylesOf, restoreAttrs: restoreAttrsOf, cleanup });
 }

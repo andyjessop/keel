@@ -44,18 +44,102 @@ export function tabbables(container: Element): HTMLElement[] {
 
 /**
  * Restore focus to `target` only when the closing surface still owns focus
- * (focus is inside `surface`, or was lost to the body) and `target` is
- * connected and focusable. An outside interaction that moved focus elsewhere
- * keeps its destination.
+ * (focus is inside `surface`, was lost to the body, or is on `alsoOwned`) and
+ * `target` is connected and focusable. An outside interaction that moved focus
+ * elsewhere keeps its destination. `alsoOwned` covers the platform having
+ * already restored focus (to a popover invoker) before the controller runs.
  */
-export function restoreFocus(target: HTMLElement | null | undefined, surface: Element): boolean {
+export function restoreFocus(target: HTMLElement | null | undefined, surface: Element, alsoOwned?: Element | null): boolean {
     if (!target?.isConnected) return false;
     const active = surface.ownerDocument.activeElement;
-    const owned = !active || active === surface.ownerDocument.body || surface.contains(active);
+    const owned = !active || active === surface.ownerDocument.body || surface.contains(active) || (!!alsoOwned && active === alsoOwned);
     if (!owned) return false;
     if (target.matches(':disabled') || target.closest('[inert]')) return false;
     target.focus({ preventScroll: true });
     return surface.ownerDocument.activeElement === target;
+}
+
+/**
+ * Hide everything outside `keep` from assistive technology while the returned
+ * release function has not been called: `aria-hidden="true"` on the siblings
+ * along each kept element's ancestor path up to `body`, reference counted per
+ * document so nested or overlapping callers compose, including elements
+ * inserted while active. Each attribute is restored on the last release only
+ * if it still equals the write. Used by modal popovers and drag sessions.
+ */
+export function hideOutside(scope: Scope, keep: readonly Element[]): () => void {
+    const doc = keep[0]?.ownerDocument;
+    if (!doc?.body) return () => undefined;
+    const state = hiddenState(doc);
+    const kept = new Set(keep);
+    const hidden: Element[] = [];
+    const visit = (root: Element): void => {
+        for (const child of Array.from(root.children)) {
+            if ([...kept].some((k) => child === k || child.contains(k))) {
+                if (![...kept].includes(child)) visit(child);
+                continue;
+            }
+            if (child.localName === 'script' || child.localName === 'style' || child.localName === 'template') continue;
+            hide(state, child);
+            hidden.push(child);
+        }
+    };
+    visit(doc.body);
+    const observer = new MutationObserver((records) => {
+        for (const record of records) {
+            for (const node of Array.from(record.addedNodes)) {
+                if (!(node instanceof Element) || [...kept].some((k) => node === k || node.contains(k) || k.contains(node))) continue;
+                if (hidden.some((h) => h.contains(node))) continue;
+                hide(state, node);
+                hidden.push(node);
+            }
+        }
+    });
+    observer.observe(doc.body, { childList: true, subtree: true });
+    const release = scope.observe(observer);
+    let done = false;
+    const stop = (): void => {
+        if (done) return;
+        done = true;
+        release();
+        for (const el of hidden) unhide(state, el);
+        hidden.length = 0;
+    };
+    scope.defer(stop);
+    return stop;
+}
+
+interface HiddenEntry {
+    count: number;
+    before: string | null;
+}
+const hiddenStates = new WeakMap<Document, Map<Element, HiddenEntry>>();
+function hiddenState(doc: Document): Map<Element, HiddenEntry> {
+    let state = hiddenStates.get(doc);
+    if (!state) {
+        state = new Map();
+        hiddenStates.set(doc, state);
+    }
+    return state;
+}
+function hide(state: Map<Element, HiddenEntry>, el: Element): void {
+    const entry = state.get(el);
+    if (entry) {
+        entry.count += 1;
+        return;
+    }
+    state.set(el, { count: 1, before: el.getAttribute('aria-hidden') });
+    el.setAttribute('aria-hidden', 'true');
+}
+function unhide(state: Map<Element, HiddenEntry>, el: Element): void {
+    const entry = state.get(el);
+    if (!entry) return;
+    entry.count -= 1;
+    if (entry.count > 0) return;
+    state.delete(el);
+    if (el.getAttribute('aria-hidden') !== 'true') return;
+    if (entry.before === null) el.removeAttribute('aria-hidden');
+    else el.setAttribute('aria-hidden', entry.before);
 }
 
 export type Side = 'top' | 'bottom' | 'left' | 'right';
@@ -73,6 +157,75 @@ export interface PlacementOptions {
     readonly flip?: boolean;
     /** Override the maximum height constraint. */
     readonly maxHeight?: number;
+    /** Region the popup must stay inside, intersected with the visual viewport. Default: the visual viewport. */
+    readonly boundary?: Element | null;
+    /**
+     * Replaces anchor.getBoundingClientRect() for placement and clipping tests.
+     * null or undefined: use the anchor's rectangle. A zero-sized rectangle is a
+     * valid point anchor and is not "lost". The anchor must still be connected.
+     */
+    readonly targetRect?: (anchor: Element) => DOMRectReadOnly | null | undefined;
+    /** false: place at start and on update() only; ignore scroll, resize and observer triggers. Default true. */
+    readonly autoUpdate?: boolean;
+    /** Called after each successful placement, after styles are written (once synchronously at start). */
+    readonly onPlaced?: (placed: Placed) => void;
+}
+
+export interface Placed {
+    /** Resolved side after flipping. */
+    readonly side: Side;
+    /** The rectangle placed against. */
+    readonly anchor: DOMRectReadOnly;
+    /** The popup's rectangle after left and top were written. */
+    readonly popup: DOMRectReadOnly;
+}
+
+/** The 22 placement strings of the React Aria source. */
+export const PLACEMENTS = [
+    'bottom',
+    'bottom left',
+    'bottom right',
+    'bottom start',
+    'bottom end',
+    'top',
+    'top left',
+    'top right',
+    'top start',
+    'top end',
+    'left',
+    'left top',
+    'left bottom',
+    'start',
+    'start top',
+    'start bottom',
+    'right',
+    'right top',
+    'right bottom',
+    'end',
+    'end top',
+    'end bottom',
+] as const;
+export type Placement = (typeof PLACEMENTS)[number];
+
+/**
+ * Resolve a placement string to the positioning service's side and logical
+ * alignment for `direction`. `attachPosition` itself swaps start and end for
+ * vertical sides in RTL, so physical left/right alignments are pre-swapped here.
+ */
+export function resolvePlacement(placement: Placement, direction: 'ltr' | 'rtl'): { side: Side; align: Align } {
+    const rtl = direction === 'rtl';
+    const [first, second] = placement.split(' ') as [string, string | undefined];
+    let side: Side;
+    if (first === 'start') side = rtl ? 'right' : 'left';
+    else if (first === 'end') side = rtl ? 'left' : 'right';
+    else side = first as Side;
+    const vertical = side === 'top' || side === 'bottom';
+    let align: Align = 'center';
+    if (second === 'start' || second === 'top') align = 'start';
+    else if (second === 'end' || second === 'bottom') align = 'end';
+    else if (second === 'left') align = vertical && rtl ? 'end' : 'start';
+    else if (second === 'right') align = vertical && rtl ? 'start' : 'end';
+    return { side, align };
 }
 
 /** Inline style properties written by `attachPosition`. Families list these in their style ownership tables. */
@@ -90,6 +243,7 @@ export const POSITION_STYLE_PROPERTIES = [
     'max-height',
     'overflow-x',
     'overflow-y',
+    'position-area',
 ] as const;
 
 export interface Positioning {
@@ -120,40 +274,59 @@ export function attachPosition(
     let cancelFrame: () => void = () => undefined;
     let pending = false;
 
-    function cssNumber(name: string, fallback: number): number {
-        const raw = win.getComputedStyle(popup).getPropertyValue(name).trim();
-        if (!raw) return fallback;
-        const parsed = Number.parseFloat(raw);
-        return Number.isFinite(parsed) && /^-?[\d.]+(px)?$/.test(raw) ? parsed : fallback;
+    /**
+     * Resolve a length custom property to pixels through an owned margin, so
+     * themed values such as var() and calc() resolve as the browser computes them.
+     */
+    function resolveLength(name: string, fallback: number): number {
+        life.style(popup, 'margin-top', `var(${name}, ${fallback}px)`);
+        const value = Number.parseFloat(win.getComputedStyle(popup).marginTop);
+        life.style(popup, 'margin-top', '0px');
+        return Number.isFinite(value) ? value : fallback;
+    }
+
+    function region(): { left: number; top: number; width: number; height: number } {
+        const viewport = win.visualViewport;
+        let left = viewport?.offsetLeft ?? 0;
+        let top = viewport?.offsetTop ?? 0;
+        let right = left + (viewport?.width ?? win.innerWidth);
+        let bottom = top + (viewport?.height ?? win.innerHeight);
+        if (options.boundary?.isConnected) {
+            const b = options.boundary.getBoundingClientRect();
+            left = Math.max(left, b.left);
+            top = Math.max(top, b.top);
+            right = Math.min(right, b.right);
+            bottom = Math.min(bottom, b.bottom);
+        }
+        return { left, top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
     }
 
     function measure(): void {
         pending = false;
         if (!scope.alive) return;
-        const a = anchor.getBoundingClientRect();
-        const viewport = win.visualViewport;
-        const left = viewport?.offsetLeft ?? 0;
-        const top = viewport?.offsetTop ?? 0;
-        const width = viewport?.width ?? win.innerWidth;
-        const height = viewport?.height ?? win.innerHeight;
-        let clipped = a.bottom <= top || a.top >= top + height || a.right <= left || a.left >= left + width;
+        const custom = anchor.isConnected ? options.targetRect?.(anchor) : null;
+        const a = custom ?? anchor.getBoundingClientRect();
+        const { left, top, width, height } = region();
+        let clipped = a.bottom < top || a.top > top + height || a.right < left || a.left > left + width;
         for (let parent = anchor.parentElement; parent && !clipped; parent = parent.parentElement) {
             const css = win.getComputedStyle(parent);
             if (!/(auto|scroll|hidden|clip)/.test(css.overflow + css.overflowX + css.overflowY)) continue;
             const r = parent.getBoundingClientRect();
-            if (a.bottom <= r.top || a.top >= r.bottom || a.right <= r.left || a.left >= r.right) clipped = true;
+            if (a.bottom < r.top || a.top > r.bottom || a.right < r.left || a.left > r.right) clipped = true;
         }
-        if (!anchor.isConnected || !popup.isConnected || (!a.width && !a.height) || clipped) {
+        const unusable = !custom && !a.width && !a.height;
+        if (!anchor.isConnected || !popup.isConnected || unusable || clipped) {
             onAnchorLost();
             return;
         }
-        const gap = options.offset ?? cssNumber('--ui-popup-gap', 6);
-        const pad = options.padding ?? cssNumber('--ui-popup-viewport-padding', 8);
+        const gap = options.offset ?? resolveLength('--ui-popup-gap', 6);
+        const pad = options.padding ?? resolveLength('--ui-popup-viewport-padding', 8);
         // Longhands only: a shorthand cannot be restored once its longhands change.
         life.style(popup, 'position', 'fixed');
+        life.style(popup, 'position-area', 'none');
         life.style(popup, 'right', 'auto');
         life.style(popup, 'bottom', 'auto');
-        for (const side of ['top', 'right', 'bottom', 'left']) life.style(popup, `margin-${side}`, '0px');
+        for (const edge of ['top', 'right', 'bottom', 'left']) life.style(popup, `margin-${edge}`, '0px');
         life.style(popup, 'max-width', `${Math.max(0, width - pad * 2)}px`);
         life.style(popup, 'max-height', `${Math.max(0, options.maxHeight ?? height - pad * 2)}px`);
         life.style(popup, 'overflow-x', 'auto');
@@ -174,8 +347,8 @@ export function attachPosition(
             x = a.left + (a.width - b.width) / 2 + cross;
             y = a.top + (a.height - b.height) / 2 + cross;
         } else if (align === 'end') {
-            x = a.right - b.width - cross;
-            y = a.bottom - b.height - cross;
+            x = a.right - b.width + cross;
+            y = a.bottom - b.height + cross;
         }
         if (vertical) y = chosen === 'top' ? a.top - b.height - gap : a.bottom + gap;
         else x = chosen === 'left' ? a.left - b.width - gap : a.right + gap;
@@ -183,6 +356,7 @@ export function attachPosition(
         life.style(popup, 'top', `${Math.round(Math.max(top + pad, Math.min(y, top + height - b.height - pad)))}px`);
         side = chosen;
         projectExtension(life, popup, 'data-ui-placement', chosen);
+        options.onPlaced?.({ side: chosen, anchor: DOMRectReadOnly.fromRect(a), popup: DOMRectReadOnly.fromRect(popup.getBoundingClientRect()) });
     }
 
     function schedule(): void {
@@ -190,16 +364,19 @@ export function attachPosition(
         pending = true;
         cancelFrame = scope.frame(measure);
     }
+    function automatic(): void {
+        if (options.autoUpdate !== false) schedule();
+    }
 
-    const observer = new ResizeObserver(schedule);
+    const observer = new ResizeObserver(automatic);
     observer.observe(anchor);
     observer.observe(popup);
     scope.observe(observer);
-    scope.listen(win, 'scroll', schedule, true);
-    scope.listen(win, 'resize', schedule);
+    scope.listen(win, 'scroll', automatic, true);
+    scope.listen(win, 'resize', automatic);
     if (win.visualViewport) {
-        scope.listen(win.visualViewport, 'resize', schedule);
-        scope.listen(win.visualViewport, 'scroll', schedule);
+        scope.listen(win.visualViewport, 'resize', automatic);
+        scope.listen(win.visualViewport, 'scroll', automatic);
     }
     measure();
     return {
@@ -210,6 +387,8 @@ export function attachPosition(
         stop() {
             cancelFrame();
             scope.destroy();
+            life.restoreStyles(popup, POSITION_STYLE_PROPERTIES);
+            life.restoreAttrs(popup, ['data-ui-placement']);
         },
     };
 }

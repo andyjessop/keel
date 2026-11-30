@@ -263,6 +263,37 @@
       "affects": [
         "DROP-ZONE-*"
       ]
+    },
+    {
+      "id": "D-031",
+      "title": "Overlay service additions",
+      "decision": "overlay.ts gains boundary, targetRect, autoUpdate and onPlaced placement options, the 22-value Placement vocabulary with resolvePlacement (shared by popover, tooltip, menu, select, combobox and pickers), restoreFocus(target, surface, alsoOwned) for platform-restored focus, hideOutside (reference-counted aria-hidden isolation used by modal surfaces and drag sessions), and position-area: none while positioned. Positioning.stop restores its geometry immediately through the new life.restoreStyles/restoreAttrs. crossOffset is added uniformly for every alignment (source parity).",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "POPOVER-*",
+        "DROP-ZONE-*"
+      ]
+    },
+    {
+      "id": "D-032",
+      "title": "Themed popup lengths",
+      "decision": "Popup gap and viewport padding resolve --ui-popup-gap and --ui-popup-viewport-padding through an owned margin-top, so var() and calc() values from the theme resolve to pixels. The first overlay.ts accepted only plain pixel values and silently fell back for themed consumers (found by the popover worker; proved by FOUNDATION-031).",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "POPOVER-*"
+      ]
+    },
+    {
+      "id": "D-033",
+      "title": "data-ui-trigger extension",
+      "decision": "data-ui-trigger names the kind of component that opened a popup: popover, menu, select, combobox, dialog, date-picker, preview.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "POPOVER-108"
+      ]
     }
   ]
 }
