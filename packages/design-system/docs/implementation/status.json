@@ -67,7 +67,7 @@
     },
     "calendar": {
       "state": "running",
-      "taskId": null,
+      "taskId": "a343b83e610b57045",
       "attemptId": "calendar-1",
       "contractSha256": null,
       "baseCommit": "0a84c908a567594bb403ae0d89b055874411de14",
