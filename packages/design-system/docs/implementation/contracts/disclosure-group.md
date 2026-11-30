@@ -812,3 +812,12 @@ Frozen by the orchestrator on 2026-11-30 against integration commit e541a1d. The
 - **A-4 (CG-04 changed, P-G2 withdrawn).** Source parity: in single mode a supplied set with more than one key is trimmed to its first key in document order (unmounted keys after mounted ones) rather than refused. Uncontrolled: commit the trimmed set and emit `ui-expanded-change` with reason `normalize`. Controlled: emit `ui-expanded-request` with the trimmed set and reason `normalize`, and keep the host's set until it answers. Add cases for both modes and for turning `allowsMultipleExpanded` off with several keys expanded.
 - **A-5.** The remaining P-G items are recorded as orchestrator-classified compatibility differences, not user-approved deviations.
 - **A-6.** Use `pointerPress`/`pointerPressAt` (D-047). Before implementing: delete your untracked draft of this contract, merge the integration branch and confirm the hash.
+
+## Orchestrator correction (revision 2)
+
+Recorded by the orchestrator on 2026-11-30 under contract change control, from the implementation report.
+
+- **R2-1 (style ownership).** The group writes no style. The spec's `styleOwnership` lists the items' own disclosure panel properties (`[data-ui-root="disclosure"] [data-ui-part="panel"]` → `--ui-disclosure-panel-width`, `--ui-disclosure-panel-height`), because the harness audits every inline style in the fixture.
+- **R2-2 (A-4 timing).** The controlled `normalize` request and the uncontrolled `normalize` change are delivered in the next task, as for CG-03, guarded by generation.
+- **R2-3 (transition table).** New row: a REQUEST or COMMAND arriving while an uncontrolled request is in flight is re-queued behind that request's COMMIT (`requeue` effect). The request effect always sends COMMIT or CANCELLED, even when a host listener throws.
+- **R2-4.** On group release, detached items are restored in a microtask guarded by a per-attachment token so a same-task reconnect keeps its bindings; it holds nothing to release and cannot commit stale work.

@@ -238,6 +238,16 @@
       "types": "./src/elements/disclosure.ts",
       "@workspace/source": "./src/elements/disclosure.ts",
       "default": "./src/elements/disclosure.ts"
+    },
+    "./behaviours/disclosure-group": {
+      "types": "./src/behaviours/disclosure-group/index.ts",
+      "@workspace/source": "./src/behaviours/disclosure-group/index.ts",
+      "default": "./src/behaviours/disclosure-group/index.ts"
+    },
+    "./elements/disclosure-group": {
+      "types": "./src/elements/disclosure-group.ts",
+      "@workspace/source": "./src/elements/disclosure-group.ts",
+      "default": "./src/elements/disclosure-group.ts"
     }
   },
   "files": [
