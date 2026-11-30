@@ -445,19 +445,27 @@
       "evidence": []
     },
     "listbox": {
-      "state": "pending",
-      "taskId": null,
-      "attemptId": null,
+      "state": "running",
+      "taskId": "ab683ee12058b60e6",
+      "attemptId": "listbox-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "8baa22c1f0a1e6d27e0c744ad8ceb42120bd44da",
+      "owner": "sonnet-high worker",
       "dependencies": [
         "drop-zone"
       ],
-      "allowedPaths": [],
+      "allowedPaths": [
+        "packages/design-system/src/behaviours/listbox/",
+        "packages/design-system/src/elements/listbox.ts",
+        "packages/design-system/tests/browser/listbox.spec.js",
+        "packages/design-system/docs/components/listbox.md",
+        "packages/design-system/docs/implementation/contracts/listbox.md",
+        "packages/design-system/docs/implementation/reports/listbox.json"
+      ],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "phase": "contract-drafting"
     },
     "menu": {
       "state": "pending",
