@@ -682,19 +682,27 @@
       "evidence": []
     },
     "range-calendar": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "range-calendar-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "bb42efccfa3be9dfefae8eebae77dc1d56fc7d10",
+      "owner": "sonnet-medium worker",
       "dependencies": [
         "calendar"
       ],
-      "allowedPaths": [],
+      "allowedPaths": [
+        "packages/design-system/src/behaviours/range-calendar/",
+        "packages/design-system/src/elements/range-calendar.ts",
+        "packages/design-system/tests/browser/range-calendar.spec.js",
+        "packages/design-system/docs/components/range-calendar.md",
+        "packages/design-system/docs/implementation/contracts/range-calendar.md",
+        "packages/design-system/docs/implementation/reports/range-calendar.json"
+      ],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "phase": "contract-drafting"
     },
     "search-field": {
       "state": "pending",
