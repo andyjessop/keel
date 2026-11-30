@@ -1006,19 +1006,20 @@
       "phase": "integrated"
     },
     "toggle-button-group": {
-      "state": "pending",
-      "taskId": null,
+      "state": "contract-ready",
+      "taskId": "ab1af438ec3a6fad0",
       "attemptId": null,
-      "contractSha256": null,
+      "contractSha256": "889fe29570422ee4945f48a3691ec2474593a1209ceb724cc93e45430021d660",
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "toggle-button"
       ],
       "allowedPaths": [],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "contractRevision": 1
     },
     "token-field": {
       "state": "pending",

@@ -7,8 +7,8 @@
   "branch": "comp/toggle-button-group",
   "contract": {
     "path": "packages/design-system/docs/implementation/contracts/toggle-button-group.md",
-    "sha256": null,
-    "state": "drafting"
+    "sha256": "889fe29570422ee4945f48a3691ec2474593a1209ceb724cc93e45430021d660",
+    "state": "frozen"
   },
   "conventions": {
     "path": "packages/design-system/docs/implementation/conventions.md",
@@ -37,7 +37,8 @@
     "K07",
     "K08",
     "K09",
-    "K29"
+    "K29",
+    "K04"
   ],
   "ownedParts": [
     "ToggleButtonGroup"
@@ -62,7 +63,8 @@
     "packages/design-system/tests/browser/toggle-button-group.spec.js",
     "packages/design-system/docs/components/toggle-button-group.md",
     "packages/design-system/docs/implementation/contracts/toggle-button-group.md",
-    "packages/design-system/docs/implementation/reports/toggle-button-group.json"
+    "packages/design-system/docs/implementation/reports/toggle-button-group.json",
+    "packages/design-system/src/behaviours/toggle-button/"
   ],
   "forbiddenSharedPaths": [
     "package.json",
