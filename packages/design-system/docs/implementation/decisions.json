@@ -497,6 +497,18 @@
       "affects": [
         "TABS-*"
       ]
+    },
+    {
+      "id": "D-053",
+      "title": "Drag-and-drop fixes from listbox",
+      "decision": "Keyboard and virtual drops now carry isInternal and keys like native drops (isInternal: the source collection is the receiving target); DropSessionInfo.isInternal uses the same rule; DragSourceHandle.update reinstalls listeners only when the source or pointer element changes, so an update cannot drop a pending keyboard start. Listbox workarounds remain compatible.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "LISTBOX-110",
+        "LISTBOX-111",
+        "DROP-ZONE-*"
+      ]
     }
   ]
 }

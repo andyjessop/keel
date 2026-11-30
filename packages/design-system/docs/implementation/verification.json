@@ -119,6 +119,21 @@
         "[webkit] POPOVER-101 React-rendered markup shape enhances unchanged"
       ],
       "diagnosis": "No pointerdown delivered in four presses while the machine load average was 12-18 from unrelated processes (OrbStack, another repository lint run). The case passes 30/30 alone. Not accepted as evidence."
+    },
+    {
+      "date": "2026-11-30",
+      "integrationCommit": "e2cdc71",
+      "command": "node scripts/run-browser-suite.mjs tests/browser/drop-zone.spec.js tests/browser/listbox.spec.js",
+      "exit": 1,
+      "results": {
+        "chromium": "670/670",
+        "firefox": "670/670",
+        "webkit": "669/670"
+      },
+      "failedCases": [
+        "[webkit] LISTBOX-005 default mode selects on mouse press"
+      ],
+      "diagnosis": "Targeted run after the dnd fixes; the failing case passes 20/20 alone (WebKit pointer timing). Not accepted as evidence."
     }
   ]
 }

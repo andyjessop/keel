@@ -218,6 +218,16 @@
       "types": "./src/elements/text-field.ts",
       "@workspace/source": "./src/elements/text-field.ts",
       "default": "./src/elements/text-field.ts"
+    },
+    "./behaviours/listbox": {
+      "types": "./src/behaviours/listbox/index.ts",
+      "@workspace/source": "./src/behaviours/listbox/index.ts",
+      "default": "./src/behaviours/listbox/index.ts"
+    },
+    "./elements/listbox": {
+      "types": "./src/elements/listbox.ts",
+      "@workspace/source": "./src/elements/listbox.ts",
+      "default": "./src/elements/listbox.ts"
     }
   },
   "files": [

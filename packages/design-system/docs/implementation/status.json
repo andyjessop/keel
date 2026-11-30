@@ -464,7 +464,7 @@
       "evidence": []
     },
     "listbox": {
-      "state": "contract-ready",
+      "state": "integrated",
       "taskId": "ab683ee12058b60e6",
       "attemptId": "listbox-1",
       "contractSha256": "d6b484534833488d0e18f06b257cf1a73bb71472b982c8868aa97597e82683c0",
@@ -481,10 +481,10 @@
         "packages/design-system/docs/implementation/contracts/listbox.md",
         "packages/design-system/docs/implementation/reports/listbox.json"
       ],
-      "resultCommit": null,
+      "resultCommit": "b4e391b",
       "integrationCommit": null,
       "evidence": [],
-      "phase": "implementation",
+      "phase": "integration",
       "contractRevision": 1,
       "implementationBase": "4ad716d"
     },
