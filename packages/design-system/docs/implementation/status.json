@@ -451,7 +451,7 @@
     },
     "grid-list": {
       "state": "running",
-      "taskId": null,
+      "taskId": "a809c8355f57abcde",
       "attemptId": "grid-list-1",
       "contractSha256": null,
       "baseCommit": "601efb22d92b659222e08d88f24f8b3ebc9b3171",
