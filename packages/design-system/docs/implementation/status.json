@@ -400,10 +400,10 @@
       "evidence": [
         "verification.json run at 4916bae"
       ],
-      "phase": "regression-investigation",
+      "phase": "integrated",
       "contractRevision": 1,
       "implementationBase": "59cd069",
-      "notes": "FORM-004 stale projection after options assignment under load; follow-up attempt form-2."
+      "notes": "Reset snapshot ordering defect fixed (form-2); all form cases passed in the last integrated run."
     },
     "grid-list": {
       "state": "pending",

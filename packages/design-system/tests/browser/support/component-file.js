@@ -148,6 +148,24 @@ export function componentFile(test, {
       await page.clock.pauseAt(new Date(epoch.getTime() + 1000));
     }
     await page.goto(harnessPath, { waitUntil: 'load' });
+    // Input warm-up: under load a freshly created page (seen in WebKit) can drop
+    // the first synthesised mouse input. Wait until a real press on the
+    // persistent sentinel is delivered before any case runs (decision D-047).
+    await page.bringToFront();
+    await page.evaluate(() => {
+      window.__keelWarm = false;
+      document.getElementById('before-fixture').addEventListener('pointerdown', () => { window.__keelWarm = true; }, { once: true });
+    });
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const box = await page.locator('#before-fixture').boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.up();
+      if (await page.evaluate(() => window.__keelWarm)) break;
+      await page.mouse.move(0, 0);
+    }
+    assert.equal(await page.evaluate(() => window.__keelWarm), true, 'The page never received mouse input');
+    await page.evaluate(() => { delete window.__keelWarm; });
     fixture = await page.$('#fixture');
     assert.ok(fixture, 'The harness must provide #fixture');
     baseline = await page.evaluate(() => ({

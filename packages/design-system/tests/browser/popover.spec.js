@@ -2,6 +2,7 @@
 // (revision 1). Plain JavaScript, one file-owned page, no authored CSS. Geometry
 // uses native intrinsic sizes only (canvas spacers, text, dir attributes).
 import { expect, test } from "@playwright/test";
+import { pointerPress, pointerPressAt } from "./support/input.js";
 import { componentFile } from "./support/component-file.js";
 import { expectReleased, lateCallbacks, readResources } from "./support/diagnostics.js";
 
@@ -101,9 +102,8 @@ const trigger = (page) => page.locator('ui-popover [data-ui-part="trigger"]').fi
  * ("The provided value is non-finite") and is then reported as an uncaught browser error.
  */
 async function press(locator) {
-  await expect(locator).toBeVisible();
-  const box = await locator.boundingBox();
-  await suite.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  // Shared helper: repeats the press only if no pointerdown reached the target (decision D-047).
+  await pointerPress(suite.page, locator);
   // Let the platform's queued toggle task run, so two quick presses are not coalesced into one toggle event.
   await rendered(suite.page);
 }
@@ -1013,7 +1013,7 @@ test("POPOVER-007 outside press on blank space restores focus", async () => {
   await trigger(page).focus();
   await open(page);
   await page.locator("#name").focus();
-  await page.mouse.click(1250, 760);
+  await pointerPressAt(page, 1250, 760);
   await expectOpen(page, false);
   await expect.poll(() => active(page)).toBe("trigger");
 });
@@ -1021,7 +1021,7 @@ test("POPOVER-007 outside press on blank space restores focus", async () => {
 test("POPOVER-007 nonModal ignores outside presses", async () => {
   const page = await mount(popover({ root: "non-modal" }));
   await open(page);
-  await page.mouse.click(1250, 760);
+  await pointerPressAt(page, 1250, 760);
   await frame();
   await expectOpen(page, true);
   expect(await requests(page)).toEqual([]);
@@ -2194,7 +2194,7 @@ test("POPOVER-103 cancelling a managed outside press keeps the popup open", asyn
   const page = await mount(popover(), (root) => { root.querySelector("ui-popover").options = { closeOnFocusOut: false, shouldCloseOnInteractOutside: () => true }; });
   await open(page);
   await page.evaluate(() => document.querySelector("ui-popover").addEventListener("ui-open-request", (event) => event.preventDefault()));
-  await page.mouse.click(1250, 760);
+  await pointerPressAt(page, 1250, 760);
   await frame();
   await expectOpen(page, true);
   expect(await requests(page)).toEqual([[false, "outside-press"]]);
@@ -2600,7 +2600,7 @@ test("POPOVER-109 a host popover attribute is claimed and restored", async () =>
 test("POPOVER-109 a native outside press is observed, not requested", async () => {
   const page = await mount(popover());
   await open(page);
-  await page.mouse.click(1250, 760);
+  await pointerPressAt(page, 1250, 760);
   await expectOpen(page, false);
   expect(await requests(page)).toEqual([]);
 });
@@ -2608,7 +2608,7 @@ test("POPOVER-109 a native outside press is observed, not requested", async () =
 test("POPOVER-109 a managed outside press is requested", async () => {
   const page = await mount(popover(), (root) => { root.querySelector("ui-popover").options = { closeOnFocusOut: false, shouldCloseOnInteractOutside: () => true }; });
   await open(page);
-  await page.mouse.click(1250, 760);
+  await pointerPressAt(page, 1250, 760);
   await expectOpen(page, false);
   expect(await requests(page)).toEqual([[false, "outside-press"]]);
 });
@@ -2645,7 +2645,7 @@ test("POPOVER-110 a managed Escape request carries its reason and original event
 test("POPOVER-110 a managed outside press request carries its reason and original event", async () => {
   const page = await mount(popover(), (root) => { root.querySelector("ui-popover").options = { closeOnFocusOut: false, shouldCloseOnInteractOutside: () => true }; });
   await open(page);
-  await page.mouse.click(1250, 760);
+  await pointerPressAt(page, 1250, 760);
   await expectOpen(page, false);
   expect((await log(page)).filter((entry) => entry.name === "request")).toEqual([{ name: "request", value: false, reason: "outside-press", hasEvent: true, eventType: "pointerup", cancelable: true }]);
 });
@@ -2666,7 +2666,7 @@ for (const reason of ["escape", "outside-press", "focus-out"]) {
     await expect.poll(() => changes(page)).toEqual([true]);
     await page.locator("#name").focus();
     if (reason === "escape") await page.keyboard.press("Escape");
-    if (reason === "outside-press") await page.mouse.click(1250, 760);
+    if (reason === "outside-press") await pointerPressAt(page, 1250, 760);
     if (reason === "focus-out") await page.locator("#after-input").focus();
     await expect.poll(async () => (await requests(page)).some(([, why]) => why === reason)).toBe(true);
     await frame();
@@ -2893,7 +2893,7 @@ test("POPOVER-114 nested modal popovers compose and restore in either order", as
 test("POPOVER-114 an outside press closes a modal popover and restores everything", async () => {
   const page = await mount(MODAL_PAGE + popover({ content: TWO_INPUTS }) + TALL_PAGE, MODAL);
   await open(page);
-  await page.mouse.click(1250, 760);
+  await pointerPressAt(page, 1250, 760);
   await expectOpen(page, false);
   await expect.poll(() => changes(page)).toEqual([true, false]);
   await expect.poll(async () => (await html(page)).style).toBeNull();

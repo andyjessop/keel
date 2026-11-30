@@ -437,6 +437,17 @@
         "LISTBOX-006",
         "LISTBOX-001"
       ]
+    },
+    {
+      "id": "D-047",
+      "title": "Trusted pointer input under load",
+      "decision": "Shared helpers tests/browser/support/input.js pointerPress/pointerPressAt send real mouse input and repeat a press only when the page received no pointerdown on the target (so a component never sees two presses for one call); each repetition is a test annotation (input-redelivered). The harness warms up input after creating the file page (bringToFront and a delivered press on the persistent sentinel) because WebKit under load dropped the first input to a fresh page. Pattern taken from the button spec.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "POPOVER-*",
+        "BUTTON-*"
+      ]
     }
   ]
 }
