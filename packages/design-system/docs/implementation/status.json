@@ -721,10 +721,10 @@
       "evidence": []
     },
     "select": {
-      "state": "contract-ready",
+      "state": "integrated",
       "taskId": "a0203d3e71231463f",
       "attemptId": "select-1",
-      "contractSha256": "035abf3da20f03adaee04da0c924ab096481e4ad4b6d0f8020befce5615f1e36",
+      "contractSha256": "c55cadbd3c4517c213fabd60324181be7631d768444d3868c8436079fe22a72b",
       "baseCommit": "4c5a396bb178a00492418087341528d1008b13d9",
       "owner": "sonnet-high worker",
       "dependencies": [
@@ -740,11 +740,11 @@
         "packages/design-system/docs/implementation/contracts/select.md",
         "packages/design-system/docs/implementation/reports/select.json"
       ],
-      "resultCommit": null,
+      "resultCommit": "0f75e3f",
       "integrationCommit": null,
       "evidence": [],
-      "phase": "implementation",
-      "contractRevision": 1
+      "phase": "integration",
+      "contractRevision": 2
     },
     "separator": {
       "state": "pending",

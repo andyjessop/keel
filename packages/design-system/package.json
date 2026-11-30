@@ -258,6 +258,16 @@
       "types": "./src/elements/calendar.ts",
       "@workspace/source": "./src/elements/calendar.ts",
       "default": "./src/elements/calendar.ts"
+    },
+    "./behaviours/select": {
+      "types": "./src/behaviours/select/index.ts",
+      "@workspace/source": "./src/behaviours/select/index.ts",
+      "default": "./src/behaviours/select/index.ts"
+    },
+    "./elements/select": {
+      "types": "./src/elements/select.ts",
+      "@workspace/source": "./src/elements/select.ts",
+      "default": "./src/elements/select.ts"
     }
   },
   "files": [

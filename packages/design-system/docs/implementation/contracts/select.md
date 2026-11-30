@@ -1167,3 +1167,10 @@ Frozen by the orchestrator on 2026-11-30 against integration commit b176cb8. The
 - **A-5 (SEL-11 changed, SD-3 withdrawn).** Source parity and consistency with menu: a mouse or pen press opens the popup on pointer down (press start through the shared press service), touch and virtual activation open on the native click, and the keyboard opens with Enter, Space, ArrowDown and ArrowUp. Add cases for each modality.
 - **A-6.** P-4 to P-8 are accepted as orchestrator-classified decisions; the remaining SD items are recorded compatibility differences, not user-approved deviations.
 - **A-7.** Use `pointerPress`/`pointerPressAt` (D-047). Before implementing: delete your untracked draft of this contract, merge the integration branch and confirm the hash.
+
+## Orchestrator correction (revision 2)
+
+Recorded by the orchestrator on 2026-11-30 under contract change control, from the implementation report.
+
+- **R2-1 (row V22).** A gesture that arrives while a value request is pending (including one issued from inside a request handler) supersedes it, as row V21 does: the earlier request's result is dropped as stale and the newest gesture's request proceeds. The row no longer promises deferral behind the pending request.
+- **R2-2.** Accepted implementation notes: Select raises the cancelable `ui-open-request` itself for intents it starts while `open` is uncontrolled (reasons `trigger` and `command`); the spec's `styleOwnership` lists the engines' `white-space` longhands (`white-space-collapse`, `text-wrap-mode`, `white-space-trim`) as the same owned write; a non-matching typeahead character clears the buffer.
