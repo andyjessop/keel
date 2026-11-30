@@ -569,7 +569,7 @@ export interface CollectionDropDelegate {
 
 /** What a target's operation resolver can know about the current session. */
 export interface DropSessionInfo {
-    /** True when the drag started from a registered source in this document. */
+    /** True when the drag started in the collection this target belongs to (source collection === target element). */
     readonly isInternal: boolean;
     /** Keys of the dragged collection items, when the source is a collection. */
     readonly keys: ReadonlySet<string> | null;
@@ -1148,8 +1148,9 @@ function evaluate(reg: TargetReg, target: DropTarget, types: DragTypes, allowed:
     const spec = reg.spec;
     if (spec.disabled || !acceptsTypes(types, spec.acceptedDragTypes ?? 'all')) return 'cancel';
     if (target.type === 'item' && target.dropPosition === 'on' && spec.acceptsItemDrop && !spec.acceptsItemDrop(target, types)) return 'cancel';
-    const info = observersOf(spec.element.ownerDocument).info();
-    const session: DropSessionInfo = { isInternal: info.active && info.source !== null, keys: info.active ? info.keys : null };
+    const current = services.get(spec.element.ownerDocument)?.owner.snapshot.context.session ?? null;
+    const internal = !!current && !!current.source.spec.collection && current.source.spec.collection === spec.element;
+    const session: DropSessionInfo = { isInternal: internal, keys: internal ? current.start.keys : null };
     const requested = spec.getDropOperation ? spec.getDropOperation(types, allowed, target, session) : (allowed[0] ?? 'cancel');
     return resolveOperation(allowed, requested);
 }
@@ -1356,6 +1357,8 @@ function acquireService(doc: Document): Service {
                     return;
                 }
                 reg.verdict = true;
+                // Internal means the drag started in the collection that receives it, as for native drops.
+                const internal = !!session.source.spec.collection && session.source.spec.collection === reg.spec.element;
                 reg.owner.send({
                     type: 'KEYBOARD_DROP',
                     items,
@@ -1363,6 +1366,7 @@ function acquireService(doc: Document): Service {
                     target: effect.target.target,
                     point,
                     reason: session.modality === 'virtual' ? 'virtual' : 'keyboard',
+                    internal: { isInternal: internal, keys: internal ? session.start.keys : null },
                 });
                 owner.send({ type: 'DELIVERED', verdict: reg.verdict, operation });
                 return;
@@ -1730,8 +1734,11 @@ export function registerDragSource(life: LifetimeControls, initial: DragSourceSp
         update(spec) {
             if (destroyed) return;
             validateSource(spec);
+            const previous = reg.spec;
             reg.spec = spec;
-            install(spec);
+            // Listeners read reg.spec when they run; reinstall only when the elements they listen on change,
+            // so an update cannot drop a keyboard start in progress (found by listbox, decision D-053).
+            if (spec.element !== previous.element || pointerElement(spec) !== pointerElement(previous)) install(spec);
             project(spec);
             service.owner.send({ type: 'SOURCE_UPDATED', reg });
         },
@@ -1796,7 +1803,7 @@ type TEvent =
     | { type: 'KEYBOARD_ENTER'; target: DropTarget; operation: DropOperation; point: DropPoint }
     | { type: 'KEYBOARD_EXIT'; reason: DropExitReason }
     | { type: 'KEYBOARD_ACTIVATE' }
-    | { type: 'KEYBOARD_DROP'; items: DropItem[]; operation: DropOperation; target: DropTarget; point: DropPoint; reason: DropReason }
+    | { type: 'KEYBOARD_DROP'; items: DropItem[]; operation: DropOperation; target: DropTarget; point: DropPoint; reason: DropReason; internal: { isInternal: boolean; keys: ReadonlySet<string> | null } }
     | { type: 'ACTIVATE_TIMER'; generation: number }
     | { type: 'DESTROY' };
 type Live = Exclude<DropOperation, 'cancel'>;
@@ -1950,8 +1957,8 @@ const targetMachine = defineMachine<TState, TContext, TEvent, TEffect>({
                     target: e.target,
                     x: e.point.x,
                     y: e.point.y,
-                    isInternal: false,
-                    keys: null,
+                    isInternal: e.internal.isInternal,
+                    keys: e.internal.keys,
                 };
                 return accept('targeted', s.context, { type: 'deliver', request, native: false });
             },
