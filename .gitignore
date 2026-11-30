@@ -8,3 +8,4 @@ playwright-report/
 .DS_Store
 packages/design-system/tests/browser/build/
 tmp/
+.worktrees/
