@@ -282,8 +282,10 @@ const listMachine = defineMachine<LState, LContext, LEvent, LEffect>({
         }),
         HOVER: ((s, e) => {
             const c = s.context;
-            if (!c.options.shouldFocusOnHover || e.pointerType === 'touch' || c.options.virtualFocus) return ignore(s, 'not eligible');
+            if (!c.options.shouldFocusOnHover || e.pointerType === 'touch') return ignore(s, 'not eligible');
             if (!navigable(c, e.key)) return ignore(s, 'not eligible');
+            // Source `useOption` hover: the focused key follows the pointer in both modes. Virtual mode moves the highlight only.
+            if (c.options.virtualFocus) return e.key === c.focusedKey ? ignore(s, 'unchanged') : accept('focused', { ...c, focusedKey: e.key });
             return accept('focused', { ...c, focusedKey: e.key }, { type: 'focusDom', key: e.key, preventScroll: true });
         }),
         NAVIGATE: ((s, e) => {
