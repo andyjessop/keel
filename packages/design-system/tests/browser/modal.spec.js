@@ -4,6 +4,11 @@
 import { expect, test } from "@playwright/test";
 import { componentFile } from "./support/component-file.js";
 import { expectReleased, lateCallbacks, readResources } from "./support/diagnostics.js";
+import { pointerPress as deliveredPress, pointerPressAt as deliveredPressAt } from "./support/input.js";
+
+// The shared helpers with a larger repeat budget: some presses follow a mount under heavy machine load.
+const pointerPress = (page, locator, options = {}) => deliveredPress(page, locator, { attempts: 8, ...options });
+const pointerPressAt = (page, x, y, options = {}) => deliveredPressAt(page, x, y, { attempts: 8, ...options });
 
 const suite = componentFile(test, {
   entry: "/build/elements/dialog.js",
@@ -161,10 +166,28 @@ const resolveDeferred = (name) => page().evaluate((name) => window.__deferreds[n
 
 /** Mouse press and release helper: down at `from`, move, up at `to`. */
 async function drag(from, to) {
-  await page().mouse.move(from.x, from.y);
-  await page().mouse.down();
+  // A split gesture: delivery of the press is checked, then the pointer moves and is released.
+  await pointerPressAt(page(), from.x, from.y, { release: false });
   await page().mouse.move(to.x, to.y);
   await page().mouse.up();
+}
+
+/** A right-button press and release at a point, repeated only while the page saw no pointerdown. */
+async function rightPressAt(x, y) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await page().evaluate(() => {
+      window.__rightDown = false;
+      window.__rightListener = () => { window.__rightDown = true; };
+      document.addEventListener("pointerdown", window.__rightListener, true);
+    });
+    await page().mouse.move(x, y);
+    await page().mouse.down({ button: "right" });
+    const seen = await expect.poll(() => page().evaluate(() => window.__rightDown), { timeout: 700 }).toBe(true).then(() => true, () => false);
+    await page().evaluate(() => { document.removeEventListener("pointerdown", window.__rightListener); delete window.__rightListener; delete window.__rightDown; });
+    await page().mouse.up({ button: "right" });
+    if (seen) return;
+  }
+  throw new Error("No right-button pointerdown reached the page");
 }
 
 // ---------------------------------------------------------------------------
@@ -250,7 +273,7 @@ test("MODAL-001 direct attachment reports actual visibility through onOpenChange
 
 test("MODAL-001 an accepted trigger press requests once and opens once", async () => {
   await mount(std());
-  await page().locator("#trigger").click();
+  await pointerPress(page(), page().locator("#trigger"));
   expect(await names("ui-open-request", "ui-open-change")).toEqual(["ui-open-request", "ui-open-change"]);
   expect(await requests()).toEqual([[true, "trigger"]]);
   expect(await changes()).toEqual([true]);
@@ -432,15 +455,15 @@ test("MODAL-003 pointer opening restores focus to the trigger even where the cli
   // WebKit does not focus a button on a mouse click (D-017): the trigger part is the invoker, so
   // every engine ends on the trigger.
   await mount(std());
-  await page().locator("#trigger").click();
-  await page().locator("#close").click();
+  await pointerPress(page(), page().locator("#trigger"));
+  await pointerPress(page(), page().locator("#close"));
   expect((await state()).open).toBe(false);
   expect(await activeId()).toBe("trigger");
 });
 
 test("MODAL-003 show(invoker) restores focus to the explicit invoker", async () => {
   await mount(std());
-  await page().locator("#outside-a").click();
+  await pointerPress(page(), page().locator("#outside-a"));
   await show("ui-dialog", "#outside-a");
   await press("Escape");
   expect(await activeId()).toBe("outside-a");
@@ -472,11 +495,11 @@ for (const path of ["hide", "escape", "close part", "backdrop press"]) {
       });
     });
     suite.trackHostCleanup(() => page().evaluate(() => delete window.__focusAtChange).catch(() => undefined));
-    await page().locator("#trigger").click();
+    await pointerPress(page(), page().locator("#trigger"));
     if (path === "hide") await hide();
     else if (path === "escape") await press("Escape");
-    else if (path === "close part") await page().locator("#close").click();
-    else await page().mouse.click(BACKDROP.x, BACKDROP.y);
+    else if (path === "close part") await pointerPress(page(), page().locator("#close"));
+    else await pointerPressAt(page(), BACKDROP.x, BACKDROP.y);
     expect((await state()).open).toBe(false);
     expect(await page().evaluate(() => window.__focusAtChange)).toBe("trigger");
     expect(await activeId()).toBe("trigger");
@@ -489,7 +512,7 @@ for (const path of ["hide", "escape", "close part", "backdrop press"]) {
 
 test("MODAL-004 Escape closes with one request, one cancel, one close and one change", async () => {
   await mount(std());
-  await page().locator("#trigger").click();
+  await pointerPress(page(), page().locator("#trigger"));
   await clearLog();
   await press("Escape");
   // The close event is a task: the controller observes the close earlier, from the open attribute.
@@ -577,7 +600,7 @@ test("MODAL-004 keyboardDismissDisabled blocks Escape only (hide and close part 
   await hide();
   expect((await state()).open).toBe(false);
   await show();
-  await page().locator("#close").click();
+  await pointerPress(page(), page().locator("#close"));
   expect((await state()).open).toBe(false);
   expect(await changes()).toEqual([true, false, true, false]);
 });
@@ -613,7 +636,7 @@ test("MODAL-004 the close part closes with one request and one change", async ()
   await mount(std());
   await show();
   await clearLog();
-  await page().locator("#close").click();
+  await pointerPress(page(), page().locator("#close"));
   expect(await requests()).toEqual([[false, "close-button"]]);
   expect((await log()).find((e) => e.n === "ui-open-request").original).toBe("click");
   expect(await changes()).toEqual([false]);
@@ -635,10 +658,10 @@ for (const key of ["Enter", "Space"]) {
 test("MODAL-004 several close parts all work", async () => {
   await mount(std({ inside: '<button type="button" id="close2" data-ui-part="close">Close too</button>' }));
   await show();
-  await page().locator("#close2").click();
+  await pointerPress(page(), page().locator("#close2"));
   expect((await state()).open).toBe(false);
   await show();
-  await page().locator("#close").click();
+  await pointerPress(page(), page().locator("#close"));
   expect((await state()).open).toBe(false);
 });
 
@@ -655,9 +678,9 @@ test("MODAL-004 a close part added or removed later follows reconciliation", asy
     document.getElementById("close").removeAttribute("data-ui-part");
   });
   await page().evaluate(() => Promise.resolve());
-  await page().locator("#close").click();
+  await pointerPress(page(), page().locator("#close"));
   expect((await state()).open).toBe(true);
-  await page().locator("#late-close").click();
+  await pointerPress(page(), page().locator("#late-close"));
   expect((await state()).open).toBe(false);
 });
 
@@ -666,7 +689,7 @@ test("MODAL-004 a cancelled close-part request keeps the dialog open", async () 
   await page().evaluate(() => document.querySelector("ui-dialog").addEventListener("ui-open-request", (e) => e.preventDefault()));
   await show();
   await clearLog();
-  await page().locator("#close").click();
+  await pointerPress(page(), page().locator("#close"));
   expect(await requests()).toEqual([[false, "close-button"]]);
   expect(await changes()).toEqual([]);
   expect((await state()).open).toBe(true);
@@ -724,7 +747,7 @@ test("MODAL-005 backdrop press is ignored by default", async () => {
   await mount(std());
   await show();
   await clearLog();
-  await page().mouse.click(BACKDROP.x, BACKDROP.y);
+  await pointerPressAt(page(), BACKDROP.x, BACKDROP.y);
   expect(await log()).toEqual([]);
   expect((await state()).open).toBe(true);
   await hide();
@@ -732,9 +755,9 @@ test("MODAL-005 backdrop press is ignored by default", async () => {
 
 test("MODAL-005 press and release on the backdrop dismisses when enabled", async () => {
   await mount(std({ host: "backdrop-dismiss" }));
-  await page().locator("#trigger").click();
+  await pointerPress(page(), page().locator("#trigger"));
   await clearLog();
-  await page().mouse.click(BACKDROP.x, BACKDROP.y);
+  await pointerPressAt(page(), BACKDROP.x, BACKDROP.y);
   expect(await requests()).toEqual([[false, "outside-press"]]);
   expect((await log()).find((e) => e.n === "ui-open-request").original).toBe("pointerup");
   expect(await changes()).toEqual([false]);
@@ -779,9 +802,7 @@ test("MODAL-005 a non-primary button press does not dismiss", async () => {
   await mount(std({ host: "backdrop-dismiss" }));
   await show();
   await clearLog();
-  await page().mouse.move(BACKDROP.x, BACKDROP.y);
-  await page().mouse.down({ button: "right" });
-  await page().mouse.up({ button: "right" });
+  await rightPressAt(BACKDROP.x, BACKDROP.y);
   expect(await requests()).toEqual([]);
   expect((await state()).open).toBe(true);
   await hide();
@@ -795,8 +816,7 @@ test("MODAL-005 a cancelled press does not dismiss (simulated cancel)", async ()
   await clearLog();
   await page().evaluate(() => document.getElementById("dlg").addEventListener("pointerdown", (e) => (window.__pid = e.pointerId)));
   suite.trackHostCleanup(() => page().evaluate(() => delete window.__pid).catch(() => undefined));
-  await page().mouse.move(BACKDROP.x, BACKDROP.y);
-  await page().mouse.down();
+  await pointerPressAt(page(), BACKDROP.x, BACKDROP.y, { release: false });
   await page().evaluate(() => document.getElementById("dlg").dispatchEvent(new PointerEvent("pointercancel", { pointerId: window.__pid, bubbles: true })));
   await page().mouse.up();
   expect(await requests()).toEqual([]);
@@ -809,7 +829,7 @@ for (const answer of [false, true]) {
     await mount(std(), optionsOn("ui-dialog", `{backdropDismiss: true, shouldCloseOnInteractOutside: (el) => { window.__arg = el.id; window.__calls = (window.__calls || 0) + 1; return ${answer}; }}`));
     suite.trackHostCleanup(() => page().evaluate(() => { delete window.__arg; delete window.__calls; }).catch(() => undefined));
     await show();
-    await page().mouse.click(BACKDROP.x, BACKDROP.y);
+    await pointerPressAt(page(), BACKDROP.x, BACKDROP.y);
     expect(await page().evaluate(() => [window.__arg, window.__calls])).toEqual(["dlg", 1]);
     expect((await state()).open).toBe(!answer);
     if (!answer) await hide();
@@ -826,12 +846,12 @@ test("MODAL-005 changing backdropDismiss while open applies to the next press", 
     const host = document.querySelector("ui-dialog");
     host.addEventListener("ui-open-request", (e) => e.preventDefault(), { once: true });
   });
-  await page().mouse.click(BACKDROP.x, BACKDROP.y);
+  await pointerPressAt(page(), BACKDROP.x, BACKDROP.y);
   expect(await requests()).toEqual([[false, "outside-press"]]);
   expect((await state()).open).toBe(true);
   await setOptions("ui-dialog", "{}");
   await clearLog();
-  await page().mouse.click(BACKDROP.x, BACKDROP.y);
+  await pointerPressAt(page(), BACKDROP.x, BACKDROP.y);
   expect(await log()).toEqual([]);
   await hide();
 });
@@ -841,8 +861,8 @@ test("MODAL-005 a refused backdrop dismissal can be attempted again", async () =
   await page().evaluate(() => document.querySelector("ui-dialog").addEventListener("ui-open-request", (e) => e.preventDefault()));
   await show();
   await clearLog();
-  await page().mouse.click(BACKDROP.x, BACKDROP.y);
-  await page().mouse.click(BACKDROP.x, BACKDROP.y);
+  await pointerPressAt(page(), BACKDROP.x, BACKDROP.y);
+  await pointerPressAt(page(), BACKDROP.x, BACKDROP.y);
   expect(await requests()).toEqual([[false, "outside-press"], [false, "outside-press"]]);
   expect(await changes()).toEqual([]);
   expect((await state()).open).toBe(true);
@@ -875,8 +895,8 @@ ${extra}
 </dialog></ui-dialog><input id="outside-input" type="text" aria-label="Outside input">`;
 }
 async function openNested() {
-  await page().locator("#trigger-p").click();
-  await page().locator("#trigger-c").click();
+  await pointerPress(page(), page().locator("#trigger-p"));
+  await pointerPress(page(), page().locator("#trigger-c"));
   expect((await state("dlg-c")).open).toBe(true);
   await clearLog();
 }
@@ -917,8 +937,8 @@ test("MODAL-006 a sibling child dialog closes alone", async () => {
     button.addEventListener("click", () => document.getElementById("host-c").show());
     document.getElementById("dlg-p").append(button);
   });
-  await page().locator("#trigger-p").click();
-  await page().locator("#open-child").click();
+  await pointerPress(page(), page().locator("#trigger-p"));
+  await pointerPress(page(), page().locator("#open-child"));
   expect((await state("dlg-c")).open).toBe(true);
   await press("Escape");
   expect((await state("dlg-c")).open).toBe(false);
@@ -931,8 +951,8 @@ const popoverOpen = () => page().evaluate(() => document.getElementById("pop").m
 
 test("MODAL-006 a child popover consumes its own Escape", async () => {
   await mount(std({ inside: POPOVER }));
-  await page().locator("#trigger").click();
-  await page().locator("#pb").click();
+  await pointerPress(page(), page().locator("#trigger"));
+  await pointerPress(page(), page().locator("#pb"));
   expect(await popoverOpen()).toBe(true);
   await clearLog();
   await press("Escape");
@@ -945,8 +965,8 @@ test("MODAL-006 a child popover consumes its own Escape", async () => {
 
 test("MODAL-006 the popover still closes first when the dialog disables keyboard dismissal", async () => {
   await mount(std({ host: "keyboard-dismiss-disabled", inside: POPOVER }));
-  await page().locator("#trigger").click();
-  await page().locator("#pb").click();
+  await pointerPress(page(), page().locator("#trigger"));
+  await pointerPress(page(), page().locator("#pb"));
   await press("Escape");
   expect(await popoverOpen()).toBe(false);
   await press("Escape");
@@ -957,10 +977,10 @@ test("MODAL-006 the popover still closes first when the dialog disables keyboard
 
 test("MODAL-006 light-dismissing a child popover leaves the dialog open", async () => {
   await mount(std({ inside: POPOVER }));
-  await page().locator("#trigger").click();
-  await page().locator("#pb").click();
+  await pointerPress(page(), page().locator("#trigger"));
+  await pointerPress(page(), page().locator("#pb"));
   await clearLog();
-  await page().locator("#field").click();
+  await pointerPress(page(), page().locator("#field"));
   expect(await popoverOpen()).toBe(false);
   expect((await state()).open).toBe(true);
   expect(await log()).toEqual([]);
@@ -970,7 +990,7 @@ test("MODAL-006 light-dismissing a child popover leaves the dialog open", async 
 test("MODAL-006 a child's backdrop press dismisses only the child", async () => {
   await mount(nested({ parent: "backdrop-dismiss", child: "backdrop-dismiss" }));
   await openNested();
-  await page().mouse.click(BACKDROP.x, BACKDROP.y);
+  await pointerPressAt(page(), BACKDROP.x, BACKDROP.y);
   expect((await state("dlg-c")).open).toBe(false);
   expect((await state("dlg-p")).open).toBe(true);
   expect(await hostEvents("host-p")).toEqual([]);
@@ -980,7 +1000,7 @@ test("MODAL-006 a child's backdrop press dismisses only the child", async () => 
 test("MODAL-006 a child's close part dismisses only the child", async () => {
   await mount(nested());
   await openNested();
-  await page().locator("#close-c").click();
+  await pointerPress(page(), page().locator("#close-c"));
   expect((await state("dlg-c")).open).toBe(false);
   expect((await state("dlg-p")).open).toBe(true);
   expect(await hostEvents("host-p")).toEqual([]);
@@ -1010,7 +1030,7 @@ test("MODAL-006 a disabled parent keyboard dismissal applies only once the paren
 
 test("MODAL-006 a controlled parent is not asked when its child closes", async () => {
   await mount(nested(), optionsOn("#host-p", "{open: true}"));
-  await page().locator("#trigger-c").click();
+  await pointerPress(page(), page().locator("#trigger-c"));
   await clearLog();
   await press("Escape");
   expect((await state("dlg-c")).open).toBe(false);
@@ -1023,9 +1043,9 @@ test("MODAL-006 a controlled parent is not asked when its child closes", async (
 
 test("MODAL-006 opening and closing a child emits nothing on the parent", async () => {
   await mount(nested());
-  await page().locator("#trigger-p").click();
+  await pointerPress(page(), page().locator("#trigger-p"));
   await clearLog();
-  await page().locator("#trigger-c").click();
+  await pointerPress(page(), page().locator("#trigger-c"));
   await press("Escape");
   expect(await hostEvents("host-p")).toEqual([]);
   await hide("#host-p");
@@ -1036,7 +1056,7 @@ for (const how of ["escape", "close part", "hide"]) {
     await mount(nested());
     await openNested();
     if (how === "escape") await press("Escape");
-    else if (how === "close part") await page().locator("#close-c").click();
+    else if (how === "close part") await pointerPress(page(), page().locator("#close-c"));
     else await hide("#host-c");
     expect((await state("dlg-c")).open).toBe(false);
     expect(await activeId()).toBe("trigger-c");
@@ -1113,7 +1133,7 @@ test("MODAL-007 restoration happens before the host sees the change", async () =
     });
   });
   suite.trackHostCleanup(() => page().evaluate(() => delete window.__seen).catch(() => undefined));
-  await page().locator("#trigger").click();
+  await pointerPress(page(), page().locator("#trigger"));
   await press("Escape");
   expect(await page().evaluate(() => window.__seen)).toBe("trigger");
   expect(await activeId()).toBe("outside-a");
@@ -1121,7 +1141,7 @@ test("MODAL-007 restoration happens before the host sees the change", async () =
 
 test("MODAL-007 focus lost to the body inside the dialog is still restored", async () => {
   await mount(std());
-  await page().locator("#trigger").click();
+  await pointerPress(page(), page().locator("#trigger"));
   await page().evaluate(() => document.getElementById("field").remove());
   await hide();
   expect(await activeId()).toBe("trigger");
@@ -1242,9 +1262,9 @@ test("MODAL-008 elements added while open are hidden and then released", async (
 
 test("MODAL-008 a nested child releases only its own effects", async () => {
   await mount(nested());
-  await page().locator("#trigger-p").click();
+  await pointerPress(page(), page().locator("#trigger-p"));
   const parentOnly = await hiddenOf(["trigger-c", "field-p", "outside-input"]);
-  await page().locator("#trigger-c").click();
+  await pointerPress(page(), page().locator("#trigger-c"));
   expect((await hiddenOf(["field-p", "close-p"]))["field-p"]).toBe("true");
   await press("Escape");
   expect(await hiddenOf(["trigger-c", "field-p", "outside-input"])).toEqual(parentOnly);
@@ -1346,7 +1366,7 @@ test("MODAL-009 entry waits for a running finite animation", async () => {
 
 test("MODAL-009 closing during entry cancels the deferred focus", async () => {
   await presenceFixture([ENTER]);
-  await page().locator("#trigger").click();
+  await pointerPress(page(), page().locator("#trigger"));
   await hide();
   await resolveDeferred("enter1");
   await page().evaluate(() => Promise.resolve());
@@ -1388,7 +1408,7 @@ test("MODAL-009 an old entry resolving after the new one is ignored", async () =
 
 test("MODAL-009 exit is projected after the dialog has already closed", async () => {
   await presenceFixture([EXIT]);
-  await page().locator("#trigger").click();
+  await pointerPress(page(), page().locator("#trigger"));
   await hide();
   expect(await state()).toMatchObject({ open: false, token: null });
   expect(await activeId()).toBe("trigger");
@@ -1430,7 +1450,7 @@ for (const order of ["before", "after"]) {
 
 test("MODAL-009 exit completion does not move focus", async () => {
   await presenceFixture([EXIT]);
-  await page().locator("#trigger").click();
+  await pointerPress(page(), page().locator("#trigger"));
   await hide();
   await page().locator("#outside-a").focus();
   await resolveDeferred("exit1");
@@ -1553,7 +1573,7 @@ test("MODAL-010 the backdrop dismisses a dialog that is loading", async () => {
   await mount(std());
   await show();
   await setOptions("ui-dialog", "{activity: 'loading', backdropDismiss: true}");
-  await page().mouse.click(BACKDROP.x, BACKDROP.y);
+  await pointerPressAt(page(), BACKDROP.x, BACKDROP.y);
   expect((await state()).open).toBe(false);
 });
 
@@ -1561,7 +1581,7 @@ test("MODAL-010 the close part dismisses a dialog that is loading", async () => 
   await mount(std());
   await show();
   await setOptions("ui-dialog", "{activity: 'loading'}");
-  await page().locator("#close").click();
+  await pointerPress(page(), page().locator("#close"));
   expect((await state()).open).toBe(false);
 });
 
@@ -1789,7 +1809,7 @@ test("MODAL-012 an infinite animation is ignored by presence", async () => {
 test("MODAL-012 closing cancels the presence timeout", async () => {
   await mount(std(), optionsOn("ui-dialog", `{${NEVER("onEnter")}}`));
   const baseline = (await readResources(page())).totals.timers;
-  await page().locator("#trigger").click();
+  await pointerPress(page(), page().locator("#trigger"));
   expect((await readResources(page())).totals.timers).toBeGreaterThan(baseline);
   await hide();
   expect((await readResources(page())).totals.timers).toBe(baseline);
@@ -1816,7 +1836,7 @@ test("MODAL-013 options assigned before upgrade are recovered", async () => {
   await press("Escape");
   await press("Escape");
   expect((await state()).open).toBe(true);
-  await page().mouse.click(BACKDROP.x, BACKDROP.y);
+  await pointerPressAt(page(), BACKDROP.x, BACKDROP.y);
   expect((await state()).open).toBe(false);
 });
 
@@ -1871,7 +1891,7 @@ for (const [name, options, kind] of REVERT) {
     if (kind === "backdrop") {
       await show();
       await clearLog();
-      await page().mouse.click(BACKDROP.x, BACKDROP.y);
+      await pointerPressAt(page(), BACKDROP.x, BACKDROP.y);
       expect(await log()).toEqual([]);
       await hide();
     } else if (kind === "escape") {
@@ -1929,16 +1949,16 @@ test("MODAL-013 the backdrop-dismiss attribute updates its option", async () => 
   await mount(std());
   await show();
   await clearLog();
-  await page().mouse.click(BACKDROP.x, BACKDROP.y);
+  await pointerPressAt(page(), BACKDROP.x, BACKDROP.y);
   expect(await log()).toEqual([]);
   await page().evaluate(() => document.querySelector("ui-dialog").setAttribute("backdrop-dismiss", ""));
-  await page().mouse.click(BACKDROP.x, BACKDROP.y);
+  await pointerPressAt(page(), BACKDROP.x, BACKDROP.y);
   expect(await requests()).toEqual([[false, "outside-press"]]);
   await expect.poll(async () => (await names()).includes("close")).toBe(true);
   await show();
   await page().evaluate(() => document.querySelector("ui-dialog").removeAttribute("backdrop-dismiss"));
   await clearLog();
-  await page().mouse.click(BACKDROP.x, BACKDROP.y);
+  await pointerPressAt(page(), BACKDROP.x, BACKDROP.y);
   expect(await log()).toEqual([]);
   await hide();
 });
@@ -2006,7 +2026,7 @@ for (const value of ['=""', '="false"']) {
   test(`MODAL-013 boolean attributes use presence semantics (backdrop-dismiss${value})`, async () => {
     await mount(std({ host: `backdrop-dismiss${value}` }));
     await show();
-    await page().mouse.click(BACKDROP.x, BACKDROP.y);
+    await pointerPressAt(page(), BACKDROP.x, BACKDROP.y);
     expect((await state()).open).toBe(false);
   });
 }
@@ -2045,7 +2065,7 @@ test("MODAL-013 a trigger part added later is picked up", async () => {
     document.getElementById("host").prepend(b);
   });
   await expect.poll(() => page().locator("#late-trigger").getAttribute("aria-expanded")).toBe("false");
-  await page().locator("#late-trigger").click();
+  await pointerPress(page(), page().locator("#late-trigger"));
   expect((await state()).open).toBe(true);
   await hide();
 });
@@ -2286,7 +2306,7 @@ test("MODAL-015 two instances are independent", async () => {
 
 test("MODAL-015 a nested ui-dialog's close part is not claimed by its ancestor", async () => {
   await mount(nested());
-  await page().locator("#trigger-p").click();
+  await pointerPress(page(), page().locator("#trigger-p"));
   await clearLog();
   await page().evaluate(() => document.getElementById("close-c").click());
   expect((await state("dlg-p")).open).toBe(true);
@@ -2306,9 +2326,9 @@ test("MODAL-015 a nested ui-dialog's trigger is not claimed by its ancestor", as
   await mount(nested());
   expect(await page().locator("#trigger-p").getAttribute("aria-controls")).toBe("dlg-p");
   expect(await page().locator("#trigger-c").getAttribute("aria-controls")).toBe("dlg-c");
-  await page().locator("#trigger-p").click();
+  await pointerPress(page(), page().locator("#trigger-p"));
   await clearLog();
-  await page().locator("#trigger-c").click();
+  await pointerPress(page(), page().locator("#trigger-c"));
   expect(await hostEvents("host-p")).toEqual([]);
   expect(await hostEvents("host-c")).toEqual(["ui-open-request:trigger", "ui-open-change:true"]);
   await hide("#host-c");
@@ -2395,14 +2415,14 @@ const SCENARIOS = [
   }],
   ["trigger and close part", async () => {
     await mount(std());
-    await page().locator("#trigger").click();
-    await page().locator("#close").click();
+    await pointerPress(page(), page().locator("#trigger"));
+    await pointerPress(page(), page().locator("#close"));
     expect(await activeId()).toBe("trigger");
   }],
   ["backdrop dismissal", async () => {
     await mount(std({ host: "backdrop-dismiss" }));
     await show();
-    await page().mouse.click(BACKDROP.x, BACKDROP.y);
+    await pointerPressAt(page(), BACKDROP.x, BACKDROP.y);
     expect((await state()).open).toBe(false);
   }],
   ["removal while open", async () => {
@@ -2561,7 +2581,7 @@ test("MODAL-101 focus restoration still precedes the close notification", async 
     document.querySelector("ui-dialog").addEventListener("ui-open-change", (e) => { if (!e.detail.open) window.__at = document.activeElement.id; });
   });
   suite.trackHostCleanup(() => page().evaluate(() => delete window.__at).catch(() => undefined));
-  await page().locator("#trigger").click();
+  await pointerPress(page(), page().locator("#trigger"));
   await hide();
   expect(await page().evaluate(() => window.__at)).toBe("trigger");
 });
@@ -2597,7 +2617,7 @@ test("MODAL-102 an initial controlled intent of false keeps it closed", async ()
 
 test("MODAL-102 an ignored request leaves the dialog closed", async () => {
   await mount(std(), optionsOn("ui-dialog", "{open: false}"));
-  await page().locator("#trigger").click();
+  await pointerPress(page(), page().locator("#trigger"));
   expect(await requests()).toEqual([[true, "trigger"]]);
   await suite.advance(10000);
   expect((await state()).open).toBe(false);
@@ -2610,7 +2630,7 @@ test("MODAL-102 an accepted open request opens the dialog", async () => {
     const host = document.querySelector("ui-dialog");
     host.addEventListener("ui-open-request", (e) => (host.options = { open: e.detail.value }));
   });
-  await page().locator("#trigger").click();
+  await pointerPress(page(), page().locator("#trigger"));
   expect((await state()).open).toBe(true);
   expect(await changes()).toEqual([true]);
   expect(await requests()).toEqual([[true, "trigger"]]);
@@ -2619,8 +2639,8 @@ test("MODAL-102 an accepted open request opens the dialog", async () => {
 
 const DISMISSALS = [
   ["Escape", "escape", async () => press("Escape")],
-  ["an outside press", "outside-press", async () => page().mouse.click(BACKDROP.x, BACKDROP.y)],
-  ["the close part", "close-button", async () => page().locator("#close").click()],
+  ["an outside press", "outside-press", async () => pointerPressAt(page(), BACKDROP.x, BACKDROP.y)],
+  ["the close part", "close-button", async () => pointerPress(page(), page().locator("#close"))],
 ];
 for (const [title, reason, act] of DISMISSALS) {
   test(`MODAL-102 ${title} is a request that the host accepts`, async () => {
@@ -2649,7 +2669,7 @@ test("MODAL-102 a refused dismissal leaves the dialog open", async () => {
 test("MODAL-102 a newer request replaces the pending one", async () => {
   await mount(std(), optionsOn("ui-dialog", "{open: true}"));
   await clearLog();
-  await page().locator("#close").click();
+  await pointerPress(page(), page().locator("#close"));
   await press("Escape");
   expect(await requests()).toEqual([[false, "close-button"], [false, "escape"]]);
   await setOptions("ui-dialog", "{open: false}");
@@ -2661,7 +2681,7 @@ test("MODAL-102 a stale true intent cannot make the dialog unreachable", async (
   await page().evaluate(() => document.getElementById("dlg").close());
   await expect.poll(async () => (await state()).open).toBe(false);
   await clearLog();
-  await page().locator("#trigger").click();
+  await pointerPress(page(), page().locator("#trigger"));
   expect((await state()).open).toBe(true);
   expect(await requests()).toEqual([]);
   await setOptions("ui-dialog", "{open: false}");
@@ -2705,10 +2725,10 @@ test("MODAL-102 an open attribute on the element is ignored", async () => {
 });
 
 const ORIGINALS = [
-  ["a trigger click", "{open: false}", async () => page().locator("#trigger").click(), "click"],
+  ["a trigger click", "{open: false}", async () => pointerPress(page(), page().locator("#trigger")), "click"],
   ["an Escape keydown", "{open: true}", async () => press("Escape"), "keydown"],
-  ["an outside pointerup", "{open: true, backdropDismiss: true}", async () => page().mouse.click(BACKDROP.x, BACKDROP.y), "pointerup"],
-  ["a close click", "{open: true}", async () => page().locator("#close").click(), "click"],
+  ["an outside pointerup", "{open: true, backdropDismiss: true}", async () => pointerPressAt(page(), BACKDROP.x, BACKDROP.y), "pointerup"],
+  ["a close click", "{open: true}", async () => pointerPress(page(), page().locator("#close")), "click"],
 ];
 for (const [title, opts, act, type] of ORIGINALS) {
   test(`MODAL-102 request details carry ${title}`, async () => {
@@ -2730,7 +2750,7 @@ const refuseRequests = () => page().evaluate(() => document.querySelector("ui-di
 test("MODAL-103 a cancelled open request keeps the dialog closed", async () => {
   await mount(std());
   await refuseRequests();
-  await page().locator("#trigger").click();
+  await pointerPress(page(), page().locator("#trigger"));
   expect(await requests()).toEqual([[true, "trigger"]]);
   expect((await state()).open).toBe(false);
   expect(await changes()).toEqual([]);
@@ -2740,7 +2760,7 @@ test("MODAL-103 a cancelled backdrop request keeps the dialog open", async () =>
   await mount(std({ host: "backdrop-dismiss" }));
   await refuseRequests();
   await show();
-  await page().mouse.click(BACKDROP.x, BACKDROP.y);
+  await pointerPressAt(page(), BACKDROP.x, BACKDROP.y);
   expect(await requests()).toEqual([[false, "outside-press"]]);
   expect((await state()).open).toBe(true);
   await hide();
@@ -2750,7 +2770,7 @@ test("MODAL-103 a cancelled close-part request keeps the dialog open", async () 
   await mount(std());
   await refuseRequests();
   await show();
-  await page().locator("#close").click();
+  await pointerPress(page(), page().locator("#close"));
   expect((await state()).open).toBe(true);
   expect(await changes()).toEqual([true]);
   await hide();
@@ -2780,7 +2800,7 @@ test("MODAL-103 uncontrolled commands do not request", async () => {
 
 test("MODAL-103 the request event has the registered shape", async () => {
   await mount(std());
-  await page().locator("#trigger").click();
+  await pointerPress(page(), page().locator("#trigger"));
   const [request] = (await log()).filter((e) => e.n === "ui-open-request");
   expect(request).toMatchObject({ host: "host", cancelable: true, bubbles: true, composed: true, value: true, reason: "trigger", original: "click" });
   await hide();
@@ -2799,10 +2819,10 @@ test("MODAL-103 the change event has the registered shape", async () => {
 });
 
 const REASONS = [
-  ["trigger", "{open: false}", async () => page().locator("#trigger").click()],
+  ["trigger", "{open: false}", async () => pointerPress(page(), page().locator("#trigger"))],
   ["escape", "{open: true}", async () => press("Escape")],
-  ["outside-press", "{open: true, backdropDismiss: true}", async () => page().mouse.click(BACKDROP.x, BACKDROP.y)],
-  ["close-button", "{open: true}", async () => page().locator("#close").click()],
+  ["outside-press", "{open: true, backdropDismiss: true}", async () => pointerPressAt(page(), BACKDROP.x, BACKDROP.y)],
+  ["close-button", "{open: true}", async () => pointerPress(page(), page().locator("#close"))],
   ["native", "{open: true}", async () => page().evaluate(() => document.getElementById("dlg").requestClose())],
 ];
 for (const [reason, opts, act] of REASONS) {
@@ -2852,7 +2872,7 @@ test("MODAL-104 a host dialog id is used and kept", async () => {
 
 test("MODAL-104 the trigger opens from the mouse", async () => {
   await mount(std());
-  await page().locator("#trigger").click();
+  await pointerPress(page(), page().locator("#trigger"));
   expect(await requests()).toEqual([[true, "trigger"]]);
   await hide();
 });
@@ -2883,7 +2903,7 @@ test("MODAL-104 a press the host cancelled does not open", async () => {
   await mount(std(), async (fixture) => {
     await fixture.evaluate((root) => root.querySelector("#trigger").addEventListener("click", (e) => e.preventDefault()));
   });
-  await page().locator("#trigger").click();
+  await pointerPress(page(), page().locator("#trigger"));
   expect(await log()).toEqual([]);
   expect((await state()).open).toBe(false);
 });
@@ -2912,7 +2932,7 @@ test("MODAL-104 replacing the trigger while closed rewires without leaving attri
   });
   await expect.poll(() => page().locator("#trigger2").getAttribute("aria-expanded")).toBe("false");
   expect(await refAttr("trigger", "aria-expanded")).toBeNull();
-  await page().locator("#trigger2").click();
+  await pointerPress(page(), page().locator("#trigger2"));
   expect((await state()).open).toBe(true);
   await hide();
 });
@@ -3107,8 +3127,8 @@ for (const [title, returns, expected] of FUNCTION_FORMS) {
 test("MODAL-106 restoreFocus reports the pointer modality", async () => {
   await mount(std(), optionsOn("ui-dialog", "{restoreFocus: (details) => { window.__mod = details.modality; return true; }}"));
   suite.trackHostCleanup(() => page().evaluate(() => delete window.__mod).catch(() => undefined));
-  await page().locator("#trigger").click();
-  await page().locator("#close").click();
+  await pointerPress(page(), page().locator("#trigger"));
+  await pointerPress(page(), page().locator("#close"));
   expect(await page().evaluate(() => window.__mod)).toBe("pointer");
 });
 
@@ -3209,9 +3229,9 @@ const topmost = (id) => page().evaluate(async ([url, id]) => (await import(url))
 test("MODAL-107 the modal stack reports the innermost open modal (nested)", async () => {
   await mount(nested());
   expect([await topmost("dlg-p"), await topmost("dlg-c")]).toEqual([false, false]);
-  await page().locator("#trigger-p").click();
+  await pointerPress(page(), page().locator("#trigger-p"));
   expect([await topmost("dlg-p"), await topmost("dlg-c")]).toEqual([true, false]);
-  await page().locator("#trigger-c").click();
+  await pointerPress(page(), page().locator("#trigger-c"));
   expect([await topmost("dlg-p"), await topmost("dlg-c")]).toEqual([false, true]);
   await hide("#host-c");
   expect([await topmost("dlg-p"), await topmost("dlg-c")]).toEqual([true, false]);
@@ -3472,9 +3492,9 @@ test("MODAL-110 attaching to an already open modal adopts it", async () => {
 test("MODAL-110 a host-authored closedby=any dismissal is observed", async () => {
   // PLATFORM: closedby="any" lets the platform light-dismiss; the controller observes it as a native close.
   await mount(std({ dialog: 'closedby="any"' }));
-  await page().locator("#trigger").click();
+  await pointerPress(page(), page().locator("#trigger"));
   await clearLog();
-  await page().mouse.click(BACKDROP.x, BACKDROP.y);
+  await pointerPressAt(page(), BACKDROP.x, BACKDROP.y);
   await expect.poll(async () => (await changes()).length).toBe(1);
   expect(await changes()).toEqual([false]);
   expect(await requests()).toEqual([]);
@@ -3485,7 +3505,7 @@ test("MODAL-110 a method=dialog form submission is observed as a native close", 
   await mount(std({ inside: '<form method="dialog"><button type="submit" id="save">Save</button></form>' }));
   await show();
   await clearLog();
-  await page().locator("#save").click();
+  await pointerPress(page(), page().locator("#save"));
   await expect.poll(async () => (await changes()).length).toBe(1);
   expect(await requests()).toEqual([]);
   expect((await state()).open).toBe(false);
@@ -3598,9 +3618,9 @@ test("MODAL-112 a dependant can compose the protocol through the direct API", as
     const picker = attachDialog(document.getElementById("picker"), { trigger: document.getElementById("open-2"), keyboardDismissDisabled: false });
     window.__handles = [drawer, picker];
   }, BEHAVIOUR);
-  await page().locator("#open-1").click();
+  await pointerPress(page(), page().locator("#open-1"));
   expect(await activeId()).toBe("d-field");
-  await page().locator("#open-2").click();
+  await pointerPress(page(), page().locator("#open-2"));
   expect(await activeId()).toBe("p-field");
   await press("Escape");
   expect((await state("picker")).open).toBe(false);

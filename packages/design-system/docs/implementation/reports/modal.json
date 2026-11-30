@@ -286,5 +286,45 @@
     "G-07 UNSTABLE_overrideFocus"
   ],
   "caseCountNotes": "334 cases against the contract's 335: MODAL-013 +1, MODAL-106 +1, MODAL-014 -1, MODAL-104 -1, MODAL-107 -1. The nested-trigger case of MODAL-104 is in MODAL-015; no requirement row is uncovered.",
-  "notes": "The orchestrator verifies this result on the integration tree. Legacy src/behaviours/dialog/dialog.spec.ts (never ran, D-009) was deleted: its three assertions (field focus, footer focus without fields, explicit heading focus) are MODAL-003/MODAL-002 cases."
+  "notes": "The orchestrator verifies this result on the integration tree. Legacy src/behaviours/dialog/dialog.spec.ts (never ran, D-009) was deleted: its three assertions (field focus, footer focus without fields, explicit heading focus) are MODAL-003/MODAL-002 cases.",
+  "followUp": {
+    "branch": "comp/modal-2",
+    "change": "tests/browser/modal.spec.js only: every plain press goes through pointerPress / pointerPressAt from support/input.js (repeat budget 8); the drag, press-and-cancel and right-button cases check delivery of the first press the same way (a local rightPressAt for the right button). No controller or assertion changed.",
+    "contractTextMismatches": [
+      {
+        "id": "Escape event order",
+        "answer": "Confirmed as observed; the contract text should be corrected. ui-open-change precedes the platform's close event because the controller observes the close from the dialog's open attribute (a microtask) while close is a task. Order is request, cancel, then change and close in either order. Contract 3.3 and the MODAL-004 matrix row should say so."
+      },
+      {
+        "id": "Engine veto limit",
+        "answer": "Confirmed as observed; the contract text should be corrected. How many consecutive onCancel vetoes the platform allows without user activation varies (two on a clean page, six or more after earlier clicks), so N-5 'the second Escape is non-cancelable' does not hold reliably. Deterministic refusal is the request protocol or keyboardDismissDisabled, which the spec asserts."
+      }
+    ],
+    "runs": [
+      {
+        "command": "webkit modal.spec.js --repeat-each=2 --workers=4, helpers with 4 attempts, load average about 30",
+        "results": [
+          "666 passed, 2 failed (MODAL-103 request event shape; MODAL-102 request details trigger click: no pointerdown reached the page in 4 presses right after a mount)",
+          "668 passed"
+        ]
+      },
+      {
+        "command": "all engines, modal.spec.js --workers=1, 4 attempts",
+        "result": "1002 passed"
+      },
+      {
+        "command": "webkit modal.spec.js --repeat-each=2 --workers=4, helpers with 8 attempts (final spec)",
+        "results": [
+          "668 passed",
+          "668 passed"
+        ],
+        "note": "run at a load average of about 5 to 15, lighter than the failing run"
+      },
+      {
+        "command": "all engines, modal.spec.js --workers=1, final spec",
+        "result": "1002 passed"
+      }
+    ],
+    "residualRisk": "At a load average near 30 two trigger presses straight after a mount lost all four deliveries in WebKit. The final spec uses a budget of 8; it passed twice under lighter load, so the heavier-load behaviour with 8 attempts is not shown."
+  }
 }
