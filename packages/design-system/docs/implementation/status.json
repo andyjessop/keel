@@ -257,10 +257,10 @@
       "evidence": []
     },
     "combobox": {
-      "state": "running",
+      "state": "contract-ready",
       "taskId": "a1e54b3a9dfb1c3d9",
       "attemptId": "combobox-1",
-      "contractSha256": null,
+      "contractSha256": "e0db7e129489a0e058e2e94e72fc38bebb332f4febc8a019de5c46f7f7110cbb",
       "baseCommit": "6d25bcf39d113571f3dfa987e83f8f805e1b2acd",
       "owner": "sonnet-medium worker",
       "dependencies": [
@@ -280,7 +280,8 @@
       "resultCommit": null,
       "integrationCommit": null,
       "evidence": [],
-      "phase": "contract-drafting"
+      "phase": "implementation",
+      "contractRevision": 1
     },
     "date-field": {
       "state": "pending",
