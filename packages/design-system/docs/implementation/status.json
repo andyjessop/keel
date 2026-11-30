@@ -780,10 +780,10 @@
       "evidence": []
     },
     "text-field": {
-      "state": "running",
+      "state": "contract-ready",
       "taskId": "a33ef6e9427d4a05c",
       "attemptId": "text-field-1",
-      "contractSha256": null,
+      "contractSha256": "376923905008a832d97d319253ac1e89b53794e5930d7e7dd0df04f8efe0afb7",
       "baseCommit": "b55c5776caece36f0464781425677bbd2a5e5b60",
       "owner": "sonnet-high worker",
       "dependencies": [
@@ -800,7 +800,9 @@
       "resultCommit": null,
       "integrationCommit": null,
       "evidence": [],
-      "phase": "contract-drafting"
+      "phase": "implementation",
+      "contractRevision": 1,
+      "implementationBase": "35be224"
     },
     "time-field": {
       "state": "pending",

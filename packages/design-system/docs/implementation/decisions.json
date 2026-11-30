@@ -401,6 +401,16 @@
       "affects": [
         "BUTTON-*"
       ]
+    },
+    {
+      "id": "D-044",
+      "title": "Field value events and text-field differences",
+      "decision": "Field families use ui-value-request for the committed value; ui-input-request is reserved for an edit buffer that is separate from the committed value (number, date, time, colour, combobox query). Text-field differences: request/acceptance instead of onChange, controlled reset proposes the native default, one request per composition, no aria-errormessage, no value attribute; required writes aria-required in aria mode (source parity).",
+      "authority": "orchestrator classification, not user-approved",
+      "kind": "compatibility-difference",
+      "affects": [
+        "TEXT-FIELD-*"
+      ]
     }
   ]
 }
