@@ -472,7 +472,7 @@
         "verification.json run at 2c4d0ca"
       ],
       "phase": "verified",
-      "contractRevision": 2,
+      "contractRevision": 3,
       "implementationBase": "59cd069",
       "notes": "Reset snapshot ordering defect fixed (form-2); all form cases passed in the last integrated run."
     },

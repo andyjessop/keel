@@ -140,7 +140,7 @@ handle.destroy();
 const field = attachField(root, {
   validate,                                   // (value) => string | string[] | true | null | undefined
   invalid, validationBehavior, names,         // names: look up server errors under several names
-  events: 'manual',                           // 'native' (default) listens to input/change; 'manual' leaves it to you
+  events: 'manual',                           // 'native' (default) listens to input/change; 'manual' leaves those two to you
   source: { value: () => accepted, baseline: () => initial },
 });
 field.edited();   // a live edit happened
@@ -148,7 +148,7 @@ field.commit();   // an accepted value was committed; clears this field's server
 field.validation();
 ```
 
-A consumer with a controlled value uses `events: 'manual'` and calls `commit()` only after it accepts the request, so a refused edit never clears a server error. The family itself dispatches no value or input request.
+A consumer with a controlled value uses `events: 'manual'` and calls `commit()` only after it accepts the request, so a refused edit never clears a server error. Leaving the field and a blocked submission are still observed in `manual` mode (focus leaving the control or group marks it touched after an edit; an `invalid` event shows the error and moves focus), because neither depends on accepting a value. The family itself dispatches no value or input request.
 
 ### Group mode
 

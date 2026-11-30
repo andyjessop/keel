@@ -694,6 +694,17 @@
         "color-slider",
         "color-wheel"
       ]
+    },
+    {
+      "id": "D-070",
+      "title": "Manual form fields observe focus and validity",
+      "decision": "A form field with events: manual still listens to focusout (touched) and invalid (blocked submission display and focus); only input and change are left to the consumer. Manual mode exists so a controlled consumer commits after acceptance; focus and validity do not depend on acceptance. Form contract revision 3.",
+      "authority": "orchestrator",
+      "kind": "shared-service",
+      "affects": [
+        "form",
+        "date-field"
+      ]
     }
   ]
 }
