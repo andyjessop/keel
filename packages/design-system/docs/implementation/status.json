@@ -771,19 +771,27 @@
       "evidence": []
     },
     "text-field": {
-      "state": "pending",
-      "taskId": null,
-      "attemptId": null,
+      "state": "running",
+      "taskId": "a33ef6e9427d4a05c",
+      "attemptId": "text-field-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "b55c5776caece36f0464781425677bbd2a5e5b60",
+      "owner": "sonnet-high worker",
       "dependencies": [
         "form"
       ],
-      "allowedPaths": [],
+      "allowedPaths": [
+        "packages/design-system/src/behaviours/text-field/",
+        "packages/design-system/src/elements/text-field.ts",
+        "packages/design-system/tests/browser/text-field.spec.js",
+        "packages/design-system/docs/components/text-field.md",
+        "packages/design-system/docs/implementation/contracts/text-field.md",
+        "packages/design-system/docs/implementation/reports/text-field.json"
+      ],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "phase": "contract-drafting"
     },
     "time-field": {
       "state": "pending",
