@@ -959,3 +959,11 @@ Frozen by the orchestrator on 2026-11-30 against integration commit 50fffc0. The
 - **A-3.** C-04, C-05 (`hasTouch: true` on the file context) and C-06 are confirmed.
 - **A-4.** P-01 (Keel defaults 500 ms / 100 ms) and P-02 (`bottom start`) keep Keel's documented defaults as recorded differences; P-03 to P-12 are accepted as orchestrator-classified decisions; SD-01 to SD-18 and B-01 to B-14 are recorded.
 - **A-5.** Measure U-1 to U-5 first and return a contract issue if one fails. Use `pointerPress`/`pointerPressAt` (D-047) and the controlled clock. Before implementing: delete your untracked draft, merge the integration branch and confirm the hash.
+
+## Orchestrator correction (revision 2)
+
+Recorded at integration of `ca1193f`, after reviewing the worker's three notes.
+
+- **A-R2-1 (controlled intent withdrawn mid-show).** Accepted. In controlled mode, when the host answers an open request with `open: true` and then synchronously with `open: false`, the `closed | OBSERVED(open)` row also hides the popup again once the host's settled intent is `false`. The frozen table did not say this; without it the popup stayed natively open while the host's value was closed, which breaks the controlled-value guarantee (K07).
+- **A-R2-2 (TOOLTIP-008).** Accepted. After a fixture replacement or reconnect, a pointer already resting over the new trigger is a genuine new hover in engines that re-dispatch pointer events (Firefox does). The requirement is "the old warm-up or delay timer never opens the new tooltip", not "the tooltip never opens".
+- **A-R2-3 (TOOLTIP-106).** Accepted as an evidence boundary. Anchor loss is proved by removing the custom `anchor` element and by clipping. The shared positioning service raises no event when the trigger becomes `display: none`, so that variant is not claimed; it is recorded with the popover's anchor-loss boundary.

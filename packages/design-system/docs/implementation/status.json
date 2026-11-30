@@ -678,7 +678,7 @@
         "verification.json run at 2c4d0ca"
       ],
       "phase": "verified",
-      "contractRevision": 1,
+      "contractRevision": 2,
       "implementationBase": "039dae5"
     },
     "preview-trigger": {
@@ -1020,7 +1020,7 @@
       "evidence": []
     },
     "tooltip": {
-      "state": "contract-ready",
+      "state": "integrated",
       "taskId": "ad20cb7c2e615780c",
       "attemptId": "tooltip-1",
       "contractSha256": "bfb91a30c55227bec7e0abed0e1a2e4252f47612b47a6fdfa34c37ef4ecaf0c5",
@@ -1040,11 +1040,13 @@
         "packages/design-system/src/react/instant.tsx",
         "packages/design-system/src/internal/warmup.ts"
       ],
-      "resultCommit": null,
+      "resultCommit": "ca1193f",
       "integrationCommit": null,
-      "evidence": [],
-      "phase": "implementation",
-      "contractRevision": 1
+      "evidence": [
+        "worker report ca1193f: 178/178 per engine; integrated run tooltip+popover 522 per engine after POPOVER-112 fix"
+      ],
+      "phase": "integrated",
+      "contractRevision": 2
     },
     "tree": {
       "state": "pending",

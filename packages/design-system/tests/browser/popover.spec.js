@@ -2740,7 +2740,7 @@ test("POPOVER-112 exported placement helpers match the contract", async () => {
     return { placements: [...module.PLACEMENTS], triggers: [...module.TRIGGER_TYPES], table };
   }, BEHAVIOUR);
   expect(result.placements).toEqual(PLACEMENTS);
-  expect(result.triggers).toEqual(["popover", "menu", "select", "combobox", "dialog", "date-picker", "preview"]);
+  expect(result.triggers).toEqual(["popover", "menu", "select", "combobox", "dialog", "date-picker", "preview", "tooltip"]);
   for (const direction of ["ltr", "rtl"]) {
     for (const placement of PLACEMENTS) {
       const { side, edge } = expectedPlacement(placement, direction);
