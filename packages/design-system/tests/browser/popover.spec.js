@@ -1066,6 +1066,32 @@ test("POPOVER-007 focus-out ignores focus moving into a nested popup", async () 
   expect(await requests(page, 0)).toEqual([[true, "trigger"]]);
 });
 
+test("POPOVER-007 pressing the trigger while focus is inside the popup closes it once", async () => {
+  const page = await mount(popover());
+  await open(page);
+  await page.locator("#name").focus();
+  await clearLog(page);
+  await press(trigger(page));
+  await expectOpen(page, false);
+  await expect.poll(() => changes(page)).toEqual([false]);
+  expect(await requests(page)).toEqual([[false, "trigger"]]);
+  await frame();
+  await expectOpen(page, false);
+});
+
+test("POPOVER-007 keyboard focus moving to the trigger closes the popup", async () => {
+  const page = await mount(popover());
+  await open(page);
+  await page.locator("#name").focus();
+  await clearLog(page);
+  // A key press sets keyboard modality; moving focus to the trigger is then a focus-out, not a press.
+  // (Shift+Tab is not used because WebKit's Tab order skips buttons.)
+  await page.keyboard.press("Shift");
+  await trigger(page).focus();
+  await expectOpen(page, false);
+  expect(await requests(page)).toEqual([[false, "focus-out"]]);
+});
+
 test("POPOVER-007 Escape closes nested native popovers innermost first", async () => {
   const page = await mount(NESTED());
   await openNested(page);
@@ -2761,18 +2787,26 @@ test("POPOVER-114 outside content is hidden from assistive technology and restor
 
 test("POPOVER-114 document scrolling is prevented while open and restored on close", async () => {
   const page = await mount(popover({ content: TWO_INPUTS }) + TALL_PAGE, MODAL);
+  const scrolled = () => expect.poll(async () => { await page.mouse.wheel(0, 400); return page.evaluate(() => window.scrollY); }).toBeGreaterThan(0);
   await expect.poll(async () => (await html(page)).style).toBeNull();
+  // Prove the wheel scrolls this page at all before relying on it not scrolling.
+  await page.mouse.move(640, 400);
+  await scrolled();
+  // Let any wheel scrolling still in flight finish before resetting the position.
+  let last = -1;
+  await expect.poll(async () => { const now = await page.evaluate(() => window.scrollY); const same = now === last; last = now; return same; }).toBe(true);
+  await page.evaluate(() => window.scrollTo(0, 0));
   await open(page);
   expect(await html(page)).toMatchObject({ overflowX: "hidden", overflowY: "hidden" });
-  await page.mouse.move(640, 400);
+  await page.mouse.wheel(0, 400);
+  await frame(2);
   await page.mouse.wheel(0, 400);
   await frame(2);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await page.evaluate(() => document.querySelector("ui-popover").hide());
   await expectOpen(page, false);
   await expect.poll(async () => (await html(page)).style).toBeNull();
-  await page.mouse.wheel(0, 400);
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await scrolled();
 });
 
 test("POPOVER-114 scrollbar padding is written only when the scrollbar has width", async () => {
