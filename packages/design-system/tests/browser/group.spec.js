@@ -420,6 +420,21 @@ test("GROUP-006 an unsupported role value is unready and reports the error", asy
 // ---------------------------------------------------------------------------
 // GROUP-007 options replacement, precedence, refresh, no request
 // ---------------------------------------------------------------------------
+test("GROUP-008 not applicable: the group has no value channel, so no interaction or update emits a value event", async () => {
+  await suite.mount(`<ui-group id="g" role="group" aria-label="Controls"><input aria-label="A"><button type="button">B</button></ui-group>`);
+  const page = suite.page;
+  await page.evaluate(() => {
+    window.__groupEvents = [];
+    for (const type of ["ui-value-request", "ui-value-change", "ui-input-request", "ui-value-commit"]) document.addEventListener(type, (event) => window.__groupEvents.push(event.type), true);
+  });
+  await page.locator("#g input").fill("x");
+  await page.locator("#g button").focus();
+  await page.keyboard.press("Enter");
+  await page.evaluate(() => { const g = document.getElementById("g"); g.setAttribute("disabled", ""); g.removeAttribute("disabled"); g.refresh(); });
+  expect(await page.evaluate(() => window.__groupEvents)).toEqual([]);
+  expect(await page.evaluate(() => ["value", "defaultValue", "selectedKeys"].filter((name) => name in document.getElementById("g")))).toEqual([]);
+});
+
 test("GROUP-007 a complete snapshot reverts an omitted disabled to its fallback", async () => {
   await suite.mount(`<ui-group aria-label="S" aria-disabled="true"><input aria-label="In"></ui-group>`);
   // The host's aria-disabled is the fallback (Group.tsx line 108), so no option means disabled.

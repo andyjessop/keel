@@ -1305,10 +1305,17 @@ test('GRID-LIST-009 action detail carries the modifiers and href', async () => {
   await resetHash();
 });
 
+/** A real mouse click at an element's centre, with no actionability wait: for controls that are meant to be inert or disabled. */
+async function clickCentre(locator) {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error('clickCentre: the element has no box');
+  await page().mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
+
 test('GRID-LIST-009 a disabled link row does not open with behaviour all', async () => {
   await mount(grid('selection-mode="multiple"', linkRows()), { options: { disabledKeys: ['beta'] } });
   await ev(() => document.querySelector('[data-ui-key="beta"]').focus());
-  await clickEl(page().locator('#fixture [data-ui-key="beta"] #t-beta'), { force: true }).catch(() => undefined);
+  await clickCentre(page().locator('#fixture [data-ui-key="beta"] #t-beta'));
   expect(await actions()).toEqual([]);
   expect(await hash()).toBe('');
 });
@@ -3482,7 +3489,7 @@ test('GRID-LIST-115 a host-authored inert is never removed', async () => {
 
 test('GRID-LIST-115 controls in an inert row cannot be used', async () => {
   await mount(grid('selection-mode="multiple"', richRows({ beta: ' data-ui-disabled' })), { code: COUNT_CLICKS });
-  await page().locator('#fixture [data-ui-key="beta"] .share').click({ force: true }).catch(() => undefined);
+  await clickCentre(page().locator('#fixture [data-ui-key="beta"] .share'));
   expect(await clicks()).toBe(0);
   await focusSel('#fixture [data-ui-key="beta"] .share');
   expect(await ev(() => document.activeElement.classList.contains('share'))).toBe(false);
@@ -3490,7 +3497,7 @@ test('GRID-LIST-115 controls in an inert row cannot be used', async () => {
 
 test('GRID-LIST-115 the checkbox and handle of an inert row are inert', async () => {
   await mount(grid('selection-mode="multiple"', richRows({ beta: ' data-ui-disabled' })), { options: { dragAndDrop: { routes: ['reorder'] } } });
-  await cbOf('beta').click({ force: true }).catch(() => undefined);
+  await clickCentre(cbOf('beta'));
   expect(await requests()).toEqual([]);
   expect(await ev(() => document.querySelector('[data-ui-key=beta] [data-ui-part=drag-handle]').closest('[inert]') !== null)).toBe(true);
 });
