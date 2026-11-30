@@ -309,17 +309,25 @@
       "evidence": []
     },
     "disclosure": {
-      "state": "pending",
-      "taskId": null,
-      "attemptId": null,
+      "state": "running",
+      "taskId": "a7db761cb3cae8dd5",
+      "attemptId": "disclosure-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "836bb38ec2b5879853363e1ab1068c47ad1a5fa9",
+      "owner": "sonnet-high worker",
       "dependencies": [],
-      "allowedPaths": [],
+      "allowedPaths": [
+        "packages/design-system/src/behaviours/disclosure/",
+        "packages/design-system/src/elements/disclosure.ts",
+        "packages/design-system/tests/browser/disclosure.spec.js",
+        "packages/design-system/docs/components/disclosure.md",
+        "packages/design-system/docs/implementation/contracts/disclosure.md",
+        "packages/design-system/docs/implementation/reports/disclosure.json"
+      ],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "phase": "contract-drafting"
     },
     "disclosure-group": {
       "state": "pending",
@@ -531,7 +539,8 @@
       "evidence": [],
       "phase": "integration",
       "contractRevision": 1,
-      "implementationBase": "d55bf02"
+      "implementationBase": "d55bf02",
+      "notes": "Follow-up modal-2: adopt shared pointer helpers after a load-related WebKit input loss in MODAL-103."
     },
     "navigation-tree": {
       "state": "pending",
