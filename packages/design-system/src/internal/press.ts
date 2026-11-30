@@ -320,7 +320,7 @@ export function attachPress(target: HTMLElement, scope: Scope, initial: PressOpt
     local.listen(target, 'click', (event) => {
         owner.send({ type: 'CLICK', event: event as MouseEvent });
     });
-    return {
+    const handle: PressHandle = {
         update(options) {
             if (owner.alive) owner.send({ type: 'UPDATE', options });
         },
@@ -333,4 +333,7 @@ export function attachPress(target: HTMLElement, scope: Scope, initial: PressOpt
             local.destroy();
         },
     };
+    // Ending the owning scope ends the press, even if the caller never destroys it.
+    scope.defer(() => handle.destroy());
+    return handle;
 }

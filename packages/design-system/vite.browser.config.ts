@@ -15,6 +15,7 @@ function entries(): Record<string, string> {
   const input: Record<string, string> = {
     "testing/diagnostics": `${root}src/testing/diagnostics.ts`,
     "testing/foundation-probe": `${root}src/testing/foundation-probe.ts`,
+    "testing/internals": `${root}src/testing/internals.ts`,
   };
   for (const file of readdirSync(`${root}src/elements`)) {
     if (file.endsWith(".ts") && !nonEntries.has(file)) {

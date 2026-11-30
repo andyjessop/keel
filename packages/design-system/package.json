@@ -6,7 +6,8 @@
   "type": "module",
   "license": "MIT",
   "sideEffects": [
-    "**/*.css"
+    "**/*.css",
+    "./src/elements/*.ts"
   ],
   "exports": {
     ".": {
@@ -181,7 +182,9 @@
     "test": "npm run typecheck",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "build:browser": "vite build -c vite.browser.config.ts",
-    "test:browser": "npm run build:browser && playwright test -c playwright.config.js"
+    "test:browser": "npm run build:browser && npm run check:registration && playwright test -c playwright.config.js",
+    "check:registration": "node scripts/check-registration.mjs",
+    "test:browser:file": "npm run build:browser && playwright test -c playwright.config.js --workers=1"
   },
   "peerDependencies": {
     "react": "^19.0.0",

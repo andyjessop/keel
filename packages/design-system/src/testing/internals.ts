@@ -1,0 +1,16 @@
+/**
+ * Test-support only: exposes shared services to tests/browser/foundation.spec.js
+ * so their contracts are proved in real browsers. Not exported by the package.
+ */
+export { lifetime, owned, part } from '../internal/controller';
+export { createScope } from '../internal/scope';
+export { attachPress } from '../internal/press';
+export { observeModality, currentModality } from '../internal/modality';
+export { moveForKey, moveIndex, createTypeahead, directionOf } from '../internal/navigation';
+export { scanCollection, applySelection, selectAll, clearSelection, selectionDetail } from '../internal/collection';
+export { mergeTokens, projectFieldRelations, observeFormReset } from '../internal/field';
+export { snapToStep, fraction, localeOf, numberParser } from '../internal/locale';
+export { createAnnouncer } from '../internal/announce';
+export { attachPosition, restoreFocus, tabbables } from '../internal/overlay';
+export { parseDateValue, toIso } from '../internal/date';
+export { emit } from '../internal/events';

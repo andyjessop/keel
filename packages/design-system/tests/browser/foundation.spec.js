@@ -308,3 +308,267 @@ test("FOUNDATION-014 the ledger detects a resource held by a mounted component",
   await suite.unmount();
   await expectReleased(page);
 });
+
+const INTERNALS = "/build/testing/internals.js";
+
+/** Attach shared press handling to #target through a scope owned by the case. */
+async function pressFixture(page, options = {}) {
+  await page.evaluate(
+    async ({ url, options }) => {
+      const { lifetime, attachPress } = await import(url);
+      const root = document.getElementById("press-root");
+      const life = lifetime(root, "press-probe");
+      window.__press = { log: [], life };
+      const handle = attachPress(document.getElementById("target"), life, {
+        ...options,
+        onPhase: (detail) => window.__press.log.push(`${detail.phase}:${detail.pointerType}${detail.pressed === undefined ? "" : `:${detail.pressed}`}`),
+        onActivate: (detail) => window.__press.log.push(`activate:${detail.pointerType}`),
+      });
+      window.__press.handle = handle;
+      root.addEventListener("remove-press", () => life.destroy());
+    },
+    { url: INTERNALS, options },
+  );
+  suite.trackHostCleanup(async () => page.evaluate(() => delete window.__press));
+}
+
+const pressMarkup = `
+  <div id="press-root">
+    <form id="press-form"><button id="target" name="intent" value="go">Press me</button></form>
+  </div>`;
+
+test("FOUNDATION-015 press reports phases once and one activation per mouse click", async () => {
+  await suite.mount(pressMarkup);
+  const page = suite.page;
+  await pressFixture(page);
+  await page.evaluate(() => document.getElementById("press-form").addEventListener("submit", (e) => e.preventDefault()));
+  await page.getByRole("button", { name: "Press me" }).click();
+  expect(await page.evaluate(() => window.__press.log)).toEqual([
+    "start:mouse",
+    "change:mouse:true",
+    "up:mouse",
+    "end:mouse",
+    "change:mouse:false",
+    "activate:mouse",
+  ]);
+  await page.evaluate(() => document.getElementById("press-root").dispatchEvent(new Event("remove-press")));
+});
+
+test("FOUNDATION-016 press: leaving cancels activation, re-entering restores it", async () => {
+  await suite.mount(pressMarkup);
+  const page = suite.page;
+  await pressFixture(page);
+  const box = await page.getByRole("button", { name: "Press me" }).boundingBox();
+  await page.mouse.move(box.x + 5, box.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width + 200, box.y + 200);
+  await page.mouse.up();
+  expect(await page.evaluate(() => window.__press.log)).toEqual(["start:mouse", "change:mouse:true", "change:mouse:false", "end:mouse"]);
+  await page.evaluate(() => document.getElementById("press-root").dispatchEvent(new Event("remove-press")));
+});
+
+test("FOUNDATION-017 press: pending suppresses activation and form submission but keeps focus", async () => {
+  await suite.mount(pressMarkup);
+  const page = suite.page;
+  await pressFixture(page, { pending: true });
+  await page.evaluate(() => {
+    window.__press.submits = 0;
+    document.getElementById("press-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      window.__press.submits++;
+    });
+  });
+  const button = page.getByRole("button", { name: "Press me" });
+  await button.click();
+  // Engine difference: WebKit does not focus a button on mouse click, so focus
+  // retention is asserted for keyboard use only.
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(button).toBeFocused();
+  expect(await page.evaluate(() => [window.__press.log, window.__press.submits])).toEqual([[], 0]);
+  await page.evaluate(() => window.__press.handle.update({ pending: false, onActivate: () => window.__press.log.push("activate") }));
+  await page.keyboard.press("Enter");
+  expect(await page.evaluate(() => [window.__press.log, window.__press.submits])).toEqual([["activate"], 1]);
+  await page.evaluate(() => document.getElementById("press-root").dispatchEvent(new Event("remove-press")));
+});
+
+test("FOUNDATION-018 press: keyboard activation is labelled and Enter repeat does not activate again", async () => {
+  await suite.mount(pressMarkup);
+  const page = suite.page;
+  await pressFixture(page);
+  await page.evaluate(() => document.getElementById("press-form").addEventListener("submit", (e) => e.preventDefault()));
+  await page.getByRole("button", { name: "Press me" }).focus();
+  await page.keyboard.down("Enter");
+  await page.evaluate(() =>
+    document.getElementById("target").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", repeat: true, bubbles: true, cancelable: true })),
+  );
+  await page.keyboard.up("Enter");
+  const log = await page.evaluate(() => window.__press.log);
+  expect(log.filter((entry) => entry.startsWith("activate"))).toEqual(["activate:keyboard"]);
+  expect(log[0]).toBe("start:keyboard");
+  await page.keyboard.press("Space");
+  expect((await page.evaluate(() => window.__press.log)).filter((e) => e.startsWith("activate"))).toEqual(["activate:keyboard", "activate:keyboard"]);
+  await page.evaluate(() => document.getElementById("target").click());
+  expect((await page.evaluate(() => window.__press.log)).at(-1)).toBe("activate:virtual");
+  await page.evaluate(() => document.getElementById("press-root").dispatchEvent(new Event("remove-press")));
+});
+
+test("FOUNDATION-019 the modality service is reference counted per document", async () => {
+  await suite.mount(`<div id="a"></div>`);
+  const page = suite.page;
+  const result = await page.evaluate(async (url) => {
+    const { createScope, observeModality } = await import(url);
+    const { resourceSnapshot } = await import("/build/testing/diagnostics.js");
+    const one = createScope("modality-a", document);
+    const two = createScope("modality-b", document);
+    const read = observeModality(one, document);
+    observeModality(two, document);
+    const during = resourceSnapshot().totals.services;
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true }));
+    const keyboard = read();
+    one.destroy();
+    const afterOne = resourceSnapshot().totals.services;
+    two.destroy();
+    return { during, keyboard, afterOne, after: resourceSnapshot().totals };
+  }, INTERNALS);
+  expect(result.during).toBe(1);
+  expect(result.keyboard).toBe("keyboard");
+  expect(result.afterOne).toBe(1);
+  await expectReleased(page);
+});
+
+test("FOUNDATION-020 navigation moves skip unavailable items, wrap on request and follow RTL", async () => {
+  await suite.mount(`<div id="nav"></div>`);
+  const result = await suite.page.evaluate(async (url) => {
+    const { moveForKey, moveIndex } = await import(url);
+    const available = (i) => i !== 1 && i !== 4;
+    return {
+      next: moveIndex(5, 0, "next", available),
+      endNoWrap: moveIndex(5, 3, "next", available),
+      endWrap: moveIndex(5, 3, "next", available, { wrap: true }),
+      first: moveIndex(5, 3, "first", available),
+      last: moveIndex(5, 0, "last", available),
+      none: moveIndex(0, 0, "next", available),
+      rtlRight: moveForKey("ArrowRight", "horizontal", "rtl"),
+      ltrRight: moveForKey("ArrowRight", "horizontal", "ltr"),
+      verticalIgnoresLeft: moveForKey("ArrowLeft", "vertical", "ltr"),
+    };
+  }, INTERNALS);
+  expect(result).toEqual({
+    next: 2,
+    endNoWrap: -1,
+    endWrap: 0,
+    first: 0,
+    last: 3,
+    none: -1,
+    rtlRight: "previous",
+    ltrRight: "next",
+    verticalIgnoresLeft: null,
+  });
+});
+
+test("FOUNDATION-021 typeahead matches prefixes, cycles a repeated letter and resets on its timer", async () => {
+  await suite.mount(`<div id="ta"></div>`);
+  const page = suite.page;
+  await page.evaluate(async (url) => {
+    const { createScope, createTypeahead } = await import(url);
+    const scope = createScope("typeahead", document);
+    window.__ta = { scope, ta: createTypeahead(scope, 500), labels: ["Apple", "Banana", "Blueberry", "Cherry", "berry"] };
+  }, INTERNALS);
+  suite.trackHostCleanup(async () => page.evaluate(() => delete window.__ta));
+  const search = (char, from) => page.evaluate(([c, f]) => window.__ta.ta.search(c, window.__ta.labels, f, () => true), [char, from]);
+  expect(await search("b", 0)).toBe(1);
+  expect(await search("l", 1)).toBe(2);
+  await suite.advance(500);
+  expect(await search("b", 2)).toBe(4);
+  expect(await search("b", 4)).toBe(1);
+  await page.evaluate(() => window.__ta.scope.destroy());
+});
+
+test("FOUNDATION-022 selection policies: single, multiple toggle/replace/range, disallow empty, all", async () => {
+  await suite.mount(`<div id="sel"></div>`);
+  const result = await suite.page.evaluate(async (url) => {
+    const { applySelection, selectAll, clearSelection, selectionDetail } = await import(url);
+    const order = ["a", "b", "c", "d"];
+    const selectable = (k) => k !== "c";
+    const single = { mode: "single", behavior: "replace", disallowEmpty: true };
+    const multi = { mode: "multiple", behavior: "toggle", disallowEmpty: false };
+    const detail = (r) => [selectionDetail(r.selection, order), r.anchor, r.changed];
+    return {
+      singleKeep: detail(applySelection(single, new Set(["a"]), "a", "a", "toggle", order, selectable)),
+      singleMove: detail(applySelection(single, new Set(["a"]), "a", "b", "replace", order, selectable)),
+      disabled: detail(applySelection(multi, new Set(), null, "c", "toggle", order, selectable)),
+      toggle: detail(applySelection(multi, new Set(["a"]), "a", "b", "toggle", order, selectable)),
+      range: detail(applySelection(multi, new Set(["a"]), "a", "d", "extend", order, selectable)),
+      all: selectionDetail(selectAll(multi, new Set()).selection, order),
+      clearRefused: detail(clearSelection(single, new Set(["a"]))),
+    };
+  }, INTERNALS);
+  expect(result).toEqual({
+    singleKeep: [["a"], "a", false],
+    singleMove: [["b"], "b", true],
+    disabled: [[], null, false],
+    toggle: [["a", "b"], "b", true],
+    range: [["a", "b", "d"], "a", true],
+    all: "all",
+    clearRefused: [["a"], null, false],
+  });
+});
+
+test("FOUNDATION-023 numeric stepping snaps without floating-point drift and respects bounds", async () => {
+  await suite.mount(`<div id="num"></div>`);
+  const result = await suite.page.evaluate(async (url) => {
+    const { snapToStep, numberParser } = await import(url);
+    return [
+      snapToStep(0.30000000000000004, 0, 1, 0.1),
+      snapToStep(7, 0, 10, 3),
+      snapToStep(11, 0, 10, 3),
+      snapToStep(-4, 0, 10, 1),
+      numberParser("de-DE").parse("1.234,5"),
+    ];
+  }, INTERNALS);
+  expect(result).toEqual([0.3, 6, 9, 0, 1234.5]);
+});
+
+test("FOUNDATION-024 positioning places a native popover, projects placement and releases its observers", async () => {
+  await suite.mount(`
+    <div id="pos-root">
+      <button type="button" id="anchor">Anchor</button>
+      <div id="pop" popover="manual">Popup content</div>
+    </div>`);
+  const page = suite.page;
+  const during = await page.evaluate(async (url) => {
+    const { lifetime, attachPosition } = await import(url);
+    const root = document.getElementById("pos-root");
+    const pop = document.getElementById("pop");
+    const life = lifetime(root, "position-probe");
+    pop.showPopover();
+    const positioning = attachPosition(life, document.getElementById("anchor"), pop, { side: "bottom", align: "start" }, () => undefined);
+    const anchor = document.getElementById("anchor").getBoundingClientRect();
+    const rect = pop.getBoundingClientRect();
+    const result = { side: positioning.side, placement: pop.getAttribute("data-ui-placement"), below: rect.top >= anchor.bottom, position: pop.style.position };
+    pop.hidePopover();
+    life.destroy();
+    result.restoredStyle = pop.getAttribute("style");
+    result.restoredPlacement = pop.getAttribute("data-ui-placement");
+    return result;
+  }, INTERNALS);
+  expect(during).toEqual({ side: "bottom", placement: "bottom", below: true, position: "fixed", restoredStyle: null, restoredPlacement: null });
+  await expectReleased(page);
+});
+
+test("FOUNDATION-025 production consumer bundles keep custom-element registration", async () => {
+  await suite.mount(`<div id="registration"></div>`);
+  const page = suite.page;
+  const consumers = await page.evaluate(async () => (await fetch("/build/consumers/index.json")).json());
+  expect(consumers.length).toBeGreaterThan(0);
+  const missing = await page.evaluate(async (names) => {
+    const absent = [];
+    for (const name of names) {
+      await import(`/build/consumers/${name}.js`);
+      if (!customElements.get(`ui-${name}`)) absent.push(name);
+    }
+    return absent;
+  }, consumers.map((consumer) => consumer.name));
+  expect(missing).toEqual([]);
+});
