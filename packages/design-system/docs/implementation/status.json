@@ -507,7 +507,7 @@
       "contractRevision": 2
     },
     "group": {
-      "state": "contract-ready",
+      "state": "integrated",
       "taskId": "a2c3f4396d7af4773",
       "attemptId": null,
       "contractSha256": "d6f03f728f9de79c16f78708fed17927e57c285caef6b8ed35802e079b1481b9",
@@ -515,10 +515,13 @@
       "owner": "haiku-high worker",
       "dependencies": [],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "fae98af",
       "integrationCommit": null,
-      "evidence": [],
-      "contractRevision": 1
+      "evidence": [
+        "worker report: 69 per engine; group+foundation+listbox 581 per engine, exit 0 (worker run, process revision 2: no separate integration run)"
+      ],
+      "contractRevision": 2,
+      "phase": "integrated"
     },
     "link": {
       "state": "pending",

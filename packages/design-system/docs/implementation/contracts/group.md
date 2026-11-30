@@ -478,3 +478,11 @@ Frozen by the orchestrator on 2026-11-30 against integration commit f7b1c29, aft
 - **A-7 (rows 28, 56, 58).** Measure the engine facts in Phase B and write the expected values from the measurement in all three engines (lesson 6); row 56 is unblocked by A-4.
 - **A-8.** SG-1 to SG-14 are recorded compatibility differences. 69 rows, each with a case whose title starts with its requirement ID. Run engines one at a time with one worker (D-048) on port 43223.
 - **A-9.** Before implementing: delete your untracked draft, merge `components/implementation` into `comp/group`, and confirm the frozen hash.
+
+## Orchestrator correction (revision 2)
+
+Recorded at integration of `fae98af` (modality option `1055f59`, FOUNDATION-049 and 050).
+
+- **A-R2-1.** The Tab-sequence rows (8 to 11) use text inputs instead of buttons in their fixtures, because WebKit on macOS keeps buttons out of the Tab order (D-043); the assertions are unchanged.
+- **A-R2-2 (measured engine facts).** `:hover` after a touch tap is true in Chromium and WebKit (Firefox: no touch emulation, evidence gap). Native `:has(:focus-visible)` after a pointer focus on a text input is true in all three engines, so the CSS path would show a ring the source hides; the `data-ui-focus-visible` projection stays. Typing after a pointer focus does not switch focus-visible with `textFieldKeys` (row 56).
+- **A-R2-3 (watch).** LISTBOX-114 failed twice in about eight foundation and listbox runs during this work (once each in Chromium and Firefox), not reproduced since or at the base commit. Watched in the next full run.

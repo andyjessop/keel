@@ -348,6 +348,16 @@
       "types": "./src/elements/search-field.ts",
       "@workspace/source": "./src/elements/search-field.ts",
       "default": "./src/elements/search-field.ts"
+    },
+    "./behaviours/group": {
+      "types": "./src/behaviours/group/index.ts",
+      "@workspace/source": "./src/behaviours/group/index.ts",
+      "default": "./src/behaviours/group/index.ts"
+    },
+    "./elements/group": {
+      "types": "./src/elements/group.ts",
+      "@workspace/source": "./src/elements/group.ts",
+      "default": "./src/elements/group.ts"
     }
   },
   "files": [
