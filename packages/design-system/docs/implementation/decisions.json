@@ -317,6 +317,16 @@
         "FORM-014",
         "FORM-105"
       ]
+    },
+    {
+      "id": "D-036",
+      "title": "Drag-and-drop implementation issues accepted",
+      "decision": "Accepted from the drop-zone report: DndAnnouncer (Announcer plus an optional region kept visible during isolation); click default-prevented during keyboard sessions (source parity); a vanished collection sub-target moves the session to its first valid target; two target-machine rows accept with cleared context instead of rejecting. Firefox delivers no trusted drag events under Playwright, so real ui-drag-move is proved in Chromium and WebKit and simulated in Firefox.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "DROP-ZONE-*"
+      ]
     }
   ]
 }

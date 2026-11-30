@@ -17,6 +17,23 @@
         "color-swatch"
       ],
       "gate": "check:suite passed"
+    },
+    {
+      "date": "2026-11-30",
+      "integrationCommit": "ed1ee99",
+      "command": "KEEL_BROWSER_WORKERS=4 npm run test:browser (packages/design-system)",
+      "exit": 0,
+      "projects": [
+        "chromium",
+        "firefox",
+        "webkit"
+      ],
+      "passed": null,
+      "seconds": null,
+      "families": [
+        "drop-zone"
+      ],
+      "gate": "check:suite passed"
     }
   ]
 }

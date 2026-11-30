@@ -337,7 +337,7 @@
       "evidence": []
     },
     "drop-zone": {
-      "state": "contract-ready",
+      "state": "verified",
       "taskId": "a8ec003e10833dbce",
       "attemptId": "drop-zone-1",
       "contractSha256": "689148f74af7a8f7de9cbec6a6e3bf32555ff63faf86f28a7d8e1f77048e8c0a",
@@ -355,10 +355,12 @@
         "packages/design-system/src/testing/dnd.ts",
         "packages/design-system/src/internal/dnd-strings.ts"
       ],
-      "resultCommit": null,
-      "integrationCommit": null,
-      "evidence": [],
-      "phase": "implementation",
+      "resultCommit": "19a48bc",
+      "integrationCommit": "ed1ee99",
+      "evidence": [
+        "verification.json run at ed1ee99"
+      ],
+      "phase": "verified",
       "contractRevision": 1,
       "implementationBase": "7f0d246"
     },

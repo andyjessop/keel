@@ -188,6 +188,16 @@
       "types": "./src/elements/form.ts",
       "@workspace/source": "./src/elements/form.ts",
       "default": "./src/elements/form.ts"
+    },
+    "./behaviours/drop-zone": {
+      "types": "./src/behaviours/drop-zone/index.ts",
+      "@workspace/source": "./src/behaviours/drop-zone/index.ts",
+      "default": "./src/behaviours/drop-zone/index.ts"
+    },
+    "./elements/drop-zone": {
+      "types": "./src/elements/drop-zone.ts",
+      "@workspace/source": "./src/elements/drop-zone.ts",
+      "default": "./src/elements/drop-zone.ts"
     }
   },
   "files": [
