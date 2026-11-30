@@ -368,6 +368,16 @@
       "types": "./src/elements/slider.ts",
       "@workspace/source": "./src/elements/slider.ts",
       "default": "./src/elements/slider.ts"
+    },
+    "./behaviours/date-field": {
+      "types": "./src/behaviours/date-field/index.ts",
+      "@workspace/source": "./src/behaviours/date-field/index.ts",
+      "default": "./src/behaviours/date-field/index.ts"
+    },
+    "./elements/date-field": {
+      "types": "./src/elements/date-field.ts",
+      "@workspace/source": "./src/elements/date-field.ts",
+      "default": "./src/elements/date-field.ts"
     }
   },
   "files": [

@@ -966,3 +966,12 @@ Total: 138 rows. Brief requirements 001 to 015: 108 rows. New requirements 101 t
 | 112 | DATE-FIELD-112 a structural change publishes a new revision only |
 | 113 | DATE-FIELD-113 generateParts renders segments without host code |
 | 113 | DATE-FIELD-113 generateParts is off by default and renders nothing |
+
+## Orchestrator correction (revision 2)
+
+Recorded at integration of `3cccdd4` (matrix revision `128c1dc`).
+
+- **A-R2-1 (matrix).** The worker's matrix revision (138 rows: 108 for 001 to 015, 30 for 101 to 113) replaces section 9; every row has one case and passes in all three engines.
+- **A-R2-2 (form field).** Segments render after attach, so the controller calls the field's `refresh()` after each render to re-read the group carrier and validation. The form family writes `touched` on the field root (`field.ts` line 295), not on the group surface; cases assert it there.
+- **A-R2-3 (behaviour settled in triage, each from the source).** Typed era selection; a BC date shows the era segment (`showEra`); a `ZonedDateTime` hour step adds an absolute hour across a fall-back; the first step of an unset segment sets the placeholder without stepping; blur constrains an impossible date (30 February to 28 February); removing the focused segment moves focus to the previous editable segment (else the next), only when focus was lost; deletion runs from `keydown`, as the source does, because WebKit skips `beforeinput` for it.
+- **A-R2-4 (evidence).** IME is real only in Chromium (CDP); Firefox and WebKit composition rows are labelled simulations. Fixtures set `lang` explicitly because the harness document is `en-GB`.
