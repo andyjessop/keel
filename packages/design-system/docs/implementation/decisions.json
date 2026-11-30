@@ -391,6 +391,16 @@
       "affects": [
         "POPOVER-*"
       ]
+    },
+    {
+      "id": "D-043",
+      "title": "Button integration notes",
+      "decision": "Accepted from the button report: non-primary releases no longer report press up (fixed in press.ts); a press begun while pending and completed after it clears activates with pointerType virtual; Control+click is not used for modifier cases on macOS; WebKit on macOS keeps buttons out of the Tab order (Option+Tab) and focuses a button on mouse press only with a tabindex (refines D-017); Firefox native validation bubbles swallow mouse input until the invalid control blurs. The button spec re-issues a pointer press only when the browser delivered no pointer event, which addresses load-related input loss (D-039) without retrying assertions.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "BUTTON-*"
+      ]
     }
   ]
 }

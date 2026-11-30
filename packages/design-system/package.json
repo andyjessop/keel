@@ -198,6 +198,16 @@
       "types": "./src/elements/drop-zone.ts",
       "@workspace/source": "./src/elements/drop-zone.ts",
       "default": "./src/elements/drop-zone.ts"
+    },
+    "./behaviours/button": {
+      "types": "./src/behaviours/button/index.ts",
+      "@workspace/source": "./src/behaviours/button/index.ts",
+      "default": "./src/behaviours/button/index.ts"
+    },
+    "./elements/button": {
+      "types": "./src/elements/button.ts",
+      "@workspace/source": "./src/elements/button.ts",
+      "default": "./src/elements/button.ts"
     }
   },
   "files": [
