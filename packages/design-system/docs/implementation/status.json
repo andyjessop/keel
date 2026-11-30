@@ -340,10 +340,10 @@
       "contractRevision": 3
     },
     "disclosure-group": {
-      "state": "running",
+      "state": "contract-ready",
       "taskId": "a500d66b6a0c9d377",
       "attemptId": "disclosure-group-1",
-      "contractSha256": null,
+      "contractSha256": "6436b3db1985b1bf32918914644eebfa2f0394c0b43b43ac842eb937a3589691",
       "baseCommit": "c5af4f00170e124a489b3531ac055f3c68168640",
       "owner": "sonnet-medium worker",
       "dependencies": [
@@ -360,7 +360,8 @@
       "resultCommit": null,
       "integrationCommit": null,
       "evidence": [],
-      "phase": "contract-drafting"
+      "phase": "implementation",
+      "contractRevision": 1
     },
     "drop-zone": {
       "state": "verified",
