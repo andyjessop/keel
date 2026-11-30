@@ -450,19 +450,27 @@
       "notes": "Reset snapshot ordering defect fixed (form-2); all form cases passed in the last integrated run."
     },
     "grid-list": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "grid-list-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "601efb22d92b659222e08d88f24f8b3ebc9b3171",
+      "owner": "sonnet-medium worker",
       "dependencies": [
         "drop-zone"
       ],
-      "allowedPaths": [],
+      "allowedPaths": [
+        "packages/design-system/src/behaviours/grid-list/",
+        "packages/design-system/src/elements/grid-list.ts",
+        "packages/design-system/tests/browser/grid-list.spec.js",
+        "packages/design-system/docs/components/grid-list.md",
+        "packages/design-system/docs/implementation/contracts/grid-list.md",
+        "packages/design-system/docs/implementation/reports/grid-list.json"
+      ],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "phase": "contract-drafting"
     },
     "group": {
       "state": "pending",
