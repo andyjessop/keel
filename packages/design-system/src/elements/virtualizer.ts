@@ -1,4 +1,5 @@
 import { attachVirtualizer, type VirtualizerHandle, type VirtualizerOptions } from '../behaviours/virtualizer';
+import type { ItemDropTarget } from '../internal/dnd';
 import { owned } from '../internal/controller';
 import { register, UiElement } from './base';
 
@@ -47,6 +48,10 @@ export class UiVirtualizerElement extends UiElement<VirtualizerOptions, Virtuali
         return this.handle?.keyAtPoint(clientX, clientY) ?? null;
     }
     /** Scrolls the viewport by an offset (HTMLElement.scrollBy keeps its own signature). */
+    /** Show the drop indicator for a target (renderDropIndicator), or hide it. */
+    setDropTarget(target: ItemDropTarget | null): void {
+        this.handle?.setDropTarget(target);
+    }
     scrollViewportBy(dx: number, dy: number): void {
         this.handle?.scrollBy(dx, dy);
     }

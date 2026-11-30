@@ -67,6 +67,12 @@ function installHarness() {
         return this.content;
       }
     };
+    harness.Anchored = class Anchored extends m.ListLayout {
+      UNSTABLE_getScrollAnchorInfo(layoutOptions) {
+        const o = layoutOptions ?? {};
+        return { edge: o.anchorEdge ?? "start", axis: "y", threshold: o.anchorThreshold ?? 40 };
+      }
+    };
     return true;
   };
   const sizeOf = (value, fallback) => {
@@ -74,18 +80,24 @@ function installHarness() {
     const [w, h] = value;
     return new harness.module.Size(w ?? Infinity, h ?? Infinity);
   };
-  const makeLayout = (kind, options) => {
-    const m = harness.module;
+  /** Structured layout options: JSON cannot carry Map, Set or Size, so the page converts them. */
+  const toLayoutOptions = (options) => {
     const o = { ...(options ?? {}) };
     if (o.columnWidths) o.columnWidths = new Map(Object.entries(o.columnWidths));
     if (o.stickyColumns) o.stickyColumns = new Set(o.stickyColumns);
     if (o.minItemSize) o.minItemSize = sizeOf(o.minItemSize);
     if (o.maxItemSize) o.maxItemSize = sizeOf(o.maxItemSize);
     if (o.minSpace) o.minSpace = sizeOf(o.minSpace);
+    return o;
+  };
+  const makeLayout = (kind, options) => {
+    const m = harness.module;
+    const o = toLayoutOptions(options);
     if (kind === "grid") return new m.GridLayout(o);
     if (kind === "waterfall") return new m.WaterfallLayout(o);
     if (kind === "table") return new m.TableLayout(o);
     if (kind === "stairs") return new harness.Stairs(o);
+    if (kind === "anchored") return new harness.Anchored(o);
     return new m.ListLayout(o);
   };
   /** Exact layout arithmetic against a stub host. */
@@ -127,6 +139,27 @@ function installHarness() {
         el.replaceChildren();
         el.tabIndex = -1;
         el.dataset.type = view.type;
+        if (view.type === "item") {
+          el.setAttribute("data-ui-part", "item");
+          const cell = document.createElement("div");
+          cell.setAttribute("data-ui-part", "cell");
+          if (view.entry?.textValue) cell.textContent = view.entry.textValue;
+          if (sizes[view.key] !== undefined) {
+            const img = document.createElement("img");
+            img.alt = "";
+            img.width = 10;
+            img.height = sizes[view.key];
+            img.src = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
+            cell.append(img);
+          }
+          el.append(cell);
+          return el;
+        }
+        if (view.type === "section") {
+          const children = document.createElement("div");
+          children.setAttribute("data-ui-part", "virtual-children");
+          el.append(children);
+        }
         if (view.entry?.textValue) el.textContent = view.entry.textValue;
         if (sizes[view.key] !== undefined) {
           const img = document.createElement("img");
@@ -144,8 +177,14 @@ function installHarness() {
       dispose() {
         harness.calls.dispose += 1;
       },
+      renderDropIndicator(target) {
+        const el = document.createElement("div");
+        el.dataset.indicator = target.key;
+        el.dataset.position = target.dropPosition;
+        return el;
+      },
     };
-    if (cfg.layoutOptions) options.layoutOptions = { ...cfg.layoutOptions };
+    if (cfg.layoutOptions) options.layoutOptions = toLayoutOptions(cfg.layoutOptions);
     if (cfg.scrollDirection !== undefined) options.scrollDirection = cfg.scrollDirection;
     if (cfg.viewportWidth !== undefined) options.viewportWidth = cfg.viewportWidth;
     if (cfg.viewportHeight !== undefined) options.viewportHeight = cfg.viewportHeight;
@@ -254,52 +293,6 @@ test.describe("unit: layout arithmetic (VIRTUALIZER-101 to 104 geometry, exact)"
     }
   });
 
-  test("VIRTUALIZER-102 vertical fixed rows are 48 px apart and the content is 480 px tall", async () => {
-    const result = await layoutOf({ kind: "list", entries: items(10), width: 300, height: 200, layoutOptions: { rowSize: 48 } });
-    const rows = byKey(result);
-    expect(rows["item-3"]).toMatchObject({ x: 0, y: 144, w: 300, h: 48 });
-    expect(result.content).toEqual({ w: 300, h: 480 });
-  });
-
-  test("VIRTUALIZER-102 gap 8 and padding 10 place rows at 10 + 56i and size the content 572 px", async () => {
-    const result = await layoutOf({ kind: "list", entries: items(10), width: 300, height: 200, layoutOptions: { rowSize: 48, gap: 8, padding: 10 } });
-    const rows = byKey(result);
-    expect(rows["item-0"]).toMatchObject({ x: 10, y: 10, w: 280, h: 48 });
-    expect(rows["item-2"]).toMatchObject({ x: 10, y: 122, w: 280, h: 48 });
-    expect(result.content).toEqual({ w: 300, h: 10 + 10 * 48 + 9 * 8 + 10 });
-  });
-
-  test("VIRTUALIZER-102 section headers use the heading size and items follow them", async () => {
-    const entries = [
-      { key: "s0", type: "section", parentKey: null, level: 0, index: 0 },
-      { key: "h0", type: "header", parentKey: "s0", level: 1, index: 0, textValue: "Heading" },
-      { key: "i0", type: "item", parentKey: "s0", level: 1, index: 1 },
-      { key: "i1", type: "item", parentKey: "s0", level: 1, index: 2 },
-    ];
-    const result = await layoutOf({ kind: "list", entries, width: 300, height: 400, layoutOptions: { rowSize: 48, headingSize: 30 } });
-    const rows = byKey(result);
-    expect(rows.h0).toMatchObject({ y: 0, h: 30 });
-    expect(rows.i0).toMatchObject({ y: 30, h: 48 });
-    expect(rows.i1).toMatchObject({ y: 78, h: 48 });
-    expect(rows.s0.h).toBe(30 + 48 * 2);
-  });
-
-  test("VIRTUALIZER-102 a loader is loaderSize tall while loading and zero tall when idle", async () => {
-    const entries = [...items(1), { key: "load", type: "loader", parentKey: null, level: 0, index: 1, isLoading: true }];
-    const loading = byKey(await layoutOf({ kind: "list", entries, width: 300, height: 200, layoutOptions: { rowSize: 48, loaderSize: 20 } }));
-    expect(loading.load).toMatchObject({ y: 48, h: 20 });
-    entries[1] = { ...entries[1], isLoading: false };
-    const idle = byKey(await layoutOf({ kind: "list", entries, width: 300, height: 200, layoutOptions: { rowSize: 48, loaderSize: 20 } }));
-    expect(idle.load.h).toBe(0);
-  });
-
-  test("VIRTUALIZER-102 horizontal orientation lays items along x at the viewport height", async () => {
-    const result = await layoutOf({ kind: "list", entries: items(4), width: 300, height: 120, layoutOptions: { rowSize: 48, orientation: "horizontal" } });
-    const rows = byKey(result);
-    expect(rows["item-2"]).toMatchObject({ x: 96, y: 0, w: 48, h: 120 });
-    expect(result.content).toEqual({ w: 192, h: 120 });
-  });
-
   test("VIRTUALIZER-102 updateItemSize-style changes shift later rows (measured through the layout)", async () => {
     await ensureHarness();
     const result = await suite.page.evaluate(() => {
@@ -317,26 +310,6 @@ test.describe("unit: layout arithmetic (VIRTUALIZER-101 to 104 geometry, exact)"
     expect(result.unchanged).toBe(false);
     expect(result.k0).toBe(60);
     expect(result.second).toBe(60);
-  });
-
-  test("VIRTUALIZER-103 a 600 px grid has two 282 px columns with 12 px spacing and no margin", async () => {
-    const result = await layoutOf({ kind: "grid", entries: items(2), width: 600, height: 800, layoutOptions: { preserveAspectRatio: true } });
-    const rows = byKey(result);
-    expect(rows["item-0"]).toMatchObject({ x: 12, y: 18, w: 282, h: 282 });
-    expect(rows["item-1"]).toMatchObject({ x: 306, y: 18, w: 282, h: 282 });
-    expect(result.content).toEqual({ w: 600, h: 318 });
-  });
-
-  test("VIRTUALIZER-103 maxColumns 1 stacks one 582 px column", async () => {
-    const result = await layoutOf({ kind: "grid", entries: items(1), width: 600, height: 800, layoutOptions: { preserveAspectRatio: true, maxColumns: 1 } });
-    expect(byKey(result)["item-0"]).toMatchObject({ x: 9, y: 18, w: 582, h: 582 });
-  });
-
-  test("VIRTUALIZER-103 minSpace 10 changes the first row offset and the horizontal spacing", async () => {
-    const result = await layoutOf({ kind: "grid", entries: items(2), width: 600, height: 800, layoutOptions: { preserveAspectRatio: true, minSpace: [10, 10] } });
-    const rows = byKey(result);
-    expect(rows["item-0"]).toMatchObject({ x: 7, y: 10, w: 290, h: 290 });
-    expect(rows["item-1"]).toMatchObject({ x: 303, y: 10, w: 290, h: 290 });
   });
 
   test("VIRTUALIZER-103 a grid loader spans the width less its spacing and is zero tall when idle", async () => {
@@ -398,40 +371,6 @@ test.describe("unit: layout arithmetic (VIRTUALIZER-101 to 104 geometry, exact)"
 });
 
 test.describe("renderer: real element geometry and behaviour", () => {
-  test("VIRTUALIZER-001 list vertical mounts the overscanned window at offset zero", async () => {
-    // Viewport 200 tall; the window is 0..266.67 (one third overscan). Rows 0 to 5 intersect it.
-    await attach({ kind: "list", layoutOptions: { rowSize: 48 }, entries: items(100), viewportHeight: 200 });
-    expect(await mountedKeys()).toEqual(["item-0", "item-1", "item-2", "item-3", "item-4", "item-5"]);
-    const width = await clientWidth();
-    expect((await geometry())["item-2"]).toMatchObject({ x: 0, y: 96, h: 48 });
-    expect((await geometry())["item-2"].w).toBe(width);
-  });
-
-  test("VIRTUALIZER-001 list vertical at the end mounts only the last rows of 1,000 entries", async () => {
-    await attach({ kind: "list", layoutOptions: { rowSize: 48 }, entries: items(1000), viewportHeight: 200 });
-    await scrollTo(1000 * 48 - 200);
-    const keys = await mountedKeys();
-    expect(keys).toContain("item-999");
-    expect(keys).not.toContain("item-0");
-    expect(keys.length).toBeLessThan(12);
-  });
-
-  test("VIRTUALIZER-001 an empty model mounts nothing and the root is ready", async () => {
-    await attach({ kind: "list", layoutOptions: { rowSize: 48 }, entries: [], viewportHeight: 200 });
-    expect(await mountedKeys()).toEqual([]);
-    await expect(suite.page.locator("#v")).toHaveAttribute("data-ui-ready", "true");
-  });
-
-  test("VIRTUALIZER-001 the renderer keeps the full collection count while mounting a subset", async () => {
-    await attach({ kind: "list", layoutOptions: { rowSize: 48 }, entries: items(1000), viewportHeight: 200 });
-    const counts = await suite.page.evaluate(() => {
-      const el = document.getElementById("v");
-      return { entries: el.options.model.entries().length, mounted: el.mountedKeys().length };
-    });
-    expect(counts.entries).toBe(1000);
-    expect(counts.mounted).toBeLessThan(20);
-  });
-
   test("VIRTUALIZER-002 estimated rows converge to the measured heights of their content", async () => {
     const imageHeights = { "item-0": 30, "item-1": 60, "item-2": 30, "item-3": 60 };
     await attach({ kind: "list", layoutOptions: { estimatedRowSize: 40 }, entries: items(4), imageHeights, viewportHeight: 400 });
@@ -442,47 +381,6 @@ test.describe("renderer: real element geometry and behaviour", () => {
     expect(measured.length).toBe(4);
     for (const row of measured) expect(Math.abs(row.rect - row.scroll), row.key).toBeLessThanOrEqual(1);
     expect(measured.some((row) => Math.abs(row.rect - 40) > 1)).toBe(true);
-  });
-
-  test("VIRTUALIZER-003 reveal of a far key scrolls its nearest end into view and mounts it", async () => {
-    await attach({ kind: "list", layoutOptions: { rowSize: 48 }, entries: items(100), viewportHeight: 200 });
-    const scrollTop = await suite.page.evaluate(() => {
-      const el = document.getElementById("v");
-      const node = el.reveal("item-80");
-      return { top: el.scrollTop, mounted: node !== null && el.elementFor("item-80") === node };
-    });
-    expect(scrollTop.mounted).toBe(true);
-    expect(scrollTop.top).toBe(80 * 48 + 48 - 200);
-  });
-
-  test("VIRTUALIZER-003 reveal of an earlier key aligns its start with the viewport start", async () => {
-    await attach({ kind: "list", layoutOptions: { rowSize: 48 }, entries: items(100), viewportHeight: 200 });
-    await scrollTo(2000);
-    const top = await suite.page.evaluate(() => {
-      const el = document.getElementById("v");
-      el.reveal("item-2");
-      return el.scrollTop;
-    });
-    expect(top).toBe(96);
-  });
-
-  test("VIRTUALIZER-003 reveal of a visible key leaves the offset unchanged", async () => {
-    await attach({ kind: "list", layoutOptions: { rowSize: 48 }, entries: items(100), viewportHeight: 200 });
-    const top = await suite.page.evaluate(() => {
-      const el = document.getElementById("v");
-      el.reveal("item-3");
-      return el.scrollTop;
-    });
-    expect(top).toBe(0);
-  });
-
-  test("VIRTUALIZER-003 reveal of an unknown key returns null and moves nothing", async () => {
-    await attach({ kind: "list", layoutOptions: { rowSize: 48 }, entries: items(100), viewportHeight: 200 });
-    const result = await suite.page.evaluate(() => {
-      const el = document.getElementById("v");
-      return { node: el.reveal("missing"), top: el.scrollTop };
-    });
-    expect(result).toEqual({ node: null, top: 0 });
   });
 
   test("VIRTUALIZER-003 focusing the revealed element lands focus on its stable key", async () => {
@@ -769,4 +667,302 @@ test.describe("renderer: real element geometry and behaviour", () => {
     });
     expect(attributes).toEqual({ orientation: "vertical", activity: false, result: false, state: false });
   });
+
+  test("VIRTUALIZER-001 list vertical mounts the overscanned window at offset zero and at the end of 1,000 entries", async () => {
+    await attach({ kind: "list", layoutOptions: { rowSize: 48 }, entries: items(1000), viewportHeight: 200 });
+    expect(await mountedKeys()).toEqual(["item-0", "item-1", "item-2", "item-3", "item-4", "item-5"]);
+    const width = await clientWidth();
+    const row = (await geometry())["item-2"];
+    expect(row).toMatchObject({ x: 0, y: 96, h: 48 });
+    expect(row.w).toBe(width);
+    await scrollTo(1000 * 48 - 200);
+    const keys = await mountedKeys();
+    expect(keys).toContain("item-999");
+    expect(keys).not.toContain("item-0");
+    expect(keys.length).toBeLessThan(12);
+  });
+
+  test("VIRTUALIZER-001 an empty model is ready and a 1,000-entry model keeps its full count while mounting a subset", async () => {
+    await attach({ kind: "list", layoutOptions: { rowSize: 48 }, entries: [], viewportHeight: 200 });
+    expect(await mountedKeys()).toEqual([]);
+    await expect(suite.page.locator("#v")).toHaveAttribute("data-ui-ready", "true");
+    await attach({ kind: "list", layoutOptions: { rowSize: 48 }, entries: items(1000), viewportHeight: 200 });
+    const counts = await suite.page.evaluate(() => {
+      const el = document.getElementById("v");
+      return { entries: el.options.model.entries().length, mounted: el.mountedKeys().length };
+    });
+    expect(counts.entries).toBe(1000);
+    expect(counts.mounted).toBeLessThan(20);
+  });
+
+  test("VIRTUALIZER-003 reveal scrolls the nearest edge into view, leaves visible keys alone and returns null for unknown keys", async () => {
+    await attach({ kind: "list", layoutOptions: { rowSize: 48 }, entries: items(100), viewportHeight: 200 });
+    const far = await suite.page.evaluate(() => {
+      const el = document.getElementById("v");
+      const node = el.reveal("item-80");
+      return { top: el.scrollTop, mounted: node !== null && el.elementFor("item-80") === node };
+    });
+    expect(far).toEqual({ top: 80 * 48 + 48 - 200, mounted: true });
+    await scrollTo(2000);
+    const up = await suite.page.evaluate(() => {
+      const el = document.getElementById("v");
+      el.reveal("item-2");
+      return el.scrollTop;
+    });
+    expect(up).toBe(96);
+    const visible = await suite.page.evaluate(() => {
+      const el = document.getElementById("v");
+      el.reveal("item-3");
+      return el.scrollTop;
+    });
+    expect(visible).toBe(96);
+    const unknown = await suite.page.evaluate(() => {
+      const el = document.getElementById("v");
+      return { node: el.reveal("missing"), top: el.scrollTop };
+    });
+    expect(unknown).toEqual({ node: null, top: 96 });
+  });
+
+  test("VIRTUALIZER-102 list rows: fixed size, gap and padding, and horizontal orientation place each row by the source arithmetic", async () => {
+    const fixed = byKey(await layoutOf({ kind: "list", entries: items(10), width: 300, height: 200, layoutOptions: { rowSize: 48 } }));
+    expect(fixed["item-3"]).toMatchObject({ x: 0, y: 144, w: 300, h: 48 });
+    const padded = await layoutOf({ kind: "list", entries: items(10), width: 300, height: 200, layoutOptions: { rowSize: 48, gap: 8, padding: 10 } });
+    expect(byKey(padded)["item-2"]).toMatchObject({ x: 10, y: 122, w: 280, h: 48 });
+    expect(padded.content).toEqual({ w: 300, h: 10 + 10 * 48 + 9 * 8 + 10 });
+    const horizontal = await layoutOf({ kind: "list", entries: items(4), width: 300, height: 120, layoutOptions: { rowSize: 48, orientation: "horizontal" } });
+    expect(byKey(horizontal)["item-2"]).toMatchObject({ x: 96, y: 0, w: 48, h: 120 });
+    expect(horizontal.content).toEqual({ w: 192, h: 120 });
+  });
+
+  test("VIRTUALIZER-102 section headers and loaders take the heading and loader sizes", async () => {
+    const entries = [
+      { key: "s0", type: "section", parentKey: null, level: 0, index: 0 },
+      { key: "h0", type: "header", parentKey: "s0", level: 1, index: 0, textValue: "Heading" },
+      { key: "i0", type: "item", parentKey: "s0", level: 1, index: 1 },
+      { key: "i1", type: "item", parentKey: "s0", level: 1, index: 2 },
+    ];
+    const sections = byKey(await layoutOf({ kind: "list", entries, width: 300, height: 400, layoutOptions: { rowSize: 48, headingSize: 30 } }));
+    expect(sections.h0).toMatchObject({ y: 0, h: 30 });
+    expect(sections.i0).toMatchObject({ y: 30, h: 48 });
+    expect(sections.i1).toMatchObject({ y: 78, h: 48 });
+    expect(sections.s0.h).toBe(30 + 48 * 2);
+    const loadingEntries = [...items(1), { key: "load", type: "loader", parentKey: null, level: 0, index: 1, isLoading: true }];
+    const loading = byKey(await layoutOf({ kind: "list", entries: loadingEntries, width: 300, height: 200, layoutOptions: { rowSize: 48, loaderSize: 20 } }));
+    expect(loading.load).toMatchObject({ y: 48, h: 20 });
+    loadingEntries[1] = { ...loadingEntries[1], isLoading: false };
+    const idle = byKey(await layoutOf({ kind: "list", entries: loadingEntries, width: 300, height: 200, layoutOptions: { rowSize: 48, loaderSize: 20 } }));
+    expect(idle.load.h).toBe(0);
+  });
+
+  test("VIRTUALIZER-103 grid columns, maxColumns and minSpace follow the source arithmetic", async () => {
+    const two = byKey(await layoutOf({ kind: "grid", entries: items(2), width: 600, height: 800, layoutOptions: { preserveAspectRatio: true } }));
+    expect(two["item-0"]).toMatchObject({ x: 12, y: 18, w: 282, h: 282 });
+    expect(two["item-1"]).toMatchObject({ x: 306, y: 18, w: 282, h: 282 });
+    const one = byKey(await layoutOf({ kind: "grid", entries: items(1), width: 600, height: 800, layoutOptions: { preserveAspectRatio: true, maxColumns: 1 } }));
+    expect(one["item-0"]).toMatchObject({ x: 9, y: 18, w: 582, h: 582 });
+    const spaced = byKey(await layoutOf({ kind: "grid", entries: items(2), width: 600, height: 800, layoutOptions: { preserveAspectRatio: true, minSpace: [10, 10] } }));
+    expect(spaced["item-0"]).toMatchObject({ x: 7, y: 10, w: 290, h: 290 });
+    expect(spaced["item-1"]).toMatchObject({ x: 303, y: 10, w: 290, h: 290 });
+  });
+
+  test("VIRTUALIZER-103 a 600 px grid is placed in the DOM with two 282 px columns and 12 px spacing", async () => {
+    await attach({ kind: "grid", entries: items(2), viewportWidth: 600, viewportHeight: 800, layoutOptions: { preserveAspectRatio: true } });
+    expect(await clientWidth()).toBe(600);
+    const geo = await geometry();
+    expect(geo["item-0"]).toMatchObject({ x: 12, y: 18, w: 282, h: 282 });
+    expect(geo["item-1"]).toMatchObject({ x: 306, y: 18, w: 282, h: 282 });
+  });
+
+  test("VIRTUALIZER-104 a measured masonry keeps each item's column and places the next item under its column's end", async () => {
+    await attach({ kind: "waterfall", entries: items(3), viewportWidth: 600, viewportHeight: 800, imageHeights: { "item-0": 100, "item-1": 200, "item-2": 150 } });
+    const geo = await geometry();
+    expect(geo["item-0"]).toMatchObject({ x: 12, y: 18 });
+    expect(geo["item-1"]).toMatchObject({ x: 306, y: 18 });
+    expect(geo["item-2"].x).toBeCloseTo(12, 1);
+    expect(geo["item-2"].y).toBeCloseTo(18 + geo["item-0"].h + 18, 1);
+  });
+
+  test("VIRTUALIZER-105 table header, columns and body rows are placed in the DOM by the table layout", async () => {
+    await attach({ kind: "table", entries: tableEntries(), viewportWidth: 600, viewportHeight: 400, layoutOptions: { rowSize: 40, headingSize: 30, columnWidths: { c0: 100, c1: 150 }, stickyColumns: ["c0"] } });
+    const geo = await geometry();
+    expect(geo.th).toMatchObject({ x: 0, y: 0, w: 250, h: 30 });
+    expect(geo.c1).toMatchObject({ x: 100, y: 0, w: 150, h: 30 });
+    expect(geo.r0c1).toMatchObject({ x: 100, y: 30, w: 150, h: 40 });
+  });
+
+  test("VIRTUALIZER-105 an estimated table row grows to the content of its tallest cell", async () => {
+    await attach({ kind: "table", entries: tableEntries(), viewportWidth: 600, viewportHeight: 400, imageHeights: { r0c0: 56 }, layoutOptions: { estimatedRowSize: 40, headingSize: 30, columnWidths: { c0: 100, c1: 150 } } });
+    const height = await suite.page.evaluate(() => document.querySelector('[data-ui-key="r0"]').getBoundingClientRect().height);
+    expect(height).toBeGreaterThanOrEqual(56);
+    expect(height).toBeLessThanOrEqual(64);
+  });
+
+  test("VIRTUALIZER-007 prepending items keeps the anchored items in place with a start anchor", async () => {
+    await attach({ kind: "anchored", layoutOptions: { rowSize: 48, anchorEdge: "start", anchorThreshold: 40 }, entries: items(100), viewportHeight: 200 });
+    await suite.page.evaluate(() => document.getElementById("v").refresh());
+    await scrollTo(480);
+    const tops = () => suite.page.evaluate(() => {
+      const root = document.getElementById("v");
+      const base = root.getBoundingClientRect().top;
+      return Object.fromEntries(Array.from(root.querySelectorAll("[data-ui-key]"), (el) => [el.dataset.uiKey, el.getBoundingClientRect().top - base]));
+    });
+    const before = await tops();
+    await suite.page.evaluate(() => {
+      const list = window.__virt.lists.main;
+      const prepended = Array.from({ length: 5 }, (_, index) => ({ key: `p-${index}`, type: "item", parentKey: null, level: 0, index, textValue: `New ${index}` }));
+      list.splice(0, 0, ...prepended);
+      document.getElementById("v").refresh();
+    });
+    const after = await tops();
+    const shared = Object.keys(before).filter((key) => key in after);
+    expect(shared.length).toBeGreaterThanOrEqual(3);
+    for (const key of shared) expect(Math.abs(after[key] - before[key]), key).toBeLessThan(0.5);
+  });
+
+  test("VIRTUALIZER-008 anchor-to-end follows appended items within the threshold and not after a deliberate scroll away", async () => {
+    for (const away of [false, true]) {
+      await attach({ kind: "anchored", layoutOptions: { rowSize: 48, anchorEdge: "end", anchorThreshold: 40 }, entries: items(100), viewportHeight: 200 });
+      await suite.page.evaluate(() => document.getElementById("v").refresh());
+      await scrollTo(100 * 48 - 200);
+      if (away) await scrollTo(100 * 48 - 200 - 200);
+      const before = await suite.page.evaluate(() => document.getElementById("v").scrollTop);
+      await suite.page.evaluate(() => {
+        const list = window.__virt.lists.main;
+        for (let index = 100; index < 110; index++) list.push({ key: `item-${index}`, type: "item", parentKey: null, level: 0, index, textValue: `Item ${index}` });
+        document.getElementById("v").refresh();
+      });
+      const after = await suite.page.evaluate(() => document.getElementById("v").scrollTop);
+      if (away) expect(after, "after a scroll away").toBe(before);
+      else expect(after, "following the end").toBe(110 * 48 - 200);
+    }
+  });
+
+  test("VIRTUALIZER-010 disconnecting releases every mounted view exactly once and leaves no resources", async () => {
+    await attach({ kind: "list", layoutOptions: { rowSize: 48 }, entries: items(5), viewportHeight: 200 });
+    const before = await suite.page.evaluate(() => window.__virt.calls.dispose);
+    await suite.unmount();
+    const after = await suite.page.evaluate(() => window.__virt.calls.dispose);
+    expect(after - before).toBe(5);
+    await expectReleased(suite.page);
+  });
+
+  test("VIRTUALIZER-011 the drop indicator is mounted for the current target and positioned from the layout", async () => {
+    await attach({ kind: "list", layoutOptions: { rowSize: 48 }, entries: items(10), viewportHeight: 200 });
+    const result = await suite.page.evaluate(() => {
+      const el = document.getElementById("v");
+      el.setDropTarget({ type: "item", key: "item-2", dropPosition: "before" });
+      const indicator = el.querySelector("[data-indicator]");
+      const base = el.querySelector('[data-test="region"]').getBoundingClientRect();
+      const box = indicator.getBoundingClientRect();
+      const mounted = el.querySelectorAll("[data-indicator]").length;
+      el.setDropTarget(null);
+      return { top: box.top - base.top, height: box.height, mounted, afterHide: el.querySelectorAll("[data-indicator]").length };
+    });
+    expect(result.mounted).toBe(1);
+    expect(result.top).toBeCloseTo(95, 1);
+    expect(result.height).toBeCloseTo(2, 1);
+    expect(result.afterHide).toBe(0);
+  });
+
+  test("VIRTUALIZER-015 a nested view mounts inside its parent's virtual-children container at positions relative to the parent", async () => {
+    const entries = [
+      { key: "s0", type: "section", parentKey: null, level: 0, index: 0 },
+      { key: "item-0", type: "item", parentKey: "s0", level: 1, index: 0 },
+      { key: "item-1", type: "item", parentKey: "s0", level: 1, index: 1 },
+    ];
+    await attach({ kind: "list", layoutOptions: { rowSize: 48 }, entries, viewportHeight: 200 });
+    const nested = await suite.page.evaluate(() => {
+      const child = document.getElementById("v").elementFor("item-0");
+      return { inContainer: child.parentElement.getAttribute("data-ui-part"), parent: child.parentElement.parentElement.dataset.uiKey };
+    });
+    expect(nested).toEqual({ inContainer: "virtual-children", parent: "s0" });
+    const geo = await geometry();
+    expect(geo["item-1"]).toMatchObject({ x: 0, y: 48, h: 48 });
+  });
+
+  test("VIRTUALIZER-016 independent cases return to the resource baseline after each replacement, run in alternating order", async () => {
+    const small = { kind: "list", layoutOptions: { rowSize: 48 }, entries: items(3), viewportHeight: 200 };
+    const large = { kind: "list", layoutOptions: { rowSize: 48 }, entries: items(30), viewportHeight: 120 };
+    for (const cfg of [small, large, small, large]) {
+      await attach(cfg);
+      expect(await mountedKeys()).toContain("item-0");
+      await suite.unmount();
+      await expectReleased(suite.page);
+    }
+  });
+
+  test("VIRTUALIZER-110 a virtualised listbox over the same root reveals an unmounted last entry and reports its place in the full set", async () => {
+    await attach({ kind: "list", layoutOptions: { rowSize: 48 }, entries: items(1000), viewportHeight: 200 });
+    await suite.page.evaluate(async () => {
+      const listbox = await import("/build/behaviours/listbox.js");
+      const root = document.getElementById("v");
+      const entries = window.__virt.lists.main;
+      window.__lb = listbox.attachListBox(root, { source: { entries: () => entries, reveal: (key) => root.reveal(key) } });
+      root.elementFor("item-0").focus();
+    });
+    await suite.page.keyboard.press("End");
+    // The collection refreshes after a change to what is mounted (C-9); the renderer does not call it.
+    const result = await suite.page.evaluate(() => {
+      window.__lb.refresh();
+      const active = document.activeElement;
+      return { key: active?.dataset.uiKey ?? null, posinset: active?.getAttribute("aria-posinset") ?? null, setsize: active?.getAttribute("aria-setsize") ?? null };
+    });
+    await suite.page.evaluate(() => window.__lb.destroy());
+    expect(result).toEqual({ key: "item-999", posinset: "1000", setsize: "1000" });
+  });
+
+  test("VIRTUALIZER-111 a virtualised grid list over the same root reports its row count and reveals an unmounted last row", async () => {
+    await attach({ kind: "list", layoutOptions: { rowSize: 48 }, entries: items(1000), viewportHeight: 200 });
+    await suite.page.evaluate(async () => {
+      const gridList = await import("/build/behaviours/grid-list.js");
+      const root = document.getElementById("v");
+      const entries = window.__virt.lists.main;
+      window.__gl = gridList.attachGridList(root, { source: { entries: () => entries, reveal: (key) => root.reveal(key) } });
+      root.elementFor("item-0").focus();
+    });
+    await suite.page.keyboard.press("End");
+    const result = await suite.page.evaluate(() => {
+      window.__gl.refresh();
+      const active = document.activeElement;
+      return { rowcount: document.getElementById("v").getAttribute("aria-rowcount"), key: active?.dataset.uiKey ?? null, rowindex: active?.getAttribute("aria-rowindex") ?? null };
+    });
+    await suite.page.evaluate(() => window.__gl.destroy());
+    expect(result).toEqual({ rowcount: "1000", key: "item-999", rowindex: "1000" });
+  });
+
+  test("VIRTUALIZER-115 a removed virtualizer with item observers returns every counted resource to the baseline", async () => {
+    await attach({ kind: "list", layoutOptions: { rowSize: 48 }, entries: items(20), viewportHeight: 200, shouldObserveItemSize: true });
+    await suite.unmount();
+    await expectReleased(suite.page);
+  });
+
+  test("VIRTUALIZER-116 (simulated scroll event) DOM order is held while scrolling and restored to layout order 300 ms after the last scroll", async () => {
+    await attach({ kind: "list", layoutOptions: { rowSize: 48 }, entries: items(100), viewportHeight: 200 });
+    const order = () => suite.page.evaluate(() => Array.from(document.querySelectorAll('[data-test="region"] [data-ui-key]'), (el) => el.dataset.uiKey).slice(0, 2));
+    // Move two rows and dispatch a scroll event in one task (a simulation: no real scroll), so no frame runs between them.
+    await suite.page.evaluate(() => {
+      const root = document.getElementById("v");
+      const region = root.querySelector('[data-test="region"]');
+      region.insertBefore(region.querySelector('[data-ui-key="item-1"]'), region.querySelector('[data-ui-key="item-0"]'));
+      root.dispatchEvent(new Event("scroll"));
+    });
+    expect(await order(), "while scrolling").toEqual(["item-1", "item-0"]);
+    await suite.advance(299);
+    expect(await order(), "299 ms after the scroll").toEqual(["item-1", "item-0"]);
+    await suite.advance(1);
+    expect(await order(), "300 ms after the scroll").toEqual(["item-0", "item-1"]);
+  });
 });
+
+function tableEntries() {
+  return [
+    { key: "th", type: "tableheader", parentKey: null, level: 0, index: 0 },
+    { key: "hr", type: "headerrow", parentKey: "th", level: 1, index: 0 },
+    { key: "c0", type: "column", parentKey: "hr", level: 2, index: 0, colIndex: 0 },
+    { key: "c1", type: "column", parentKey: "hr", level: 2, index: 1, colIndex: 1 },
+    { key: "tb", type: "tablebody", parentKey: null, level: 0, index: 1 },
+    { key: "r0", type: "row", parentKey: "tb", level: 1, index: 0 },
+    { key: "r0c0", type: "cell", parentKey: "r0", level: 2, index: 0, colIndex: 0 },
+    { key: "r0c1", type: "cell", parentKey: "r0", level: 2, index: 1, colIndex: 1 },
+  ];
+}

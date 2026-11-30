@@ -1270,3 +1270,126 @@ export class TableLayout<O extends TableLayoutOptions = TableLayoutOptions> exte
         return target;
     }
 }
+
+// ---------------------------------------------------------------------------
+// Scroll anchoring (virtualizer/ScrollAnchor.ts, pinned source). Driven by a layout's
+// optional UNSTABLE_getScrollAnchorInfo hook (amendment A-3). No built-in layout implements it.
+// ---------------------------------------------------------------------------
+
+export type ScrollAnchorAxis = 'x' | 'y';
+export interface ScrollAnchor {
+    key: string;
+    corner: RectCorner;
+    offset: number;
+}
+
+const dimensionOf = (axis: ScrollAnchorAxis): 'width' | 'height' => (axis === 'x' ? 'width' : 'height');
+
+export function computeScrollAnchorTarget(
+    anchor: ScrollAnchor,
+    axis: ScrollAnchorAxis,
+    getLayoutInfo: (key: string) => LayoutInfo | null,
+    visibleRect: Rect,
+    contentSize: Size,
+): number | null {
+    const finalInfo = getLayoutInfo(anchor.key);
+    if (!finalInfo) return null;
+    const adjustment = finalInfo.rect[anchor.corner][axis] - visibleRect[axis] - anchor.offset;
+    if (adjustment === 0) return null;
+    const target = visibleRect[axis] + adjustment;
+    const dimension = dimensionOf(axis);
+    const max = Math.max(0, contentSize[dimension] - visibleRect[dimension]);
+    const clamped = Math.max(0, Math.min(max, target));
+    return clamped !== visibleRect[axis] ? clamped : null;
+}
+
+export function captureScrollAnchor(
+    edge: 'start' | 'end',
+    axis: ScrollAnchorAxis,
+    visibleRect: Rect,
+    visibleLayoutInfos: Iterable<[string, LayoutInfo]>,
+    isAnchorable: (info: LayoutInfo) => boolean = () => true,
+): ScrollAnchor | null {
+    const dimension = dimensionOf(axis);
+    const corner: RectCorner = axis === 'x' ? (edge === 'end' ? 'topLeft' : 'topRight') : edge === 'end' ? 'topLeft' : 'bottomLeft';
+    const viewportExtent = visibleRect[dimension];
+    let best: ScrollAnchor | null = null;
+    let fallback: ScrollAnchor | null = null;
+    for (const [key, info] of visibleLayoutInfos) {
+        if (!info || !isAnchorable(info)) continue;
+        const overlap = info.rect.intersection(visibleRect)[dimension];
+        if (info.rect.area <= 0 || overlap <= 0) continue;
+        const offset = info.rect[corner][axis] - visibleRect[axis];
+        const leadingEdgeVisible = edge === 'end' ? offset >= 0 : offset <= viewportExtent;
+        if (leadingEdgeVisible) {
+            if (!best || (edge === 'end' ? offset < best.offset : offset > best.offset)) best = { key, corner, offset };
+        } else if (!fallback || (edge === 'end' ? offset > fallback.offset : offset < fallback.offset)) {
+            fallback = { key, corner, offset };
+        }
+    }
+    return best ?? fallback;
+}
+
+function edgeSnapTarget(edge: 'start' | 'end', axis: ScrollAnchorAxis, contentSize: Size, previousVisibleRect: Rect): number {
+    if (edge === 'start') return 0;
+    const dimension = dimensionOf(axis);
+    return Math.max(0, contentSize[dimension] - previousVisibleRect[dimension]);
+}
+
+function isNearEdge(visibleRect: Rect, contentSize: Size, edge: 'start' | 'end', axis: ScrollAnchorAxis, threshold: number): boolean {
+    if (edge === 'start') return visibleRect[axis] <= threshold;
+    const dimension = dimensionOf(axis);
+    return contentSize[dimension] - (visibleRect[axis] + visibleRect[dimension]) <= threshold;
+}
+
+function withOffset(axis: ScrollAnchorAxis, target: number, previous: Rect): Rect {
+    return axis === 'x' ? new Rect(target, previous.y, previous.width, previous.height) : new Rect(previous.x, target, previous.width, previous.height);
+}
+
+export class ScrollAnchorTracker {
+    private hasSnappedToEdge = false;
+
+    /** Forget the first-layout flag, for example when the layout instance changes. */
+    reset(): void {
+        this.hasSnappedToEdge = false;
+    }
+
+    captureBeforeLayout(info: ScrollAnchorInfo | null, preLayoutInfos: Iterable<[string, LayoutInfo]>, visibleRect: Rect): ScrollAnchor | null {
+        if (!info) return null;
+        return captureScrollAnchor(info.edge, info.axis, visibleRect, preLayoutInfos, info.isAnchorable);
+    }
+
+    /** The post-layout decision (source ScrollAnchorTracker.resolveAfterLayout). Returns the new offset or null. */
+    resolveAfterLayout(options: {
+        anchorInfo: ScrollAnchorInfo | null;
+        anchor: ScrollAnchor | null;
+        previousVisibleRect: Rect;
+        previousContentSize: Size;
+        contentSize: Size;
+        itemSizeChanged: boolean;
+        getLayoutInfo: (key: string) => LayoutInfo | null;
+        changeIsAtEdge: boolean;
+    }): Rect | null {
+        const { anchorInfo, anchor, previousVisibleRect, previousContentSize, contentSize, itemSizeChanged, getLayoutInfo, changeIsAtEdge } = options;
+        if (!anchorInfo || previousVisibleRect.area === 0) return null;
+        const axis = anchorInfo.axis;
+        const dimension = dimensionOf(axis);
+        const contentSizeDelta = contentSize[dimension] - previousContentSize[dimension];
+        const isFirstAnchoredLayout = !this.hasSnappedToEdge;
+        this.hasSnappedToEdge = true;
+        if (!(isFirstAnchoredLayout || contentSizeDelta !== 0 || itemSizeChanged)) return null;
+        const wasNearAnchorEdge = isFirstAnchoredLayout || isNearEdge(previousVisibleRect, previousContentSize, anchorInfo.edge, axis, anchorInfo.threshold);
+        const effectiveAnchor = isFirstAnchoredLayout ? null : anchor;
+        const effectiveChangeIsAtEdge = isFirstAnchoredLayout || changeIsAtEdge;
+        const followEdge = wasNearAnchorEdge && itemSizeChanged && contentSizeDelta !== 0 && effectiveChangeIsAtEdge;
+        if (effectiveAnchor && !followEdge) {
+            const target = computeScrollAnchorTarget(effectiveAnchor, axis, getLayoutInfo, previousVisibleRect, contentSize);
+            if (target != null) return withOffset(axis, target, previousVisibleRect);
+        }
+        if (wasNearAnchorEdge && (!itemSizeChanged || contentSizeDelta !== 0) && effectiveChangeIsAtEdge) {
+            const target = withOffset(axis, edgeSnapTarget(anchorInfo.edge, axis, contentSize, previousVisibleRect), previousVisibleRect);
+            return target.equals(previousVisibleRect) ? null : target;
+        }
+        return null;
+    }
+}

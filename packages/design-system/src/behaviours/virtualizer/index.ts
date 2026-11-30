@@ -31,9 +31,11 @@ import {
     LayoutInfo,
     Point,
     Rect,
+    ScrollAnchorTracker,
     Size,
     VirtualCollection,
     type LayoutHost,
+    type ScrollAnchorInfo,
     type VirtualEntry,
     type VirtualModel,
 } from '../../internal/virtual';
@@ -90,6 +92,8 @@ export interface VirtualizerHandle extends Controller<VirtualizerOptions> {
     keyAtPoint(clientX: number, clientY: number): string | null;
     dropTargetAtPoint(clientX: number, clientY: number, isValid: (target: DropTarget) => boolean): DropTarget | null;
     scrollBy(dx: number, dy: number): void;
+    /** Show the drop indicator for `target` (renderDropIndicator), or hide it with `null`. */
+    setDropTarget(target: ItemDropTarget | null): void;
     destroy(): void;
 }
 
@@ -191,6 +195,12 @@ export function attachVirtualizer(root: HTMLElement, initial: VirtualizerOptions
     let scrollRelease: (() => void) | null = null;
     let velocity = new Point();
     let velocityStart = 0;
+    const tracker = new ScrollAnchorTracker();
+    let anchorInfo: ScrollAnchorInfo | null = null;
+    let hadItemResize = false;
+    let batchIncludedEdgeContent = false;
+    let foreignReported = false;
+    let indicator: { el: HTMLElement; target: ItemDropTarget } | null = null;
     const host: LayoutHost = {
         get collection() {
             return collection;
@@ -308,22 +318,33 @@ export function attachVirtualizer(root: HTMLElement, initial: VirtualizerOptions
     function poolKey(parentKey: string | null, type: string): string {
         return `${parentKey ?? ''}\u0000${type}`;
     }
-    function measureSize(el: HTMLElement, horizontal: boolean): Size {
-        // Transient: clear the main dimension to read the intrinsic size, then restore the exact value.
-        const prop = horizontal ? 'width' : 'height';
-        const previous = el.style.getPropertyValue(prop);
-        el.style.setProperty(prop, '');
-        const measuredSize = new Size(el.scrollWidth, el.scrollHeight);
-        if (previous) el.style.setProperty(prop, previous);
-        else el.style.removeProperty(prop);
-        return measuredSize;
+    /** Direct nested views of `el` (inside `virtual-children` when the host supplies one). */
+    function childViewElements(el: HTMLElement): HTMLElement[] {
+        return Array.from(el.querySelectorAll<HTMLElement>(':scope > [data-ui-key], :scope > [data-ui-part="virtual-children"] > [data-ui-key]'));
     }
-    function position(rec: Mounted, info: LayoutInfo): void {
-        const parent = info.parentKey !== null ? mounted.get(info.parentKey)?.info : undefined;
+    /**
+     * The intrinsic main size of a view. The view and its nested views are cleared together, so an
+     * absolutely positioned child (a table cell) reports its content, and the row grows to its tallest cell.
+     * Transient: every cleared value is restored before returning.
+     */
+    function measureSize(el: HTMLElement, horizontal: boolean): Size {
+        const prop = horizontal ? 'width' : 'height';
+        const targets = [el, ...childViewElements(el)];
+        const saved = targets.map((target) => target.style.getPropertyValue(prop));
+        for (const target of targets) target.style.setProperty(prop, '');
+        const own = new Size(el.scrollWidth, el.scrollHeight);
+        let main = horizontal ? own.width : own.height;
+        for (const child of targets.slice(1)) main = Math.max(main, horizontal ? child.scrollWidth : child.scrollHeight);
+        targets.forEach((target, index) => {
+            if (saved[index]) target.style.setProperty(prop, saved[index]);
+            else target.style.removeProperty(prop);
+        });
+        return horizontal ? new Size(main, own.height) : new Size(own.width, main);
+    }
+    function positionEl(el: HTMLElement, info: LayoutInfo, parent: LayoutInfo | undefined): void {
         const relative = parent !== undefined && !(parent.allowOverflow && info.isSticky);
         const x = info.rect.x - (relative ? parent!.rect.x : 0);
         const y = info.rect.y - (relative ? parent!.rect.y : 0);
-        const el = rec.el;
         life.style(el, 'position', info.isSticky ? 'sticky' : 'absolute');
         life.style(el, 'display', info.isSticky ? 'inline-block' : null);
         if (rtl()) {
@@ -343,6 +364,10 @@ export function attachVirtualizer(root: HTMLElement, initial: VirtualizerOptions
         life.style(el, 'opacity', info.opacity !== 1 ? String(info.opacity) : null);
         life.style(el, 'transform', info.transform ?? null);
         life.style(el, 'contain', 'size layout style');
+    }
+    function position(rec: Mounted, info: LayoutInfo): void {
+        const parent = info.parentKey !== null ? mounted.get(info.parentKey)?.info : undefined;
+        positionEl(rec.el, info, parent);
     }
 
     function observeChildren(el: HTMLElement): void {
@@ -472,21 +497,49 @@ export function attachVirtualizer(root: HTMLElement, initial: VirtualizerOptions
             dirty = true;
             refreshPersisted();
         }
+        let anchorOffset = offset;
         if (dirty) {
             if (measureGeneration !== generation) {
                 measured.clear();
                 measureGeneration = generation;
             }
+            // The source relayout: capture the anchor before the layout, resolve it after (ScrollAnchor.ts).
+            const previousVisible = visible;
+            const previousContent = content;
+            anchorInfo = layout.UNSTABLE_getScrollAnchorInfo?.(options.layoutOptions) ?? null;
+            const anchor = tracker.captureBeforeLayout(
+                anchorInfo,
+                Array.from(mounted.values(), (rec): [string, LayoutInfo] => [rec.key, layout.getLayoutInfo(rec.key) ?? rec.info]),
+                visible,
+            );
             runLayout();
             life.style(region, 'width', px(content.width));
             life.style(region, 'height', px(content.height));
+            if (anchorInfo) {
+                const target = tracker.resolveAfterLayout({
+                    anchorInfo,
+                    anchor,
+                    previousVisibleRect: previousVisible,
+                    previousContentSize: previousContent,
+                    contentSize: content,
+                    itemSizeChanged: hadItemResize,
+                    getLayoutInfo: (key: string) => layout.getLayoutInfo(key),
+                    changeIsAtEdge: !hadItemResize || batchIncludedEdgeContent,
+                });
+                if (target) {
+                    writeOffset(target.x, target.y);
+                    anchorOffset = new Point(target.x, target.y);
+                }
+            }
+            hadItemResize = false;
+            batchIncludedEdgeContent = false;
         }
         // Clamp the offset to the content (source Virtualizer.relayout).
         const maxX = Math.max(0, content.width - size.width);
         const maxY = Math.max(0, content.height - size.height);
-        const x = clamp(offset.x, 0, maxX);
-        const y = clamp(offset.y, 0, maxY);
-        if (x !== offset.x || y !== offset.y) writeOffset(x, y);
+        const x = clamp(anchorOffset.x, 0, maxX);
+        const y = clamp(anchorOffset.y, 0, maxY);
+        if (x !== anchorOffset.x || y !== anchorOffset.y) writeOffset(x, y);
         visible = new Rect(x, y, size.width, size.height);
         // Velocity for overscan (source OverscanManager.setVisibleRect).
         const time = now();
@@ -536,6 +589,18 @@ export function attachVirtualizer(root: HTMLElement, initial: VirtualizerOptions
         }
         for (const info of ordered) mountOrUpdate(info);
         order = ordered.map((info) => info.key);
+        if (!foreignReported) {
+            const own = new Set<Element>(Array.from(mounted.values(), (rec) => rec.el));
+            if (indicator) own.add(indicator.el);
+            if (Array.from(region.children).some((child) => !own.has(child))) {
+                foreignReported = true;
+                reportOnce(new Error(`virtualizer render region of ${root.localName} contains an element it did not mount`));
+            }
+        }
+        if (indicator) {
+            const info = layout.getDropTargetLayoutInfo?.(indicator.target);
+            if (info) positionEl(indicator.el, info, undefined);
+        }
 
         // Measure estimated items and apply real sizes to the layout.
         const horizontal = (layout as unknown as { orientation?: string }).orientation === 'horizontal';
@@ -546,7 +611,11 @@ export function attachVirtualizer(root: HTMLElement, initial: VirtualizerOptions
             if (count >= MEASURES_PER_KEY) continue;
             measured.set(rec.key, count + 1);
             const real = measureSize(rec.el, horizontal);
-            if (layout.updateItemSize?.(rec.key, real)) changed = true;
+            if (layout.updateItemSize?.(rec.key, real)) {
+                changed = true;
+                hadItemResize = true;
+                batchIncludedEdgeContent = batchIncludedEdgeContent || (anchorInfo?.isEdgeContent?.(rec.key) ?? true);
+            }
         }
         if (changed) dirty = true;
         if (!scrolling) reorderDom();
@@ -616,6 +685,7 @@ export function attachVirtualizer(root: HTMLElement, initial: VirtualizerOptions
             layout.virtualizer = host;
             layoutOption = next.layout;
             generation++;
+            tracker.reset();
         }
         entriesRef = null;
         dirty = true;
@@ -697,6 +767,20 @@ export function attachVirtualizer(root: HTMLElement, initial: VirtualizerOptions
             writeOffset(visible.x + dx, visible.y + dy);
             settleNow();
         },
+        setDropTarget(target) {
+            if (!alive) return;
+            if (indicator) {
+                life.restoreStyles(indicator.el);
+                indicator.el.remove();
+                indicator = null;
+            }
+            if (!target || !options.renderDropIndicator) return;
+            const el = options.renderDropIndicator(target);
+            if (!el) return;
+            region.appendChild(el);
+            indicator = { el, target };
+            settleNow();
+        },
         destroy() {
             if (!alive) return;
             alive = false;
@@ -704,6 +788,11 @@ export function attachVirtualizer(root: HTMLElement, initial: VirtualizerOptions
             scrollRelease = null;
             for (const rec of Array.from(mounted.values()).sort((a, b) => b.depth - a.depth)) unmountOne(rec);
             for (const key of Array.from(sentinels.keys())) releaseSentinel(key);
+            if (indicator) {
+                life.restoreStyles(indicator.el);
+                indicator.el.remove();
+                indicator = null;
+            }
             layout.virtualizer = null;
             life.destroy();
         },
