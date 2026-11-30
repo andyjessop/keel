@@ -1318,9 +1318,32 @@
       "requirement": "Display representative RGB/HSL/HSB inputs and supported alpha values; accessible description and accepted colour data agree.",
       "brief": "components/color-swatch.md",
       "testFile": "color-swatch.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-SWATCH-001 hex colour is exposed as an image named by its colour",
+        "COLOR-SWATCH-001 rgb colour names its colour",
+        "COLOR-SWATCH-001 hsl colour names its colour",
+        "COLOR-SWATCH-001 hsb colour names its colour",
+        "COLOR-SWATCH-001 alpha input hexa keeps its transparency in the name",
+        "COLOR-SWATCH-001 alpha input rgba keeps its transparency in the name",
+        "COLOR-SWATCH-001 alpha input hsla keeps its transparency in the name",
+        "COLOR-SWATCH-001 alpha input hsba keeps its transparency in the name",
+        "COLOR-SWATCH-001 white names white",
+        "COLOR-SWATCH-001 black names black",
+        "COLOR-SWATCH-001 a Color object is accepted like its string",
+        "COLOR-SWATCH-001 readouts agree with the rendered semantics"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SWATCH-002",
@@ -1328,9 +1351,29 @@
       "requirement": "Override the generated colour name and update it dynamically without losing host naming relationships.",
       "brief": "components/color-swatch.md",
       "testFile": "color-swatch.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-SWATCH-002 colour name overrides the generated name",
+        "COLOR-SWATCH-002 colour name updates dynamically",
+        "COLOR-SWATCH-002 clearing the colour name restores the generated name",
+        "COLOR-SWATCH-002 an empty colour name counts as absent",
+        "COLOR-SWATCH-002 host aria-label is appended and follows host edits",
+        "COLOR-SWATCH-002 aria-labelledby keeps the host reference and adds the swatch itself",
+        "COLOR-SWATCH-002 a host id is kept and labelledby follows the host",
+        "COLOR-SWATCH-002 host description relationships are never touched",
+        "COLOR-SWATCH-002 a whitespace-only host label is ignored"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SWATCH-003",
@@ -1338,9 +1381,31 @@
       "requirement": "Represent an entirely transparent colour and a partially transparent colour meaningfully; alpha is not discarded.",
       "brief": "components/color-swatch.md",
       "testFile": "color-swatch.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-SWATCH-003 an alpha-zero rgba is named transparent",
+        "COLOR-SWATCH-003 an alpha-zero hex #0000 is named transparent",
+        "COLOR-SWATCH-003 an alpha-zero hex #ff000000 is named transparent",
+        "COLOR-SWATCH-003 no colour displays the transparent default",
+        "COLOR-SWATCH-003 partial alpha 0.5 is reported in the name",
+        "COLOR-SWATCH-003 partial alpha 0.25 is reported in the name",
+        "COLOR-SWATCH-003 transparent white keeps its transparency",
+        "COLOR-SWATCH-003 transparent black keeps its transparency",
+        "COLOR-SWATCH-003 an opaque colour has no transparency phrase",
+        "COLOR-SWATCH-003 alpha is kept in the colour data",
+        "COLOR-SWATCH-003 transparency percentage follows the locale"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SWATCH-004",
@@ -1348,9 +1413,25 @@
       "requirement": "Place a swatch inside a picker item and as a decorative duplicate. It adds no extra focus stop or selection notification.",
       "brief": "components/color-swatch.md",
       "testFile": "color-swatch.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-SWATCH-004 a swatch inside a picker item adds no focus stop",
+        "COLOR-SWATCH-004 a hidden decorative duplicate leaves the accessible tree unchanged",
+        "COLOR-SWATCH-004 interacting with a swatch emits no selection or value event",
+        "COLOR-SWATCH-004 a swatch projects no interactive state",
+        "COLOR-SWATCH-004 a host tabindex is never rewritten"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SWATCH-005",
@@ -1358,9 +1439,37 @@
       "requirement": "Reject unsupported strings deterministically without inventing a valid colour; no selection/form API appears.",
       "brief": "components/color-swatch.md",
       "testFile": "color-swatch.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-SWATCH-005 swatch rejects banana",
+        "COLOR-SWATCH-005 swatch rejects red",
+        "COLOR-SWATCH-005 swatch rejects #12345",
+        "COLOR-SWATCH-005 swatch rejects rgb(1, 2)",
+        "COLOR-SWATCH-005 swatch rejects hsl(210 50% 40%)",
+        "COLOR-SWATCH-005 swatch rejects hsl(1x5, 50%, 40%)",
+        "COLOR-SWATCH-005 correcting the colour attribute recovers the swatch",
+        "COLOR-SWATCH-005 an invalid attribute update keeps the previous colour",
+        "COLOR-SWATCH-005 an invalid options update keeps the previous colour",
+        "COLOR-SWATCH-005 direct attachment with an invalid colour throws and leaves nothing behind",
+        "COLOR-SWATCH-005 direct update with an invalid colour reports and keeps state",
+        "COLOR-SWATCH-005 colour of type number is rejected",
+        "COLOR-SWATCH-005 colour of type zero is rejected",
+        "COLOR-SWATCH-005 colour of type boolean is rejected",
+        "COLOR-SWATCH-005 colour of type object is rejected",
+        "COLOR-SWATCH-005 colour of type array is rejected",
+        "COLOR-SWATCH-005 the swatch has no selection or form API"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SWATCH-006",
@@ -1368,9 +1477,27 @@
       "requirement": "Update/destroy an optional dynamic binding and preserve later host content/attribute changes.",
       "brief": "components/color-swatch.md",
       "testFile": "color-swatch.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-SWATCH-006 direct attachment writes and restores owned attributes",
+        "COLOR-SWATCH-006 a host label written after attach survives destroy",
+        "COLOR-SWATCH-006 an adopted host label is written back on destroy",
+        "COLOR-SWATCH-006 later host writes to role and fill survive destroy",
+        "COLOR-SWATCH-006 host content is never replaced",
+        "COLOR-SWATCH-006 destroy is idempotent and a stale handle cannot write",
+        "COLOR-SWATCH-006 duplicate and disconnected attachments are rejected"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SWATCH-007",
@@ -1378,9 +1505,26 @@
       "requirement": "Initialise the complete native/component markup by innerHTML; verify accessible names, native/ARIA relationships, owned state attributes and readiness without loading a stylesheet. Repeat with property values assigned before custom-element upgrade where a custom element is part of this family.",
       "brief": "components/color-swatch.md",
       "testFile": "color-swatch.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-SWATCH-007 initialises from innerHTML without any stylesheet",
+        "COLOR-SWATCH-007 options assigned before upgrade are recovered",
+        "COLOR-SWATCH-007 registration is idempotent and the tag cannot be redefined",
+        "COLOR-SWATCH-007 native static markup works without the library",
+        "COLOR-SWATCH-007 the paint part is painted on attach",
+        "COLOR-SWATCH-007 the swatch writes no decorative style"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SWATCH-008",
@@ -1388,9 +1532,27 @@
       "requirement": "Replace a complete options snapshot after attachment, then replace relevant child parts under the documented refresh lifecycle. Verify stale options disappear, nested component boundaries remain excluded and one user action produces one request or notification.",
       "brief": "components/color-swatch.md",
       "testFile": "color-swatch.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-SWATCH-008 replacing options removes stale fields",
+        "COLOR-SWATCH-008 explicit option beats attribute beats default",
+        "COLOR-SWATCH-008 a later attribute change updates its option",
+        "COLOR-SWATCH-008 a replaced paint part is repainted",
+        "COLOR-SWATCH-008 a paint part added later is picked up",
+        "COLOR-SWATCH-008 nested swatch parts stay with their own instance",
+        "COLOR-SWATCH-008 one options update writes each owned attribute once"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SWATCH-009",
@@ -1398,9 +1560,22 @@
       "requirement": "For every controlled value channel, reject one request, accept another synchronously, then supply an external replacement. Assert committed value, DOM semantics and submitted value agree; an options update emits no user request. Mark non-value families not applicable with the reason.",
       "brief": "components/color-swatch.md",
       "testFile": "color-swatch.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-SWATCH-009 options updates and refresh emit no events",
+        "COLOR-SWATCH-009 there is nothing to cancel or refuse"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SWATCH-010",
@@ -1408,9 +1583,27 @@
       "requirement": "Disconnect during the family\u2019s active interaction, reconnect the same element, replace its fixture and exercise the previous target again. Verify no stale listeners, timers, observers, pointer capture, announcements or completion callbacks affect the new instance.",
       "brief": "components/color-swatch.md",
       "testFile": "color-swatch.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-SWATCH-010 a reconnected swatch is attached and ready again",
+        "COLOR-SWATCH-010 a detached swatch carries no controller writes",
+        "COLOR-SWATCH-010 a host label edited while detached is adopted on reconnect",
+        "COLOR-SWATCH-010 the previous element cannot affect a replacement",
+        "COLOR-SWATCH-010 a replacement with the same id gets no old changes",
+        "COLOR-SWATCH-010 mounting and removing leaks nothing",
+        "COLOR-SWATCH-010 an adopted swatch attaches in its new document"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SWATCH-011",
@@ -1418,9 +1611,25 @@
       "requirement": "Run two simultaneous instances and a nested composition. Their values, IDs, part queries, focus ownership and events remain independent. Destroy restores only controller-owned attributes which still equal its last write; later host changes survive.",
       "brief": "components/color-swatch.md",
       "testFile": "color-swatch.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-SWATCH-011 two swatches stay independent",
+        "COLOR-SWATCH-011 swatches in nested compositions keep their own parts",
+        "COLOR-SWATCH-011 destroy restores only attributes still equal to its last write",
+        "COLOR-SWATCH-011 host changes to other attributes survive",
+        "COLOR-SWATCH-011 swatch updates never move focus"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SWATCH-012",
@@ -1428,9 +1637,23 @@
       "requirement": "Run the case sequence twice on the same page and in a deterministic alternative order. After each innerHTML replacement, the shared leak/reset assertions return to their recorded baseline. A failure must identify its requirement ID and cannot be hidden by a whole-page reload.",
       "brief": "components/color-swatch.md",
       "testFile": "color-swatch.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-SWATCH-012 scenario list passes on the first pass",
+        "COLOR-SWATCH-012 scenario list passes again on the same page",
+        "COLOR-SWATCH-012 scenario list passes in reverse order"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SWATCH-PICKER-001",
@@ -7461,6 +7684,431 @@
       "caseIds": [],
       "status": "not-implemented",
       "evidence": []
+    },
+    {
+      "id": "COLOR-SWATCH-115",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-115 corrected options revive a failed swatch",
+        "COLOR-SWATCH-115 a corrected attribute revives a swatch that failed on options"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-101",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-101 parses hex of length 3",
+        "COLOR-SWATCH-101 parses hex of length 4",
+        "COLOR-SWATCH-101 parses hex of length 6",
+        "COLOR-SWATCH-101 parses hex of length 8",
+        "COLOR-SWATCH-101 parses rgb and rgba in each accepted form",
+        "COLOR-SWATCH-101 clamps out-of-range components",
+        "COLOR-SWATCH-101 parses hsl and hsla",
+        "COLOR-SWATCH-101 normalises hue on parse",
+        "COLOR-SWATCH-101 parses hsb and hsba",
+        "COLOR-SWATCH-101 accepts any number as alpha and clamps it",
+        "COLOR-SWATCH-101 whitespace is allowed inside but not around the value"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-102",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-102 rejects \"\"",
+        "COLOR-SWATCH-102 rejects \"banana\"",
+        "COLOR-SWATCH-102 rejects \"red\"",
+        "COLOR-SWATCH-102 rejects \"transparent\"",
+        "COLOR-SWATCH-102 rejects \"currentcolor\"",
+        "COLOR-SWATCH-102 rejects \"#\"",
+        "COLOR-SWATCH-102 rejects \"#12\"",
+        "COLOR-SWATCH-102 rejects \"#12345\"",
+        "COLOR-SWATCH-102 rejects \"#1234567\"",
+        "COLOR-SWATCH-102 rejects \"#gggggg\"",
+        "COLOR-SWATCH-102 rejects \"rgb(1, 2)\"",
+        "COLOR-SWATCH-102 rejects \"rgb(1, 2, 3, 4, 5)\"",
+        "COLOR-SWATCH-102 rejects \"rgb(1 2 3)\"",
+        "COLOR-SWATCH-102 rejects \"rgb(a, b, c)\"",
+        "COLOR-SWATCH-102 rejects \"rgb(0x10, 0, 0)\"",
+        "COLOR-SWATCH-102 rejects \"rgb(Infinity, 0, 0)\"",
+        "COLOR-SWATCH-102 rejects \"rgb(10%, 0, 0)\"",
+        "COLOR-SWATCH-102 rejects \"hsl(210 50% 40%)\"",
+        "COLOR-SWATCH-102 rejects \"hsl(210, 50, 40)\"",
+        "COLOR-SWATCH-102 rejects \"hsl(210deg, 50%, 40%)\"",
+        "COLOR-SWATCH-102 rejects \"hsl(1x5, 50%, 40%)\"",
+        "COLOR-SWATCH-102 rejects \"hsla(10, 20%, 30%)\"",
+        "COLOR-SWATCH-102 rejects \"hsl(10, 20%, 30%, 0.5)\"",
+        "COLOR-SWATCH-102 rejects \"xhsb(10, 20%, 30%)y\"",
+        "COLOR-SWATCH-102 rejects \"RGB(1, 2, 3)\"",
+        "COLOR-SWATCH-102 rejects \" #fff\"",
+        "COLOR-SWATCH-102 parseColor rejects a null",
+        "COLOR-SWATCH-102 parseColor rejects a undefined",
+        "COLOR-SWATCH-102 parseColor rejects a number",
+        "COLOR-SWATCH-102 parseColor rejects a object",
+        "COLOR-SWATCH-102 parseColor rejects a array",
+        "COLOR-SWATCH-102 no input produces a non-finite colour",
+        "COLOR-SWATCH-102 ColorError carries a reason and the input"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-103",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-103 formats an rgb colour in every format",
+        "COLOR-SWATCH-103 formats an hsl colour in every format",
+        "COLOR-SWATCH-103 formats an hsb colour in every format",
+        "COLOR-SWATCH-103 alpha bytes round trip through hexa",
+        "COLOR-SWATCH-103 hex output rounds and clamps channels",
+        "COLOR-SWATCH-103 toHexInt returns the integer form",
+        "COLOR-SWATCH-103 an unknown format throws",
+        "COLOR-SWATCH-103 css is the default string",
+        "COLOR-SWATCH-103 clone and same-space conversion are equal copies"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-104",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-104 achromatic colours convert with zero hue and saturation",
+        "COLOR-SWATCH-104 primaries and secondaries convert exactly",
+        "COLOR-SWATCH-104 hue 0 and hue 360 are the same colour",
+        "COLOR-SWATCH-104 zero and full lightness and brightness ignore hue and saturation",
+        "COLOR-SWATCH-104 rgb round trips through hsl and hsb on a full grid",
+        "COLOR-SWATCH-104 rgb round trips through hsl and hsb on seeded samples",
+        "COLOR-SWATCH-104 alpha survives every conversion"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-105",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-105 channel ranges match the specification",
+        "COLOR-SWATCH-105 channel ranges are internally consistent",
+        "COLOR-SWATCH-105 getChannelValue rejects a channel the space does not have",
+        "COLOR-SWATCH-105 withChannelValue rejects a channel the space does not have",
+        "COLOR-SWATCH-105 getChannelRange rejects a channel the space does not have",
+        "COLOR-SWATCH-105 getChannelFormatOptions rejects a channel the space does not have",
+        "COLOR-SWATCH-105 formatChannelValue rejects a channel the space does not have",
+        "COLOR-SWATCH-105 colour channels are listed per space",
+        "COLOR-SWATCH-105 withChannelValue changes one channel and nothing else",
+        "COLOR-SWATCH-105 withChannelValue clamps to the channel range",
+        "COLOR-SWATCH-105 withChannelValue wraps hue",
+        "COLOR-SWATCH-105 withChannelValue rejects non-finite and non-numeric values",
+        "COLOR-SWATCH-105 stepping by step and page size stays within range",
+        "COLOR-SWATCH-105 default colour axes per space",
+        "COLOR-SWATCH-105 colour axes honour supplied channels",
+        "COLOR-SWATCH-105 colour axes reject duplicate and foreign channels",
+        "COLOR-SWATCH-105 channel format options match the specification",
+        "COLOR-SWATCH-105 channel values format for en-US",
+        "COLOR-SWATCH-105 channel values format for other locales"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-106",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-106 colours are equal when space and channels match",
+        "COLOR-SWATCH-106 colour identity is the normalised hexa",
+        "COLOR-SWATCH-106 colours are immutable",
+        "COLOR-SWATCH-106 a structurally compatible colour is normalised",
+        "COLOR-SWATCH-106 normalizeColor rejects values that are not colours",
+        "COLOR-SWATCH-106 guards and constants match the unions"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-107",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-107 names #FFFFFF white",
+        "COLOR-SWATCH-107 names #000000 black",
+        "COLOR-SWATCH-107 names #808080 gray",
+        "COLOR-SWATCH-107 names #FF0000 vibrant red",
+        "COLOR-SWATCH-107 names #00FF00 very light vibrant green",
+        "COLOR-SWATCH-107 names #FFFF00 very light vibrant yellow",
+        "COLOR-SWATCH-107 alpha below one adds the transparency phrase",
+        "COLOR-SWATCH-107 generated names are well formed",
+        "COLOR-SWATCH-107 hue names are lower case and consistent with colour names",
+        "COLOR-SWATCH-107 the name does not depend on the colour space",
+        "COLOR-SWATCH-107 lightness words increase with lightness",
+        "COLOR-SWATCH-107 chroma words increase with saturation",
+        "COLOR-SWATCH-107 an unknown locale falls back to en-US words",
+        "COLOR-SWATCH-107 a regional locale uses the language dictionary",
+        "COLOR-SWATCH-107 an invalid locale tag falls back instead of throwing",
+        "COLOR-SWATCH-107 names #FF0000 in de-DE",
+        "COLOR-SWATCH-107 names #FF0000 in ja-JP",
+        "COLOR-SWATCH-107 names #FF0000 in es-ES",
+        "COLOR-SWATCH-107 names #00FF00 in fr-FR",
+        "COLOR-SWATCH-107 every shipped locale names a colour",
+        "COLOR-SWATCH-107 registered strings are used and can be removed",
+        "COLOR-SWATCH-107 stacked string registrations resolve per key",
+        "COLOR-SWATCH-107 channel names are localisable strings"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-108",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-108 the colour model and behaviour import without a DOM"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-109",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-109 describeColorSwatch with a generated name",
+        "COLOR-SWATCH-109 describeColorSwatch with an override",
+        "COLOR-SWATCH-109 describeColorSwatch with a host label",
+        "COLOR-SWATCH-109 describeColorSwatch with an override and a host label",
+        "COLOR-SWATCH-109 describeColorSwatch with alpha zero",
+        "COLOR-SWATCH-109 describeColorSwatch with alpha zero with an override"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-111",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-111 the colour is exposed as a custom property",
+        "COLOR-SWATCH-111 the custom property is the only inline style",
+        "COLOR-SWATCH-111 the custom property is removed on destroy when unchanged",
+        "COLOR-SWATCH-111 a host value for the custom property survives destroy"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-112",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-112 an HTML paint part leaves the swatch unready",
+        "COLOR-SWATCH-112 two paint parts leave the swatch unready until one is removed",
+        "COLOR-SWATCH-112 the paint fill follows the accepted colour",
+        "COLOR-SWATCH-112 the original fill is restored"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-113",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-113 a lang change on the root re-resolves the name",
+        "COLOR-SWATCH-113 an ancestor lang change is picked up by refresh",
+        "COLOR-SWATCH-113 the document language is the fallback"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-114",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-114 generated ids are unique and removed on destroy",
+        "COLOR-SWATCH-114 generated ids avoid existing ids in their own document",
+        "COLOR-SWATCH-114 no id is generated when none is needed"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     }
   ]
 }

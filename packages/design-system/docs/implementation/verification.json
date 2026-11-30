@@ -1,4 +1,22 @@
 {
   "schemaVersion": 1,
-  "runs": []
+  "runs": [
+    {
+      "date": "2026-11-30",
+      "integrationCommit": "b891435",
+      "command": "KEEL_BROWSER_WORKERS=4 npm run test:browser (packages/design-system)",
+      "exit": 0,
+      "projects": [
+        "chromium",
+        "firefox",
+        "webkit"
+      ],
+      "passed": 765,
+      "seconds": 26.1,
+      "families": [
+        "color-swatch"
+      ],
+      "gate": "check:suite passed"
+    }
+  ]
 }

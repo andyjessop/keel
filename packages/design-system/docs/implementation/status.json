@@ -181,7 +181,7 @@
       "evidence": []
     },
     "color-swatch": {
-      "state": "contract-ready",
+      "state": "verified",
       "taskId": "a23e1aa52a1a39025",
       "attemptId": "color-swatch-1",
       "contractSha256": "4f9e70c0a0e0d57535f74a7cd72f49962052edec2419f10eb1e05d20e08b2d8e",
@@ -198,10 +198,12 @@
         "packages/design-system/src/internal/color.ts",
         "packages/design-system/src/internal/color-strings.ts"
       ],
-      "resultCommit": null,
-      "integrationCommit": null,
-      "evidence": [],
-      "phase": "implementation",
+      "resultCommit": "659163a",
+      "integrationCommit": "b891435",
+      "evidence": [
+        "verification.json run at b891435"
+      ],
+      "phase": "verified",
       "contractRevision": 1,
       "implementationBase": "2257bb8"
     },

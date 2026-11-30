@@ -168,6 +168,16 @@
       "types": "./src/elements/toast.ts",
       "@workspace/source": "./src/elements/toast.ts",
       "default": "./src/elements/toast.ts"
+    },
+    "./behaviours/color-swatch": {
+      "types": "./src/behaviours/color-swatch/index.ts",
+      "@workspace/source": "./src/behaviours/color-swatch/index.ts",
+      "default": "./src/behaviours/color-swatch/index.ts"
+    },
+    "./elements/color-swatch": {
+      "types": "./src/elements/color-swatch.ts",
+      "@workspace/source": "./src/elements/color-swatch.ts",
+      "default": "./src/elements/color-swatch.ts"
     }
   },
   "files": [
