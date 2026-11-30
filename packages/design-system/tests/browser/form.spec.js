@@ -729,6 +729,36 @@ test("FORM-004 reset clears server errors and the old snapshot cannot reappear",
   expect((await read("email")).invalid).toBe("true");
 });
 
+test("FORM-004 a snapshot supplied after a reset event is not cleared by that reset", async () => {
+  await suite.mount(TWO);
+  await ready();
+  await page().getByLabel("Email").fill("typed@example.com");
+  await page().getByLabel("name").fill("typed");
+  await page().getByLabel("name").press("Tab");
+  // The host replies to the reset event with fresh server errors, before the browser has finished
+  // restoring values and before the family's post-reset observation (the next task) runs.
+  await page().evaluate(() => {
+    document.getElementById("f").reset();
+    document.querySelector("ui-form").options = { validationErrors: { email: "Fresh email error", name: "Fresh name error" } };
+  });
+  // The post-reset observation is complete once both fields have re-read their restored values
+  // (dirty gives way to empty). The fresh errors must still show after it.
+  await expect.poll(() => tokens("email")).toBe("invalid empty");
+  await expect.poll(() => tokens("name")).toBe("invalid empty");
+  // Let any remaining task queued by the reset run before looking at the result.
+  await page().evaluate(
+    () =>
+      new Promise((resolve) => {
+        const channel = new MessageChannel();
+        channel.port1.onmessage = () => resolve();
+        channel.port2.postMessage(null);
+      }),
+  );
+  expect((await read("email")).error).toMatchObject({ text: "Fresh email error", hidden: false });
+  expect((await read("name")).error).toMatchObject({ text: "Fresh name error", hidden: false });
+  expect(await page().locator("ui-form").evaluate((el) => el.remainingServerErrors())).toEqual({ email: "Fresh email error", name: "Fresh name error" });
+});
+
 test("FORM-004 a blocked submission does not clear an error the user has not fixed", async () => {
   await suite.mount(TWO, opts(SERVER));
   await ready();
