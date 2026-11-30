@@ -90,10 +90,10 @@
       "contractRevision": 2
     },
     "checkbox": {
-      "state": "running",
+      "state": "contract-ready",
       "taskId": "a2909347de91d20be",
       "attemptId": "checkbox-1",
-      "contractSha256": null,
+      "contractSha256": "b89b15bab16318ee553f89bc8950f5908ec5bb4c59a752f4b49136146dec9d7d",
       "baseCommit": "bd48f3cd83af8734286e5fec4b4fe6c06c315999",
       "owner": "sonnet-medium worker",
       "dependencies": [
@@ -110,7 +110,8 @@
       "resultCommit": null,
       "integrationCommit": null,
       "evidence": [],
-      "phase": "contract-drafting"
+      "phase": "implementation",
+      "contractRevision": 1
     },
     "checkbox-group": {
       "state": "pending",
