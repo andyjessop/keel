@@ -955,3 +955,11 @@ Recorded by the worker in Phase B before any case was written. The body above is
 | 107 | Rewritten: script focus on item B makes B the roving item. |
 
 **Totals after revision 2.** 001: 12. 002: 21. 003: 20. 004: 10. 005: 17. 006: 9. 007: 11. 008: 10. 009: 5. 010: 8. 011: 8. 012: 4. Requirements 001 to 012: 135 rows. Requirements 101 to 119: 30 rows (101: 3; 102: 6; 103: 1; 104: 4; 105 to 119 with 110 split: 16). **Total: 165 rows.** Cases 005k to 005q re-verify toggle-button cases 005 and 006 against the real group.
+
+## Orchestrator correction (revision 3)
+
+Recorded at integration of `0c20756` (toggle-button internal projection `281fd60`). The worker's "revision 2" matrix section above (165 rows, merged into 61 parameterised cases) is accepted.
+
+- **A-R3-1 (K04).** Listed but not used: with a roving tab stop, keyboard re-entry is native, so no modality subscription is needed. Accepted.
+- **A-R3-2 (follow-up, known gap).** A `selectionMode` change issued from inside an item's own request handler reattaches that item before the toggle's queued release completes, so the reattach throws "toggle-button is already attached". The source allows a mode change at any time, so the fix is to defer the remount until the release completes, not to reject the change. No matrix row covers it yet; recorded in `ORCHESTRATION.md` follow-ups.
+- **A-R3-3.** G-16 (focus-only arrows in single mode, source behaviour) stays a recorded difference with its accessibility note.

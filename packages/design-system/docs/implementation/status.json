@@ -1015,7 +1015,7 @@
       "phase": "integrated"
     },
     "toggle-button-group": {
-      "state": "contract-ready",
+      "state": "integrated",
       "taskId": "ab1af438ec3a6fad0",
       "attemptId": null,
       "contractSha256": "889fe29570422ee4945f48a3691ec2474593a1209ceb724cc93e45430021d660",
@@ -1025,10 +1025,13 @@
         "toggle-button"
       ],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "0c20756",
       "integrationCommit": null,
-      "evidence": [],
-      "contractRevision": 1
+      "evidence": [
+        "worker report: 61 per engine; toggle-button+button 293 per engine, exit 0 (process revision 2)"
+      ],
+      "contractRevision": 3,
+      "phase": "integrated"
     },
     "token-field": {
       "state": "pending",

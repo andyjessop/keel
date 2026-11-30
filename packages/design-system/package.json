@@ -378,6 +378,16 @@
       "types": "./src/elements/date-field.ts",
       "@workspace/source": "./src/elements/date-field.ts",
       "default": "./src/elements/date-field.ts"
+    },
+    "./behaviours/toggle-button-group": {
+      "types": "./src/behaviours/toggle-button-group/index.ts",
+      "@workspace/source": "./src/behaviours/toggle-button-group/index.ts",
+      "default": "./src/behaviours/toggle-button-group/index.ts"
+    },
+    "./elements/toggle-button-group": {
+      "types": "./src/elements/toggle-button-group.ts",
+      "@workspace/source": "./src/elements/toggle-button-group.ts",
+      "default": "./src/elements/toggle-button-group.ts"
     }
   },
   "files": [
