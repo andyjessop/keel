@@ -315,7 +315,8 @@ export function attachDisclosure(root: HTMLElement, initial: DisclosureOptions =
             const next = options ?? {};
             const problem = validateOptions(next);
             if (problem) throw new TypeError(`DisclosureOptions: ${problem}`);
-            if ((next.expanded !== undefined) !== owner.snapshot.context.controlled)
+            // Controlled to uncontrolled is refused; uncontrolled to controlled is the one-way migration (D-057).
+            if (owner.snapshot.context.controlled && next.expanded === undefined)
                 throw new Error('control mode cannot change during an attachment');
             if (root.getAttribute('data-ui-key') === '') throw new TypeError('disclosure key must not be empty');
             const result = owner.send({ type: 'UPDATE', options: next });

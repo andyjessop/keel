@@ -540,6 +540,17 @@
         "SELECT-108",
         "SELECT-109"
       ]
+    },
+    {
+      "id": "D-057",
+      "title": "Disclosure one-way control migration",
+      "decision": "An uncontrolled disclosure can be adopted as controlled by an update that supplies expanded (no request or notification); the reverse is refused. This is the explicitly designed migration the shared rules require, so DisclosureGroup can take over items that attached first (inserted later, group defined later, direct attachment over connected items). Disclosure contract revision 3; 265/265 disclosure cases pass in three engines.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "DISCLOSURE-111",
+        "DISCLOSURE-GROUP-*"
+      ]
     }
   ]
 }

@@ -321,7 +321,7 @@
       "state": "integrated",
       "taskId": "a7db761cb3cae8dd5",
       "attemptId": "disclosure-1",
-      "contractSha256": "5c3c84ed1cea6843d1815bbbcf9dc24e9a4053de89eec22a9f8effe8f5be3d44",
+      "contractSha256": "74c998c6f99ee9b3a8a1ac3d0eb34ebd876f35a152c365554de82a60e0c44935",
       "baseCommit": "836bb38ec2b5879853363e1ab1068c47ad1a5fa9",
       "owner": "sonnet-high worker",
       "dependencies": [],
@@ -337,7 +337,7 @@
       "integrationCommit": null,
       "evidence": [],
       "phase": "integration",
-      "contractRevision": 2
+      "contractRevision": 3
     },
     "disclosure-group": {
       "state": "running",

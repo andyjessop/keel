@@ -2526,13 +2526,24 @@ const attemptOptions = (p, snapshot) =>
     }
   }, snapshot);
 
-test("DISCLOSURE-111 an uncontrolled disclosure cannot become controlled", async () => {
+test("DISCLOSURE-111 an uncontrolled disclosure can be adopted as controlled, one way, without a request (migration D-057)", async () => {
   const page = await mount(custom());
   const p = parts(page);
-  expect(await attemptOptions(p, { expanded: true, disabled: true })).toMatch(/control mode/);
-  await expectCollapsed(p, "custom");
-  // Atomic: the changed disabled in the same snapshot was not applied either.
-  await expect(p.root).not.toHaveAttribute("data-ui-state");
+  await p.root.evaluate((el) => {
+    el.__events = [];
+    for (const type of ["ui-expanded-request", "ui-expanded-change"]) el.addEventListener(type, (event) => el.__events.push(type));
+  });
+  expect(await attemptOptions(p, { expanded: true })).toBeNull();
+  await expectExpanded(p, "custom");
+  expect(await p.root.evaluate((el) => el.__events)).toEqual([]);
+  // Now controlled: a press requests but does not commit until the host answers.
+  await p.trigger.focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => p.root.evaluate((el) => el.__events)).toEqual(["ui-expanded-request"]);
+  await expectExpanded(p, "custom");
+  // The reverse switch stays refused.
+  expect(await attemptOptions(p, {})).toMatch(/control mode/);
+  await expectExpanded(p, "custom");
 });
 
 test("DISCLOSURE-111 a controlled disclosure cannot become uncontrolled", async () => {

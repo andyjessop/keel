@@ -122,8 +122,14 @@ const common: HandlerTable<EState, EContext, EEvent, EEffect> = {
                 animate: false,
             });
         }
-        if ((e.options.expanded !== undefined) !== c.controlled) return reject(s, 'control mode cannot change during an attachment');
-        const context = { ...c, options: e.options, inFlight: null };
+        const wantsControl = e.options.expanded !== undefined;
+        // One-way migration (decision D-057): an uncontrolled disclosure may be adopted as controlled
+        // (a DisclosureGroup taking over an item that attached first). The host value applies without a
+        // request or notification. Controlled to uncontrolled stays rejected.
+        if (c.controlled && !wantsControl) return reject(s, 'control mode cannot change during an attachment');
+        const context = { ...c, options: e.options, inFlight: null, controlled: c.controlled || wantsControl };
+        if (!c.controlled && wantsControl && e.options.expanded !== (s.state === 'expanded'))
+            return apply(s, context, e.options.expanded as boolean, null);
         if (c.controlled && e.options.expanded !== (s.state === 'expanded')) return apply(s, context, e.options.expanded as boolean, null);
         return accept(s.state, context);
     },

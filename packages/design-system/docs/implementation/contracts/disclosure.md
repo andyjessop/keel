@@ -907,3 +907,9 @@ Recorded by the orchestrator on 2026-11-30 under contract change control, after 
 
 - **R2-1 (DISCLOSURE-006, panel naming).** Source parity replaces the Keel rule: while attached, the controller always writes `aria-labelledby` = the trigger's ID on the panel (the source merges `panelProps` last, so the trigger name outranks host `aria-label` and replaces host `aria-labelledby`). A host `aria-labelledby` is restored on destroy if unchanged. The two DISCLOSURE-006 host-labelling cases per composition now assert this. The orchestrator made the six-line controller change and the case change at integration.
 - **R2-2.** DISC-IMPL-2 to DISC-IMPL-6 are accepted as reported.
+
+## Orchestrator correction (revision 3)
+
+Recorded by the orchestrator on 2026-11-30 under contract change control, for DisclosureGroup (its contract issue CG-01).
+
+- **R3-1 (section 4 and DISCLOSURE-111).** One-way control migration: an attached uncontrolled disclosure accepts an `update()` that supplies `expanded`; it becomes controlled, applies the host value without a request or change notification, and any in-flight uncontrolled request is abandoned. Controlled to uncontrolled stays refused. DISCLOSURE-111's first case now asserts the migration; the reverse case is unchanged. Implemented by the orchestrator (decision D-057).

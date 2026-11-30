@@ -13,7 +13,7 @@ export const UI_EVENTS = {
     'ui-value-change': { cancelable: false },
     /** Cancelable request to change query or edit text, separate from committed value. `{value, reason, originalEvent?}` */
     'ui-input-request': { cancelable: true },
-    /** Cancelable request to change the expansion channel. `{value, key, reason, originalEvent?}`; `value` is the family's expansion value (a boolean for one disclosure, a key set for a group or tree). */
+    /** Cancelable request to change the expansion channel. `{value, key, reason, originalEvent?}`; `value` is the family's expansion value: a boolean for one disclosure, a key array (`string[]`) for a group or tree; `key` is the item key or null. */
     'ui-expanded-request': { cancelable: true },
     /** Non-cancelable notice that expansion actually changed after an accepted uncontrolled request. `{value, key, reason}` */
     'ui-expanded-change': { cancelable: false },
