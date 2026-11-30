@@ -2485,9 +2485,12 @@ test("RANGE-CALENDAR-106 modified Enter and Space do not select", async () => {
 test("RANGE-CALENDAR-107 paging during a selection keeps the session", async () => {
   await scene();
   await click("2026-03-10");
+  // A stationary pointer over the grid would hover whichever date the next render puts under it (a focus request, as designed).
+  await page().mouse.move(1, 1);
   await nextButton().focus();
   await press("Enter");
   await expect(heading()).toHaveText("April 2026");
+  await settle();
   expect(await anchor()).toBe("2026-03-10");
   expect(Object.keys(await positions()).length).toBeGreaterThan(0);
   await focusDate("2026-04-11");
@@ -2615,19 +2618,26 @@ test("RANGE-CALENDAR-109 a range may include a leap day", async () => {
 test("RANGE-CALENDAR-110 the readouts agree with the projections", async () => {
   await helpers();
   const before = await page().evaluate(async (element) => {
-    
     await import(element);
     const el = document.createElement("ui-range-calendar");
     const read = [el.value, el.focusedValue, el.anchorValue, el.highlightedRange, el.view];
+    // The readouts are accessors without a setter, so a strict assignment throws.
+    const setters = ["value", "focusedValue", "anchorValue", "highlightedRange", "view"].map((name) => {
+      for (let proto = Object.getPrototypeOf(el); proto; proto = Object.getPrototypeOf(proto)) {
+        const descriptor = Object.getOwnPropertyDescriptor(proto, name);
+        if (descriptor) return typeof descriptor.get === "function" && descriptor.set === undefined;
+      }
+      return false;
+    });
     let threw = null;
     try {
-      el.value = 1;
+      new Function("el", '"use strict"; el.value = 1;')(el);
     } catch (error) {
       threw = error.constructor.name;
     }
-    return { read, threw };
+    return { read, setters, threw };
   }, ELEMENT);
-  expect(before).toEqual({ read: [null, null, null, null, null], threw: "TypeError" });
+  expect(before).toEqual({ read: [null, null, null, null, null], setters: [true, true, true, true, true], threw: "TypeError" });
   await scene({ options: R("2026-03-10", "2026-03-14") });
   expect(await prop("value")).toEqual(ISO("2026-03-10", "2026-03-14"));
   expect(await prop("focusedValue")).toBe(FOCUS);
