@@ -166,6 +166,9 @@ export abstract class UiElement<O extends object, H extends Controller<O> = Cont
     #handle: H | undefined;
     #observer: MutationObserver | undefined;
     #flush = false;
+    /** True while attachController runs; refresh calls made then are replayed once the handle exists. */
+    #attaching = false;
+    #pendingRefresh: unknown[] = [];
 
     /** The family identifier, used for diagnostics. */
     protected abstract readonly family: string;
@@ -196,6 +199,12 @@ export abstract class UiElement<O extends object, H extends Controller<O> = Cont
 
     /** Reconcile ordinary DOM changes now. Families with view descriptors accept `{viewRevision}`. */
     refresh(argument?: unknown): void {
+        if (this.#attaching) {
+            // A host listener reacting synchronously to an event dispatched during attachment
+            // (for example a view descriptor) must not lose its acknowledgement.
+            this.#pendingRefresh.push(argument);
+            return;
+        }
         const handle = this.#handle as (H & { refresh: (argument?: unknown) => void }) | undefined;
         handle?.refresh(argument);
     }
@@ -366,13 +375,22 @@ export abstract class UiElement<O extends object, H extends Controller<O> = Cont
     }
 
     #attach(owner: MachineOwner<State, Context, Event>, context: Context): void {
+        this.#attaching = true;
+        this.#pendingRefresh = [];
         try {
             this.#handle = this.attachController(this.#compose(context));
         } catch (error: unknown) {
+            this.#attaching = false;
+            this.#pendingRefresh = [];
             owner.send({ type: 'FAILED', error });
             return;
+        } finally {
+            this.#attaching = false;
         }
         owner.send({ type: 'ATTACHED' });
+        const pending = this.#pendingRefresh;
+        this.#pendingRefresh = [];
+        for (const argument of pending) this.refresh(argument);
     }
 
     #destroyHandle(): void {

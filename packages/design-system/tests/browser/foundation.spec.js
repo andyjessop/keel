@@ -1064,3 +1064,40 @@ test("FOUNDATION-044 scanCollection reads legacy key attributes in priority orde
   }, INTERNALS);
   expect(result).toEqual({ keys: ["a", "b", "c"], error: "div item requires a non-empty data-ui-key" });
 });
+
+test("FOUNDATION-045 a refresh made by the host during attachment is replayed once the handle exists", async () => {
+  const page = suite.page;
+  await page.evaluate(() => {
+    const Probe = customElements.get("ui-test-probe");
+    if (!customElements.get("ui-test-probe-view")) {
+      customElements.define(
+        "ui-test-probe-view",
+        class extends Probe {
+          attachController(options) {
+            // A view-owning family would dispatch its first descriptor here; the host acknowledges at once.
+            this.dispatchEvent(new CustomEvent("probe-attaching"));
+            const handle = super.attachController(options);
+            const refresh = handle.refresh;
+            this.received = [];
+            handle.refresh = (argument) => {
+              this.received.push(argument ?? null);
+              return refresh(argument);
+            };
+            return handle;
+          }
+        },
+      );
+    }
+  });
+  await suite.mount(
+    `<ui-test-probe-view><button type="button" data-ui-part="increment">Increment</button><output data-ui-part="output" aria-label="Count"></output></ui-test-probe-view>`,
+    async (fixture) => {
+      await fixture.evaluate((root) => {
+        const element = root.querySelector("ui-test-probe-view");
+        element.addEventListener("probe-attaching", () => element.refresh({ viewRevision: 1 }));
+      });
+    },
+  );
+  await expect(page.locator("ui-test-probe-view")).toHaveAttribute("data-ui-ready", "true");
+  expect(await page.evaluate(() => document.querySelector("ui-test-probe-view").received)).toEqual([{ viewRevision: 1 }]);
+});

@@ -509,6 +509,16 @@
         "LISTBOX-111",
         "DROP-ZONE-*"
       ]
+    },
+    {
+      "id": "D-054",
+      "title": "Refresh during attachment",
+      "decision": "UiElement records refresh() calls made while attachController is running (for example a host acknowledging a view descriptor dispatched during attachment) and replays them once the handle exists. Found by the calendar contract (CI-1); proved by FOUNDATION-045. View families may still defer their first ui-view-change by a task so listeners added after connection receive it.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "CALENDAR-*"
+      ]
     }
   ]
 }
