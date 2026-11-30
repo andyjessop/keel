@@ -933,3 +933,14 @@ Frozen by the orchestrator on 2026-11-30 against integration commit c1183e2. The
 - **A-6.** `moveForKey` in `src/internal/navigation.ts` is not changed. The family's own pure arrow mapping over `moveIndex` is accepted; record the RTL vertical difference as SD-K2.
 - **A-7.** All other SD items are recorded compatibility differences, not user-approved deviations. Use `pointerPress`/`pointerPressAt` (D-047). Run engines one at a time with one worker (D-048) on port 43234.
 - **A-8.** Before implementing: delete your untracked draft of this contract, merge `components/implementation` into `comp/radio-group`, and confirm the frozen hash.
+
+## Orchestrator correction (revision 2)
+
+Recorded at integration of `6ee3b96`, after reviewing the measured engine facts and contract issues CI-1 to CI-4.
+
+- **A-R2-1 (CI-1, backward Tab entry).** Accepted as engine behaviour, not a takeover. The source renders native same-name radios and leaves sequential focus to the browser, so in each engine the source behaves exactly as the native group does: forward Tab enters the first radio everywhere; backward Tab into a group with nothing checked enters the last-focused radio in Chromium, the first in Firefox and the last in WebKit. RADIO-GROUP-002 asserts each engine's result.
+- **A-R2-2 (A-3 takeovers, measured).** The controller owns: every arrow at an end of the group (WebKit does not wrap); Left and Right in a right-to-left group in both orientations (no engine matches the source in both); and every arrow while read-only (focus only). Takeover is `focus()` then `click()`, so the native `input` and `change` still fire. Right-to-left is the group's computed direction (`directionOf`), as every Keel family uses; the source reads the locale. Recorded as a difference.
+- **A-R2-3 (CI-3, refresh).** Acknowledged: on refresh a newly checked item is adopted; a removed checked item keeps the value; a script unchecking a still-present checked item makes the value `null`. This satisfies both 6.1 and the removal row in 6.3.
+- **A-R2-4 (CI-4, EF-5).** One `invalid` event per enabled radio is native in all three engines; the form family's group mode handles it idempotently and reports once.
+- **A-R2-5 (CI-2, evidence gap).** The DOM attributes `aria-required`, `aria-readonly` and `aria-orientation` are asserted; their exposure in each engine's accessibility tree is not, because Playwright's ARIA snapshot does not report them. Recorded as an assistive-technology evidence gap.
+- **A-R2-6.** The `pressed` token is written on the item when its label is pressed (section 7); read-only arrows are always prevented.

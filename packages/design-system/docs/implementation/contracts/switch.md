@@ -697,3 +697,14 @@ Frozen by the orchestrator on 2026-11-30 against integration commit 48051fa. The
 - **A-6.** SD-1 to SD-8 are recorded compatibility differences, not user-approved deviations. Put migration notes, if any, in `docs/components/switch.md`.
 - **A-7.** Use `pointerPress`/`pointerPressAt` for pointer input (D-047). Run engines one at a time with one worker (D-048) on port 43241.
 - **A-8.** Before implementing: delete your untracked draft of this contract, merge `components/implementation` into `comp/switch`, and confirm the frozen hash.
+
+## Orchestrator correction (revision 2)
+
+Recorded at integration of `f959257`, after reviewing the worker's contract issues CI-1 to CI-7.
+
+- **A-R2-1 (CI-1, SD-10).** Native label focus is kept, as checkbox SD-9: Chromium and Firefox focus the input on a label press, WebKit does not. SWITCH-102 asserts the engine difference.
+- **A-R2-2 (CI-2, SD-11).** The default `validationBehavior` stays `native`. The pinned `react-aria-components/src/Switch.tsx` line 280 gives the field composition `props.validationBehavior ?? formValidationBehavior ?? 'native'`; `useToggle`'s `'aria'` default applies only to the compact Switch, which takes no validation props.
+- **A-R2-3 (CI-5, SD-12, consistency with checkbox).** No press phases and no `pressed` token while read-only or disabled, for pointer and Space; a press in progress when the switch becomes suppressed ends without a notification.
+- **A-R2-4 (CI-6).** Host-rendered error text is shown only after the host acknowledges the field's view (`ui-view-change`, then `refresh({ viewRevision })`), the form family's protocol. A standalone switch outside `ui-form` issues no view.
+- **A-R2-5 (CI-4).** The `aria-describedby` restore defect is fixed centrally (D-068); nothing in this family changes for it.
+- **A-R2-6 (matrix).** Matrix rows added: 004 gains the host-rendered acknowledgement row (+1); 101 gains the four A-5 measurement rows (+4); 102 gains read-only pointer, read-only Space and the label-focus engine difference (+3). The matrix is 68 rows, each with its named case.
