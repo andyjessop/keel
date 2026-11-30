@@ -1586,3 +1586,13 @@ Frozen by the orchestrator on 2026-11-30 against integration commit 154f54b. The
 - **A-5 (GL-06 declined).** Do not add a focusables module; use `tabbables` from `src/internal/overlay.ts` (derive "last tabbable" and "is tabbable" from it locally).
 - **A-6.** P-1 to P-9 are accepted as orchestrator-classified decisions; SD-1 to SD-12 and OB-1 to OB-6 are recorded. Keep the full matrix.
 - **A-7.** Verify the section 13.5 assumptions first and return a contract issue if one fails. Use `pointerPress`/`pointerPressAt` (D-047). Before implementing: delete your untracked draft, merge the integration branch and confirm the hash.
+
+## Orchestrator correction (revision 2)
+
+Recorded after the Phase B report (`32dc441`).
+
+- **A-R2-1 (CI-1, shared DnD defect).** A keyboard drag session started from an affordance click that a key produced must absorb the release of that key, as the row's pending-start path does. Fixed in `src/internal/dnd.ts`, not in the grid, with a drop-zone case; the grid's handle workaround is removed.
+- **A-R2-2 (CI-2).** Recorded as an observation: the worker's probe saw Firefox deliver trusted `dragstart` for real mouse drags under Playwright. D-036 is unchanged until this is measured deliberately; Firefox native row drags remain proved through the simulated twin.
+- **A-R2-3 (CI-3).** Recorded as a WebKit engine difference and evidence boundary: a text drag from an input inside a draggable row reports the row as the `dragstart` target, so the row drag starts. Not asserted in WebKit.
+- **A-R2-4 (wording).** The duplicate-attachment error is `grid-list is already attached`, the shared controller's kind string used by every family. Section text saying `GridList is already attached` is superseded.
+- **A-R2-5 (matrix completeness).** Every matrix row must have its named case before integration. GRID-LIST-107 RTL hit testing asserts mirrored geometry as well as the hovered key.
