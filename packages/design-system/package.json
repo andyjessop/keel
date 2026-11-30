@@ -228,6 +228,16 @@
       "types": "./src/elements/listbox.ts",
       "@workspace/source": "./src/elements/listbox.ts",
       "default": "./src/elements/listbox.ts"
+    },
+    "./behaviours/disclosure": {
+      "types": "./src/behaviours/disclosure/index.ts",
+      "@workspace/source": "./src/behaviours/disclosure/index.ts",
+      "default": "./src/behaviours/disclosure/index.ts"
+    },
+    "./elements/disclosure": {
+      "types": "./src/elements/disclosure.ts",
+      "@workspace/source": "./src/elements/disclosure.ts",
+      "default": "./src/elements/disclosure.ts"
     }
   },
   "files": [

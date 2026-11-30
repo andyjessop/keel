@@ -519,6 +519,16 @@
       "affects": [
         "CALENDAR-*"
       ]
+    },
+    {
+      "id": "D-055",
+      "title": "Disclosure panel naming follows the source",
+      "decision": "The disclosure panel is always labelled by its trigger while attached (source parity from the verbatim Disclosure.tsx), replacing the drafted rule that host labelling wins. Contract revision 2; controller and cases changed at integration; all 265 disclosure cases pass in three engines.",
+      "authority": "orchestrator (source parity)",
+      "kind": "finding",
+      "affects": [
+        "DISCLOSURE-006"
+      ]
     }
   ]
 }

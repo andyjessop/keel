@@ -58,7 +58,7 @@ The controller writes these attributes while attached and restores them on destr
 
 * trigger (button): `aria-expanded`, `aria-controls`, `disabled` (only while the option is on), `type="button"` (only if you wrote no `type`), a generated `id` if there is none;
 * trigger (summary): `aria-controls`, `aria-disabled="true"` (only while disabled), a generated `id`. Not `aria-expanded`: the platform already exposes a summary's state;
-* panel: `role` (`group` or `region`), `aria-labelledby` pointing at the trigger (only when you set neither `aria-label` nor `aria-labelledby` yourself), a generated `id`; in the custom composition also `hidden`, `aria-hidden`, `inert` during an exit, `data-ui-transition` and two size properties;
+* panel: `role` (`group` or `region`), `aria-labelledby` pointing at the trigger (always, as the source does; a host `aria-labelledby` is restored when the disclosure is removed), a generated `id`; in the custom composition also `hidden`, `aria-hidden`, `inert` during an exit, `data-ui-transition` and two size properties;
 * root: `data-ui-root="disclosure"` and `data-ui-state`.
 
 `details.open` is written by the controller but never restored: destroying the controller does not collapse what the user opened.
@@ -188,11 +188,11 @@ These are recorded in the contract as orchestrator-classified compatibility diff
 * One callback becomes two events. The source's `onExpandedChange` is called on request when controlled and on a real change when uncontrolled and cannot refuse; Keel sends a cancelable request always and a change notification only for accepted uncontrolled changes.
 * Keyboard activation follows the native click (Enter on keydown, Space on keyup), not press start.
 * Keys are strings in `data-ui-key`; the DOM `id` is separate.
-* Panel `label` and `labelElementType` are not rendered; label the panel with `aria-labelledby` or `aria-label`.
+* Panel `label` and `labelElementType` are not rendered; the panel is named by its trigger.
 * `isFocusVisibleWithin` has no attribute; use `:has(:focus-visible)` or `:focus-within`.
 * `disabled` also rejects commands and platform reveals; the source disabled only the button.
 * The panel's `role` is an option (`panelRole`) and overwrites an authored `role` while attached.
-* The panel's host labelling wins: the controller writes `aria-labelledby` only when you set neither `aria-label` nor `aria-labelledby`. The pinned source always sets `aria-labelledby` to the trigger (see the contract issue recorded in the report).
+* As in the pinned source, the panel is always labelled by its trigger while attached, so a host `aria-label` or `aria-labelledby` on the panel does not name it (contract revision 2, decision D-055).
 
 ## Evidence boundaries
 

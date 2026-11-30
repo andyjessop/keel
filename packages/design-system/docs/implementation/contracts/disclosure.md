@@ -900,3 +900,10 @@ Frozen by the orchestrator on 2026-11-30 against integration commit 585b87e. The
 - **A-7.** P-01 to P-18 are recorded as orchestrator-classified compatibility differences, not user-approved deviations.
 - **A-8.** Use `pointerPress`/`pointerPressAt` for pointer input (D-047).
 - **A-9.** Before implementing: delete your untracked draft of this contract, then merge the integration branch and confirm the hash.
+
+## Orchestrator correction (revision 2)
+
+Recorded by the orchestrator on 2026-11-30 under contract change control, after the worker read `Disclosure.tsx` verbatim (amendment A-6) and reported DISC-IMPL-1.
+
+- **R2-1 (DISCLOSURE-006, panel naming).** Source parity replaces the Keel rule: while attached, the controller always writes `aria-labelledby` = the trigger's ID on the panel (the source merges `panelProps` last, so the trigger name outranks host `aria-label` and replaces host `aria-labelledby`). A host `aria-labelledby` is restored on destroy if unchanged. The two DISCLOSURE-006 host-labelling cases per composition now assert this. The orchestrator made the six-line controller change and the case change at integration.
+- **R2-2.** DISC-IMPL-2 to DISC-IMPL-6 are accepted as reported.

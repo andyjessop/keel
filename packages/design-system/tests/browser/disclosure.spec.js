@@ -816,21 +816,23 @@ for (const [kind, build] of COMPOSITIONS) {
     await expect(page.getByRole("group", { name: LABEL })).toHaveCount(0);
   });
 
-  test(`DISCLOSURE-006 host aria-label wins over the trigger name [${kind}]`, async () => {
+  test(`DISCLOSURE-006 the trigger names the panel even when the host supplies aria-label (source parity) [${kind}]`, async () => {
     const page = await mount(build({ attrs: "default-expanded", panel: 'aria-label="Other"' }));
     const p = parts(page);
-    await expect(page.getByRole("group", { name: "Other" })).toHaveCount(1);
-    await expect(p.panel).not.toHaveAttribute("aria-labelledby");
+    expect(await p.panel.getAttribute("aria-labelledby")).toBe(await p.trigger.getAttribute("id"));
+    await expect(page.getByRole("group", { name: LABEL })).toHaveCount(1);
   });
 
-  test(`DISCLOSURE-006 host aria-labelledby wins and its removal restores the default [${kind}]`, async () => {
+  test(`DISCLOSURE-006 a host aria-labelledby is replaced by the trigger and restored on removal (source parity) [${kind}]`, async () => {
     const page = await mount(`<span id="alt">Alternative</span>${build({ attrs: "default-expanded", panel: 'aria-labelledby="alt"' })}`);
     const p = parts(page);
-    await expect(page.getByRole("group", { name: "Alternative" })).toHaveCount(1);
-    expect(await p.panel.getAttribute("aria-labelledby")).toBe("alt");
-    await p.panel.evaluate((el) => el.removeAttribute("aria-labelledby"));
-    await expect.poll(async () => (await p.panel.getAttribute("aria-labelledby")) === (await p.trigger.getAttribute("id"))).toBe(true);
+    expect(await p.panel.getAttribute("aria-labelledby")).toBe(await p.trigger.getAttribute("id"));
     await expect(page.getByRole("group", { name: LABEL })).toHaveCount(1);
+    const restored = await p.panel.evaluate((panel) => {
+      panel.closest("[data-ui-root]").remove();
+      return panel.getAttribute("aria-labelledby");
+    });
+    expect(restored).toBe("alt");
   });
 
   test(`DISCLOSURE-006 collapsed panel is absent from the accessibility tree [${kind}]`, async () => {

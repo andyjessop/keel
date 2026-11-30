@@ -96,14 +96,6 @@ export function attachDisclosure(root: HTMLElement, initial: DisclosureOptions =
     }
 
     // ------------------------------------------------------------ projection
-    /** Whether the host labelled the panel itself (its own `aria-label`, or an `aria-labelledby` that is not ours). */
-    function hostLabelled(): boolean {
-        if (panel.hasAttribute('aria-label')) return true;
-        const labelled = panel.getAttribute('aria-labelledby');
-        return labelled !== null && labelled !== ownLabel;
-    }
-    let ownLabel: string | null = null;
-
     function project(next: { state: EState; context: EContext }): void {
         const o = next.context.options;
         const expanded = next.state === 'expanded';
@@ -112,13 +104,9 @@ export function attachDisclosure(root: HTMLElement, initial: DisclosureOptions =
         ensureIds();
         life.attr(trigger, 'aria-controls', panel.id);
         life.attr(panel, 'role', o.panelRole ?? 'group');
-        if (hostLabelled()) {
-            if (ownLabel !== null) life.restoreAttrs(panel, ['aria-labelledby']);
-            ownLabel = null;
-        } else {
-            ownLabel = trigger.id;
-            life.attr(panel, 'aria-labelledby', trigger.id);
-        }
+        // Source parity (Disclosure.tsx merges panelProps last): the panel is always labelled by its
+        // trigger while attached; a host aria-labelledby is restored on destroy (decision D-055).
+        life.attr(panel, 'aria-labelledby', trigger.id);
         if (composition === 'custom') {
             life.attr(trigger, 'aria-expanded', String(expanded));
             if (!trigger.hasAttribute('type')) life.attr(trigger, 'type', 'button');
