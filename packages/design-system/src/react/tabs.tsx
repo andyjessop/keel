@@ -9,7 +9,7 @@ export interface TabItem {
     content: ReactNode;
     disabled?: boolean;
 }
-export interface TabsProps extends TabsOptions {
+export interface TabsProps extends Pick<TabsOptions, 'value' | 'defaultValue' | 'activation' | 'orientation' | 'onValueChange'> {
     label: string;
     items: readonly TabItem[];
 }
