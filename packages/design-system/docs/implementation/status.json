@@ -94,7 +94,7 @@
       "contractRevision": 3
     },
     "checkbox": {
-      "state": "contract-ready",
+      "state": "integrated",
       "taskId": "a2909347de91d20be",
       "attemptId": "checkbox-1",
       "contractSha256": "b89b15bab16318ee553f89bc8950f5908ec5bb4c59a752f4b49136146dec9d7d",
@@ -111,10 +111,10 @@
         "packages/design-system/docs/implementation/contracts/checkbox.md",
         "packages/design-system/docs/implementation/reports/checkbox.json"
       ],
-      "resultCommit": null,
+      "resultCommit": "2461c8e",
       "integrationCommit": null,
       "evidence": [],
-      "phase": "implementation",
+      "phase": "integration",
       "contractRevision": 1
     },
     "checkbox-group": {
