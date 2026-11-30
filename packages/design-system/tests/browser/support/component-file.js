@@ -147,7 +147,8 @@ export function componentFile(test, {
       await page.clock.install({ time: epoch });
       await page.clock.pauseAt(new Date(epoch.getTime() + 1000));
     }
-    await page.goto(harnessPath, { waitUntil: 'load' });
+    // One navigation per file attempt; under machine load it can exceed the 3 s interaction default.
+    await page.goto(harnessPath, { waitUntil: 'load', timeout: 30_000 });
     // Input warm-up: under load a freshly created page (seen in WebKit) can drop
     // the first synthesised mouse input. Wait until a real press on the
     // persistent sentinel is delivered before any case runs (decision D-047).

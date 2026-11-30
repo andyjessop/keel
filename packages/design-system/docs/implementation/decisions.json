@@ -466,6 +466,17 @@
       "affects": [
         "TEXT-FIELD-*"
       ]
+    },
+    {
+      "id": "D-050",
+      "title": "Popover triggerAttributes option",
+      "decision": "PopoverOptions.triggerAttributes (default true). false leaves aria-expanded, aria-controls, aria-haspopup, popovertarget and disabled on the trigger to its owner and restores anything previously written. Requested by menu (MN-02) for context-menu targets and host-disabled submenu triggers. Added centrally at integration with POPOVER-116.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "POPOVER-116",
+        "MENU-*"
+      ]
     }
   ]
 }

@@ -126,14 +126,19 @@ export function attachPopover(root: HTMLElement, initial: PopoverOptions = {}): 
         const o = next.context.options;
         const open = next.state === 'open' || next.state === 'closing';
         projectTokens(life, root, [o.disabled && 'disabled', open && 'open']);
-        life.attr(trigger, 'aria-expanded', String(open));
-        if (popup.id) life.attr(trigger, 'aria-controls', popup.id);
-        life.attr(trigger, 'disabled', o.disabled ? '' : null);
-        if (o.triggerAction === 'none') life.restoreAttrs(trigger, ['popovertarget']);
-        else if (popup.id) life.attr(trigger, 'popovertarget', popup.id);
-        const haspopup = o.popupType === 'menu' ? 'true' : o.popupType === 'listbox' ? 'listbox' : null;
-        if (haspopup) life.attr(trigger, 'aria-haspopup', haspopup);
-        else life.restoreAttrs(trigger, ['aria-haspopup']);
+        if (o.triggerAttributes === false) {
+            // The trigger belongs to its owner (decision D-050): restore anything previously written.
+            life.restoreAttrs(trigger, ['aria-expanded', 'aria-controls', 'aria-haspopup', 'disabled', 'popovertarget']);
+        } else {
+            life.attr(trigger, 'aria-expanded', String(open));
+            if (popup.id) life.attr(trigger, 'aria-controls', popup.id);
+            life.attr(trigger, 'disabled', o.disabled ? '' : null);
+            if (o.triggerAction === 'none') life.restoreAttrs(trigger, ['popovertarget']);
+            else if (popup.id) life.attr(trigger, 'popovertarget', popup.id);
+            const haspopup = o.popupType === 'menu' ? 'true' : o.popupType === 'listbox' ? 'listbox' : null;
+            if (haspopup) life.attr(trigger, 'aria-haspopup', haspopup);
+            else life.restoreAttrs(trigger, ['aria-haspopup']);
+        }
         life.attr(popup, 'popover', popoverMode(o));
         projectExtension(life, popup, 'data-ui-trigger', o.triggerType ?? 'popover');
         if (o.initialFocus === 'popup') {

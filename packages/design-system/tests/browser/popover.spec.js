@@ -2969,3 +2969,24 @@ test("POPOVER-115 a managed non-modal popup also closes on scroll", async () => 
   await expectOpen(page, false);
   expect(await requests(page)).toEqual([[false, "scroll"]]);
 });
+
+// ---------------------------------------------------------------- POPOVER-116 (orchestrator addition, decision D-050)
+
+test("POPOVER-116 triggerAttributes false leaves the trigger to its owner and restores earlier writes", async () => {
+  const page = await mount(popover());
+  await expect(trigger(page)).toHaveAttribute("aria-expanded", "false");
+  await page.evaluate(() => {
+    const element = document.querySelector("ui-popover");
+    element.querySelector('[data-ui-part="trigger"]').setAttribute("disabled", "");
+    element.options = { triggerAttributes: false, triggerAction: "none" };
+  });
+  await expect(trigger(page)).not.toHaveAttribute("aria-expanded", /.*/);
+  await expect(trigger(page)).not.toHaveAttribute("aria-controls", /.*/);
+  await expect(trigger(page)).not.toHaveAttribute("popovertarget", /.*/);
+  await expect(trigger(page)).toHaveAttribute("disabled", "");
+  await page.evaluate(() => document.querySelector("ui-popover").show());
+  await expectOpen(page, true);
+  await expect(trigger(page)).not.toHaveAttribute("aria-expanded", /.*/);
+  await page.evaluate(() => document.querySelector("ui-popover").hide());
+  await expectOpen(page, false);
+});

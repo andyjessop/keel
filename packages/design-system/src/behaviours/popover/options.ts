@@ -92,6 +92,13 @@ export interface PopoverOptions {
     triggerType?: TriggerType;
     triggerAction?: TriggerAction;
     popupType?: PopupType;
+    /**
+     * Write the trigger relationship attributes (aria-expanded, aria-controls,
+     * aria-haspopup, popovertarget and the controller's disabled). Default true.
+     * false: the trigger is left entirely to its owner (a context-menu target,
+     * or a submenu trigger whose host disabled state must survive). Decision D-050.
+     */
+    triggerAttributes?: boolean;
 }
 
 export interface PopoverHandle extends Controller<PopoverOptions>, Visibility {}
@@ -128,6 +135,7 @@ export function validateOptions(options: PopoverOptions): string | null {
         bool('shouldUpdatePosition'),
         bool('nonModal'),
         bool('keyboardDismissDisabled'),
+        bool('triggerAttributes'),
         bool('closeOnFocusOut'),
         bool('skipAnimation'),
         fn('onOpenChange'),
