@@ -268,6 +268,16 @@
       "types": "./src/elements/select.ts",
       "@workspace/source": "./src/elements/select.ts",
       "default": "./src/elements/select.ts"
+    },
+    "./behaviours/checkbox": {
+      "types": "./src/behaviours/checkbox/index.ts",
+      "@workspace/source": "./src/behaviours/checkbox/index.ts",
+      "default": "./src/behaviours/checkbox/index.ts"
+    },
+    "./elements/checkbox": {
+      "types": "./src/elements/checkbox.ts",
+      "@workspace/source": "./src/elements/checkbox.ts",
+      "default": "./src/elements/checkbox.ts"
     }
   },
   "files": [

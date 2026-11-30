@@ -1122,3 +1122,28 @@ test("FOUNDATION-046 composed attachments merge their state tokens on one elemen
   }, INTERNALS);
   expect(result).toEqual({ both: "disabled invalid empty open", updated: "disabled invalid empty", afterA: "invalid empty", final: "host" });
 });
+
+test("FOUNDATION-047 press accepts filters events from interactive children", async () => {
+  await suite.mount(`
+    <div id="press-root">
+      <div id="target" role="row" tabindex="0">Row <button type="button" id="child">Child</button></div>
+    </div>`);
+  const page = suite.page;
+  await page.evaluate(async (url) => {
+    const { lifetime, attachPress } = await import(url);
+    const root = document.getElementById("press-root");
+    const life = lifetime(root, "press-probe");
+    window.__press = { log: [], life };
+    attachPress(document.getElementById("target"), life, {
+      accepts: (event) => !event.target.closest("#child"),
+      onPhase: (d) => window.__press.log.push(`${d.phase}:${d.pointerType}`),
+      onActivate: (d) => window.__press.log.push(`activate:${d.pointerType}`),
+    });
+  }, INTERNALS);
+  suite.trackHostCleanup(async () => page.evaluate(() => delete window.__press));
+  await page.locator("#child").click();
+  expect(await page.evaluate(() => window.__press.log)).toEqual([]);
+  await page.locator("#target").click({ position: { x: 4, y: 4 } });
+  expect((await page.evaluate(() => window.__press.log)).filter((e) => e.startsWith("activate"))).toEqual(["activate:mouse"]);
+  await page.evaluate(() => window.__press.life.destroy());
+});

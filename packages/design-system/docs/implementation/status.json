@@ -94,7 +94,7 @@
       "contractRevision": 3
     },
     "checkbox": {
-      "state": "contract-ready",
+      "state": "integrated",
       "taskId": "a2909347de91d20be",
       "attemptId": "checkbox-1",
       "contractSha256": "b89b15bab16318ee553f89bc8950f5908ec5bb4c59a752f4b49136146dec9d7d",
@@ -111,27 +111,35 @@
         "packages/design-system/docs/implementation/contracts/checkbox.md",
         "packages/design-system/docs/implementation/reports/checkbox.json"
       ],
-      "resultCommit": null,
+      "resultCommit": "2461c8e",
       "integrationCommit": null,
       "evidence": [],
-      "phase": "implementation",
+      "phase": "integration",
       "contractRevision": 1
     },
     "checkbox-group": {
-      "state": "pending",
-      "taskId": null,
-      "attemptId": null,
+      "state": "running",
+      "taskId": "a8c09ec279dd441d2",
+      "attemptId": "checkbox-group-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "17d32bd5bfc64d12904b80b7b77401976b4a612b",
+      "owner": "sonnet-low worker",
       "dependencies": [
         "checkbox",
         "form"
       ],
-      "allowedPaths": [],
+      "allowedPaths": [
+        "packages/design-system/src/behaviours/checkbox-group/",
+        "packages/design-system/src/elements/checkbox-group.ts",
+        "packages/design-system/tests/browser/checkbox-group.spec.js",
+        "packages/design-system/docs/components/checkbox-group.md",
+        "packages/design-system/docs/implementation/contracts/checkbox-group.md",
+        "packages/design-system/docs/implementation/reports/checkbox-group.json"
+      ],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "phase": "contract-drafting"
     },
     "color-area": {
       "state": "pending",
@@ -460,10 +468,10 @@
       "notes": "Reset snapshot ordering defect fixed (form-2); all form cases passed in the last integrated run."
     },
     "grid-list": {
-      "state": "running",
+      "state": "contract-ready",
       "taskId": "a809c8355f57abcde",
       "attemptId": "grid-list-1",
-      "contractSha256": null,
+      "contractSha256": "cad1a3acab119aa50d1ffcf478def497a6dd23560c2f70ea40daec35f90fee0c",
       "baseCommit": "601efb22d92b659222e08d88f24f8b3ebc9b3171",
       "owner": "sonnet-medium worker",
       "dependencies": [
@@ -475,12 +483,17 @@
         "packages/design-system/tests/browser/grid-list.spec.js",
         "packages/design-system/docs/components/grid-list.md",
         "packages/design-system/docs/implementation/contracts/grid-list.md",
-        "packages/design-system/docs/implementation/reports/grid-list.json"
+        "packages/design-system/docs/implementation/reports/grid-list.json",
+        "packages/design-system/src/internal/collection-model.ts",
+        "packages/design-system/src/internal/collection.ts",
+        "packages/design-system/src/behaviours/listbox/",
+        "packages/design-system/src/internal/grid-strings.ts"
       ],
       "resultCommit": null,
       "integrationCommit": null,
       "evidence": [],
-      "phase": "contract-drafting"
+      "phase": "implementation",
+      "contractRevision": 1
     },
     "group": {
       "state": "pending",
@@ -1003,10 +1016,10 @@
       "evidence": []
     },
     "tooltip": {
-      "state": "running",
+      "state": "contract-ready",
       "taskId": "ad20cb7c2e615780c",
       "attemptId": "tooltip-1",
-      "contractSha256": null,
+      "contractSha256": "bfb91a30c55227bec7e0abed0e1a2e4252f47612b47a6fdfa34c37ef4ecaf0c5",
       "baseCommit": "170f29e6287c488d413230ff3893eb059d9b46b5",
       "owner": "sonnet-medium worker",
       "dependencies": [
@@ -1020,12 +1033,14 @@
         "packages/design-system/docs/implementation/contracts/tooltip.md",
         "packages/design-system/docs/implementation/reports/tooltip.json",
         "packages/design-system/src/react/tooltip.tsx",
-        "packages/design-system/src/react/instant.tsx"
+        "packages/design-system/src/react/instant.tsx",
+        "packages/design-system/src/internal/warmup.ts"
       ],
       "resultCommit": null,
       "integrationCommit": null,
       "evidence": [],
-      "phase": "contract-drafting"
+      "phase": "implementation",
+      "contractRevision": 1
     },
     "tree": {
       "state": "pending",

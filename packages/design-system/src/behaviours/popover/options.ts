@@ -20,7 +20,7 @@ export interface PopoverOpenRequest {
 }
 
 /** The component that opened the popup. Projected as `data-ui-trigger`. */
-export const TRIGGER_TYPES = ['popover', 'menu', 'select', 'combobox', 'dialog', 'date-picker', 'preview'] as const;
+export const TRIGGER_TYPES = ['popover', 'menu', 'select', 'combobox', 'dialog', 'date-picker', 'preview', 'tooltip'] as const;
 export type TriggerType = (typeof TRIGGER_TYPES)[number];
 
 export const POPUP_TYPES = ['dialog', 'menu', 'listbox', 'tree', 'grid'] as const;
