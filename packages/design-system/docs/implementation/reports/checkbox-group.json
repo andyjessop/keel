@@ -1,0 +1,278 @@
+{
+  "schemaVersion": 1,
+  "familyId": "checkbox-group",
+  "attemptId": "checkbox-group-1",
+  "contractSha256": "2c0c6e1c4942e88c06e47463d15c21422ee622900671bd1aea442d53073e1fa6",
+  "sharedRulesSha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851",
+  "baseCommit": "17d32bd5bfc64d12904b80b7b77401976b4a612b",
+  "resultCommit": null,
+  "status": "review",
+  "changedPaths": [
+    "packages/design-system/src/behaviours/form/field.ts",
+    "packages/design-system/src/behaviours/form/types.ts",
+    "packages/design-system/src/behaviours/form/index.ts",
+    "packages/design-system/tests/browser/form.spec.js",
+    "packages/design-system/docs/components/form.md",
+    "packages/design-system/src/behaviours/checkbox-group/index.ts",
+    "packages/design-system/src/behaviours/checkbox-group/machine.ts",
+    "packages/design-system/src/behaviours/checkbox-group/native.ts",
+    "packages/design-system/src/behaviours/checkbox-group/types.ts",
+    "packages/design-system/src/elements/checkbox-group.ts",
+    "packages/design-system/tests/browser/checkbox-group.spec.js",
+    "packages/design-system/docs/components/checkbox-group.md",
+    "packages/design-system/docs/implementation/reports/checkbox-group.json"
+  ],
+  "requirements": [
+    {
+      "id": "CHECKBOX-GROUP-001",
+      "cases": 7,
+      "chromium": "7/7",
+      "firefox": "7/7",
+      "webkit": "7/7"
+    },
+    {
+      "id": "CHECKBOX-GROUP-002",
+      "cases": 10,
+      "chromium": "10/10",
+      "firefox": "10/10",
+      "webkit": "10/10"
+    },
+    {
+      "id": "CHECKBOX-GROUP-003",
+      "cases": 7,
+      "chromium": "7/7",
+      "firefox": "7/7",
+      "webkit": "7/7"
+    },
+    {
+      "id": "CHECKBOX-GROUP-004",
+      "cases": 10,
+      "chromium": "10/10",
+      "firefox": "10/10",
+      "webkit": "10/10"
+    },
+    {
+      "id": "CHECKBOX-GROUP-005",
+      "cases": 10,
+      "chromium": "10/10",
+      "firefox": "10/10",
+      "webkit": "10/10"
+    },
+    {
+      "id": "CHECKBOX-GROUP-006",
+      "cases": 9,
+      "chromium": "9/9",
+      "firefox": "9/9",
+      "webkit": "9/9"
+    },
+    {
+      "id": "CHECKBOX-GROUP-007",
+      "cases": 9,
+      "chromium": "9/9",
+      "firefox": "9/9",
+      "webkit": "9/9"
+    },
+    {
+      "id": "CHECKBOX-GROUP-008",
+      "cases": 9,
+      "chromium": "9/9",
+      "firefox": "9/9",
+      "webkit": "9/9"
+    },
+    {
+      "id": "CHECKBOX-GROUP-009",
+      "cases": 6,
+      "chromium": "6/6",
+      "firefox": "6/6",
+      "webkit": "6/6"
+    },
+    {
+      "id": "CHECKBOX-GROUP-010",
+      "cases": 6,
+      "chromium": "6/6",
+      "firefox": "6/6",
+      "webkit": "6/6"
+    },
+    {
+      "id": "CHECKBOX-GROUP-011",
+      "cases": 9,
+      "chromium": "9/9",
+      "firefox": "9/9",
+      "webkit": "9/9"
+    },
+    {
+      "id": "CHECKBOX-GROUP-012",
+      "cases": 8,
+      "chromium": "8/8",
+      "firefox": "8/8",
+      "webkit": "8/8"
+    },
+    {
+      "id": "CHECKBOX-GROUP-013",
+      "cases": 3,
+      "chromium": "3/3",
+      "firefox": "3/3",
+      "webkit": "3/3"
+    },
+    {
+      "id": "CHECKBOX-GROUP-101",
+      "cases": 16,
+      "chromium": "16/16",
+      "firefox": "16/16",
+      "webkit": "16/16"
+    },
+    {
+      "id": "CHECKBOX-GROUP-102",
+      "cases": 14,
+      "chromium": "14/14",
+      "firefox": "14/14",
+      "webkit": "14/14"
+    },
+    {
+      "id": "CHECKBOX-GROUP-103",
+      "cases": 4,
+      "chromium": "4/4",
+      "firefox": "4/4",
+      "webkit": "4/4"
+    },
+    {
+      "id": "CHECKBOX-GROUP-104",
+      "cases": 17,
+      "chromium": "17/17",
+      "firefox": "17/17",
+      "webkit": "17/17"
+    },
+    {
+      "id": "CHECKBOX-GROUP-105",
+      "cases": 5,
+      "chromium": "5/5",
+      "firefox": "5/5",
+      "webkit": "5/5"
+    },
+    {
+      "id": "CHECKBOX-GROUP-106",
+      "cases": 5,
+      "chromium": "5/5",
+      "firefox": "5/5",
+      "webkit": "5/5"
+    },
+    {
+      "id": "CHECKBOX-GROUP-107",
+      "cases": 3,
+      "chromium": "3/3",
+      "firefox": "3/3",
+      "webkit": "3/3"
+    },
+    {
+      "id": "CHECKBOX-GROUP-108",
+      "cases": 6,
+      "chromium": "6/6",
+      "firefox": "6/6",
+      "webkit": "6/6"
+    },
+    {
+      "id": "CHECKBOX-GROUP-109",
+      "cases": 1,
+      "chromium": "1/1",
+      "firefox": "1/1",
+      "webkit": "1/1"
+    },
+    {
+      "id": "CHECKBOX-GROUP-110",
+      "cases": 2,
+      "chromium": "2/2",
+      "firefox": "2/2",
+      "webkit": "2/2"
+    },
+    {
+      "id": "CHECKBOX-GROUP-111",
+      "cases": 2,
+      "chromium": "2/2",
+      "firefox": "2/2",
+      "webkit": "2/2"
+    },
+    {
+      "id": "CHECKBOX-GROUP-112",
+      "cases": 6,
+      "chromium": "6/6",
+      "firefox": "6/6",
+      "webkit": "6/6"
+    },
+    {
+      "id": "CHECKBOX-GROUP-113",
+      "cases": 4,
+      "chromium": "4/4",
+      "firefox": "4/4",
+      "webkit": "4/4"
+    },
+    {
+      "id": "CHECKBOX-GROUP-114",
+      "cases": 6,
+      "chromium": "6/6",
+      "firefox": "6/6",
+      "webkit": "6/6"
+    },
+    {
+      "id": "CHECKBOX-GROUP-115",
+      "cases": 3,
+      "chromium": "3/3",
+      "firefox": "3/3",
+      "webkit": "3/3"
+    }
+  ],
+  "commands": [
+    {
+      "command": "npm run build:browser",
+      "exit": 0
+    },
+    {
+      "command": "KEEL_TEST_PORT=43205 KEEL_TEST_OUTPUT=test-results/checkbox-group npx playwright test -c playwright.config.js tests/browser/checkbox-group.spec.js tests/browser/form.spec.js --workers=1 --project=<engine>",
+      "exit": 0,
+      "result": "361 passed per engine (197 checkbox-group + 164 form), 0 failed, 0 skipped"
+    },
+    {
+      "command": "form, text-field, checkbox, select specs, three engines, one worker, after the form group-mode change",
+      "exit": 0,
+      "result": "779 passed per engine (a WebKit-only failure in the new FORM-111 touched case, caused by WebKit keeping checkboxes out of Tab order, was fixed in the spec and re-run inside the 361 above)"
+    },
+    {
+      "command": "npx tsc -p tsconfig.json --noEmit",
+      "exit": 0
+    },
+    {
+      "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/checkbox-group src/behaviours/form src/elements/checkbox-group.ts tests/browser/checkbox-group.spec.js tests/browser/form.spec.js",
+      "exit": 0
+    }
+  ],
+  "browserResults": [
+    {
+      "project": "chromium",
+      "passed": 197,
+      "failed": 0
+    },
+    {
+      "project": "firefox",
+      "passed": 197,
+      "failed": 0
+    },
+    {
+      "project": "webkit",
+      "passed": 197,
+      "failed": 0
+    }
+  ],
+  "resourceChecks": [
+    "expectReleased after every case (harness); adoption case asserts attachment count is unchanged across documents"
+  ],
+  "sourceDifferences": [
+    "SD-1 to SD-11 as recorded in the contract; A-2 narrowed SD-2 (per-item press and mixed are implemented)"
+  ],
+  "contractIssues": [
+    "role=\"group\" is written on any non-fieldset surface that has no host role (marker or root), not only on the root: contract 2.1/5.1 said root only; a marked div would otherwise expose no group",
+    "Group host listeners registered before attach run before the group's own delegated listeners, so request order relative to the native input event is only guaranteed for ancestor listeners (as the contract said for 'host or an ancestor'; the host case is not guaranteed)",
+    "Section 5.7 engine facts were verified through cases (002 required carrier and message, 004 disabled fieldset and first legend), not by a separate measurement run",
+    "Weak cases to review: 101 field wrapper (asserts only that the group still works), 114 ui-press shape (asserts phases are logged, not bubbles/composed), 013 repeatability (sequences, no diagnostics beyond the harness)"
+  ],
+  "blockers": [],
+  "notes": "Not verified by the orchestrator. Added IDs 114 (per-item press, 6 cases) and 115 (host-set indeterminate, 3 cases) for amendment A-2. The element's ui-press is dispatched on the item."
+}
