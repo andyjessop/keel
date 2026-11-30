@@ -119,7 +119,7 @@
     },
     "checkbox-group": {
       "state": "running",
-      "taskId": null,
+      "taskId": "a8c09ec279dd441d2",
       "attemptId": "checkbox-group-1",
       "contractSha256": null,
       "baseCommit": "17d32bd5bfc64d12904b80b7b77401976b4a612b",
