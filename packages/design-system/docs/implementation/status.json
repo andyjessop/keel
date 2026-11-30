@@ -91,7 +91,7 @@
     },
     "checkbox": {
       "state": "running",
-      "taskId": null,
+      "taskId": "a2909347de91d20be",
       "attemptId": "checkbox-1",
       "contractSha256": null,
       "baseCommit": "bd48f3cd83af8734286e5fec4b4fe6c06c315999",
