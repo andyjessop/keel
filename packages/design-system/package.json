@@ -168,6 +168,36 @@
       "types": "./src/elements/toast.ts",
       "@workspace/source": "./src/elements/toast.ts",
       "default": "./src/elements/toast.ts"
+    },
+    "./behaviours/color-swatch": {
+      "types": "./src/behaviours/color-swatch/index.ts",
+      "@workspace/source": "./src/behaviours/color-swatch/index.ts",
+      "default": "./src/behaviours/color-swatch/index.ts"
+    },
+    "./elements/color-swatch": {
+      "types": "./src/elements/color-swatch.ts",
+      "@workspace/source": "./src/elements/color-swatch.ts",
+      "default": "./src/elements/color-swatch.ts"
+    },
+    "./behaviours/form": {
+      "types": "./src/behaviours/form/index.ts",
+      "@workspace/source": "./src/behaviours/form/index.ts",
+      "default": "./src/behaviours/form/index.ts"
+    },
+    "./elements/form": {
+      "types": "./src/elements/form.ts",
+      "@workspace/source": "./src/elements/form.ts",
+      "default": "./src/elements/form.ts"
+    },
+    "./behaviours/drop-zone": {
+      "types": "./src/behaviours/drop-zone/index.ts",
+      "@workspace/source": "./src/behaviours/drop-zone/index.ts",
+      "default": "./src/behaviours/drop-zone/index.ts"
+    },
+    "./elements/drop-zone": {
+      "types": "./src/elements/drop-zone.ts",
+      "@workspace/source": "./src/elements/drop-zone.ts",
+      "default": "./src/elements/drop-zone.ts"
     }
   },
   "files": [

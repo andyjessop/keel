@@ -181,7 +181,7 @@
       "evidence": []
     },
     "color-swatch": {
-      "state": "contract-ready",
+      "state": "verified",
       "taskId": "a23e1aa52a1a39025",
       "attemptId": "color-swatch-1",
       "contractSha256": "4f9e70c0a0e0d57535f74a7cd72f49962052edec2419f10eb1e05d20e08b2d8e",
@@ -198,10 +198,12 @@
         "packages/design-system/src/internal/color.ts",
         "packages/design-system/src/internal/color-strings.ts"
       ],
-      "resultCommit": null,
-      "integrationCommit": null,
-      "evidence": [],
-      "phase": "implementation",
+      "resultCommit": "659163a",
+      "integrationCommit": "b891435",
+      "evidence": [
+        "verification.json run at b891435"
+      ],
+      "phase": "verified",
       "contractRevision": 1,
       "implementationBase": "2257bb8"
     },
@@ -335,7 +337,7 @@
       "evidence": []
     },
     "drop-zone": {
-      "state": "contract-ready",
+      "state": "verified",
       "taskId": "a8ec003e10833dbce",
       "attemptId": "drop-zone-1",
       "contractSha256": "689148f74af7a8f7de9cbec6a6e3bf32555ff63faf86f28a7d8e1f77048e8c0a",
@@ -353,10 +355,12 @@
         "packages/design-system/src/testing/dnd.ts",
         "packages/design-system/src/internal/dnd-strings.ts"
       ],
-      "resultCommit": null,
-      "integrationCommit": null,
-      "evidence": [],
-      "phase": "implementation",
+      "resultCommit": "19a48bc",
+      "integrationCommit": "ed1ee99",
+      "evidence": [
+        "verification.json run at ed1ee99"
+      ],
+      "phase": "verified",
       "contractRevision": 1,
       "implementationBase": "7f0d246"
     },
@@ -376,7 +380,7 @@
       "evidence": []
     },
     "form": {
-      "state": "contract-ready",
+      "state": "verified",
       "taskId": "a3aef84919d4ffe68",
       "attemptId": "form-1",
       "contractSha256": "27b9da358e7747ffb2cc742ab9e465c23f3946ff4d4c732969f61a1cce76a2ae",
@@ -391,12 +395,15 @@
         "packages/design-system/docs/implementation/contracts/form.md",
         "packages/design-system/docs/implementation/reports/form.json"
       ],
-      "resultCommit": null,
-      "integrationCommit": null,
-      "evidence": [],
-      "phase": "implementation",
+      "resultCommit": "459fe30",
+      "integrationCommit": "4916bae",
+      "evidence": [
+        "verification.json run at 4916bae"
+      ],
+      "phase": "verified",
       "contractRevision": 1,
-      "implementationBase": "59cd069"
+      "implementationBase": "59cd069",
+      "notes": "Integrated gate passed once (1227/1227) but repeated WebKit runs show intermittent click interception after blocked submits; under investigation by the form worker."
     },
     "grid-list": {
       "state": "pending",
@@ -440,19 +447,27 @@
       "evidence": []
     },
     "listbox": {
-      "state": "pending",
-      "taskId": null,
-      "attemptId": null,
+      "state": "running",
+      "taskId": "ab683ee12058b60e6",
+      "attemptId": "listbox-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "8baa22c1f0a1e6d27e0c744ad8ceb42120bd44da",
+      "owner": "sonnet-high worker",
       "dependencies": [
         "drop-zone"
       ],
-      "allowedPaths": [],
+      "allowedPaths": [
+        "packages/design-system/src/behaviours/listbox/",
+        "packages/design-system/src/elements/listbox.ts",
+        "packages/design-system/tests/browser/listbox.spec.js",
+        "packages/design-system/docs/components/listbox.md",
+        "packages/design-system/docs/implementation/contracts/listbox.md",
+        "packages/design-system/docs/implementation/reports/listbox.json"
+      ],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "phase": "contract-drafting"
     },
     "menu": {
       "state": "pending",
@@ -483,17 +498,29 @@
       "evidence": []
     },
     "modal": {
-      "state": "pending",
-      "taskId": null,
-      "attemptId": null,
-      "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "state": "contract-ready",
+      "taskId": "a562ccf72ca29fa21",
+      "attemptId": "modal-1",
+      "contractSha256": "608efbaf2e1a4714c7f79a30ed0589d8263428b9a5322d5c83cf7beae9aa79fe",
+      "baseCommit": "fb38710dc443f878d2d40fdfee2d4f770e04b487",
+      "owner": "sonnet-high worker",
       "dependencies": [],
-      "allowedPaths": [],
+      "allowedPaths": [
+        "packages/design-system/src/behaviours/dialog/",
+        "packages/design-system/src/elements/dialog.ts",
+        "packages/design-system/tests/browser/modal.spec.js",
+        "packages/design-system/docs/components/modal.md",
+        "packages/design-system/docs/implementation/contracts/modal.md",
+        "packages/design-system/docs/implementation/reports/modal.json",
+        "packages/design-system/src/react/dialog.tsx",
+        "packages/design-system/src/react/confirm-dialog.tsx"
+      ],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "phase": "implementation",
+      "contractRevision": 1,
+      "implementationBase": "d55bf02"
     },
     "navigation-tree": {
       "state": "pending",

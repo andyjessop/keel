@@ -1,0 +1,298 @@
+{
+  "schemaVersion": 1,
+  "familyId": "color-swatch",
+  "attemptId": "color-swatch-1",
+  "contractSha256": "4f9e70c0a0e0d57535f74a7cd72f49962052edec2419f10eb1e05d20e08b2d8e",
+  "sharedRulesSha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851",
+  "baseCommit": "e4d13af1991615ae6609ac578dd7b6b62fceccff",
+  "integrationCommitMerged": "7f0d246",
+  "resultCommit": "659163a145b8e6d861683cc96a8d55cdd0d0dbda",
+  "status": "review",
+  "changedPaths": [
+    "packages/design-system/src/internal/color.ts",
+    "packages/design-system/src/internal/color-strings.ts",
+    "packages/design-system/src/behaviours/color-swatch/index.ts",
+    "packages/design-system/src/behaviours/color-swatch/describe.ts",
+    "packages/design-system/src/elements/color-swatch.ts",
+    "packages/design-system/tests/browser/color-swatch.spec.js",
+    "packages/design-system/docs/components/color-swatch.md",
+    "packages/design-system/docs/implementation/reports/color-swatch.json"
+  ],
+  "requirements": [
+    {
+      "id": "COLOR-SWATCH-001",
+      "cases": 12,
+      "chromium": "12/12 passed",
+      "firefox": "12/12 passed",
+      "webkit": "12/12 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-002",
+      "cases": 9,
+      "chromium": "9/9 passed",
+      "firefox": "9/9 passed",
+      "webkit": "9/9 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-003",
+      "cases": 11,
+      "chromium": "11/11 passed",
+      "firefox": "11/11 passed",
+      "webkit": "11/11 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-004",
+      "cases": 5,
+      "chromium": "5/5 passed",
+      "firefox": "5/5 passed",
+      "webkit": "5/5 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-005",
+      "cases": 17,
+      "chromium": "17/17 passed",
+      "firefox": "17/17 passed",
+      "webkit": "17/17 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-006",
+      "cases": 7,
+      "chromium": "7/7 passed",
+      "firefox": "7/7 passed",
+      "webkit": "7/7 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-007",
+      "cases": 6,
+      "chromium": "6/6 passed",
+      "firefox": "6/6 passed",
+      "webkit": "6/6 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-008",
+      "cases": 7,
+      "chromium": "7/7 passed",
+      "firefox": "7/7 passed",
+      "webkit": "7/7 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-009",
+      "cases": 2,
+      "chromium": "2/2 passed",
+      "firefox": "2/2 passed",
+      "webkit": "2/2 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-010",
+      "cases": 7,
+      "chromium": "7/7 passed",
+      "firefox": "7/7 passed",
+      "webkit": "7/7 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-011",
+      "cases": 5,
+      "chromium": "5/5 passed",
+      "firefox": "5/5 passed",
+      "webkit": "5/5 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-012",
+      "cases": 3,
+      "chromium": "3/3 passed",
+      "firefox": "3/3 passed",
+      "webkit": "3/3 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-101",
+      "cases": 11,
+      "chromium": "11/11 passed",
+      "firefox": "11/11 passed",
+      "webkit": "11/11 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-102",
+      "cases": 33,
+      "chromium": "33/33 passed",
+      "firefox": "33/33 passed",
+      "webkit": "33/33 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-103",
+      "cases": 9,
+      "chromium": "9/9 passed",
+      "firefox": "9/9 passed",
+      "webkit": "9/9 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-104",
+      "cases": 7,
+      "chromium": "7/7 passed",
+      "firefox": "7/7 passed",
+      "webkit": "7/7 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-105",
+      "cases": 19,
+      "chromium": "19/19 passed",
+      "firefox": "19/19 passed",
+      "webkit": "19/19 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-106",
+      "cases": 6,
+      "chromium": "6/6 passed",
+      "firefox": "6/6 passed",
+      "webkit": "6/6 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-107",
+      "cases": 23,
+      "chromium": "23/23 passed",
+      "firefox": "23/23 passed",
+      "webkit": "23/23 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-108",
+      "cases": 1,
+      "chromium": "1/1 passed",
+      "firefox": "1/1 passed",
+      "webkit": "1/1 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-109",
+      "cases": 6,
+      "chromium": "6/6 passed",
+      "firefox": "6/6 passed",
+      "webkit": "6/6 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-111",
+      "cases": 4,
+      "chromium": "4/4 passed",
+      "firefox": "4/4 passed",
+      "webkit": "4/4 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-112",
+      "cases": 4,
+      "chromium": "4/4 passed",
+      "firefox": "4/4 passed",
+      "webkit": "4/4 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-113",
+      "cases": 3,
+      "chromium": "3/3 passed",
+      "firefox": "3/3 passed",
+      "webkit": "3/3 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-114",
+      "cases": 3,
+      "chromium": "3/3 passed",
+      "firefox": "3/3 passed",
+      "webkit": "3/3 passed"
+    },
+    {
+      "id": "COLOR-SWATCH-115",
+      "cases": 2,
+      "chromium": "2/2 passed",
+      "firefox": "2/2 passed",
+      "webkit": "2/2 passed"
+    }
+  ],
+  "requirementNotes": {
+    "COLOR-SWATCH-009": "The swatch has no value channel. The two cases assert that options updates, attribute changes and refresh dispatch no registered ui-* event and that there is nothing to cancel. Controlled/uncontrolled value behaviour is not applicable.",
+    "COLOR-SWATCH-101": "11 cases rather than the 15 listed in the frozen matrix: rgb forms, hsl forms and hsb forms are each one case instead of 3, 2 and 2.",
+    "COLOR-SWATCH-107": "23 cases: the 18 in the matrix plus the four non-English golden names and the 34-locale coverage case that amendment A-2 requires.",
+    "COLOR-SWATCH-110": "Unused in the contract; its content is the last 001 case.",
+    "COLOR-SWATCH-007": "The registration case checks re-import identity and the native refusal to redefine the tag. Keel's own register() conflict message lives in the shared base and is not exported, so it is covered by the foundation spec, not this file."
+  },
+  "commands": [
+    {
+      "cwd": "packages/design-system",
+      "command": "npm run build:browser",
+      "exit": 0
+    },
+    {
+      "cwd": "packages/design-system",
+      "command": "KEEL_TEST_PORT=43210 KEEL_TEST_OUTPUT=test-results/color-swatch npx playwright test -c playwright.config.js tests/browser/color-swatch.spec.js --workers=1 --project=chromium",
+      "exit": 0,
+      "result": "222 passed"
+    },
+    {
+      "cwd": "packages/design-system",
+      "command": "KEEL_TEST_PORT=43210 KEEL_TEST_OUTPUT=test-results/color-swatch npx playwright test -c playwright.config.js tests/browser/color-swatch.spec.js --workers=1",
+      "exit": 0,
+      "result": "666 passed (222 x 3 engines), 0 failed, 0 skipped, 0 retries"
+    },
+    {
+      "cwd": "packages/design-system",
+      "command": "npx tsc -p tsconfig.json --noEmit",
+      "exit": 0
+    },
+    {
+      "cwd": "packages/design-system",
+      "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/internal/color.ts src/internal/color-strings.ts src/behaviours/color-swatch src/elements/color-swatch.ts tests/browser/color-swatch.spec.js",
+      "exit": 0
+    },
+    {
+      "cwd": "packages/design-system",
+      "command": "npm run check:registration",
+      "exit": 0,
+      "note": "Passed but does not cover ui-color-swatch: the script enumerates package.json exports and the orchestrator adds ./elements/color-swatch at integration."
+    }
+  ],
+  "browserResults": [
+    {
+      "project": "chromium",
+      "passed": 222,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "project": "firefox",
+      "passed": 222,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "project": "webkit",
+      "passed": 222,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "resourceChecks": [
+    "Every case ends with the shared expectReleased baseline (all ledger counts zero, no detail) after the fixture is removed through normal disconnection.",
+    "COLOR-SWATCH-010 mounts and removes two swatches ten times and asserts, while attached, attachments 2, machines 2, observers 2 and zero listeners, timers, frames, captures, subscriptions and operations.",
+    "COLOR-SWATCH-012 runs six scenarios forward twice and once in reverse on one page and asserts the ledger baseline after each.",
+    "COLOR-SWATCH-006 and 010 check that a destroyed handle or removed element cannot write to a replacement.",
+    "Mutation check: removing the write-back of an adopted host label on destroy makes COLOR-SWATCH-006 'an adopted host label is written back on destroy' fail and nothing else in 006, 010 and 011."
+  ],
+  "sourceDifferences": [
+    "SD-1 withChannelValue validates, clamps and wraps hue",
+    "SD-2 hex output rounds and clamps",
+    "SD-3 stricter parser grammar",
+    "SD-4 axes reject duplicate or foreign channels",
+    "SD-5 white and black names carry the transparency phrase",
+    "SD-6 non-string, non-Color colour is a type error",
+    "SD-7 invalid locale falls back to en-US",
+    "SD-8 whitespace-only names and labels ignored",
+    "SD-9 invalid colour on update is reported and ignored; attach throws",
+    "SD-10 withdrawn: all 34 locales are ported",
+    "SD-11 foreign Color interop (extension)",
+    "SD-12 root is the swatch, no wrapper part",
+    "SD-13 no inline backgroundColor or forcedColorAdjust",
+    "SD-14 id generated only when aria-labelledby needs it (uses the shared generateId)"
+  ],
+  "contractIssues": [
+    "WebKit does not tab to buttons, so the focus-stop case accepts focus leaving the document after the picker option in WebKit and the next button elsewhere (engine difference recorded in the case).",
+    "Colour names collapse every whitespace run to one space, including the no-break space ICU puts before the percent sign in German. This is source behaviour; the locale cases normalise their expected text the same way.",
+    "requirements.json has no COLOR-SWATCH-101 to 115 rows; the orchestrator must add them for check:suite (it matches cases by title prefix).",
+    "package.json exports for ./behaviours/color-swatch and ./elements/color-swatch are not added (forbidden path); ui-color-swatch is therefore not covered by check:registration yet."
+  ],
+  "blockers": [],
+  "notes": "The orchestrator verifies this result on the integration tree. Verification level reached: local end-to-end in three real browser engines against the production-style browser build, with no mocks. Not covered: screen-reader announcement, visual appearance, the production tree-shaking check for the element, and non-published locales."
+}

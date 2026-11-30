@@ -191,7 +191,10 @@ export function attachProbe(root: HTMLElement, initial: ProbeOptions = {}): Prob
         delay: () => owner.send({ type: 'DELAY' }),
         load: () => owner.send({ type: 'LOAD' }),
         refresh: () => owner.send({ type: 'UPDATE', options: owner.snapshot.context.options }),
-        update: (options) => owner.send({ type: 'UPDATE', options }),
+        update: (options) => {
+            if (options.delay !== undefined && options.delay < 0) throw new Error('Probe delay must not be negative');
+            owner.send({ type: 'UPDATE', options });
+        },
         destroy: () => {
             if (owner.alive) owner.send({ type: 'DESTROY' });
         },

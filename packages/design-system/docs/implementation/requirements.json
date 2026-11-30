@@ -1318,9 +1318,32 @@
       "requirement": "Display representative RGB/HSL/HSB inputs and supported alpha values; accessible description and accepted colour data agree.",
       "brief": "components/color-swatch.md",
       "testFile": "color-swatch.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-SWATCH-001 hex colour is exposed as an image named by its colour",
+        "COLOR-SWATCH-001 rgb colour names its colour",
+        "COLOR-SWATCH-001 hsl colour names its colour",
+        "COLOR-SWATCH-001 hsb colour names its colour",
+        "COLOR-SWATCH-001 alpha input hexa keeps its transparency in the name",
+        "COLOR-SWATCH-001 alpha input rgba keeps its transparency in the name",
+        "COLOR-SWATCH-001 alpha input hsla keeps its transparency in the name",
+        "COLOR-SWATCH-001 alpha input hsba keeps its transparency in the name",
+        "COLOR-SWATCH-001 white names white",
+        "COLOR-SWATCH-001 black names black",
+        "COLOR-SWATCH-001 a Color object is accepted like its string",
+        "COLOR-SWATCH-001 readouts agree with the rendered semantics"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SWATCH-002",
@@ -1328,9 +1351,29 @@
       "requirement": "Override the generated colour name and update it dynamically without losing host naming relationships.",
       "brief": "components/color-swatch.md",
       "testFile": "color-swatch.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-SWATCH-002 colour name overrides the generated name",
+        "COLOR-SWATCH-002 colour name updates dynamically",
+        "COLOR-SWATCH-002 clearing the colour name restores the generated name",
+        "COLOR-SWATCH-002 an empty colour name counts as absent",
+        "COLOR-SWATCH-002 host aria-label is appended and follows host edits",
+        "COLOR-SWATCH-002 aria-labelledby keeps the host reference and adds the swatch itself",
+        "COLOR-SWATCH-002 a host id is kept and labelledby follows the host",
+        "COLOR-SWATCH-002 host description relationships are never touched",
+        "COLOR-SWATCH-002 a whitespace-only host label is ignored"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SWATCH-003",
@@ -1338,9 +1381,31 @@
       "requirement": "Represent an entirely transparent colour and a partially transparent colour meaningfully; alpha is not discarded.",
       "brief": "components/color-swatch.md",
       "testFile": "color-swatch.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-SWATCH-003 an alpha-zero rgba is named transparent",
+        "COLOR-SWATCH-003 an alpha-zero hex #0000 is named transparent",
+        "COLOR-SWATCH-003 an alpha-zero hex #ff000000 is named transparent",
+        "COLOR-SWATCH-003 no colour displays the transparent default",
+        "COLOR-SWATCH-003 partial alpha 0.5 is reported in the name",
+        "COLOR-SWATCH-003 partial alpha 0.25 is reported in the name",
+        "COLOR-SWATCH-003 transparent white keeps its transparency",
+        "COLOR-SWATCH-003 transparent black keeps its transparency",
+        "COLOR-SWATCH-003 an opaque colour has no transparency phrase",
+        "COLOR-SWATCH-003 alpha is kept in the colour data",
+        "COLOR-SWATCH-003 transparency percentage follows the locale"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SWATCH-004",
@@ -1348,9 +1413,25 @@
       "requirement": "Place a swatch inside a picker item and as a decorative duplicate. It adds no extra focus stop or selection notification.",
       "brief": "components/color-swatch.md",
       "testFile": "color-swatch.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-SWATCH-004 a swatch inside a picker item adds no focus stop",
+        "COLOR-SWATCH-004 a hidden decorative duplicate leaves the accessible tree unchanged",
+        "COLOR-SWATCH-004 interacting with a swatch emits no selection or value event",
+        "COLOR-SWATCH-004 a swatch projects no interactive state",
+        "COLOR-SWATCH-004 a host tabindex is never rewritten"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SWATCH-005",
@@ -1358,9 +1439,37 @@
       "requirement": "Reject unsupported strings deterministically without inventing a valid colour; no selection/form API appears.",
       "brief": "components/color-swatch.md",
       "testFile": "color-swatch.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-SWATCH-005 swatch rejects banana",
+        "COLOR-SWATCH-005 swatch rejects red",
+        "COLOR-SWATCH-005 swatch rejects #12345",
+        "COLOR-SWATCH-005 swatch rejects rgb(1, 2)",
+        "COLOR-SWATCH-005 swatch rejects hsl(210 50% 40%)",
+        "COLOR-SWATCH-005 swatch rejects hsl(1x5, 50%, 40%)",
+        "COLOR-SWATCH-005 correcting the colour attribute recovers the swatch",
+        "COLOR-SWATCH-005 an invalid attribute update keeps the previous colour",
+        "COLOR-SWATCH-005 an invalid options update keeps the previous colour",
+        "COLOR-SWATCH-005 direct attachment with an invalid colour throws and leaves nothing behind",
+        "COLOR-SWATCH-005 direct update with an invalid colour reports and keeps state",
+        "COLOR-SWATCH-005 colour of type number is rejected",
+        "COLOR-SWATCH-005 colour of type zero is rejected",
+        "COLOR-SWATCH-005 colour of type boolean is rejected",
+        "COLOR-SWATCH-005 colour of type object is rejected",
+        "COLOR-SWATCH-005 colour of type array is rejected",
+        "COLOR-SWATCH-005 the swatch has no selection or form API"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SWATCH-006",
@@ -1368,9 +1477,27 @@
       "requirement": "Update/destroy an optional dynamic binding and preserve later host content/attribute changes.",
       "brief": "components/color-swatch.md",
       "testFile": "color-swatch.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-SWATCH-006 direct attachment writes and restores owned attributes",
+        "COLOR-SWATCH-006 a host label written after attach survives destroy",
+        "COLOR-SWATCH-006 an adopted host label is written back on destroy",
+        "COLOR-SWATCH-006 later host writes to role and fill survive destroy",
+        "COLOR-SWATCH-006 host content is never replaced",
+        "COLOR-SWATCH-006 destroy is idempotent and a stale handle cannot write",
+        "COLOR-SWATCH-006 duplicate and disconnected attachments are rejected"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SWATCH-007",
@@ -1378,9 +1505,26 @@
       "requirement": "Initialise the complete native/component markup by innerHTML; verify accessible names, native/ARIA relationships, owned state attributes and readiness without loading a stylesheet. Repeat with property values assigned before custom-element upgrade where a custom element is part of this family.",
       "brief": "components/color-swatch.md",
       "testFile": "color-swatch.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-SWATCH-007 initialises from innerHTML without any stylesheet",
+        "COLOR-SWATCH-007 options assigned before upgrade are recovered",
+        "COLOR-SWATCH-007 registration is idempotent and the tag cannot be redefined",
+        "COLOR-SWATCH-007 native static markup works without the library",
+        "COLOR-SWATCH-007 the paint part is painted on attach",
+        "COLOR-SWATCH-007 the swatch writes no decorative style"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SWATCH-008",
@@ -1388,9 +1532,27 @@
       "requirement": "Replace a complete options snapshot after attachment, then replace relevant child parts under the documented refresh lifecycle. Verify stale options disappear, nested component boundaries remain excluded and one user action produces one request or notification.",
       "brief": "components/color-swatch.md",
       "testFile": "color-swatch.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-SWATCH-008 replacing options removes stale fields",
+        "COLOR-SWATCH-008 explicit option beats attribute beats default",
+        "COLOR-SWATCH-008 a later attribute change updates its option",
+        "COLOR-SWATCH-008 a replaced paint part is repainted",
+        "COLOR-SWATCH-008 a paint part added later is picked up",
+        "COLOR-SWATCH-008 nested swatch parts stay with their own instance",
+        "COLOR-SWATCH-008 one options update writes each owned attribute once"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SWATCH-009",
@@ -1398,9 +1560,22 @@
       "requirement": "For every controlled value channel, reject one request, accept another synchronously, then supply an external replacement. Assert committed value, DOM semantics and submitted value agree; an options update emits no user request. Mark non-value families not applicable with the reason.",
       "brief": "components/color-swatch.md",
       "testFile": "color-swatch.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-SWATCH-009 options updates and refresh emit no events",
+        "COLOR-SWATCH-009 there is nothing to cancel or refuse"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SWATCH-010",
@@ -1408,9 +1583,27 @@
       "requirement": "Disconnect during the family\u2019s active interaction, reconnect the same element, replace its fixture and exercise the previous target again. Verify no stale listeners, timers, observers, pointer capture, announcements or completion callbacks affect the new instance.",
       "brief": "components/color-swatch.md",
       "testFile": "color-swatch.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-SWATCH-010 a reconnected swatch is attached and ready again",
+        "COLOR-SWATCH-010 a detached swatch carries no controller writes",
+        "COLOR-SWATCH-010 a host label edited while detached is adopted on reconnect",
+        "COLOR-SWATCH-010 the previous element cannot affect a replacement",
+        "COLOR-SWATCH-010 a replacement with the same id gets no old changes",
+        "COLOR-SWATCH-010 mounting and removing leaks nothing",
+        "COLOR-SWATCH-010 an adopted swatch attaches in its new document"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SWATCH-011",
@@ -1418,9 +1611,25 @@
       "requirement": "Run two simultaneous instances and a nested composition. Their values, IDs, part queries, focus ownership and events remain independent. Destroy restores only controller-owned attributes which still equal its last write; later host changes survive.",
       "brief": "components/color-swatch.md",
       "testFile": "color-swatch.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-SWATCH-011 two swatches stay independent",
+        "COLOR-SWATCH-011 swatches in nested compositions keep their own parts",
+        "COLOR-SWATCH-011 destroy restores only attributes still equal to its last write",
+        "COLOR-SWATCH-011 host changes to other attributes survive",
+        "COLOR-SWATCH-011 swatch updates never move focus"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SWATCH-012",
@@ -1428,9 +1637,23 @@
       "requirement": "Run the case sequence twice on the same page and in a deterministic alternative order. After each innerHTML replacement, the shared leak/reset assertions return to their recorded baseline. A failure must identify its requirement ID and cannot be hidden by a whole-page reload.",
       "brief": "components/color-swatch.md",
       "testFile": "color-swatch.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-SWATCH-012 scenario list passes on the first pass",
+        "COLOR-SWATCH-012 scenario list passes again on the same page",
+        "COLOR-SWATCH-012 scenario list passes in reverse order"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SWATCH-PICKER-001",
@@ -2568,9 +2791,34 @@
       "requirement": "Text, file, directory and mixed transfers preserve types and declared metadata.",
       "brief": "components/drop-zone.md",
       "testFile": "drop-zone.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DROP-ZONE-001 text item keeps its types and per-type text (real native drag)",
+        "DROP-ZONE-001 several items and representations survive the custom transfer type (real native drag)",
+        "DROP-ZONE-001 file item reports name, type, file and text (sim-dt)",
+        "DROP-ZONE-001 file with unknown type is octet-stream (sim-dt)",
+        "DROP-ZONE-001 directory item enumerates entries in batches (stub)",
+        "DROP-ZONE-001 mixed transfers keep order and kinds (stub with a directory)",
+        "DROP-ZONE-001 mixed transfers keep order and kinds (sim-dt text and two files)",
+        "DROP-ZONE-001 item data stays readable after the drop event returns (real native drag)",
+        "DROP-ZONE-001 item data stays readable after the transfer is cleared (sim-dt)",
+        "DROP-ZONE-001 drop item guards discriminate kinds (unit)",
+        "DROP-ZONE-001 drag types match exact, wildcard, directory and unknown queries (unit and stub)",
+        "DROP-ZONE-001 requesting an absent text type rejects (unit)",
+        "DROP-ZONE-001 null entries are skipped but constructed files are kept (stub and sim-dt)",
+        "DROP-ZONE-001 writeTransfer adds the custom type only when needed (unit)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DROP-ZONE-002",
@@ -2578,9 +2826,42 @@
       "requirement": "Allowed copy/move/link operations and refusal are checked against source and target constraints.",
       "brief": "components/drop-zone.md",
       "testFile": "drop-zone.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DROP-ZONE-002 effectAllowed uninitialized maps to allowed operations (sim-dt)",
+        "DROP-ZONE-002 effectAllowed none maps to allowed operations (sim-dt)",
+        "DROP-ZONE-002 effectAllowed all maps to allowed operations (sim-dt)",
+        "DROP-ZONE-002 effectAllowed copy maps to allowed operations (sim-dt)",
+        "DROP-ZONE-002 effectAllowed move maps to allowed operations (sim-dt)",
+        "DROP-ZONE-002 effectAllowed link maps to allowed operations (sim-dt)",
+        "DROP-ZONE-002 effectAllowed copyMove maps to allowed operations (sim-dt)",
+        "DROP-ZONE-002 effectAllowed copyLink maps to allowed operations (sim-dt)",
+        "DROP-ZONE-002 effectAllowed linkMove maps to allowed operations (sim-dt)",
+        "DROP-ZONE-002 default operation is the first allowed one (sim-dt)",
+        "DROP-ZONE-002 dropEffect and request carry copy (sim-dt)",
+        "DROP-ZONE-002 dropEffect and request carry move (sim-dt)",
+        "DROP-ZONE-002 dropEffect and request carry link (sim-dt)",
+        "DROP-ZONE-002 operation outside the source allowed set is refused (real native drag)",
+        "DROP-ZONE-002 operation outside the allowed set is refused (sim-dt twin)",
+        "DROP-ZONE-002 resolver cancel refuses before enter (sim-dt)",
+        "DROP-ZONE-002 modifier keys narrow the allowed operations (unit)",
+        "DROP-ZONE-002 modifier keys on a drag change the allowed set (sim-dt)",
+        "DROP-ZONE-002 a source's real allowed set overrides the browser's report (real native drag)",
+        "DROP-ZONE-002 operation is validated again at drop (sim-dt)",
+        "DROP-ZONE-002 operation helpers round trip (unit)",
+        "DROP-ZONE-002 keyboard session honours allowed operations"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DROP-ZONE-003",
@@ -2588,9 +2869,29 @@
       "requirement": "Dragging over descendants does not spuriously clear target state or emit duplicate exit/enter events.",
       "brief": "components/drop-zone.md",
       "testFile": "drop-zone.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DROP-ZONE-003 crossing children keeps one enter and one exit (real native drag)",
+        "DROP-ZONE-003 child enters and leaves produce one enter and one exit (sim-dt)",
+        "DROP-ZONE-003 null relatedTarget does not clear the target (sim-dt)",
+        "DROP-ZONE-003 leave toward a child is ignored (sim-dt)",
+        "DROP-ZONE-003 a child removed mid-drag cannot pin the target (sim-dt)",
+        "DROP-ZONE-003 move events follow coordinate changes only (sim-dt)",
+        "DROP-ZONE-003 drop exits once and a stray leave adds nothing (sim-dt)",
+        "DROP-ZONE-003 leaving the zone exits once and the source reports cancel (real native drag)",
+        "DROP-ZONE-003 deeply nested descendants behave like children (sim-dt)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DROP-ZONE-004",
@@ -2598,9 +2899,40 @@
       "requirement": "Keyboard activation, target navigation, commit and Escape cancellation work without a mouse.",
       "brief": "components/drop-zone.md",
       "testFile": "drop-zone.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DROP-ZONE-004 Enter starts a keyboard drag and focuses the first target",
+        "DROP-ZONE-004 Tab and Shift+Tab cycle targets and the source",
+        "DROP-ZONE-004 Enter drops with one request, exit, end and announcement",
+        "DROP-ZONE-004 Escape cancels and restores focus to the source",
+        "DROP-ZONE-004 Alt+Enter activates without dropping",
+        "DROP-ZONE-004 startKeys selects the start gesture",
+        "DROP-ZONE-004 a keyup without its keydown does not start a drag",
+        "DROP-ZONE-004 a session suppresses keyboard and pointer events for the host",
+        "DROP-ZONE-004 virtual click on the affordance starts a drag (virtual)",
+        "DROP-ZONE-004 virtual click on a target drops (virtual)",
+        "DROP-ZONE-004 virtual click on the source cancels (virtual)",
+        "DROP-ZONE-004 a pointer click during a keyboard session does nothing",
+        "DROP-ZONE-004 disabled zones are not keyboard targets",
+        "DROP-ZONE-004 ineligible zones are not keyboard targets",
+        "DROP-ZONE-004 a session with no valid target cancels on Enter",
+        "DROP-ZONE-004 focus cannot leave the session",
+        "DROP-ZONE-004 descriptions are written during the session and restored",
+        "DROP-ZONE-004 disabling the current target moves the session on",
+        "DROP-ZONE-004 modified Tab does not navigate targets",
+        "DROP-ZONE-004 a vetoed drag start leaves nothing behind"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DROP-ZONE-005",
@@ -2608,9 +2940,27 @@
       "requirement": "Paste reaches the intended target, preserves unrelated native paste paths and respects disabled state.",
       "brief": "components/drop-zone.md",
       "testFile": "drop-zone.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DROP-ZONE-005 paste on the focused control delivers one text request (real paste in Chromium, sim-dt elsewhere)",
+        "DROP-ZONE-005 pasted files arrive as file items (sim-dt)",
+        "DROP-ZONE-005 paste is ignored when disabled (sim-dt)",
+        "DROP-ZONE-005 paste into an editable descendant stays native (sim-dt, and real typing in Chromium)",
+        "DROP-ZONE-005 paste outside the zone is not captured (sim-dt)",
+        "DROP-ZONE-005 paste respects types and the resolver (sim-dt)",
+        "DROP-ZONE-005 paste reports the centre of the zone (sim-dt)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DROP-ZONE-006",
@@ -2618,9 +2968,28 @@
       "requirement": "Unsupported types and disabled targets receive no accepted delivery.",
       "brief": "components/drop-zone.md",
       "testFile": "drop-zone.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DROP-ZONE-006 types outside acceptedDragTypes receive no delivery (sim-dt)",
+        "DROP-ZONE-006 wildcard accepted types match (sim-dt)",
+        "DROP-ZONE-006 getDropOperation receives the drag types (sim-dt)",
+        "DROP-ZONE-006 a disabled zone receives nothing (sim-dt)",
+        "DROP-ZONE-006 disabling while targeted exits once (sim-dt)",
+        "DROP-ZONE-006 a disabled zone lets an enabled ancestor receive the drag (sim-dt)",
+        "DROP-ZONE-006 re-enabling restores acceptance (sim-dt)",
+        "DROP-ZONE-006 a host-disabled control disables the zone (sim-dt)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DROP-ZONE-007",
@@ -2628,9 +2997,31 @@
       "requirement": "Dropping while async item reads are pending, cancelling first and removing the target first cover both completion orders.",
       "brief": "components/drop-zone.md",
       "testFile": "drop-zone.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DROP-ZONE-007 a pending read delivers once when it completes (sim-dt)",
+        "DROP-ZONE-007 a reader that returns nothing keeps the items (sim-dt)",
+        "DROP-ZONE-007 the older read resolving last is ignored (sim-dt)",
+        "DROP-ZONE-007 the older read resolving first is ignored (sim-dt)",
+        "DROP-ZONE-007 cancelling before completion drops the result (sim-dt)",
+        "DROP-ZONE-007 removing the zone first ignores the late completion (sim-dt)",
+        "DROP-ZONE-007 disabling a pending read cancels it (sim-dt)",
+        "DROP-ZONE-007 a failing read reports error without delivery (sim-dt)",
+        "DROP-ZONE-007 a late rejection after cancel is swallowed (sim-dt)",
+        "DROP-ZONE-007 updating options does not change a pending read (sim-dt)",
+        "DROP-ZONE-007 an asynchronous read reports the source outcome at drop time (real native drag)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DROP-ZONE-008",
@@ -2638,9 +3029,25 @@
       "requirement": "A single drop reaches exactly one specialised/general host handler according to the resolved transfer contract.",
       "brief": "components/drop-zone.md",
       "testFile": "drop-zone.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DROP-ZONE-008 one drop yields one request (real native drag and sim-dt)",
+        "DROP-ZONE-008 a nested drop reaches only the inner zone (sim-dt)",
+        "DROP-ZONE-008 a drop and a paste each deliver once (sim-dt)",
+        "DROP-ZONE-008 direct attachment uses callbacks, not events (sim-dt)",
+        "DROP-ZONE-008 a refused drop is not retried (sim-dt)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DROP-ZONE-009",
@@ -2648,9 +3055,26 @@
       "requirement": "Drop receipt changes no source collection until a move is accepted by the host.",
       "brief": "components/drop-zone.md",
       "testFile": "drop-zone.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DROP-ZONE-009 a refused move leaves the source untouched (real native drag)",
+        "DROP-ZONE-009 an accepted move is reported and the host does the removal (real native drag)",
+        "DROP-ZONE-009 copy leaves the source in place (real native drag)",
+        "DROP-ZONE-009 the component writes only its owned attributes on the source (real native drag)",
+        "DROP-ZONE-009 keyboard drops report the host outcome",
+        "DROP-ZONE-009 a drop outside any target reports cancel (real native drag)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DROP-ZONE-010",
@@ -2658,9 +3082,27 @@
       "requirement": "Two zones and nested zones choose one eligible owner and clean up session state after fixture replacement.",
       "brief": "components/drop-zone.md",
       "testFile": "drop-zone.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DROP-ZONE-010 two zones choose one owner (real native drag)",
+        "DROP-ZONE-010 an eligible inner zone owns the drag (sim-dt)",
+        "DROP-ZONE-010 an ineligible inner zone leaves the outer zone as owner (sim-dt)",
+        "DROP-ZONE-010 keyboard order starts with the zone containing the source",
+        "DROP-ZONE-010 keyboard order starts with the nearest zone",
+        "DROP-ZONE-010 replacing the fixture while targeted leaves no state (sim-dt)",
+        "DROP-ZONE-010 replacing the fixture mid-session ends the session"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DROP-ZONE-011",
@@ -2668,9 +3110,33 @@
       "requirement": "For every scripted variant, property-before-upgrade, late required parts, complete options replacement and synchronous reconciliation meet the shared attachment contract without duplicate user requests.",
       "brief": "components/drop-zone.md",
       "testFile": "drop-zone.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DROP-ZONE-011 properties set before upgrade are recovered",
+        "DROP-ZONE-011 a late control completes attachment",
+        "DROP-ZONE-011 invalid structure (two controls) is reported and recoverable",
+        "DROP-ZONE-011 invalid structure (a control that is not a button) is reported and recoverable",
+        "DROP-ZONE-011 invalid structure (two status parts) is reported and recoverable",
+        "DROP-ZONE-011 a new options object replaces the whole snapshot",
+        "DROP-ZONE-011 option, attribute and default precedence",
+        "DROP-ZONE-011 boolean and number attributes parse as specified",
+        "DROP-ZONE-011 updating options does not duplicate requests (sim-dt)",
+        "DROP-ZONE-011 readiness follows attachment",
+        "DROP-ZONE-011 direct attachment obeys the handle contract",
+        "DROP-ZONE-011 replacing the control reattaches cleanly and cancels a pending read (sim-dt)",
+        "DROP-ZONE-011 synchronous option changes reconcile before the next event (sim-dt)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DROP-ZONE-012",
@@ -2678,9 +3144,27 @@
       "requirement": "Fixture replacement, disconnect/reconnect, duplicate attachment and an obsolete handle preserve ownership; no listener/timer/observer/portal/stack effect from the removed instance affects the next case.",
       "brief": "components/drop-zone.md",
       "testFile": "drop-zone.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DROP-ZONE-012 reconnecting yields one set of listeners (sim-dt)",
+        "DROP-ZONE-012 destroy is idempotent and silent (sim-dt)",
+        "DROP-ZONE-012 an obsolete handle cannot affect a replacement (sim-dt)",
+        "DROP-ZONE-012 duplicate attachment is rejected (sim-dt)",
+        "DROP-ZONE-012 removal while targeted releases everything (sim-dt)",
+        "DROP-ZONE-012 removing the current keyboard target is handled",
+        "DROP-ZONE-012 the hold timer dies with the zone (sim-dt, clock)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DROP-ZONE-013",
@@ -2688,9 +3172,25 @@
       "requirement": "Two instances and a nested component remain isolated. Destroy restores only last-owned writes and preserves subsequent host changes.",
       "brief": "components/drop-zone.md",
       "testFile": "drop-zone.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DROP-ZONE-013 two instances do not share state (sim-dt)",
+        "DROP-ZONE-013 a nested zone's parts are not the outer zone's parts",
+        "DROP-ZONE-013 destroy restores only unchanged owned writes",
+        "DROP-ZONE-013 host-authored attributes survive attach and destroy",
+        "DROP-ZONE-013 the control disabled state is restored on destroy"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DROP-ZONE-014",
@@ -2698,9 +3198,23 @@
       "requirement": "Run independent cases twice on the same page and in a deterministic alternative order. After each innerHTML replacement, the shared reset/leak assertions return to their recorded baseline; do not hide contamination with navigation or a new page.",
       "brief": "components/drop-zone.md",
       "testFile": "drop-zone.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DROP-ZONE-014 pass 1 forward order",
+        "DROP-ZONE-014 pass 2 forward order again on the same page",
+        "DROP-ZONE-014 pass 3 reversed order"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FILE-TRIGGER-001",
@@ -2828,9 +3342,29 @@
       "requirement": "Test action/method/encoding/target and submitter name/value, including submit buttons associated from outside the form.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-001 post with urlencoded encoding sends the action, method and entries",
+        "FORM-001 get appends the entries to the action query",
+        "FORM-001 multipart and text-plain encodings reach the request",
+        "FORM-001 target selects the browsing context that receives the response",
+        "FORM-001 the clicked submitter name and value are submitted",
+        "FORM-001 an external submit button associated by form attribute submits with its name and value",
+        "FORM-001 submitter form overrides win over the form facilities",
+        "FORM-001 pressing Enter in a field submits once with the default button",
+        "FORM-001 enhancement never writes the native form facilities"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-002",
@@ -2838,9 +3372,27 @@
       "requirement": "Test native validation blocks invalid submission while aria mode communicates invalid state without relying on native blocking; field override beats form default.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-002 native mode blocks an invalid submission and reports it through ARIA",
+        "FORM-002 aria mode reports invalid state while the submission goes ahead",
+        "FORM-002 the validation-behavior attribute accepts only native and aria",
+        "FORM-002 a field override of aria wins over a native form",
+        "FORM-002 a field override of native wins over an aria form for reporting",
+        "FORM-002 override precedence is option then attribute then form then native",
+        "FORM-002 switching behaviour re-projects novalidate and custom validity"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-003",
@@ -2848,9 +3400,30 @@
       "requirement": "Test required, pattern, min/max/length and custom synchronous validity on representative native inputs. Verify invalid identifies the correct field and error details.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-003 required identifies the field and its details",
+        "FORM-003 pattern mismatch is reported with details",
+        "FORM-003 minlength is reported after a user edit",
+        "FORM-003 maxlength is enforced natively and stays valid",
+        "FORM-003 number min max and step report the matching flags",
+        "FORM-003 email and url type mismatch is reported",
+        "FORM-003 textarea constraints are reported like input constraints",
+        "FORM-003 a synchronous validate result becomes the displayed messages",
+        "FORM-003 a custom error takes precedence over a native constraint message",
+        "FORM-003 validation details are a plain snapshot of ValidityState"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-004",
@@ -2858,9 +3431,30 @@
       "requirement": "Supply server errors to two names, edit one accepted value, replace the server-error snapshot and reset. Only the documented messages clear; old errors cannot reappear.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-004 server errors for two names reach their own fields",
+        "FORM-004 server error values are normalised and unmatched names are ignored",
+        "FORM-004 an accepted edit clears only that field's server error",
+        "FORM-004 typing without a commit leaves the server error in place",
+        "FORM-004 a new snapshot object re-shows errors and the same object does not",
+        "FORM-004 reset clears server errors and the old snapshot cannot reappear",
+        "FORM-004 a blocked submission does not clear an error the user has not fixed",
+        "FORM-004 a null or empty snapshot removes the displayed server errors",
+        "FORM-004 server errors in aria mode show and clear by the same rules",
+        "FORM-004 fields sharing a name show and clear together"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-005",
@@ -2868,9 +3462,30 @@
       "requirement": "Exercise reset for uncontrolled and controlled fields. Controlled requests do not prematurely change accepted values; dirty/touched baselines follow the defined rule.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-005 reset restores defaults and clears display, dirty and touched",
+        "FORM-005 form.reset behaves like the reset button",
+        "FORM-005 dirty follows the baseline and touched needs an edit then a blur",
+        "FORM-005 a blur with no edit does not touch the field",
+        "FORM-005 a host-assigned value is sampled on refresh and reset restores the default",
+        "FORM-005 changing the default value moves the baseline",
+        "FORM-005 a cancelled reset leaves values and re-samples dirty",
+        "FORM-005 a host-controlled invalid survives reset",
+        "FORM-005 a manual source clears server errors only when the host commits",
+        "FORM-005 the post-reset observation sees the restored values after a trusted click"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-006",
@@ -2878,9 +3493,28 @@
       "requirement": "Merge and later remove owned description/error IDs while preserving host described-by tokens and host changes after attachment.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-006 owned description and error tokens merge after host tokens and leave cleanly",
+        "FORM-006 a host change to describedby survives and owned tokens are re-merged",
+        "FORM-006 destroy restores aria-describedby only if it still equals the last write",
+        "FORM-006 missing part IDs are generated, unique and removed on destroy",
+        "FORM-006 a native label needs no aria-labelledby",
+        "FORM-006 a non-native label is attached with aria-labelledby",
+        "FORM-006 removing a part removes only its token",
+        "FORM-006 the accessible description includes the displayed error"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-007",
@@ -2888,9 +3522,26 @@
       "requirement": "Render Input, TextArea, Label, Text and FieldError without scripting and with enhancement. Native editing/events and accessible names remain usable.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-007 the parts work natively without enhancement",
+        "FORM-007 enhancement leaves native editing events and accessible names unchanged",
+        "FORM-007 textarea editing and submission stay native",
+        "FORM-007 select, cut, paste and undo are not disturbed",
+        "FORM-007 description and error keep the host's element type",
+        "FORM-007 an unenhanced error part is plain host content"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-008",
@@ -2898,9 +3549,25 @@
       "requirement": "Render Heading, Header and Keyboard as semantic native leaf parts. They gain no fake lifecycle, focus stop or shortcut behaviour.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-008 Heading is a real heading at its chosen level",
+        "FORM-008 Header is the native header element",
+        "FORM-008 Keyboard is a kbd element",
+        "FORM-008 the leaf parts gain no lifecycle, focus stop or shortcut behaviour",
+        "FORM-008 leaf parts hold no resources"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-009",
@@ -2908,9 +3575,25 @@
       "requirement": "Submit with disabled versus read-only fields and associated external inputs; inspect real FormData rather than controller internals.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-009 disabled fields are not submitted and read-only fields are",
+        "FORM-009 a disabled fieldset disables its fields except in the first legend",
+        "FORM-009 an externally associated input is submitted and stays native",
+        "FORM-009 custom validity is not written to a disabled control",
+        "FORM-009 disabled and read-only tokens follow host changes"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-010",
@@ -2918,9 +3601,26 @@
       "requirement": "Replace a field subtree before/during validation and reconnect it. Old registrations must not receive errors or mutate the replacement.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-010 replacing a field control rebinds without touching the old one",
+        "FORM-010 replacing a field during validate leaves the replacement untouched",
+        "FORM-010 moving a field wrapper keeps one binding",
+        "FORM-010 a replaced wrapper does not inherit display state",
+        "FORM-010 late events on a removed control do not reach its replacement",
+        "FORM-010 a field added after attach is bound and receives the snapshot"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-011",
@@ -2928,9 +3628,28 @@
       "requirement": "Initialise the complete native/component markup by innerHTML; verify accessible names, native/ARIA relationships, owned state attributes and readiness without loading a stylesheet. Repeat with property values assigned before custom-element upgrade where a custom element is part of this family.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-011 complete markup initialises with names, relationships and readiness",
+        "FORM-011 options assigned before upgrade are recovered",
+        "FORM-011 an explicit option beats the attribute and a later attribute change applies",
+        "FORM-011 readiness waits for the form part",
+        "FORM-011 an invalid form structure is reported and stays unready",
+        "FORM-011 registration is idempotent and a conflicting definition fails",
+        "FORM-011 direct attachment accepts a form or wrapper and rejects misuse",
+        "FORM-011 nothing relies on a stylesheet"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-012",
@@ -2938,9 +3657,27 @@
       "requirement": "Replace a complete options snapshot after attachment, then replace relevant child parts under the documented refresh lifecycle. Verify stale options disappear, nested component boundaries remain excluded and one user action produces one request or notification.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-012 replacing the options snapshot removes everything the old one set",
+        "FORM-012 replaced child parts are re-projected on refresh",
+        "FORM-012 nested instance roots are excluded from the form's queries",
+        "FORM-012 one user action produces one notification",
+        "FORM-012 options updates and refresh emit no notification when nothing changed",
+        "FORM-012 an update made inside validate is queued and wins",
+        "FORM-012 update never dispatches a user request"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-013",
@@ -2948,9 +3685,23 @@
       "requirement": "For every controlled value channel, reject one request, accept another synchronously, then supply an external replacement. Assert committed value, DOM semantics and submitted value agree; an options update emits no user request. Mark non-value families not applicable with the reason.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-013 the family dispatches no value or input request",
+        "FORM-013 an external value assignment converges tokens, validation and FormData",
+        "FORM-013 a manual field follows its host source through refusal, acceptance and replacement"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-014",
@@ -2958,9 +3709,28 @@
       "requirement": "Disconnect during the family\u2019s active interaction, reconnect the same element, replace its fixture and exercise the previous target again. Verify no stale listeners, timers, observers, pointer capture, announcements or completion callbacks affect the new instance.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-014 a pending reset sample is cancelled on disconnect",
+        "FORM-014 a stale view acknowledgement after disconnect is ignored",
+        "FORM-014 reconnecting preserves cleared server errors and rebinds once",
+        "FORM-014 a replacement instance is unaffected by the previous one",
+        "FORM-014 destroying inside validate drops the late result",
+        "FORM-014 an old handle cannot mutate a later attachment",
+        "FORM-014 adopting the element releases the old document's resources",
+        "FORM-014 listeners added on form and controls are removed on disconnect"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-015",
@@ -2968,9 +3738,25 @@
       "requirement": "Run two simultaneous instances and a nested composition. Their values, IDs, part queries, focus ownership and events remain independent. Destroy restores only controller-owned attributes which still equal its last write; later host changes survive.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-015 two forms with the same field names stay independent",
+        "FORM-015 fields in one form are independent",
+        "FORM-015 a nested root's parts are not captured by the form",
+        "FORM-015 destroy restores only attributes that still equal the last write",
+        "FORM-015 the controller only moves focus for the first invalid field after a blocked submit"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-016",
@@ -2978,9 +3764,23 @@
       "requirement": "Run the case sequence twice on the same page and in a deterministic alternative order. After each innerHTML replacement, the shared leak/reset assertions return to their recorded baseline. A failure must identify its requirement ID and cannot be hidden by a whole-page reload.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-016 the scenario sequence leaves the detached baseline on the first pass",
+        "FORM-016 the scenario sequence leaves the detached baseline on the second pass",
+        "FORM-016 the scenario sequence in reverse order leaves the detached baseline"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "GRID-LIST-001",
@@ -7461,6 +8261,1267 @@
       "caseIds": [],
       "status": "not-implemented",
       "evidence": []
+    },
+    {
+      "id": "COLOR-SWATCH-115",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-115 corrected options revive a failed swatch",
+        "COLOR-SWATCH-115 a corrected attribute revives a swatch that failed on options"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-101",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-101 parses hex of length 3",
+        "COLOR-SWATCH-101 parses hex of length 4",
+        "COLOR-SWATCH-101 parses hex of length 6",
+        "COLOR-SWATCH-101 parses hex of length 8",
+        "COLOR-SWATCH-101 parses rgb and rgba in each accepted form",
+        "COLOR-SWATCH-101 clamps out-of-range components",
+        "COLOR-SWATCH-101 parses hsl and hsla",
+        "COLOR-SWATCH-101 normalises hue on parse",
+        "COLOR-SWATCH-101 parses hsb and hsba",
+        "COLOR-SWATCH-101 accepts any number as alpha and clamps it",
+        "COLOR-SWATCH-101 whitespace is allowed inside but not around the value"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-102",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-102 rejects \"\"",
+        "COLOR-SWATCH-102 rejects \"banana\"",
+        "COLOR-SWATCH-102 rejects \"red\"",
+        "COLOR-SWATCH-102 rejects \"transparent\"",
+        "COLOR-SWATCH-102 rejects \"currentcolor\"",
+        "COLOR-SWATCH-102 rejects \"#\"",
+        "COLOR-SWATCH-102 rejects \"#12\"",
+        "COLOR-SWATCH-102 rejects \"#12345\"",
+        "COLOR-SWATCH-102 rejects \"#1234567\"",
+        "COLOR-SWATCH-102 rejects \"#gggggg\"",
+        "COLOR-SWATCH-102 rejects \"rgb(1, 2)\"",
+        "COLOR-SWATCH-102 rejects \"rgb(1, 2, 3, 4, 5)\"",
+        "COLOR-SWATCH-102 rejects \"rgb(1 2 3)\"",
+        "COLOR-SWATCH-102 rejects \"rgb(a, b, c)\"",
+        "COLOR-SWATCH-102 rejects \"rgb(0x10, 0, 0)\"",
+        "COLOR-SWATCH-102 rejects \"rgb(Infinity, 0, 0)\"",
+        "COLOR-SWATCH-102 rejects \"rgb(10%, 0, 0)\"",
+        "COLOR-SWATCH-102 rejects \"hsl(210 50% 40%)\"",
+        "COLOR-SWATCH-102 rejects \"hsl(210, 50, 40)\"",
+        "COLOR-SWATCH-102 rejects \"hsl(210deg, 50%, 40%)\"",
+        "COLOR-SWATCH-102 rejects \"hsl(1x5, 50%, 40%)\"",
+        "COLOR-SWATCH-102 rejects \"hsla(10, 20%, 30%)\"",
+        "COLOR-SWATCH-102 rejects \"hsl(10, 20%, 30%, 0.5)\"",
+        "COLOR-SWATCH-102 rejects \"xhsb(10, 20%, 30%)y\"",
+        "COLOR-SWATCH-102 rejects \"RGB(1, 2, 3)\"",
+        "COLOR-SWATCH-102 rejects \" #fff\"",
+        "COLOR-SWATCH-102 parseColor rejects a null",
+        "COLOR-SWATCH-102 parseColor rejects a undefined",
+        "COLOR-SWATCH-102 parseColor rejects a number",
+        "COLOR-SWATCH-102 parseColor rejects a object",
+        "COLOR-SWATCH-102 parseColor rejects a array",
+        "COLOR-SWATCH-102 no input produces a non-finite colour",
+        "COLOR-SWATCH-102 ColorError carries a reason and the input"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-103",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-103 formats an rgb colour in every format",
+        "COLOR-SWATCH-103 formats an hsl colour in every format",
+        "COLOR-SWATCH-103 formats an hsb colour in every format",
+        "COLOR-SWATCH-103 alpha bytes round trip through hexa",
+        "COLOR-SWATCH-103 hex output rounds and clamps channels",
+        "COLOR-SWATCH-103 toHexInt returns the integer form",
+        "COLOR-SWATCH-103 an unknown format throws",
+        "COLOR-SWATCH-103 css is the default string",
+        "COLOR-SWATCH-103 clone and same-space conversion are equal copies"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-104",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-104 achromatic colours convert with zero hue and saturation",
+        "COLOR-SWATCH-104 primaries and secondaries convert exactly",
+        "COLOR-SWATCH-104 hue 0 and hue 360 are the same colour",
+        "COLOR-SWATCH-104 zero and full lightness and brightness ignore hue and saturation",
+        "COLOR-SWATCH-104 rgb round trips through hsl and hsb on a full grid",
+        "COLOR-SWATCH-104 rgb round trips through hsl and hsb on seeded samples",
+        "COLOR-SWATCH-104 alpha survives every conversion"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-105",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-105 channel ranges match the specification",
+        "COLOR-SWATCH-105 channel ranges are internally consistent",
+        "COLOR-SWATCH-105 getChannelValue rejects a channel the space does not have",
+        "COLOR-SWATCH-105 withChannelValue rejects a channel the space does not have",
+        "COLOR-SWATCH-105 getChannelRange rejects a channel the space does not have",
+        "COLOR-SWATCH-105 getChannelFormatOptions rejects a channel the space does not have",
+        "COLOR-SWATCH-105 formatChannelValue rejects a channel the space does not have",
+        "COLOR-SWATCH-105 colour channels are listed per space",
+        "COLOR-SWATCH-105 withChannelValue changes one channel and nothing else",
+        "COLOR-SWATCH-105 withChannelValue clamps to the channel range",
+        "COLOR-SWATCH-105 withChannelValue wraps hue",
+        "COLOR-SWATCH-105 withChannelValue rejects non-finite and non-numeric values",
+        "COLOR-SWATCH-105 stepping by step and page size stays within range",
+        "COLOR-SWATCH-105 default colour axes per space",
+        "COLOR-SWATCH-105 colour axes honour supplied channels",
+        "COLOR-SWATCH-105 colour axes reject duplicate and foreign channels",
+        "COLOR-SWATCH-105 channel format options match the specification",
+        "COLOR-SWATCH-105 channel values format for en-US",
+        "COLOR-SWATCH-105 channel values format for other locales"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-106",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-106 colours are equal when space and channels match",
+        "COLOR-SWATCH-106 colour identity is the normalised hexa",
+        "COLOR-SWATCH-106 colours are immutable",
+        "COLOR-SWATCH-106 a structurally compatible colour is normalised",
+        "COLOR-SWATCH-106 normalizeColor rejects values that are not colours",
+        "COLOR-SWATCH-106 guards and constants match the unions"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-107",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-107 names #FFFFFF white",
+        "COLOR-SWATCH-107 names #000000 black",
+        "COLOR-SWATCH-107 names #808080 gray",
+        "COLOR-SWATCH-107 names #FF0000 vibrant red",
+        "COLOR-SWATCH-107 names #00FF00 very light vibrant green",
+        "COLOR-SWATCH-107 names #FFFF00 very light vibrant yellow",
+        "COLOR-SWATCH-107 alpha below one adds the transparency phrase",
+        "COLOR-SWATCH-107 generated names are well formed",
+        "COLOR-SWATCH-107 hue names are lower case and consistent with colour names",
+        "COLOR-SWATCH-107 the name does not depend on the colour space",
+        "COLOR-SWATCH-107 lightness words increase with lightness",
+        "COLOR-SWATCH-107 chroma words increase with saturation",
+        "COLOR-SWATCH-107 an unknown locale falls back to en-US words",
+        "COLOR-SWATCH-107 a regional locale uses the language dictionary",
+        "COLOR-SWATCH-107 an invalid locale tag falls back instead of throwing",
+        "COLOR-SWATCH-107 names #FF0000 in de-DE",
+        "COLOR-SWATCH-107 names #FF0000 in ja-JP",
+        "COLOR-SWATCH-107 names #FF0000 in es-ES",
+        "COLOR-SWATCH-107 names #00FF00 in fr-FR",
+        "COLOR-SWATCH-107 every shipped locale names a colour",
+        "COLOR-SWATCH-107 registered strings are used and can be removed",
+        "COLOR-SWATCH-107 stacked string registrations resolve per key",
+        "COLOR-SWATCH-107 channel names are localisable strings"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-108",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-108 the colour model and behaviour import without a DOM"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-109",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-109 describeColorSwatch with a generated name",
+        "COLOR-SWATCH-109 describeColorSwatch with an override",
+        "COLOR-SWATCH-109 describeColorSwatch with a host label",
+        "COLOR-SWATCH-109 describeColorSwatch with an override and a host label",
+        "COLOR-SWATCH-109 describeColorSwatch with alpha zero",
+        "COLOR-SWATCH-109 describeColorSwatch with alpha zero with an override"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-111",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-111 the colour is exposed as a custom property",
+        "COLOR-SWATCH-111 the custom property is the only inline style",
+        "COLOR-SWATCH-111 the custom property is removed on destroy when unchanged",
+        "COLOR-SWATCH-111 a host value for the custom property survives destroy"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-112",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-112 an HTML paint part leaves the swatch unready",
+        "COLOR-SWATCH-112 two paint parts leave the swatch unready until one is removed",
+        "COLOR-SWATCH-112 the paint fill follows the accepted colour",
+        "COLOR-SWATCH-112 the original fill is restored"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-113",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-113 a lang change on the root re-resolves the name",
+        "COLOR-SWATCH-113 an ancestor lang change is picked up by refresh",
+        "COLOR-SWATCH-113 the document language is the fallback"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "COLOR-SWATCH-114",
+      "familyId": "color-swatch",
+      "requirement": "Contract requirement; see contracts/color-swatch.md",
+      "brief": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "testFile": "color-swatch.spec.js",
+      "caseIds": [
+        "COLOR-SWATCH-114 generated ids are unique and removed on destroy",
+        "COLOR-SWATCH-114 generated ids avoid existing ids in their own document",
+        "COLOR-SWATCH-114 no id is generated when none is needed"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "b891435",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "DROP-ZONE-101",
+      "familyId": "drop-zone",
+      "requirement": "Contract requirement; see contracts/drop-zone.md",
+      "brief": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "testFile": "drop-zone.spec.js",
+      "caseIds": [
+        "DROP-ZONE-101 pointer event details and order (sim-dt)",
+        "DROP-ZONE-101 exit reason leave (sim-dt)",
+        "DROP-ZONE-101 exit reason drop (sim-dt)",
+        "DROP-ZONE-101 exit reason cancel (keyboard)",
+        "DROP-ZONE-101 exit reason ineligible (sim-dt)",
+        "DROP-ZONE-101 exit reason disabled (sim-dt)",
+        "DROP-ZONE-101 exit reason target-changed (keyboard)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "DROP-ZONE-102",
+      "familyId": "drop-zone",
+      "requirement": "Contract requirement; see contracts/drop-zone.md",
+      "brief": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "testFile": "drop-zone.spec.js",
+      "caseIds": [
+        "DROP-ZONE-102 source owns draggable and restores it (unit)",
+        "DROP-ZONE-102 a vetoed pointer drag never starts (real native drag)",
+        "DROP-ZONE-102 dragging is marked one frame after dragstart (real native drag)",
+        "DROP-ZONE-102 drag move follows coordinates (real native drag, and sim-dt)",
+        "DROP-ZONE-102 pointerSource selects the draggable element (real native drag)",
+        "DROP-ZONE-102 start() begins a keyboard or virtual drag programmatically"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "DROP-ZONE-103",
+      "familyId": "drop-zone",
+      "requirement": "Contract requirement; see contracts/drop-zone.md",
+      "brief": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "testFile": "drop-zone.spec.js",
+      "caseIds": [
+        "DROP-ZONE-103 dragstart writes items, effect and image (sim-dt)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "DROP-ZONE-104",
+      "familyId": "drop-zone",
+      "requirement": "Contract requirement; see contracts/drop-zone.md",
+      "brief": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "testFile": "drop-zone.spec.js",
+      "caseIds": [
+        "DROP-ZONE-104 pointer resolves root, on, before and after (sim-dt)",
+        "DROP-ZONE-104 moving between targets exits then enters (sim-dt)",
+        "DROP-ZONE-104 acceptsItemDrop filters on-targets (sim-dt)",
+        "DROP-ZONE-104 the request names the item target (sim-dt)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "DROP-ZONE-105",
+      "familyId": "drop-zone",
+      "requirement": "Contract requirement; see contracts/drop-zone.md",
+      "brief": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "testFile": "drop-zone.spec.js",
+      "caseIds": [
+        "DROP-ZONE-105 copy writes items to the clipboard (sim-dt)",
+        "DROP-ZONE-105 cut needs an onCut handler (sim-dt)",
+        "DROP-ZONE-105 clipboard ignores editable targets and disabled specs (sim-dt)",
+        "DROP-ZONE-105 onPaste returning false leaves the default (sim-dt)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "DROP-ZONE-106",
+      "familyId": "drop-zone",
+      "requirement": "Contract requirement; see contracts/drop-zone.md",
+      "brief": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "testFile": "drop-zone.spec.js",
+      "caseIds": [
+        "DROP-ZONE-106 messages override announcements (keyboard)",
+        "DROP-ZONE-106 announcements fall back to the target's status part (keyboard)",
+        "DROP-ZONE-106 an identical announcement is written again (keyboard)",
+        "DROP-ZONE-106 sessions without a status part are silent (keyboard)",
+        "DROP-ZONE-106 formatMessage replaces named placeholders and plurals (unit)",
+        "DROP-ZONE-106 announcements use the French strings under lang=fr (keyboard)",
+        "DROP-ZONE-106 announcements use the German strings under lang=de (keyboard)",
+        "DROP-ZONE-106 locale resolution and message tables (unit)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "DROP-ZONE-107",
+      "familyId": "drop-zone",
+      "requirement": "Contract requirement; see contracts/drop-zone.md",
+      "brief": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "testFile": "drop-zone.spec.js",
+      "caseIds": [
+        "DROP-ZONE-107 arrow keys move through collection targets (keyboard)",
+        "DROP-ZONE-107 collection navigation is logical in RTL (keyboard)",
+        "DROP-ZONE-107 virtualised targets are revealed before focus (keyboard)",
+        "DROP-ZONE-107 a keyboard drop names the collection target (keyboard)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "DROP-ZONE-108",
+      "familyId": "drop-zone",
+      "requirement": "Contract requirement; see contracts/drop-zone.md",
+      "brief": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "testFile": "drop-zone.spec.js",
+      "caseIds": [
+        "DROP-ZONE-108 drop routing: onDrop overrides everything (unit)",
+        "DROP-ZONE-108 drop routing: no handler receives the drop (unit)",
+        "DROP-ZONE-108 drop routing: external root drop (unit)",
+        "DROP-ZONE-108 drop routing: external root drop without onRootDrop (unit)",
+        "DROP-ZONE-108 drop routing: external drop on an item (unit)",
+        "DROP-ZONE-108 drop routing: external drop before an item (unit)",
+        "DROP-ZONE-108 drop routing: external drop after an item (unit)",
+        "DROP-ZONE-108 drop routing: internal move between items reorders (unit)",
+        "DROP-ZONE-108 drop routing: internal move to another parent moves (unit)",
+        "DROP-ZONE-108 drop routing: internal move onto an item moves (unit)",
+        "DROP-ZONE-108 drop routing: internal drop without internal handlers falls through (unit)",
+        "DROP-ZONE-108 drop routing: internal drop on the root moves (unit)",
+        "DROP-ZONE-108 drop routing: an internal copy is an insert (unit)",
+        "DROP-ZONE-108 drop routing: an internal reorder needs onReorder (unit)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "DROP-ZONE-109",
+      "familyId": "drop-zone",
+      "requirement": "Contract requirement; see contracts/drop-zone.md",
+      "brief": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "testFile": "drop-zone.spec.js",
+      "caseIds": [
+        "DROP-ZONE-109 a drop in the source collection is internal (real native drag)",
+        "DROP-ZONE-109 an external drop has no keys (sim-dt)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "DROP-ZONE-110",
+      "familyId": "drop-zone",
+      "requirement": "Contract requirement; see contracts/drop-zone.md",
+      "brief": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "testFile": "drop-zone.spec.js",
+      "caseIds": [
+        "DROP-ZONE-110 holding over the zone activates once after the delay (sim-dt, clock)",
+        "DROP-ZONE-110 a custom delay, moving and leaving (sim-dt, clock)",
+        "DROP-ZONE-110 an invalid delay falls back to the default (sim-dt, clock)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "DROP-ZONE-111",
+      "familyId": "drop-zone",
+      "requirement": "Contract requirement; see contracts/drop-zone.md",
+      "brief": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "testFile": "drop-zone.spec.js",
+      "caseIds": [
+        "DROP-ZONE-111 a removed item cannot be the drop target (sim-dt)",
+        "DROP-ZONE-111 a removed item leaves the keyboard session (keyboard)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "DROP-ZONE-112",
+      "familyId": "drop-zone",
+      "requirement": "Contract requirement; see contracts/drop-zone.md",
+      "brief": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "testFile": "drop-zone.spec.js",
+      "caseIds": [
+        "DROP-ZONE-112 projections and absent aliases (sim-dt)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "DROP-ZONE-113",
+      "familyId": "drop-zone",
+      "requirement": "Contract requirement; see contracts/drop-zone.md",
+      "brief": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "testFile": "drop-zone.spec.js",
+      "caseIds": [
+        "DROP-ZONE-113 observeDragSession reports the session (keyboard)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "DROP-ZONE-114",
+      "familyId": "drop-zone",
+      "requirement": "Contract requirement; see contracts/drop-zone.md",
+      "brief": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "testFile": "drop-zone.spec.js",
+      "caseIds": [
+        "DROP-ZONE-114 clicking the zone focuses the control"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "DROP-ZONE-115",
+      "familyId": "drop-zone",
+      "requirement": "Contract requirement; see contracts/drop-zone.md",
+      "brief": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "testFile": "drop-zone.spec.js",
+      "caseIds": [
+        "DROP-ZONE-115 an unnamed control gets the fallback name"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "DROP-ZONE-116",
+      "familyId": "drop-zone",
+      "requirement": "Contract requirement; see contracts/drop-zone.md",
+      "brief": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "testFile": "drop-zone.spec.js",
+      "caseIds": [
+        "DROP-ZONE-116 the zone announces only non-session drops and pastes"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "DROP-ZONE-117",
+      "familyId": "drop-zone",
+      "requirement": "Contract requirement; see contracts/drop-zone.md",
+      "brief": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "testFile": "drop-zone.spec.js",
+      "caseIds": [
+        "DROP-ZONE-117 invalid options are rejected or defaulted as specified"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "DROP-ZONE-118",
+      "familyId": "drop-zone",
+      "requirement": "Contract requirement; see contracts/drop-zone.md",
+      "brief": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "testFile": "drop-zone.spec.js",
+      "caseIds": [
+        "DROP-ZONE-118 no session listener survives ending by a drop",
+        "DROP-ZONE-118 no session listener survives ending by Escape",
+        "DROP-ZONE-118 no session listener survives ending by a virtual click on the source",
+        "DROP-ZONE-118 no session listener survives ending by removing the source",
+        "DROP-ZONE-118 no session listener survives ending by removing the target and pressing Escape",
+        "DROP-ZONE-118 no session listener survives ending by replacing the fixture"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "DROP-ZONE-119",
+      "familyId": "drop-zone",
+      "requirement": "Contract requirement; see contracts/drop-zone.md",
+      "brief": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "testFile": "drop-zone.spec.js",
+      "caseIds": [
+        "DROP-ZONE-119 events after removal change nothing (sim-dt)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "DROP-ZONE-120",
+      "familyId": "drop-zone",
+      "requirement": "Contract requirement; see contracts/drop-zone.md",
+      "brief": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "testFile": "drop-zone.spec.js",
+      "caseIds": [
+        "DROP-ZONE-120 an old read cannot reach a replacement with the same id (sim-dt)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "DROP-ZONE-121",
+      "familyId": "drop-zone",
+      "requirement": "Contract requirement; see contracts/drop-zone.md",
+      "brief": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "testFile": "drop-zone.spec.js",
+      "caseIds": [
+        "DROP-ZONE-121 the document service lives only while registrations do"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "DROP-ZONE-122",
+      "familyId": "drop-zone",
+      "requirement": "Contract requirement; see contracts/drop-zone.md",
+      "brief": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "testFile": "drop-zone.spec.js",
+      "caseIds": [
+        "DROP-ZONE-122 removing the source mid native drag ends the session cleanly (real native drag)",
+        "DROP-ZONE-122 removing the source mid keyboard session ends the session cleanly (keyboard)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "DROP-ZONE-123",
+      "familyId": "drop-zone",
+      "requirement": "Contract requirement; see contracts/drop-zone.md",
+      "brief": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "testFile": "drop-zone.spec.js",
+      "caseIds": [
+        "DROP-ZONE-123 removing the current target mid native drag ends its state cleanly (real native drag)",
+        "DROP-ZONE-123 removing the current target mid keyboard session moves to the next (keyboard)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "DROP-ZONE-124",
+      "familyId": "drop-zone",
+      "requirement": "Contract requirement; see contracts/drop-zone.md",
+      "brief": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "testFile": "drop-zone.spec.js",
+      "caseIds": [
+        "DROP-ZONE-124 non-targets are hidden during a session and restored when it is cancelled (keyboard)",
+        "DROP-ZONE-124 a drop also restores the hidden content (keyboard)",
+        "DROP-ZONE-124 a host write during the session survives and an element inserted during it is hidden (keyboard)",
+        "DROP-ZONE-124 the isolation ends with the fixture (keyboard)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "FORM-101",
+      "familyId": "form",
+      "requirement": "Contract requirement; see contracts/form.md",
+      "brief": "packages/design-system/docs/implementation/contracts/form.md",
+      "testFile": "form.spec.js",
+      "caseIds": [
+        "FORM-101 a field with no input part is unmanaged and reported",
+        "FORM-101 a field with two input parts is unmanaged and reported",
+        "FORM-101 duplicate label, description or error parts are reported",
+        "FORM-101 unsupported control types are unmanaged and reported",
+        "FORM-101 a control associated with another form is not bound",
+        "FORM-101 an unnamed control is managed but has no server errors",
+        "FORM-101 a repaired field structure binds on refresh"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "FORM-102",
+      "familyId": "form",
+      "requirement": "Contract requirement; see contracts/form.md",
+      "brief": "packages/design-system/docs/implementation/contracts/form.md",
+      "testFile": "form.spec.js",
+      "caseIds": [
+        "FORM-102 auto error content is the joined messages and hidden follows validity",
+        "FORM-102 pre-existing error text is respected until the controller writes",
+        "FORM-102 host-rendered block error content is never written by the controller",
+        "FORM-102 host mode announces each change with a monotonic revision",
+        "FORM-102 only refresh with the matching viewRevision reveals host content",
+        "FORM-102 obsolete and unknown acknowledgements are ignored",
+        "FORM-102 a valid result hides host content immediately",
+        "FORM-102 host mode requires a form publisher"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "FORM-103",
+      "familyId": "form",
+      "requirement": "Contract requirement; see contracts/form.md",
+      "brief": "packages/design-system/docs/implementation/contracts/form.md",
+      "testFile": "form.spec.js",
+      "caseIds": [
+        "FORM-103 field tokens are exact and ordered",
+        "FORM-103 the form token reflects any displayed invalid field",
+        "FORM-103 the form never infers activity or result from submit",
+        "FORM-103 the invalid token follows the displayed result, not the realtime one"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "FORM-104",
+      "familyId": "form",
+      "requirement": "Contract requirement; see contracts/form.md",
+      "brief": "packages/design-system/docs/implementation/contracts/form.md",
+      "testFile": "form.spec.js",
+      "caseIds": [
+        "FORM-104 validate result forms are normalised",
+        "FORM-104 a throwing validate is reported and treated as valid",
+        "FORM-104 a validate that returns a promise is rejected as an invalid type",
+        "FORM-104 validate runs when the value or the function changes, with the current value"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "FORM-105",
+      "familyId": "form",
+      "requirement": "Contract requirement; see contracts/form.md",
+      "brief": "packages/design-system/docs/implementation/contracts/form.md",
+      "testFile": "form.spec.js",
+      "caseIds": [
+        "FORM-105 native mode displays an error at commit, not while typing",
+        "FORM-105 a blocked submit focuses only the first invalid control",
+        "FORM-105 an already prevented invalid event does not move focus",
+        "FORM-105 the displayed error persists until the next commit",
+        "FORM-105 checkValidity triggers the same reporting as a submission"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "FORM-106",
+      "familyId": "form",
+      "requirement": "Contract requirement; see contracts/form.md",
+      "brief": "packages/design-system/docs/implementation/contracts/form.md",
+      "testFile": "form.spec.js",
+      "caseIds": [
+        "FORM-106 aria mode does not evaluate native constraints for display",
+        "FORM-106 a native constraint failure in aria mode neither blocks submission nor marks the field invalid",
+        "FORM-106 aria mode ignores native invalid events"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "FORM-107",
+      "familyId": "form",
+      "requirement": "Contract requirement; see contracts/form.md",
+      "brief": "packages/design-system/docs/implementation/contracts/form.md",
+      "testFile": "form.spec.js",
+      "caseIds": [
+        "FORM-107 a controlled invalid shows invalid without a message",
+        "FORM-107 a controlled valid hides every other error",
+        "FORM-107 removing invalid returns the field to normal precedence"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "FORM-108",
+      "familyId": "form",
+      "requirement": "Contract requirement; see contracts/form.md",
+      "brief": "packages/design-system/docs/implementation/contracts/form.md",
+      "testFile": "form.spec.js",
+      "caseIds": [
+        "FORM-108 attachField drives a consumer root directly",
+        "FORM-108 a field and its form attach in either order",
+        "FORM-108 a field falls back to defaults when its form is destroyed",
+        "FORM-108 a field can listen to several names",
+        "FORM-108 a field uses the form its control is associated with",
+        "FORM-108 a second field attachment on the same root is rejected"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "FORM-109",
+      "familyId": "form",
+      "requirement": "Contract requirement; see contracts/form.md",
+      "brief": "packages/design-system/docs/implementation/contracts/form.md",
+      "testFile": "form.spec.js",
+      "caseIds": [
+        "FORM-109 invalid option values are rejected and leave state unchanged",
+        "FORM-109 an invalid options assignment on the element is loud and recoverable"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "FORM-110",
+      "familyId": "form",
+      "requirement": "Contract requirement; see contracts/form.md",
+      "brief": "packages/design-system/docs/implementation/contracts/form.md",
+      "testFile": "form.spec.js",
+      "caseIds": [
+        "FORM-110 reconnection preserves cleared server errors until a new snapshot arrives",
+        "FORM-110 a new options assignment supersedes the preserved server errors"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     }
   ]
 }
