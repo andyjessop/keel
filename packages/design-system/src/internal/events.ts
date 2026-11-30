@@ -13,8 +13,10 @@ export const UI_EVENTS = {
     'ui-value-change': { cancelable: false },
     /** Cancelable request to change query or edit text, separate from committed value. `{value, reason, originalEvent?}` */
     'ui-input-request': { cancelable: true },
-    /** Cancelable request to change the expansion channel. `{value, key?, expanded?, reason, originalEvent?}` */
+    /** Cancelable request to change the expansion channel. `{value, key, reason, originalEvent?}`; `value` is the family's expansion value (a boolean for one disclosure, a key set for a group or tree). */
     'ui-expanded-request': { cancelable: true },
+    /** Non-cancelable notice that expansion actually changed after an accepted uncontrolled request. `{value, key, reason}` */
+    'ui-expanded-change': { cancelable: false },
     /** Cancelable request to move a controlled focus value (for example a calendar's focused date). */
     'ui-focus-request': { cancelable: true },
     /** Cancelable request to change a sort descriptor. `{value: {column, direction}, reason, originalEvent?}` */

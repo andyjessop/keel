@@ -1031,3 +1031,19 @@ test("FOUNDATION-042 long press fires once at the threshold and suppresses that 
   expect((await page.evaluate(() => window.__press.log)).filter((e) => e.startsWith("activate"))).toEqual(["activate:mouse"]);
   await page.evaluate(() => document.getElementById("press-root").dispatchEvent(new Event("remove-press")));
 });
+
+test("FOUNDATION-043 replacing a structural part keeps the uncontrolled value", async () => {
+  await suite.mount(probe());
+  const page = suite.page;
+  await page.getByRole("button", { name: "Increment" }).click();
+  await page.getByRole("button", { name: "Increment" }).click();
+  await page.evaluate(() => {
+    const element = document.querySelector("ui-test-probe");
+    const replacement = document.createElement("output");
+    replacement.dataset.uiPart = "output";
+    replacement.setAttribute("aria-label", "Count");
+    element.querySelector('[data-ui-part="output"]').replaceWith(replacement);
+  });
+  await expect(page.getByLabel("Count")).toHaveText("2");
+  expect((await readResources(page)).totals.attachments).toBe(1);
+});

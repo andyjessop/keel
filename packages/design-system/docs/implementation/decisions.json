@@ -477,6 +477,16 @@
         "POPOVER-116",
         "MENU-*"
       ]
+    },
+    {
+      "id": "D-051",
+      "title": "ui-expanded-change and preserved values on reattach",
+      "decision": "ui-expanded-change (non-cancelable, {value, key, reason}) is registered for accepted uncontrolled expansion commits. UiElement now carries preserve() values across a structural reattach (part replaced while connected), as it already did across disconnect; found by the disclosure contract (C-04), proved by FOUNDATION-043.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "DISCLOSURE-008"
+      ]
     }
   ]
 }

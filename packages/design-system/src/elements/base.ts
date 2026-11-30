@@ -313,10 +313,16 @@ export abstract class UiElement<O extends object, H extends Controller<O> = Cont
             case 'probe':
                 owner.send({ type: 'PROBED', complete: this.partsComplete(), structure: this.structure() });
                 return;
-            case 'reattach':
+            case 'reattach': {
+                // Replacing a structural part keeps the uncontrolled semantic values, as reconnecting does.
+                const handle = this.#handle;
+                const preserved = handle ? (this.preserve(handle, this.#compose(context)) as Options) : {};
                 this.#destroyHandle();
-                this.#attach(owner, context);
+                const carried = { ...context.preserved, ...preserved };
+                if (handle) owner.send({ type: 'PRESERVED', value: carried });
+                this.#attach(owner, { ...context, preserved: carried });
                 return;
+            }
             case 'attach':
                 this.#attach(owner, context);
                 return;
