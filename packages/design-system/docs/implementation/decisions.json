@@ -617,6 +617,16 @@
         "GRID-LIST-*",
         "LISTBOX-*"
       ]
+    },
+    {
+      "id": "D-064",
+      "title": "Tooltip shared registrations and defaults",
+      "decision": "OPEN_REASONS adds hover, focus, leave, blur and press; data-ui-trigger and popover TRIGGER_TYPES add tooltip. Tooltip owns the per-document warm-up service src/internal/warmup.ts. Keel keeps its documented tooltip defaults (delay 500 ms, closeDelay 100 ms, placement bottom start) as recorded differences from the source (1500 ms, 500 ms, top).",
+      "authority": "orchestrator (existing Keel defaults)",
+      "kind": "compatibility-difference",
+      "affects": [
+        "TOOLTIP-*"
+      ]
     }
   ]
 }
