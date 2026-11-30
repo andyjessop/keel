@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "familyId": "tabs",
+  "attemptId": "tabs-1",
+  "baseCommit": "9a36016c8dfcaba480860f5a4f8887f9db0d65c9",
+  "worktree": "/Users/andy/dev/keel/.worktrees/tabs",
+  "branch": "comp/tabs",
+  "contract": {
+    "path": "packages/design-system/docs/implementation/contracts/tabs.md",
+    "sha256": null,
+    "state": "drafting"
+  },
+  "conventions": {
+    "path": "packages/design-system/docs/implementation/conventions.md",
+    "sha256": "87e11f8ff61ab3304fcd2e805399413e4bcfe5b2a83ff5ad3ee9cd3a1934f010"
+  },
+  "sharedRules": {
+    "path": "docs/component-kit/contracts/shared-rules.md",
+    "sha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851"
+  },
+  "browserContract": {
+    "path": "docs/component-kit/contracts/browser-tests.md",
+    "sha256": "f58627c7a064cddb5e73d2c8c163a416bdd227a42198a71206a4b0dfcd167149"
+  },
+  "brief": {
+    "path": "docs/component-kit/components/tabs.md",
+    "sha256": "0ad613260379ce1401f7d7c4cf8c384b2a8a3a68591480afa9ab47fccf96b45a"
+  },
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "sourceSlice": "packages/design-system/docs/implementation/slices/tabs.json",
+  "tag": "ui-tabs",
+  "dependencies": [],
+  "capabilities": [
+    "K01",
+    "K04",
+    "K05",
+    "K06",
+    "K07",
+    "K08",
+    "K09",
+    "K24",
+    "K28",
+    "K29"
+  ],
+  "ownedParts": [
+    "Tabs",
+    "TabList",
+    "Tab",
+    "TabPanels",
+    "TabPanel"
+  ],
+  "requirementIds": [
+    "TABS-001",
+    "TABS-002",
+    "TABS-003",
+    "TABS-004",
+    "TABS-005",
+    "TABS-006",
+    "TABS-007",
+    "TABS-008",
+    "TABS-009",
+    "TABS-010",
+    "TABS-011",
+    "TABS-012",
+    "TABS-013",
+    "TABS-014",
+    "TABS-015"
+  ],
+  "allowedPaths": [
+    "packages/design-system/src/behaviours/tabs/",
+    "packages/design-system/src/elements/tabs.ts",
+    "packages/design-system/tests/browser/tabs.spec.js",
+    "packages/design-system/docs/components/tabs.md",
+    "packages/design-system/docs/implementation/contracts/tabs.md",
+    "packages/design-system/docs/implementation/reports/tabs.json",
+    "packages/design-system/src/react/tabs.tsx"
+  ],
+  "forbiddenSharedPaths": [
+    "package.json",
+    "package-lock.json",
+    "packages/design-system/package.json",
+    "packages/design-system/src/internal/",
+    "packages/design-system/src/elements/base.ts",
+    "packages/design-system/tests/browser/support/",
+    "packages/design-system/vite.browser.config.ts",
+    "packages/design-system/playwright.config.js",
+    "packages/design-system/biome.json",
+    "packages/design-system/src/index.ts",
+    "packages/design-system/docs/implementation/ (except your contract and report)"
+  ],
+  "browserTestFile": "packages/design-system/tests/browser/tabs.spec.js",
+  "testPort": 43243,
+  "requiredProjects": [
+    "chromium",
+    "firefox",
+    "webkit"
+  ],
+  "reportPath": "packages/design-system/docs/implementation/reports/tabs.json"
+}

@@ -765,17 +765,26 @@
       "evidence": []
     },
     "tabs": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "tabs-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "9a36016c8dfcaba480860f5a4f8887f9db0d65c9",
+      "owner": "sonnet-high worker",
       "dependencies": [],
-      "allowedPaths": [],
+      "allowedPaths": [
+        "packages/design-system/src/behaviours/tabs/",
+        "packages/design-system/src/elements/tabs.ts",
+        "packages/design-system/tests/browser/tabs.spec.js",
+        "packages/design-system/docs/components/tabs.md",
+        "packages/design-system/docs/implementation/contracts/tabs.md",
+        "packages/design-system/docs/implementation/reports/tabs.json",
+        "packages/design-system/src/react/tabs.tsx"
+      ],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "phase": "contract-drafting"
     },
     "tag-group": {
       "state": "pending",
