@@ -728,3 +728,13 @@ Frozen by the orchestrator on 2026-11-30 against integration commit de3a8f2. The
 - **A-3.** P-1 to P-13 are recorded compatibility differences, not user-approved deviations. Put migration notes for the legacy React `ToggleButton` (untouched, O-12) in `docs/components/toggle-button.md`.
 - **A-4.** Every assertion must be able to fail. Use `pointerPress`/`pointerPressAt` (D-047). Run engines one at a time with one worker (D-048) on port 43248.
 - **A-5.** Before implementing: delete your untracked draft of this contract, merge `components/implementation` into `comp/toggle-button`, and confirm the frozen hash.
+
+## Orchestrator correction (revision 2)
+
+Recorded at integration of `13e34c2` (extraction `b05328b`).
+
+- **A-R2-1 (CI-1).** The shared press service reports `up` for non-primary releases; `native-button.ts` filters them for both button and toggle button, as the button already did. The press service is unchanged.
+- **A-R2-2 (CI-2, CI-3, matrix).** Two rows are added: 011 gains the A-1 case (a button and a toggle button cannot both own one element), and 113 asserts that an empty `data-ui-key` throws `TypeError` (conventions section 3). The matrix is 90 rows, each with its named case.
+- **A-R2-3 (CI-4, evidence boundary).** A `data-ui-key` change reattaches the controller; the reattachment itself is not observable in the DOM, so case 113 proves its consequences (value preserved, exactly one request), not the reattach.
+- **A-R2-4 (CI-5).** Cases 005 and 006 use a host-owned test group; toggle-button-group re-verifies both against its own implementation.
+- **A-R2-5 (CI-6).** BUTTON-008 "an unrelated update does not interrupt a press" logged an extra `up:mouse` once in WebKit under load and passed on rerun; it passed in all three engines in the integrated run (750 per engine with button, calendar and range-calendar). Watched in the full verification run.

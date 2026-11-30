@@ -586,3 +586,7 @@ Frozen by the orchestrator on 2026-11-30 against integration commit 35afcc8. The
 - **A-3.** O-3, O-4, O-5, O-6, O-7, O-8, O-9 and O-10 are accepted as written. O-6 and O-8 are recorded limitations; O-9 is a recorded evidence boundary.
 - **A-4.** P-2 to P-5 are recorded as orchestrator-classified compatibility differences (decision ledger), not as user-approved deviations.
 - **A-5.** Before implementing, merge the integration branch into your branch: `git merge --ff-only components/implementation` (your branch has no commits yet). That brings the press change.
+
+## Orchestrator note (D-066)
+
+The button's behaviour-neutral native-button wiring (claimed-button set, native `<button>` check, `disabled` observation, non-primary release filter, absent-only `type="button"`) moved to `src/internal/native-button.ts` (toggle-button commit `b05328b`) so toggle-button and later families share it. No button behaviour changed: every BUTTON case passed unmodified in all three engines before and after.

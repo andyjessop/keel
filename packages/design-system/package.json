@@ -328,6 +328,16 @@
       "types": "./src/elements/radio-group.ts",
       "@workspace/source": "./src/elements/radio-group.ts",
       "default": "./src/elements/radio-group.ts"
+    },
+    "./behaviours/toggle-button": {
+      "types": "./src/behaviours/toggle-button/index.ts",
+      "@workspace/source": "./src/behaviours/toggle-button/index.ts",
+      "default": "./src/behaviours/toggle-button/index.ts"
+    },
+    "./elements/toggle-button": {
+      "types": "./src/elements/toggle-button.ts",
+      "@workspace/source": "./src/elements/toggle-button.ts",
+      "default": "./src/elements/toggle-button.ts"
     }
   },
   "files": [
