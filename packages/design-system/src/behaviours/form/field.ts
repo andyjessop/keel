@@ -173,6 +173,10 @@ export function attachField<V = string>(root: HTMLElement, initial: FieldOptions
                 if (owner?.alive) owner.send({ type: 'ACK', revision });
             },
         });
+        // Record which server snapshot the reset found; the observation itself runs a task later.
+        scope.listen(form, 'reset', () => {
+            if (owner.alive) owner.send({ type: 'RESET_SEEN' });
+        });
         observeFormReset(scope, control, () => {
             if (owner.alive) owner.send({ type: 'RESET' });
         });

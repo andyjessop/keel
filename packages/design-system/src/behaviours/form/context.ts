@@ -41,7 +41,10 @@ export interface PublisherHandlers {
 export interface FormPublisher {
     set: (behaviour: ValidationBehavior, errors: ValidationErrors | null | undefined) => void;
     ack: (revision: number) => void;
-    clearAll: () => void;
+    /** The snapshot a reset event found. */
+    snapshotId: () => number;
+    /** Clear every name of the snapshot `expected`; a newer snapshot supplied since is left alone. */
+    clearAll: (expected: number) => void;
     remaining: () => ValidationErrors;
 }
 
@@ -183,8 +186,9 @@ export function publishForm(scope: Scope, form: HTMLFormElement, handlers: Publi
             if (!active()) return;
             for (const record of [...entry.members.values()]) record.listeners.ack(revision);
         },
-        clearAll() {
-            if (!active()) return;
+        snapshotId: () => entry.config.snapshotId,
+        clearAll(expected) {
+            if (!active() || entry.config.snapshotId !== expected) return;
             addCleared(entry, Object.keys(entry.config.errors ?? {}));
         },
         remaining() {

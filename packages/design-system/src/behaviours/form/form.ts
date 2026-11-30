@@ -50,7 +50,7 @@ type FormEvent =
     | { type: 'DISCOVERED'; groups: readonly Group[]; refresh: boolean }
     | { type: 'FIELD_INVALID'; invalid: boolean }
     | { type: 'VIEW_REQUESTED'; view: FormViewDescriptor; reason: ViewReason; issued: (revision: number | null) => void }
-    | { type: 'RESET_OBSERVED' }
+    | { type: 'RESET_OBSERVED'; snapshotId: number }
     | { type: 'DESTROY' };
 
 type FormEffect =
@@ -59,7 +59,7 @@ type FormEffect =
     | { type: 'reconcile'; refresh: boolean }
     | { type: 'emitView'; view: FormViewDescriptor; reason: ViewReason; issued: (revision: number | null) => void }
     | { type: 'ackFields'; revision: number }
-    | { type: 'clearAll' }
+    | { type: 'clearAll'; snapshotId: number }
     | { type: 'release' };
 
 function sameGroups(a: readonly Group[], b: readonly Group[]): boolean {
@@ -127,7 +127,7 @@ const formMachine = defineMachine<FormState, FormCtx, FormEvent, FormEffect>({
                     { ...s.context, revision: s.context.revision + 1 },
                     { type: 'emitView', view: e.view, reason: e.reason, issued: e.issued },
                 ),
-            RESET_OBSERVED: (s) => accept('active', s.context, { type: 'clearAll' }),
+            RESET_OBSERVED: (s, e) => accept('active', s.context, { type: 'clearAll', snapshotId: e.snapshotId }),
             DESTROY: (s) => accept('destroyed', s.context, { type: 'release' }),
         },
         destroyed: {
@@ -286,7 +286,7 @@ export function attachForm(root: HTMLElement, initial: FormOptions = {}): FormHa
                         publisher.ack(effect.revision);
                         return;
                     case 'clearAll':
-                        publisher.clearAll();
+                        publisher.clearAll(effect.snapshotId);
                         return;
                     case 'release':
                         for (const binding of [...bindings.values()]) binding.handle.destroy();
@@ -301,8 +301,13 @@ export function attachForm(root: HTMLElement, initial: FormOptions = {}): FormHa
         },
     );
     life.defer(() => owner.stop());
+    // A reset clears the server snapshot that existed when it fired, not one supplied before its observation.
+    let resetSnapshot = publisher.snapshotId();
+    life.listen(form, 'reset', () => {
+        resetSnapshot = publisher.snapshotId();
+    });
     observeFormReset(life, form, () => {
-        if (owner.alive) owner.send({ type: 'RESET_OBSERVED' });
+        if (owner.alive) owner.send({ type: 'RESET_OBSERVED', snapshotId: resetSnapshot });
     });
     owner.send({ type: 'START', options: initial });
 

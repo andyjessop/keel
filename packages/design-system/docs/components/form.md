@@ -76,6 +76,7 @@ When errors become visible (native mode): at the control's `change` event, and w
 - A name clears when a field with that name commits an accepted edit (a native `change`), or when the form is reset. Typing without leaving the field does not clear it.
 - A cleared name stays cleared for the life of that snapshot object, including when a field is replaced and when the `ui-form` element is moved in the DOM.
 - A blocked submission does not clear an error the user has not changed.
+- A reset clears the snapshot that existed when the `reset` event fired. If you supply a new snapshot after the event but before the browser has finished restoring values, the new snapshot is not cleared by that reset.
 - `null`, `undefined` and `{}` are snapshots with no messages. Treat a snapshot as immutable.
 
 ```js

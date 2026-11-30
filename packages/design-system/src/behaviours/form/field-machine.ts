@@ -71,6 +71,8 @@ export interface Ctx {
     readonly lastShown: ValidationResult;
     /** The invalid flag last reported to the form. */
     readonly notified: boolean;
+    /** The server snapshot current when the form's `reset` event fired; null before any reset. */
+    readonly resetSnapshot: number | null;
 }
 
 export type FieldEvent =
@@ -82,6 +84,7 @@ export type FieldEvent =
     | { type: 'COMMITTED' }
     | { type: 'INVALID'; first: boolean }
     | { type: 'BLURRED' }
+    | { type: 'RESET_SEEN' }
     | { type: 'RESET' }
     | { type: 'OBSERVED'; revision: number; cause: Cause; observed: Observed }
     | { type: 'VIEW_ISSUED'; revision: number | null }
@@ -260,9 +263,12 @@ export const fieldMachine = defineMachine<FieldState, Ctx, FieldEvent, FieldEffe
             s.context.edited && !s.context.touched
                 ? accept(s.state, { ...s.context, touched: true })
                 : ignore(s, 'no edit to complete'),
+        RESET_SEEN: (s) => accept(s.state, { ...s.context, resetSnapshot: s.context.form.snapshotId }),
         RESET: (s) => {
             const c = s.context;
-            const names = namesOf(c);
+            // The reset clears the server errors that existed when it happened. A snapshot the host
+            // supplied since (before this observation ran) is newer than the reset and stays.
+            const names = c.resetSnapshot === null || c.resetSnapshot === c.form.snapshotId ? namesOf(c) : [];
             const next: Ctx = {
                 ...c,
                 committed: VALID,
@@ -270,6 +276,7 @@ export const fieldMachine = defineMachine<FieldState, Ctx, FieldEvent, FieldEffe
                 touched: false,
                 revision: c.revision + 1,
                 pendingCause: null,
+                resetSnapshot: null,
                 form: { ...c.form, cleared: union(c.form.cleared, names) },
             };
             return settle(s, next, 'reset', { type: 'notifyForm', clear: names }, { type: 'observe', cause: cause('reset') });
@@ -312,6 +319,7 @@ export const fieldMachine = defineMachine<FieldState, Ctx, FieldEvent, FieldEffe
             OPTIONS: detached,
             REFRESH: detached,
             FORM_CONFIG: detached,
+            RESET_SEEN: detached,
             EDITED: detached,
             COMMITTED: detached,
             INVALID: detached,
@@ -340,5 +348,6 @@ export function initialContext(settings: Settings, form: FormConfig, hostContent
         acked: 0,
         lastShown: VALID,
         notified: false,
+        resetSnapshot: null,
     };
 }
