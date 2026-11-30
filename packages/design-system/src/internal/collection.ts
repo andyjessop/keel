@@ -225,3 +225,21 @@ export function toSelection(value: Iterable<string> | 'all' | null | undefined):
     if (value === 'all') return 'all';
     return new Set(value ?? []);
 }
+
+/** One entry of a mounted-subset renderer's collection (listbox 6.12, grid list 6.13). */
+export interface CollectionSourceEntry {
+    readonly key: string;
+    readonly textValue: string;
+    readonly disabled?: boolean;
+    readonly section?: string | null;
+}
+
+/**
+ * Optional model supplied by a renderer that mounts only part of a long
+ * collection. `entries()` lists every item in collection order; `reveal(key)`
+ * mounts the item if needed, brings it into view and returns its element.
+ */
+export interface CollectionSource {
+    entries: () => readonly CollectionSourceEntry[];
+    reveal: (key: string) => HTMLElement | null;
+}
