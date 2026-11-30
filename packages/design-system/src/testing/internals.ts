@@ -17,3 +17,4 @@ export { attachPosition, hideOutside, isTopmostModal, preventScroll, registerMod
 export { waitForAnimations } from '../internal/presence';
 export { parseDateValue, toIso } from '../internal/date';
 export { emit } from '../internal/events';
+export { projectTokens } from '../internal/state';

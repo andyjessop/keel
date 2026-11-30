@@ -76,13 +76,65 @@ export function serialiseTokens(tokens: Iterable<StateToken | false | null | und
     return ordered.length ? ordered.join(' ') : null;
 }
 
-/** Project the token set on `el`. An empty set removes the attribute. */
+interface TokenRecord {
+    /** Host value before any controller contributed. null: absent. */
+    readonly original: string | null;
+    /** The value last written by the merge. */
+    written: string | null;
+    readonly contributions: Map<LifetimeControls, Set<StateToken>>;
+}
+const tokenRecords = new WeakMap<Element, TokenRecord>();
+
+function writeMerged(el: Element, record: TokenRecord): void {
+    const union = new Set<StateToken>();
+    for (const set of record.contributions.values()) for (const token of set) union.add(token);
+    const value = serialiseTokens(union);
+    record.written = value;
+    if (el.getAttribute('data-ui-state') === value) return;
+    if (value === null) el.removeAttribute('data-ui-state');
+    else el.setAttribute('data-ui-state', value);
+}
+
+/**
+ * Project this attachment's token set on `el`. Several attachments composed
+ * on one element (for example a select root that is also a popover and a
+ * field root) each contribute their own set; the attribute holds the union in
+ * canonical order. When the last contributor's lifetime ends, the host's
+ * original value is restored if the attribute still holds the merged write.
+ */
 export function projectTokens(
     life: LifetimeControls,
     el: Element,
     tokens: Iterable<StateToken | false | null | undefined>,
 ): void {
-    life.attr(el, 'data-ui-state', serialiseTokens(tokens));
+    if (!life.alive) return;
+    const set = new Set<StateToken>();
+    for (const token of tokens) {
+        if (!token) continue;
+        if (!validToken(token)) throw new Error(`Unknown data-ui-state token ${token}`);
+        set.add(token);
+    }
+    let record = tokenRecords.get(el);
+    if (!record) {
+        record = { original: el.getAttribute('data-ui-state'), written: null, contributions: new Map() };
+        tokenRecords.set(el, record);
+    }
+    const active = record;
+    if (!active.contributions.has(life)) {
+        life.defer(() => {
+            active.contributions.delete(life);
+            if (active.contributions.size) {
+                if (el.getAttribute('data-ui-state') === active.written) writeMerged(el, active);
+                return;
+            }
+            tokenRecords.delete(el);
+            if (el.getAttribute('data-ui-state') !== active.written) return;
+            if (active.original === null) el.removeAttribute('data-ui-state');
+            else el.setAttribute('data-ui-state', active.original);
+        });
+    }
+    active.contributions.set(life, set);
+    writeMerged(el, active);
 }
 
 export function projectActivity(life: LifetimeControls, el: Element, activity: Activity, result: Result): void {

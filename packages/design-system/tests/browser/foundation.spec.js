@@ -1101,3 +1101,24 @@ test("FOUNDATION-045 a refresh made by the host during attachment is replayed on
   await expect(page.locator("ui-test-probe-view")).toHaveAttribute("data-ui-ready", "true");
   expect(await page.evaluate(() => document.querySelector("ui-test-probe-view").received)).toEqual([{ viewRevision: 1 }]);
 });
+
+test("FOUNDATION-046 composed attachments merge their state tokens on one element and restore the host value", async () => {
+  await suite.mount(`<div id="composed" data-ui-state="host"></div>`);
+  const result = await suite.page.evaluate(async (url) => {
+    const { createScope, lifetime, projectTokens } = await import(url);
+    void createScope;
+    const el = document.getElementById("composed");
+    const a = lifetime(el, "composed-a");
+    const b = lifetime(el, "composed-b");
+    projectTokens(a, el, ["open", "disabled"]);
+    projectTokens(b, el, ["invalid", "empty"]);
+    const both = el.getAttribute("data-ui-state");
+    projectTokens(a, el, ["disabled"]);
+    const updated = el.getAttribute("data-ui-state");
+    a.destroy();
+    const afterA = el.getAttribute("data-ui-state");
+    b.destroy();
+    return { both, updated, afterA, final: el.getAttribute("data-ui-state") };
+  }, INTERNALS);
+  expect(result).toEqual({ both: "disabled invalid empty open", updated: "disabled invalid empty", afterA: "invalid empty", final: "host" });
+});

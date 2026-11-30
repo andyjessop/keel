@@ -529,6 +529,17 @@
       "affects": [
         "DISCLOSURE-006"
       ]
+    },
+    {
+      "id": "D-056",
+      "title": "Merged state tokens for composed roots",
+      "decision": "projectTokens merges per element: each lifetime contributes its own token set, data-ui-state holds the canonical-order union, and the host original is restored after the last contributor ends if the attribute still holds the merged write. Needed when one root is several attachments (select = select + popover + field). Requested by select (SEL-01); proved by FOUNDATION-046; existing families unchanged.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "SELECT-108",
+        "SELECT-109"
+      ]
     }
   ]
 }
