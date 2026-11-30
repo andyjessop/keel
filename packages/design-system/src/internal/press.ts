@@ -325,6 +325,8 @@ export function attachPress(target: HTMLElement, scope: Scope, initial: PressOpt
     });
     local.listen(target, 'pointerup', (event) => {
         const e = event as PointerEvent;
+        // Only the primary button of the primary pointer releases a press.
+        if (e.button !== 0 || !e.isPrimary) return;
         // A release that began elsewhere: the document listener is not tracking.
         if (!handled.has(e) && owner.snapshot.state === 'idle')
             owner.send({ type: 'POINTER_UP', pointerId: e.pointerId, pointerType: pointerKind(e.pointerType), inside: true, ...pointerMods(target, e) });
