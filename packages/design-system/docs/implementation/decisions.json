@@ -360,6 +360,16 @@
         "FORM-*",
         "COLOR-SWATCH-004"
       ]
+    },
+    {
+      "id": "D-040",
+      "title": "Modal differences and breaking changes",
+      "decision": "Dismissals are requests a controlled host can refuse while platform closes are observed; restoration and isolation release happen at the observed close; closing a parent closes open descendant dialogs; Escape acts on the topmost modal wherever focus is; no visual-viewport custom properties. Breaking changes from the legacy Keel dialog: controlled Escape no longer fires cancel, DialogOptions.controlled replaced by open, page scroll prevented and outside content aria-hidden while open, initial focus skips unrendered candidates and respects autofocus, show()/hide() are requests in controlled mode, dead element attributes removed.",
+      "authority": "orchestrator classification, not user-approved",
+      "kind": "compatibility-difference",
+      "affects": [
+        "MODAL-*"
+      ]
     }
   ]
 }
