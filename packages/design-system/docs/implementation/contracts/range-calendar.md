@@ -1160,3 +1160,17 @@ Frozen by the orchestrator on 2026-11-30 against integration commit 1877b87. The
 - **A-3.** SD-R1 to SD-R13 are recorded orchestrator-classified compatibility differences, not user-approved deviations.
 - **A-4.** Measure the A-1 to A-6 engine facts first; if one fails, return a contract issue before implementing the affected rows. Use `pointerPress`/`pointerPressAt` (D-047; `release: false` for drags) and the controlled clock.
 - **A-5.** Before implementing: delete your untracked draft, merge the integration branch and confirm the hash.
+
+## Orchestrator correction (revision 2)
+
+Recorded at integration of `8314798` (calendar overlay `d1d54cb`), after reviewing the worker's implementation notes. Each is accepted because the observable behaviour matches the source or a settled decision.
+
+- **A-R2-1 (IMP-1).** A press on a read-only or unselectable date is not forwarded to the range owner. The calendar's own click path raises the single focus request, so the observable result is unchanged.
+- **A-R2-2 (IMP-2).** Modified Enter and Space are filtered using the modifier state remembered at `keydown`, because Firefox reports no modifier flags on the click the key synthesises.
+- **A-R2-3 (IMP-3).** Hover while an anchor exists is a focus request (RC-09). Completing a range by pointer raises a further focus request only when the released date differs from the focused date; section 3.3's "then a focus request" is read that way.
+- **A-R2-4 (IMP-4, D-038).** A refused element update keeps the element ready with its last accepted snapshot and throws to the setter. The contract row that said it stays unready is superseded by D-038.
+- **A-R2-5 (IMP-5).** The pointer-capture case uses real mouse input instead of a simulation; that is stronger evidence than the row required.
+- **A-R2-6 (RCI-1, source behaviour).** A stationary pointer over the grid hovers whichever date a render puts under it, which is a focus request while an anchor exists. Cases that page the grid move the pointer away first.
+- **A-R2-7 (RCI-2).** The range-calendar lifetime writes `data-ui-root="range-calendar"` over the calendar's marker on the shared root and restores it on destroy (RANGE-CALENDAR-013). Button attachments inside the grid carry `data-ui-root` together with `data-ui-part`, so a nested-root query for families uses `ui-calendar, ui-range-calendar, [data-ui-root]:not([data-ui-part])`.
+- **A-R2-8 (counts).** RANGE-CALENDAR-109 is one case per calendar system (Hebrew and Japanese), so the suite has 190 cases against the matrix's 189 rows. The 011 "submitted value" row is not applicable: a range calendar has no form value.
+- **A-R2-9 (evidence boundary).** Touch, pen, `pointercancel` and a zero-sized pointer are dispatched events, labelled in their cases: protocol evidence only. The WebKit button-press blur assumption (A-3) did not reproduce in isolation; the rule stays and its cases pass in WebKit.

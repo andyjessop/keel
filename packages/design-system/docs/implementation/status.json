@@ -714,22 +714,23 @@
       "evidence": []
     },
     "radio-group": {
-      "state": "pending",
-      "taskId": null,
+      "state": "contract-ready",
+      "taskId": "a5ab992cf59124a52",
       "attemptId": null,
-      "contractSha256": null,
+      "contractSha256": "07782e4d36a4536ab9cbc661e76cfa9027ac860f28355d0dacdf76a3107eade3",
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "form"
       ],
       "allowedPaths": [],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "contractRevision": 1
     },
     "range-calendar": {
-      "state": "contract-ready",
+      "state": "integrated",
       "taskId": "a4e30b0f479e5abe0",
       "attemptId": "range-calendar-1",
       "contractSha256": "9a21f52339449714957e96324357eebfd221fc16042ba398448702b93daffbf0",
@@ -749,11 +750,13 @@
         "packages/design-system/tests/browser/calendar.spec.js",
         "packages/design-system/docs/components/calendar.md"
       ],
-      "resultCommit": null,
+      "resultCommit": "8314798",
       "integrationCommit": null,
-      "evidence": [],
-      "phase": "implementation",
-      "contractRevision": 1
+      "evidence": [
+        "worker report: 190 per engine; integrated run calendar+range-calendar+button 660 per engine in chromium and firefox; webkit 659 with RANGE-CALENDAR-109 DST case failing on lost WebKit pointer input (D-039), then 10/10 alone"
+      ],
+      "phase": "integrated",
+      "contractRevision": 2
     },
     "search-field": {
       "state": "pending",

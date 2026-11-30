@@ -288,6 +288,16 @@
       "types": "./src/elements/checkbox-group.ts",
       "@workspace/source": "./src/elements/checkbox-group.ts",
       "default": "./src/elements/checkbox-group.ts"
+    },
+    "./behaviours/range-calendar": {
+      "types": "./src/behaviours/range-calendar/index.ts",
+      "@workspace/source": "./src/behaviours/range-calendar/index.ts",
+      "default": "./src/behaviours/range-calendar/index.ts"
+    },
+    "./elements/range-calendar": {
+      "types": "./src/elements/range-calendar.ts",
+      "@workspace/source": "./src/elements/range-calendar.ts",
+      "default": "./src/elements/range-calendar.ts"
     }
   },
   "files": [
