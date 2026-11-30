@@ -66,19 +66,27 @@
       "implementationBase": "35afcc8"
     },
     "calendar": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "calendar-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "0a84c908a567594bb403ae0d89b055874411de14",
+      "owner": "sonnet-high worker",
       "dependencies": [
         "button"
       ],
-      "allowedPaths": [],
+      "allowedPaths": [
+        "packages/design-system/src/behaviours/calendar/",
+        "packages/design-system/src/elements/calendar.ts",
+        "packages/design-system/tests/browser/calendar.spec.js",
+        "packages/design-system/docs/components/calendar.md",
+        "packages/design-system/docs/implementation/contracts/calendar.md",
+        "packages/design-system/docs/implementation/reports/calendar.json"
+      ],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "phase": "contract-drafting"
     },
     "checkbox": {
       "state": "pending",
