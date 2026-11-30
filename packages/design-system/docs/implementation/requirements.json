@@ -3342,9 +3342,29 @@
       "requirement": "Test action/method/encoding/target and submitter name/value, including submit buttons associated from outside the form.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-001 post with urlencoded encoding sends the action, method and entries",
+        "FORM-001 get appends the entries to the action query",
+        "FORM-001 multipart and text-plain encodings reach the request",
+        "FORM-001 target selects the browsing context that receives the response",
+        "FORM-001 the clicked submitter name and value are submitted",
+        "FORM-001 an external submit button associated by form attribute submits with its name and value",
+        "FORM-001 submitter form overrides win over the form facilities",
+        "FORM-001 pressing Enter in a field submits once with the default button",
+        "FORM-001 enhancement never writes the native form facilities"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-002",
@@ -3352,9 +3372,27 @@
       "requirement": "Test native validation blocks invalid submission while aria mode communicates invalid state without relying on native blocking; field override beats form default.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-002 native mode blocks an invalid submission and reports it through ARIA",
+        "FORM-002 aria mode reports invalid state while the submission goes ahead",
+        "FORM-002 the validation-behavior attribute accepts only native and aria",
+        "FORM-002 a field override of aria wins over a native form",
+        "FORM-002 a field override of native wins over an aria form for reporting",
+        "FORM-002 override precedence is option then attribute then form then native",
+        "FORM-002 switching behaviour re-projects novalidate and custom validity"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-003",
@@ -3362,9 +3400,30 @@
       "requirement": "Test required, pattern, min/max/length and custom synchronous validity on representative native inputs. Verify invalid identifies the correct field and error details.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-003 required identifies the field and its details",
+        "FORM-003 pattern mismatch is reported with details",
+        "FORM-003 minlength is reported after a user edit",
+        "FORM-003 maxlength is enforced natively and stays valid",
+        "FORM-003 number min max and step report the matching flags",
+        "FORM-003 email and url type mismatch is reported",
+        "FORM-003 textarea constraints are reported like input constraints",
+        "FORM-003 a synchronous validate result becomes the displayed messages",
+        "FORM-003 a custom error takes precedence over a native constraint message",
+        "FORM-003 validation details are a plain snapshot of ValidityState"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-004",
@@ -3372,9 +3431,30 @@
       "requirement": "Supply server errors to two names, edit one accepted value, replace the server-error snapshot and reset. Only the documented messages clear; old errors cannot reappear.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-004 server errors for two names reach their own fields",
+        "FORM-004 server error values are normalised and unmatched names are ignored",
+        "FORM-004 an accepted edit clears only that field's server error",
+        "FORM-004 typing without a commit leaves the server error in place",
+        "FORM-004 a new snapshot object re-shows errors and the same object does not",
+        "FORM-004 reset clears server errors and the old snapshot cannot reappear",
+        "FORM-004 a blocked submission does not clear an error the user has not fixed",
+        "FORM-004 a null or empty snapshot removes the displayed server errors",
+        "FORM-004 server errors in aria mode show and clear by the same rules",
+        "FORM-004 fields sharing a name show and clear together"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-005",
@@ -3382,9 +3462,30 @@
       "requirement": "Exercise reset for uncontrolled and controlled fields. Controlled requests do not prematurely change accepted values; dirty/touched baselines follow the defined rule.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-005 reset restores defaults and clears display, dirty and touched",
+        "FORM-005 form.reset behaves like the reset button",
+        "FORM-005 dirty follows the baseline and touched needs an edit then a blur",
+        "FORM-005 a blur with no edit does not touch the field",
+        "FORM-005 a host-assigned value is sampled on refresh and reset restores the default",
+        "FORM-005 changing the default value moves the baseline",
+        "FORM-005 a cancelled reset leaves values and re-samples dirty",
+        "FORM-005 a host-controlled invalid survives reset",
+        "FORM-005 a manual source clears server errors only when the host commits",
+        "FORM-005 the post-reset observation sees the restored values after a trusted click"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-006",
@@ -3392,9 +3493,28 @@
       "requirement": "Merge and later remove owned description/error IDs while preserving host described-by tokens and host changes after attachment.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-006 owned description and error tokens merge after host tokens and leave cleanly",
+        "FORM-006 a host change to describedby survives and owned tokens are re-merged",
+        "FORM-006 destroy restores aria-describedby only if it still equals the last write",
+        "FORM-006 missing part IDs are generated, unique and removed on destroy",
+        "FORM-006 a native label needs no aria-labelledby",
+        "FORM-006 a non-native label is attached with aria-labelledby",
+        "FORM-006 removing a part removes only its token",
+        "FORM-006 the accessible description includes the displayed error"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-007",
@@ -3402,9 +3522,26 @@
       "requirement": "Render Input, TextArea, Label, Text and FieldError without scripting and with enhancement. Native editing/events and accessible names remain usable.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-007 the parts work natively without enhancement",
+        "FORM-007 enhancement leaves native editing events and accessible names unchanged",
+        "FORM-007 textarea editing and submission stay native",
+        "FORM-007 select, cut, paste and undo are not disturbed",
+        "FORM-007 description and error keep the host's element type",
+        "FORM-007 an unenhanced error part is plain host content"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-008",
@@ -3412,9 +3549,25 @@
       "requirement": "Render Heading, Header and Keyboard as semantic native leaf parts. They gain no fake lifecycle, focus stop or shortcut behaviour.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-008 Heading is a real heading at its chosen level",
+        "FORM-008 Header is the native header element",
+        "FORM-008 Keyboard is a kbd element",
+        "FORM-008 the leaf parts gain no lifecycle, focus stop or shortcut behaviour",
+        "FORM-008 leaf parts hold no resources"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-009",
@@ -3422,9 +3575,25 @@
       "requirement": "Submit with disabled versus read-only fields and associated external inputs; inspect real FormData rather than controller internals.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-009 disabled fields are not submitted and read-only fields are",
+        "FORM-009 a disabled fieldset disables its fields except in the first legend",
+        "FORM-009 an externally associated input is submitted and stays native",
+        "FORM-009 custom validity is not written to a disabled control",
+        "FORM-009 disabled and read-only tokens follow host changes"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-010",
@@ -3432,9 +3601,26 @@
       "requirement": "Replace a field subtree before/during validation and reconnect it. Old registrations must not receive errors or mutate the replacement.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-010 replacing a field control rebinds without touching the old one",
+        "FORM-010 replacing a field during validate leaves the replacement untouched",
+        "FORM-010 moving a field wrapper keeps one binding",
+        "FORM-010 a replaced wrapper does not inherit display state",
+        "FORM-010 late events on a removed control do not reach its replacement",
+        "FORM-010 a field added after attach is bound and receives the snapshot"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-011",
@@ -3442,9 +3628,28 @@
       "requirement": "Initialise the complete native/component markup by innerHTML; verify accessible names, native/ARIA relationships, owned state attributes and readiness without loading a stylesheet. Repeat with property values assigned before custom-element upgrade where a custom element is part of this family.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-011 complete markup initialises with names, relationships and readiness",
+        "FORM-011 options assigned before upgrade are recovered",
+        "FORM-011 an explicit option beats the attribute and a later attribute change applies",
+        "FORM-011 readiness waits for the form part",
+        "FORM-011 an invalid form structure is reported and stays unready",
+        "FORM-011 registration is idempotent and a conflicting definition fails",
+        "FORM-011 direct attachment accepts a form or wrapper and rejects misuse",
+        "FORM-011 nothing relies on a stylesheet"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-012",
@@ -3452,9 +3657,27 @@
       "requirement": "Replace a complete options snapshot after attachment, then replace relevant child parts under the documented refresh lifecycle. Verify stale options disappear, nested component boundaries remain excluded and one user action produces one request or notification.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-012 replacing the options snapshot removes everything the old one set",
+        "FORM-012 replaced child parts are re-projected on refresh",
+        "FORM-012 nested instance roots are excluded from the form's queries",
+        "FORM-012 one user action produces one notification",
+        "FORM-012 options updates and refresh emit no notification when nothing changed",
+        "FORM-012 an update made inside validate is queued and wins",
+        "FORM-012 update never dispatches a user request"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-013",
@@ -3462,9 +3685,23 @@
       "requirement": "For every controlled value channel, reject one request, accept another synchronously, then supply an external replacement. Assert committed value, DOM semantics and submitted value agree; an options update emits no user request. Mark non-value families not applicable with the reason.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-013 the family dispatches no value or input request",
+        "FORM-013 an external value assignment converges tokens, validation and FormData",
+        "FORM-013 a manual field follows its host source through refusal, acceptance and replacement"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-014",
@@ -3472,9 +3709,28 @@
       "requirement": "Disconnect during the family\u2019s active interaction, reconnect the same element, replace its fixture and exercise the previous target again. Verify no stale listeners, timers, observers, pointer capture, announcements or completion callbacks affect the new instance.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-014 a pending reset sample is cancelled on disconnect",
+        "FORM-014 a stale view acknowledgement after disconnect is ignored",
+        "FORM-014 reconnecting preserves cleared server errors and rebinds once",
+        "FORM-014 a replacement instance is unaffected by the previous one",
+        "FORM-014 destroying inside validate drops the late result",
+        "FORM-014 an old handle cannot mutate a later attachment",
+        "FORM-014 adopting the element releases the old document's resources",
+        "FORM-014 listeners added on form and controls are removed on disconnect"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-015",
@@ -3482,9 +3738,25 @@
       "requirement": "Run two simultaneous instances and a nested composition. Their values, IDs, part queries, focus ownership and events remain independent. Destroy restores only controller-owned attributes which still equal its last write; later host changes survive.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-015 two forms with the same field names stay independent",
+        "FORM-015 fields in one form are independent",
+        "FORM-015 a nested root's parts are not captured by the form",
+        "FORM-015 destroy restores only attributes that still equal the last write",
+        "FORM-015 the controller only moves focus for the first invalid field after a blocked submit"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-016",
@@ -3492,9 +3764,23 @@
       "requirement": "Run the case sequence twice on the same page and in a deterministic alternative order. After each innerHTML replacement, the shared leak/reset assertions return to their recorded baseline. A failure must identify its requirement ID and cannot be hidden by a whole-page reload.",
       "brief": "components/form.md",
       "testFile": "form.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FORM-016 the scenario sequence leaves the detached baseline on the first pass",
+        "FORM-016 the scenario sequence leaves the detached baseline on the second pass",
+        "FORM-016 the scenario sequence in reverse order leaves the detached baseline"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "GRID-LIST-001",
@@ -8974,6 +9260,260 @@
       "evidence": [
         {
           "commit": "ed1ee99",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "FORM-101",
+      "familyId": "form",
+      "requirement": "Contract requirement; see contracts/form.md",
+      "brief": "packages/design-system/docs/implementation/contracts/form.md",
+      "testFile": "form.spec.js",
+      "caseIds": [
+        "FORM-101 a field with no input part is unmanaged and reported",
+        "FORM-101 a field with two input parts is unmanaged and reported",
+        "FORM-101 duplicate label, description or error parts are reported",
+        "FORM-101 unsupported control types are unmanaged and reported",
+        "FORM-101 a control associated with another form is not bound",
+        "FORM-101 an unnamed control is managed but has no server errors",
+        "FORM-101 a repaired field structure binds on refresh"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "FORM-102",
+      "familyId": "form",
+      "requirement": "Contract requirement; see contracts/form.md",
+      "brief": "packages/design-system/docs/implementation/contracts/form.md",
+      "testFile": "form.spec.js",
+      "caseIds": [
+        "FORM-102 auto error content is the joined messages and hidden follows validity",
+        "FORM-102 pre-existing error text is respected until the controller writes",
+        "FORM-102 host-rendered block error content is never written by the controller",
+        "FORM-102 host mode announces each change with a monotonic revision",
+        "FORM-102 only refresh with the matching viewRevision reveals host content",
+        "FORM-102 obsolete and unknown acknowledgements are ignored",
+        "FORM-102 a valid result hides host content immediately",
+        "FORM-102 host mode requires a form publisher"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "FORM-103",
+      "familyId": "form",
+      "requirement": "Contract requirement; see contracts/form.md",
+      "brief": "packages/design-system/docs/implementation/contracts/form.md",
+      "testFile": "form.spec.js",
+      "caseIds": [
+        "FORM-103 field tokens are exact and ordered",
+        "FORM-103 the form token reflects any displayed invalid field",
+        "FORM-103 the form never infers activity or result from submit",
+        "FORM-103 the invalid token follows the displayed result, not the realtime one"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "FORM-104",
+      "familyId": "form",
+      "requirement": "Contract requirement; see contracts/form.md",
+      "brief": "packages/design-system/docs/implementation/contracts/form.md",
+      "testFile": "form.spec.js",
+      "caseIds": [
+        "FORM-104 validate result forms are normalised",
+        "FORM-104 a throwing validate is reported and treated as valid",
+        "FORM-104 a validate that returns a promise is rejected as an invalid type",
+        "FORM-104 validate runs when the value or the function changes, with the current value"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "FORM-105",
+      "familyId": "form",
+      "requirement": "Contract requirement; see contracts/form.md",
+      "brief": "packages/design-system/docs/implementation/contracts/form.md",
+      "testFile": "form.spec.js",
+      "caseIds": [
+        "FORM-105 native mode displays an error at commit, not while typing",
+        "FORM-105 a blocked submit focuses only the first invalid control",
+        "FORM-105 an already prevented invalid event does not move focus",
+        "FORM-105 the displayed error persists until the next commit",
+        "FORM-105 checkValidity triggers the same reporting as a submission"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "FORM-106",
+      "familyId": "form",
+      "requirement": "Contract requirement; see contracts/form.md",
+      "brief": "packages/design-system/docs/implementation/contracts/form.md",
+      "testFile": "form.spec.js",
+      "caseIds": [
+        "FORM-106 aria mode does not evaluate native constraints for display",
+        "FORM-106 a native constraint failure in aria mode neither blocks submission nor marks the field invalid",
+        "FORM-106 aria mode ignores native invalid events"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "FORM-107",
+      "familyId": "form",
+      "requirement": "Contract requirement; see contracts/form.md",
+      "brief": "packages/design-system/docs/implementation/contracts/form.md",
+      "testFile": "form.spec.js",
+      "caseIds": [
+        "FORM-107 a controlled invalid shows invalid without a message",
+        "FORM-107 a controlled valid hides every other error",
+        "FORM-107 removing invalid returns the field to normal precedence"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "FORM-108",
+      "familyId": "form",
+      "requirement": "Contract requirement; see contracts/form.md",
+      "brief": "packages/design-system/docs/implementation/contracts/form.md",
+      "testFile": "form.spec.js",
+      "caseIds": [
+        "FORM-108 attachField drives a consumer root directly",
+        "FORM-108 a field and its form attach in either order",
+        "FORM-108 a field falls back to defaults when its form is destroyed",
+        "FORM-108 a field can listen to several names",
+        "FORM-108 a field uses the form its control is associated with",
+        "FORM-108 a second field attachment on the same root is rejected"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "FORM-109",
+      "familyId": "form",
+      "requirement": "Contract requirement; see contracts/form.md",
+      "brief": "packages/design-system/docs/implementation/contracts/form.md",
+      "testFile": "form.spec.js",
+      "caseIds": [
+        "FORM-109 invalid option values are rejected and leave state unchanged",
+        "FORM-109 an invalid options assignment on the element is loud and recoverable"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "FORM-110",
+      "familyId": "form",
+      "requirement": "Contract requirement; see contracts/form.md",
+      "brief": "packages/design-system/docs/implementation/contracts/form.md",
+      "testFile": "form.spec.js",
+      "caseIds": [
+        "FORM-110 reconnection preserves cleared server errors until a new snapshot arrives",
+        "FORM-110 a new options assignment supersedes the preserved server errors"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "4916bae",
           "projects": {
             "chromium": "passed",
             "firefox": "passed",

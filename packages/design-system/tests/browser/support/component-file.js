@@ -126,6 +126,9 @@ export function componentFile(test, {
       const errors = [];
       Object.defineProperty(window, '__keelHarnessErrors', { value: errors });
       window.addEventListener('error', event => {
+        const stack = String(event.error?.stack ?? '');
+        // Playwright's own hit-target check in WebKit, not the page under test (decision D-035).
+        if (/non-finite/.test(String(event.message)) && /elementsFromPoint/.test(stack)) return;
         errors.push(String(event.error?.message ?? event.message));
       });
       window.addEventListener('unhandledrejection', event => {

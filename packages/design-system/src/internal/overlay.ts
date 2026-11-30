@@ -10,6 +10,7 @@
  * `cancel` rather than reimplementing that.
  */
 import type { LifetimeControls } from './controller';
+import { acquire } from './resources';
 import type { Scope } from './scope';
 import { projectExtension } from './state';
 
@@ -60,87 +61,196 @@ export function restoreFocus(target: HTMLElement | null | undefined, surface: El
 }
 
 /**
- * Hide everything outside `keep` from assistive technology while the returned
- * release function has not been called: `aria-hidden="true"` on the siblings
- * along each kept element's ancestor path up to `body`, reference counted per
- * document so nested or overlapping callers compose, including elements
- * inserted while active. Each attribute is restored on the last release only
- * if it still equals the write. Used by modal popovers and drag sessions.
+ * Hide everything outside `keep` from assistive technology until the returned
+ * function is called or `scope` ends. Callers form a per-document stack and the
+ * most recent caller wins: its kept elements and their ancestors stay exposed,
+ * and every sibling along those ancestor paths up to `body` gets
+ * `aria-hidden="true"`. When a nested caller (a child modal) finishes, the
+ * previous caller's isolation is recomputed. Elements inserted while active are
+ * hidden too. On release an attribute is restored only if it still holds the
+ * isolation's write; a newer host value survives.
  */
 export function hideOutside(scope: Scope, keep: readonly Element[]): () => void {
     const doc = keep[0]?.ownerDocument;
     if (!doc?.body) return () => undefined;
-    const state = hiddenState(doc);
-    const kept = new Set(keep);
-    const hidden: Element[] = [];
-    const visit = (root: Element): void => {
-        for (const child of Array.from(root.children)) {
-            if ([...kept].some((k) => child === k || child.contains(k))) {
-                if (![...kept].includes(child)) visit(child);
-                continue;
-            }
-            if (child.localName === 'script' || child.localName === 'style' || child.localName === 'template') continue;
-            hide(state, child);
-            hidden.push(child);
-        }
-    };
-    visit(doc.body);
-    const observer = new MutationObserver((records) => {
-        for (const record of records) {
-            for (const node of Array.from(record.addedNodes)) {
-                if (!(node instanceof Element) || [...kept].some((k) => node === k || node.contains(k) || k.contains(node))) continue;
-                if (hidden.some((h) => h.contains(node))) continue;
-                hide(state, node);
-                hidden.push(node);
-            }
-        }
-    });
-    observer.observe(doc.body, { childList: true, subtree: true });
-    const release = scope.observe(observer);
+    const state = isolationState(doc);
+    const entry = { keep: [...keep] };
+    state.stack.push(entry);
+    recomputeIsolation(doc, state);
     let done = false;
     const stop = (): void => {
         if (done) return;
         done = true;
-        release();
-        for (const el of hidden) unhide(state, el);
-        hidden.length = 0;
+        const index = state.stack.indexOf(entry);
+        if (index !== -1) state.stack.splice(index, 1);
+        recomputeIsolation(doc, state);
+        if (!state.stack.length) {
+            state.observer?.disconnect();
+            state.observer = null;
+            state.release();
+            state.release = () => undefined;
+            isolations.delete(doc);
+        }
     };
-    scope.defer(stop);
+    scope.subscribe(stop);
     return stop;
 }
 
-interface HiddenEntry {
+interface IsolationState {
+    stack: Array<{ keep: Element[] }>;
+    hidden: Map<Element, string | null>;
+    observer: MutationObserver | null;
+    release: () => void;
+}
+const isolations = new WeakMap<Document, IsolationState>();
+
+function isolationState(doc: Document): IsolationState {
+    let state = isolations.get(doc);
+    if (state) return state;
+    const releaseService = acquire('services', 'isolation');
+    const releaseObserver = acquire('observers', 'isolation');
+    const created: IsolationState = { stack: [], hidden: new Map(), observer: null, release: () => undefined };
+    created.observer = new MutationObserver(() => recomputeIsolation(doc, created));
+    created.observer.observe(doc.body, { childList: true, subtree: true });
+    created.release = () => {
+        releaseObserver();
+        releaseService();
+    };
+    isolations.set(doc, created);
+    return created;
+}
+
+function recomputeIsolation(doc: Document, state: IsolationState): void {
+    const top = state.stack.at(-1);
+    const desired = new Set<Element>();
+    if (top) {
+        const kept = top.keep.filter((el) => el.isConnected);
+        const visit = (parent: Element): void => {
+            for (const child of Array.from(parent.children)) {
+                if (kept.includes(child)) continue;
+                if (kept.some((k) => child.contains(k))) {
+                    visit(child);
+                    continue;
+                }
+                if (child.localName === 'script' || child.localName === 'style' || child.localName === 'template') continue;
+                desired.add(child);
+            }
+        };
+        visit(doc.body);
+    }
+    for (const [el, before] of [...state.hidden]) {
+        if (desired.has(el)) continue;
+        state.hidden.delete(el);
+        if (el.getAttribute('aria-hidden') !== 'true') continue;
+        if (before === null) el.removeAttribute('aria-hidden');
+        else el.setAttribute('aria-hidden', before);
+    }
+    for (const el of desired) {
+        if (state.hidden.has(el)) continue;
+        state.hidden.set(el, el.getAttribute('aria-hidden'));
+        if (el.getAttribute('aria-hidden') !== 'true') el.setAttribute('aria-hidden', 'true');
+    }
+}
+
+interface ScrollLock {
     count: number;
-    before: string | null;
+    written: Array<{ property: string; before: string; priority: string; value: string }>;
+    release: () => void;
 }
-const hiddenStates = new WeakMap<Document, Map<Element, HiddenEntry>>();
-function hiddenState(doc: Document): Map<Element, HiddenEntry> {
-    let state = hiddenStates.get(doc);
-    if (!state) {
-        state = new Map();
-        hiddenStates.set(doc, state);
+const scrollLocks = new WeakMap<Document, ScrollLock>();
+
+/**
+ * Prevent document scrolling while any caller holds the lock (reference
+ * counted per document). The first caller writes `overflow-x` and `overflow-y`
+ * `hidden` on the root element, plus `padding-right` compensation equal to the
+ * scrollbar width when it is non-zero. The last release restores each property
+ * only if it still holds the lock's write. Owned style: `html` → overflow-x,
+ * overflow-y, padding-right.
+ */
+export function preventScroll(scope: Scope, doc: Document): () => void {
+    let lock = scrollLocks.get(doc);
+    if (!lock) {
+        const root = doc.documentElement;
+        const view = doc.defaultView as Window;
+        const scrollbar = Math.max(0, view.innerWidth - root.clientWidth);
+        const writes: Array<[string, string]> = [
+            ['overflow-x', 'hidden'],
+            ['overflow-y', 'hidden'],
+        ];
+        if (scrollbar > 0) {
+            const padding = Number.parseFloat(view.getComputedStyle(root).paddingRight) || 0;
+            writes.push(['padding-right', `${padding + scrollbar}px`]);
+        }
+        const written = writes.map(([property, value]) => {
+            const entry = { property, before: root.style.getPropertyValue(property), priority: root.style.getPropertyPriority(property), value };
+            root.style.setProperty(property, value);
+            return { ...entry, value: root.style.getPropertyValue(property) };
+        });
+        const releaseService = acquire('services', 'scroll-lock');
+        const created: ScrollLock = {
+            count: 0,
+            written,
+            release: () => {
+                for (const { property, before, priority, value } of written) {
+                    if (root.style.getPropertyValue(property) !== value) continue;
+                    if (before) root.style.setProperty(property, before, priority);
+                    else root.style.removeProperty(property);
+                }
+                if (root.getAttribute('style') === '') root.removeAttribute('style');
+                releaseService();
+            },
+        };
+        lock = created;
+        scrollLocks.set(doc, lock);
     }
-    return state;
+    const active = lock;
+    active.count += 1;
+    let done = false;
+    const stop = (): void => {
+        if (done) return;
+        done = true;
+        active.count -= 1;
+        if (active.count === 0 && scrollLocks.get(doc) === active) {
+            scrollLocks.delete(doc);
+            active.release();
+        }
+    };
+    scope.subscribe(stop);
+    return stop;
 }
-function hide(state: Map<Element, HiddenEntry>, el: Element): void {
-    const entry = state.get(el);
-    if (entry) {
-        entry.count += 1;
-        return;
-    }
-    state.set(el, { count: 1, before: el.getAttribute('aria-hidden') });
-    el.setAttribute('aria-hidden', 'true');
+
+const modalStacks = new WeakMap<Document, Element[]>();
+
+/**
+ * Register `surface` as an open modal for its document until the returned
+ * function is called or `scope` ends. The most recently registered open modal
+ * is topmost; it alone owns Escape and outside-press dismissal.
+ */
+export function registerModal(scope: Scope, surface: Element): () => void {
+    const doc = surface.ownerDocument;
+    const stack = modalStacks.get(doc) ?? [];
+    modalStacks.set(doc, stack);
+    stack.push(surface);
+    let done = false;
+    const stop = (): void => {
+        if (done) return;
+        done = true;
+        const index = stack.lastIndexOf(surface);
+        if (index !== -1) stack.splice(index, 1);
+        if (!stack.length) modalStacks.delete(doc);
+    };
+    scope.subscribe(stop);
+    return stop;
 }
-function unhide(state: Map<Element, HiddenEntry>, el: Element): void {
-    const entry = state.get(el);
-    if (!entry) return;
-    entry.count -= 1;
-    if (entry.count > 0) return;
-    state.delete(el);
-    if (el.getAttribute('aria-hidden') !== 'true') return;
-    if (entry.before === null) el.removeAttribute('aria-hidden');
-    else el.setAttribute('aria-hidden', entry.before);
+
+/** True when `surface` is the most recently registered open modal in its document. */
+export function isTopmostModal(surface: Element): boolean {
+    return modalStacks.get(surface.ownerDocument)?.at(-1) === surface;
 }
+
+/** The registry-wide reasons for `ui-open-request`. Families use the subset they can produce. */
+export const OPEN_REASONS = ['trigger', 'command', 'escape', 'outside-press', 'focus-out', 'close-button', 'scroll', 'native'] as const;
+export type OpenReason = (typeof OPEN_REASONS)[number];
 
 export type Side = 'top' | 'bottom' | 'left' | 'right';
 export type Align = 'start' | 'center' | 'end';

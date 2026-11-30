@@ -15,7 +15,8 @@
  *   attaching --ATTACHED-->       ready     (data-ui-ready="true")
  *   attaching --FAILED-->         failed    (error reported, data-ui-ready="false")
  *   ready     --MUTATED-->        ready     (probe: refresh, reattach, or back to waiting)
- *   ready     --OPTIONS|ATTRIBUTE--> ready  (controller.update with the complete composed snapshot)
+ *   ready     --OPTIONS|ATTRIBUTE--> ready  (controller.update with the complete composed snapshot;
+ *                                          a refused update restores the last accepted snapshot and throws to the caller)
  *   failed    --MUTATED|OPTIONS|ATTRIBUTE--> failed (probe; a complete structure retries attachment)
  *   any       --DISCONNECT-->     detached  (preserve declared values, destroy, stop observing)
  */
@@ -37,6 +38,8 @@ type Options = Record<string, unknown>;
 
 interface Context {
     readonly explicit: Options;
+    /** The last explicit snapshot the controller accepted; restored when an update is refused. */
+    readonly accepted: Options;
     /** Fields whose attribute changed after the latest `.options` assignment. */
     readonly overrides: ReadonlySet<string>;
     /** Uncontrolled semantic values kept across disconnect/reconnect. */
@@ -55,7 +58,9 @@ type Event =
     | { type: 'FAILED'; error: unknown }
     | { type: 'OPTIONS'; value: Options }
     | { type: 'ATTRIBUTE'; key: string }
-    | { type: 'PRESERVED'; value: Options };
+    | { type: 'PRESERVED'; value: Options }
+    | { type: 'UPDATED' }
+    | { type: 'UPDATE_FAILED' };
 
 type Effect =
     | { type: 'observe' }
@@ -90,6 +95,9 @@ const lifecycle = defineMachine<State, Context, Event, Effect>({
             return accept(s.state, context);
         },
         PRESERVED: (s, e) => accept(s.state, { ...s.context, preserved: e.value }),
+        UPDATED: (s) => accept(s.state, { ...s.context, accepted: s.context.explicit }),
+        // The controller refused the snapshot: the previous accepted snapshot stays in force.
+        UPDATE_FAILED: (s) => accept(s.state, { ...s.context, explicit: s.context.accepted, overrides: new Set<string>() }),
         DISCONNECT: (s) =>
             s.state === 'detached'
                 ? ignore(s, 'already detached')
@@ -107,7 +115,7 @@ const lifecycle = defineMachine<State, Context, Event, Effect>({
                     : ignore(s, 'required parts are incomplete'),
         },
         attaching: {
-            ATTACHED: (s) => accept('ready', s.context),
+            ATTACHED: (s) => accept('ready', { ...s.context, accepted: s.context.explicit }),
             FAILED: (s, e) => accept('failed', s.context, { type: 'report', error: e.error }),
         },
         ready: {
@@ -222,7 +230,7 @@ export abstract class UiElement<O extends object, H extends Controller<O> = Cont
         if (this.#owner) return this.#owner;
         const initial: Snapshot<State, Context> = {
             state: 'detached',
-            context: { explicit: {}, overrides: new Set(), preserved: {}, structure: null },
+            context: { explicit: {}, accepted: {}, overrides: new Set(), preserved: {}, structure: null },
         };
         this.#owner = createOwner(lifecycle, initial, {
             owner: `element:${this.localName}`,
@@ -315,9 +323,20 @@ export abstract class UiElement<O extends object, H extends Controller<O> = Cont
             case 'refresh':
                 this.#handle?.refresh();
                 return;
-            case 'update':
-                this.#handle?.update(this.#compose(context));
+            case 'update': {
+                const handle = this.#handle;
+                if (!handle) return;
+                try {
+                    handle.update(this.#compose(context));
+                } catch (error: unknown) {
+                    // Keep the last accepted snapshot in force, then surface the error to the
+                    // caller: the .options setter or attribute change throws synchronously.
+                    owner.send({ type: 'UPDATE_FAILED' });
+                    throw error;
+                }
+                owner.send({ type: 'UPDATED' });
                 return;
+            }
             case 'release': {
                 const handle = this.#handle;
                 const preserved = handle ? this.preserve(handle, this.#compose(context)) : {};

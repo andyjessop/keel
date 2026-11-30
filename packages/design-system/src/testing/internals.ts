@@ -11,6 +11,7 @@ export { scanCollection, applySelection, selectAll, clearSelection, selectionDet
 export { mergeTokens, projectFieldRelations, observeFormReset } from '../internal/field';
 export { snapToStep, fraction, localeOf, numberParser } from '../internal/locale';
 export { createAnnouncer } from '../internal/announce';
-export { attachPosition, hideOutside, resolvePlacement, restoreFocus, tabbables } from '../internal/overlay';
+export { attachPosition, hideOutside, isTopmostModal, preventScroll, registerModal, resolvePlacement, restoreFocus, tabbables } from '../internal/overlay';
+export { waitForAnimations } from '../internal/presence';
 export { parseDateValue, toIso } from '../internal/date';
 export { emit } from '../internal/events';

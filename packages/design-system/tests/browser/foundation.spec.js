@@ -742,3 +742,124 @@ test("FOUNDATION-031 stopping positioning restores geometry now; themed calc() g
   expect(result).toEqual({ gap: 10, placed: ["bottom"], afterStop: { position: "", placement: null }, style: null });
   await expectReleased(page);
 });
+
+test("FOUNDATION-032 nested isolation: the newest caller wins and the previous isolation returns", async () => {
+  await suite.mount(`
+    <section id="page">Page</section>
+    <div id="parent-modal">Parent</div>
+    <div id="later-host"></div>`);
+  const page = suite.page;
+  const result = await page.evaluate(async (url) => {
+    const { createScope, hideOutside } = await import(url);
+    const hidden = (id) => document.getElementById(id).getAttribute("aria-hidden");
+    const parent = createScope("parent", document);
+    hideOutside(parent, [document.getElementById("parent-modal")]);
+    const child = document.createElement("div");
+    child.id = "child-modal";
+    document.getElementById("later-host").append(child);
+    await new Promise((resolve) => queueMicrotask(resolve));
+    const before = { host: hidden("later-host"), parent: hidden("parent-modal") };
+    const childScope = createScope("child", document);
+    hideOutside(childScope, [child]);
+    const during = { host: hidden("later-host"), child: hidden("child-modal"), parent: hidden("parent-modal"), page: hidden("page") };
+    childScope.destroy();
+    const after = { host: hidden("later-host"), parent: hidden("parent-modal"), page: hidden("page") };
+    child.remove();
+    parent.destroy();
+    return { before, during, after, final: [hidden("page"), hidden("parent-modal"), hidden("later-host"), document.getElementById("before-fixture").getAttribute("aria-hidden")] };
+  }, INTERNALS);
+  expect(result).toEqual({
+    before: { host: "true", parent: null },
+    during: { host: null, child: null, parent: "true", page: "true" },
+    after: { host: "true", parent: null, page: "true" },
+    final: [null, null, null, null],
+  });
+  await expectReleased(page);
+});
+
+test("FOUNDATION-033 the scroll lock is reference counted and restores the root's own styles", async () => {
+  await suite.mount(`<div id="lock"></div>`);
+  const page = suite.page;
+  const result = await page.evaluate(async (url) => {
+    const { createScope, preventScroll } = await import(url);
+    const root = document.documentElement;
+    const a = createScope("lock-a", document);
+    const b = createScope("lock-b", document);
+    preventScroll(a, document);
+    preventScroll(b, document);
+    const during = [root.style.overflowX, root.style.overflowY];
+    a.destroy();
+    const afterOne = [root.style.overflowX, root.style.overflowY];
+    b.destroy();
+    return { during, afterOne, style: root.getAttribute("style") };
+  }, INTERNALS);
+  expect(result).toEqual({ during: ["hidden", "hidden"], afterOne: ["hidden", "hidden"], style: null });
+  await expectReleased(page);
+});
+
+test("FOUNDATION-034 the modal registry reports the topmost open modal", async () => {
+  await suite.mount(`<dialog id="one"></dialog><dialog id="two"></dialog>`);
+  const result = await suite.page.evaluate(async (url) => {
+    const { createScope, registerModal, isTopmostModal } = await import(url);
+    const one = document.getElementById("one");
+    const two = document.getElementById("two");
+    const s1 = createScope("m1", document);
+    const s2 = createScope("m2", document);
+    registerModal(s1, one);
+    const first = [isTopmostModal(one), isTopmostModal(two)];
+    registerModal(s2, two);
+    const second = [isTopmostModal(one), isTopmostModal(two)];
+    s2.destroy();
+    const third = [isTopmostModal(one), isTopmostModal(two)];
+    s1.destroy();
+    return { first, second, third, none: isTopmostModal(one) };
+  }, INTERNALS);
+  expect(result).toEqual({ first: [true, false], second: [false, true], third: [true, false], none: false });
+  await expectReleased(suite.page);
+});
+
+test("FOUNDATION-035 presence waits for finite animations, ignores infinite ones and honours a timeout", async () => {
+  await suite.mount(`<div id="anim"><span id="child">Animated</span></div>`);
+  const page = suite.page;
+  await page.evaluate(async (url) => {
+    const { createScope, waitForAnimations } = await import(url);
+    const el = document.getElementById("anim");
+    const scope = createScope("presence", document);
+    window.__presence = { scope, log: [] };
+    el.querySelector("#child").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1000, iterations: Number.POSITIVE_INFINITY });
+    waitForAnimations(scope, el, () => window.__presence.log.push("infinite-only"));
+    const finite = el.animate([{ opacity: 1 }, { opacity: 0.5 }], { duration: 300 });
+    waitForAnimations(scope, el, () => window.__presence.log.push("finite"));
+    waitForAnimations(scope, el, () => window.__presence.log.push("timeout"), { timeout: 100 });
+    window.__presence.finite = finite;
+  }, INTERNALS);
+  suite.trackHostCleanup(async () => page.evaluate(() => delete window.__presence));
+  await expect.poll(() => page.evaluate(() => window.__presence.log)).toEqual(["infinite-only"]);
+  await suite.advance(100);
+  await expect.poll(() => page.evaluate(() => window.__presence.log)).toEqual(["infinite-only", "timeout"]);
+  await suite.advance(200);
+  await expect.poll(() => page.evaluate(() => window.__presence.log)).toEqual(["infinite-only", "timeout", "finite"]);
+  await page.evaluate(() => {
+    for (const animation of document.getAnimations()) animation.cancel();
+    window.__presence.scope.destroy();
+  });
+});
+
+test("FOUNDATION-036 a refused options update throws to the caller and keeps the previous snapshot in force", async () => {
+  await suite.mount(probe());
+  const page = suite.page;
+  await page.evaluate(() => {
+    document.querySelector("ui-test-probe").options = { defaultValue: 2, delay: 10 };
+  });
+  const thrown = await page.evaluate(() => {
+    try {
+      document.querySelector("ui-test-probe").options = { defaultValue: 2, delay: -5 };
+      return null;
+    } catch (error) {
+      return error.message;
+    }
+  });
+  expect(thrown).toBe("Probe delay must not be negative");
+  expect(await page.evaluate(() => document.querySelector("ui-test-probe").options)).toEqual({ defaultValue: 2, delay: 10 });
+  await expect(page.locator("ui-test-probe")).toHaveAttribute("data-ui-ready", "true");
+});

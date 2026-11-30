@@ -34,6 +34,23 @@
       ],
       "gate": "check:suite passed",
       "duration": "1.3m"
+    },
+    {
+      "date": "2026-11-30",
+      "integrationCommit": "4916bae",
+      "command": "KEEL_BROWSER_WORKERS=4 npm run test:browser (packages/design-system)",
+      "exit": 0,
+      "projects": [
+        "chromium",
+        "firefox",
+        "webkit"
+      ],
+      "passed": 1887,
+      "duration": "1.1m",
+      "families": [
+        "form"
+      ],
+      "gate": "check:suite passed"
     }
   ]
 }

@@ -327,6 +327,39 @@
       "affects": [
         "DROP-ZONE-*"
       ]
+    },
+    {
+      "id": "D-037",
+      "title": "Shared modal services",
+      "decision": "overlay.ts provides preventScroll(scope, doc) (reference-counted root scroll lock: html overflow-x, overflow-y, padding-right compensation, conditional restore), registerModal(scope, el)/isTopmostModal(el) (per-document modal stack that decides Escape and outside-press ownership), a stacked hideOutside where the newest caller wins and the previous isolation is recomputed when it ends (a later child modal is exposed correctly), and the registry-wide OPEN_REASONS union. presence.waitForAnimations ignores infinite animations by default and accepts a timeout. Requested by the modal contract (C-01 to C-04, C-07); shared with popover modal mode.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "MODAL-*",
+        "POPOVER-*",
+        "DROP-ZONE-124"
+      ]
+    },
+    {
+      "id": "D-038",
+      "title": "Refused option updates",
+      "decision": "When a controller refuses an options snapshot, UiElement restores the last accepted explicit snapshot and the error propagates synchronously to the .options setter or attribute change. Previously the refused snapshot stayed stored (modal C-12).",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "FORM-109"
+      ]
+    },
+    {
+      "id": "D-039",
+      "title": "WebKit pointer flake under load",
+      "decision": "Under parallel load Playwright occasionally computes drifting, then NaN, click coordinates in WebKit (instrumented: x/y -2227, -4136, -14128, NaN against a normal 1280x800 page), so clicks hit html and its injected elementsFromPoint throws. Not component behaviour. The harness ignores that tool error in both error channels; specs prefer keyboard activation where a requirement does not specifically demand a pointer. Remaining pointer clicks keep a residual risk under heavy load, so final verification runs without concurrent workers.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "FORM-*",
+        "COLOR-SWATCH-004"
+      ]
     }
   ]
 }

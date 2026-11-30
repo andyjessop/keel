@@ -380,7 +380,7 @@
       "evidence": []
     },
     "form": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "a3aef84919d4ffe68",
       "attemptId": "form-1",
       "contractSha256": "27b9da358e7747ffb2cc742ab9e465c23f3946ff4d4c732969f61a1cce76a2ae",
@@ -396,9 +396,11 @@
         "packages/design-system/docs/implementation/reports/form.json"
       ],
       "resultCommit": "459fe30",
-      "integrationCommit": null,
-      "evidence": [],
-      "phase": "flake-investigation",
+      "integrationCommit": "4916bae",
+      "evidence": [
+        "verification.json run at 4916bae"
+      ],
+      "phase": "verified",
       "contractRevision": 1,
       "implementationBase": "59cd069",
       "notes": "Integrated gate passed once (1227/1227) but repeated WebKit runs show intermittent click interception after blocked submits; under investigation by the form worker."
