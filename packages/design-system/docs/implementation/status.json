@@ -94,7 +94,7 @@
       "contractRevision": 3
     },
     "checkbox": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "a2909347de91d20be",
       "attemptId": "checkbox-1",
       "contractSha256": "b89b15bab16318ee553f89bc8950f5908ec5bb4c59a752f4b49136146dec9d7d",
@@ -112,13 +112,15 @@
         "packages/design-system/docs/implementation/reports/checkbox.json"
       ],
       "resultCommit": "2461c8e",
-      "integrationCommit": null,
-      "evidence": [],
-      "phase": "integration",
+      "integrationCommit": "a640f2b",
+      "evidence": [
+        "verification.json run at a640f2b"
+      ],
+      "phase": "verified",
       "contractRevision": 1
     },
     "checkbox-group": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "a8c09ec279dd441d2",
       "attemptId": "checkbox-group-1",
       "contractSha256": "2c0c6e1c4942e88c06e47463d15c21422ee622900671bd1aea442d53073e1fa6",
@@ -140,11 +142,11 @@
         "packages/design-system/docs/components/form.md"
       ],
       "resultCommit": "839c3ba",
-      "integrationCommit": null,
+      "integrationCommit": "a640f2b",
       "evidence": [
-        "worker report 839c3ba: 197 cases per engine; integrated run form+text-field+checkbox+select+checkbox-group 976 per engine, exit 0"
+        "verification.json run at a640f2b"
       ],
-      "phase": "integrated",
+      "phase": "verified",
       "contractRevision": 2
     },
     "color-area": {
@@ -276,7 +278,7 @@
       "evidence": []
     },
     "combobox": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "a1e54b3a9dfb1c3d9",
       "attemptId": "combobox-1",
       "contractSha256": "e0db7e129489a0e058e2e94e72fc38bebb332f4febc8a019de5c46f7f7110cbb",
@@ -297,15 +299,15 @@
         "packages/design-system/src/react/combobox.tsx"
       ],
       "resultCommit": "b8ce5fc",
-      "integrationCommit": null,
+      "integrationCommit": "a640f2b",
       "evidence": [
-        "worker report: 353 per engine; integrated run combobox+listbox+select+menu+popover+text-field 1955 per engine, exit 0"
+        "verification.json run at a640f2b"
       ],
-      "phase": "integrated",
+      "phase": "verified",
       "contractRevision": 3
     },
     "date-field": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "a9b698fb8237ed98d",
       "attemptId": null,
       "contractSha256": "e0ff1417c545fde0976d5a61ac41126d2a3240f348a963f2b6d5d1b57429ad2e",
@@ -317,12 +319,12 @@
       ],
       "allowedPaths": [],
       "resultCommit": "3cccdd4",
-      "integrationCommit": null,
+      "integrationCommit": "a640f2b",
       "evidence": [
-        "worker report: 138 per engine; form+text-field 383 per engine, exit 0 (process revision 2)"
+        "verification.json run at a640f2b"
       ],
       "contractRevision": 2,
-      "phase": "integrated"
+      "phase": "verified"
     },
     "date-picker": {
       "state": "pending",
@@ -480,7 +482,7 @@
       "notes": "Reset snapshot ordering defect fixed (form-2); all form cases passed in the last integrated run."
     },
     "grid-list": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "a809c8355f57abcde",
       "attemptId": "grid-list-1",
       "contractSha256": "cad1a3acab119aa50d1ffcf478def497a6dd23560c2f70ea40daec35f90fee0c",
@@ -502,15 +504,15 @@
         "packages/design-system/src/internal/grid-strings.ts"
       ],
       "resultCommit": "dfea998",
-      "integrationCommit": null,
+      "integrationCommit": "a640f2b",
       "evidence": [
-        "worker report: 422 per engine; integrated run grid-list+listbox+drop-zone+select+menu+combobox 2034 per engine, exit 0"
+        "verification.json run at a640f2b"
       ],
-      "phase": "integrated",
+      "phase": "verified",
       "contractRevision": 2
     },
     "group": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "a2c3f4396d7af4773",
       "attemptId": null,
       "contractSha256": "d6f03f728f9de79c16f78708fed17927e57c285caef6b8ed35802e079b1481b9",
@@ -519,12 +521,12 @@
       "dependencies": [],
       "allowedPaths": [],
       "resultCommit": "fae98af",
-      "integrationCommit": null,
+      "integrationCommit": "a640f2b",
       "evidence": [
-        "worker report: 69 per engine; group+foundation+listbox 581 per engine, exit 0 (worker run, process revision 2: no separate integration run)"
+        "verification.json run at a640f2b"
       ],
       "contractRevision": 2,
-      "phase": "integrated"
+      "phase": "verified"
     },
     "link": {
       "state": "pending",
@@ -724,7 +726,7 @@
       "evidence": []
     },
     "radio-group": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "a5ab992cf59124a52",
       "attemptId": null,
       "contractSha256": "07782e4d36a4536ab9cbc661e76cfa9027ac860f28355d0dacdf76a3107eade3",
@@ -735,15 +737,15 @@
       ],
       "allowedPaths": [],
       "resultCommit": "6ee3b96",
-      "integrationCommit": null,
+      "integrationCommit": "a640f2b",
       "evidence": [
-        "worker report: 117 per engine; integrated run switch+radio-group+checkbox+checkbox-group+form 738 per engine in chromium and firefox; webkit 736 with two lost-pointer failures (D-039: RADIO-GROUP-004 required case, SWITCH-012 repeat case), each then 10/10 alone"
+        "verification.json run at a640f2b"
       ],
       "contractRevision": 2,
-      "phase": "integrated"
+      "phase": "verified"
     },
     "range-calendar": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "a4e30b0f479e5abe0",
       "attemptId": "range-calendar-1",
       "contractSha256": "9a21f52339449714957e96324357eebfd221fc16042ba398448702b93daffbf0",
@@ -764,15 +766,15 @@
         "packages/design-system/docs/components/calendar.md"
       ],
       "resultCommit": "8314798",
-      "integrationCommit": null,
+      "integrationCommit": "a640f2b",
       "evidence": [
-        "worker report: 190 per engine; integrated run calendar+range-calendar+button 660 per engine in chromium and firefox; webkit 659 with RANGE-CALENDAR-109 DST case failing on lost WebKit pointer input (D-039), then 10/10 alone"
+        "verification.json run at a640f2b"
       ],
-      "phase": "integrated",
+      "phase": "verified",
       "contractRevision": 2
     },
     "search-field": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "a41294ff6619a8e64",
       "attemptId": null,
       "contractSha256": "a1195de21bdd3bc4fa4ad7d8b3f241d998457e5f8c914d7da4d394b69d9b2989",
@@ -784,12 +786,12 @@
       ],
       "allowedPaths": [],
       "resultCommit": "f75d04f",
-      "integrationCommit": null,
+      "integrationCommit": "a640f2b",
       "evidence": [
-        "worker report: 55 per engine; integrated run search-field+text-field+button+modal+form+combobox 1327 per engine, exit 0; SEARCH-FIELD-012 c 60/60 repeats"
+        "verification.json run at a640f2b"
       ],
       "contractRevision": 2,
-      "phase": "integrated"
+      "phase": "verified"
     },
     "select": {
       "state": "verified",
@@ -848,7 +850,7 @@
       "evidence": []
     },
     "slider": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "a3e9b1f02246d7645",
       "attemptId": null,
       "contractSha256": "9dc8c68096312ee891a1dbe272b9f5660c717daca84610b9fdc57513cf240d55",
@@ -859,15 +861,15 @@
       ],
       "allowedPaths": [],
       "resultCommit": "9a4e1f4",
-      "integrationCommit": null,
+      "integrationCommit": "a640f2b",
       "evidence": [
-        "worker report: 124 per engine with form 164, exit 0 (process revision 2)"
+        "verification.json run at a640f2b"
       ],
       "contractRevision": 2,
-      "phase": "integrated"
+      "phase": "verified"
     },
     "switch": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "aeeef24cf5660f100",
       "attemptId": null,
       "contractSha256": "8a1bbf1868dbb08c888994fc2b4bd0125db8fba7d2e258087aeade23d76ec15d",
@@ -878,12 +880,12 @@
       ],
       "allowedPaths": [],
       "resultCommit": "f959257",
-      "integrationCommit": null,
+      "integrationCommit": "a640f2b",
       "evidence": [
-        "worker report: 68 per engine; integrated run switch+radio-group+checkbox+checkbox-group+form 738 per engine in chromium and firefox; webkit 736 with two lost-pointer failures (D-039: RADIO-GROUP-004 required case, SWITCH-012 repeat case), each then 10/10 alone"
+        "verification.json run at a640f2b"
       ],
       "contractRevision": 2,
-      "phase": "integrated"
+      "phase": "verified"
     },
     "table": {
       "state": "pending",
@@ -996,7 +998,7 @@
       "evidence": []
     },
     "toggle-button": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "a4e3e8d0f4a7c249f",
       "attemptId": null,
       "contractSha256": "d115ae16444d894c52cdc4d35bbbbdbbabc624aeef06b9de75f7e33e23144d5f",
@@ -1007,15 +1009,15 @@
       ],
       "allowedPaths": [],
       "resultCommit": "13e34c2",
-      "integrationCommit": null,
+      "integrationCommit": "a640f2b",
       "evidence": [
-        "worker report: 90 per engine; integrated run toggle-button+button+calendar+range-calendar 750 per engine, exit 0"
+        "verification.json run at a640f2b"
       ],
       "contractRevision": 2,
-      "phase": "integrated"
+      "phase": "verified"
     },
     "toggle-button-group": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "ab1af438ec3a6fad0",
       "attemptId": null,
       "contractSha256": "889fe29570422ee4945f48a3691ec2474593a1209ceb724cc93e45430021d660",
@@ -1026,12 +1028,12 @@
       ],
       "allowedPaths": [],
       "resultCommit": "0c20756",
-      "integrationCommit": null,
+      "integrationCommit": "a640f2b",
       "evidence": [
-        "worker report: 61 per engine; toggle-button+button 293 per engine, exit 0 (process revision 2)"
+        "verification.json run at a640f2b"
       ],
       "contractRevision": 3,
-      "phase": "integrated"
+      "phase": "verified"
     },
     "token-field": {
       "state": "pending",
@@ -1060,7 +1062,7 @@
       "evidence": []
     },
     "tooltip": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "ad20cb7c2e615780c",
       "attemptId": "tooltip-1",
       "contractSha256": "bfb91a30c55227bec7e0abed0e1a2e4252f47612b47a6fdfa34c37ef4ecaf0c5",
@@ -1081,11 +1083,11 @@
         "packages/design-system/src/internal/warmup.ts"
       ],
       "resultCommit": "ca1193f",
-      "integrationCommit": null,
+      "integrationCommit": "a640f2b",
       "evidence": [
-        "worker report ca1193f: 178/178 per engine; integrated run tooltip+popover 522 per engine after POPOVER-112 fix"
+        "verification.json run at a640f2b"
       ],
-      "phase": "integrated",
+      "phase": "verified",
       "contractRevision": 2
     },
     "tree": {
@@ -1105,7 +1107,7 @@
       "evidence": []
     },
     "virtualizer": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "ac1d1c18982e8430d",
       "attemptId": null,
       "contractSha256": "20f6d3ea0196fd62f4b0d13c4fa73dea300db547320be451e7e3719c6dc636a6",
@@ -1116,12 +1118,12 @@
       ],
       "allowedPaths": [],
       "resultCommit": "9d0fd3a",
-      "integrationCommit": null,
+      "integrationCommit": "a640f2b",
       "evidence": [
-        "worker report: 51 per engine; listbox+grid-list+drop-zone 1099 per engine, exit 0 (process revision 2); partial rows recorded in revision 2"
+        "verification.json run at a640f2b"
       ],
       "contractRevision": 2,
-      "phase": "integrated"
+      "phase": "verified"
     }
   },
   "sharedCapabilityOwners": {}

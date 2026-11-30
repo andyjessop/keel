@@ -21,7 +21,7 @@ text=open(log).read()
 import re
 m=re.search(r'(\d+) passed \(([\d.]+[sm])\)',text)
 ver=json.load(open(f'{impl}/verification.json'))
-ver['runs'].append({'date':datetime.date.today().isoformat(),'integrationCommit':commit,'command':'KEEL_BROWSER_WORKERS=4 npm run test:browser (packages/design-system)','exit':0,'projects':['chromium','firefox','webkit'],'passed':int(m.group(1)) if m else None,'duration':m.group(2) if m else None,'families':fams,'gate':'check:suite passed'})
+ver['runs'].append({'date':datetime.date.today().isoformat(),'integrationCommit':commit,'command':'npm run test:browser (packages/design-system)','exit':0,'projects':['chromium','firefox','webkit'],'passed':int(m.group(1)) if m else None,'duration':m.group(2) if m else None,'families':fams,'gate':'check:suite passed'})
 json.dump(ver,open(f'{impl}/verification.json','w'),indent=2)
 st=json.load(open(f'{impl}/status.json'))
 for fam in fams:

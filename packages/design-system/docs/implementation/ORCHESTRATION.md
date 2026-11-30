@@ -21,14 +21,14 @@ The first process cost too much per family. Every worker read the whole shared r
 
 Up to five workers run at once. Test ports come from `path-map.json`; engines run one at a time with one worker (D-048).
 
-## State on 2026-11-30
+## State on 2026-11-30 (after the batch run at a640f2b)
 
-- **Verified (14):** button, calendar, color-swatch, disclosure, disclosure-group, drop-zone, form, listbox, menu, modal, popover, select, tabs, text-field.
-- **Integrated, awaiting a full run (11):** checkbox, checkbox-group, combobox, grid-list, group, radio-group, range-calendar, search-field, switch, toggle-button, tooltip. Each passed its own and its neighbours' specs on the integrated tree or in the worker's final run.
-- **In flight (4), started by the previous orchestrator session; their reports go to that session:** date-field (triaging 18 failing cases), slider (implementing), toggle-button-group (implementing), virtualizer (partial: 47 of 159 rows, finishing). A new session should not dispatch them again; when their branches carry a passing report (`docs/implementation/reports/<family>.json`), merge them as in step 4.
-- **Pending (26):** autocomplete, breadcrumbs, color-area, color-field, color-picker, color-slider, color-swatch-picker, color-wheel, date-picker, date-range-picker, file-trigger, link, meter, navigation-tree, number-field, preview-trigger, progress-bar, separator, sheet, table, tag-group, time-field, toast, token-field, toolbar, tree.
-  - Ready now: autocomplete, color-area, color-swatch-picker, file-trigger, link, meter, number-field (group is integrated), preview-trigger, progress-bar, separator, sheet, tag-group, toast, token-field, toolbar.
-  - Waiting: breadcrumbs (link); color-field (number-field); color-slider (slider); color-wheel and color-picker (the colour chain); date-picker, date-range-picker and time-field (date-field); table, tree and navigation-tree (virtualizer, then tree).
+- **Verified (29):** button, calendar, checkbox, checkbox-group, color-swatch, combobox, date-field, disclosure, disclosure-group, drop-zone, form, grid-list, group, listbox, menu, modal, popover, radio-group, range-calendar, search-field, select, slider, switch, tabs, text-field, toggle-button, toggle-button-group, tooltip, virtualizer. The last full run passed 6,299 cases in each of Chromium, Firefox and WebKit, and the gate passed for all 29 (`verification.json`). 827 of 1,162 tracked requirements are verified; the rest belong to pending families.
+- **In flight:** none. The previous orchestrator session finished every worker it started.
+- **Pending (26), ready now:** autocomplete, color-area, color-slider, color-swatch-picker, date-picker, date-range-picker, file-trigger, link, meter, number-field, preview-trigger, progress-bar, separator, sheet, table, tag-group, time-field, toast, token-field, toolbar, tree.
+- **Pending, waiting:** breadcrumbs (link); color-field (number-field); color-wheel (color-area); color-picker (color-area, color-field, color-slider, color-swatch-picker, color-wheel); navigation-tree (link, tree).
+- **Suggested order:** table and tree first (largest, and they exercise the virtualizer's partly covered rows), with number-field, link and color-area alongside so their dependants unblock; then the date pickers and time-field; then the small families; the colour chain last.
+- **Watch in full runs:** LISTBOX-101 "the highlight is scrolled into view" failed once in WebKit during a full run and passed 20 of 20 alone; LISTBOX-114 failed twice during group's work. Neither is attributed yet.
 
 ## Settled shared decisions to know
 

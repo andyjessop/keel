@@ -169,6 +169,37 @@
         "firefox": "3960/3960",
         "webkit": "3960/3960"
       }
+    },
+    {
+      "date": "2026-11-30",
+      "integrationCommit": "a640f2b",
+      "command": "npm run test:browser (packages/design-system)",
+      "exit": 0,
+      "projects": [
+        "chromium",
+        "firefox",
+        "webkit"
+      ],
+      "passed": 6299,
+      "duration": "2.0m",
+      "families": [
+        "checkbox",
+        "checkbox-group",
+        "combobox",
+        "grid-list",
+        "group",
+        "radio-group",
+        "range-calendar",
+        "search-field",
+        "switch",
+        "toggle-button",
+        "tooltip",
+        "date-field",
+        "slider",
+        "toggle-button-group",
+        "virtualizer"
+      ],
+      "gate": "check:suite passed"
     }
   ]
 }
