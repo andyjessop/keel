@@ -912,3 +912,10 @@ Frozen by the orchestrator on 2026-11-30 against integration commit 59cd069. The
 - **A-9.** P-2, P-4, P-5 (FORM-013 not applicable, with its substitute cases) and D-1 to D-9 are recorded as orchestrator-classified compatibility differences, not user-approved deviations.
 - **A-10.** `suite.consumeBrowserErrors(pattern)` is async (decision D-026); await it.
 - **A-11.** Before implementing: delete your untracked draft of this contract (the integration branch carries this frozen file), then `git merge --ff-only components/implementation`.
+
+## Orchestrator extension (revision 2)
+
+Recorded by the orchestrator on 2026-11-30 under contract change control, for CheckboxGroup (its contract issue CG-02, the validity carrier left open by A-6).
+
+- **R2-1.** `attachField` gains an additive, fixed-per-attachment `FieldOptions.group?: FieldGroup` (`{ surface: HTMLElement; items(): readonly FieldControl[] }`). When present: no `input` part is required; the validity carrier is the first item that is not `:disabled`, re-read on every observation, and custom validity moves with it; `input`, `change` and `focusout` are delegated on the root and `invalid` is captured, for targets in `items()` only; `focusout` counts toward `touched` only when `relatedTarget` is outside the surface; ARIA (`aria-invalid`, owned `aria-labelledby`/`aria-describedby` tokens) goes on the surface; the form is `formOf(items()[0])`; `focusControl` focuses the carrier; default names are the unique non-empty item names. When absent, behaviour is unchanged.
+- **R2-2.** Implemented by the checkbox-group worker under this revision (single writer; the form worker has finished). Every existing case in form, text-field, checkbox and select must pass unmodified; new FORM cases (FORM-111 upward) protect group mode.

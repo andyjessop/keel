@@ -627,6 +627,17 @@
       "affects": [
         "TOOLTIP-*"
       ]
+    },
+    {
+      "id": "D-065",
+      "title": "Field group mode",
+      "decision": "attachField gains an additive group option (form contract revision 2) so CheckboxGroup reuses field validation, server errors and reset over several native items with one validity carrier and an ARIA surface. Implemented by the checkbox-group worker; form, text-field, checkbox and select must pass unmodified.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "FORM-111",
+        "CHECKBOX-GROUP-*"
+      ]
     }
   ]
 }
