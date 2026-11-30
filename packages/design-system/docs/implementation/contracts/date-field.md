@@ -819,3 +819,150 @@ Frozen by the orchestrator on 2026-11-30 against integration commit 53c67ac. The
 - **A-8.** C-2 and C-3 are confirmed by the form family's types (`FieldOptions.group`, `source`, `events: 'manual'`, `FieldHandle.edited`/`commit`); prove C-3 with a case that changes `validate` and `required` and sees the displayed validation follow. C-4 (strings in `src/behaviours/date-field/strings.ts`, Apache-2.0 header), C-5, C-6 (the segment model stays family-owned, imported by later families), C-7, C-8 (superseded by A-3 for segments) and C-10 (base readiness, documented) are accepted.
 - **A-9.** Any space-separated ARIA reference list uses `life.tokens` (D-068). Use `pointerPress`/`pointerPressAt` (D-047); run engines one at a time with one worker (D-048) on port 43214. Adjust the matrix for A-2, A-3, A-6 and A-7 before writing cases, and report the final row count.
 - **A-10.** Before implementing: delete your untracked draft, merge `components/implementation` into `comp/date-field`, and confirm the frozen hash.
+
+## Worker matrix revision (Phase B)
+
+This revision is recorded by the worker against the frozen revision 1 and the orchestrator freeze (A-1 to A-10). The frozen file on the integration branch is unchanged. Each row below is one case; its title is the exact `test` title in `tests/browser/date-field.spec.js`, so the two are compared mechanically. Rows that described the superseded D-B policy (a partial edit clears the committed value and the `incomplete` reason), Enter submission (A-3 prevents it), native `required` on segments (A-5 uses aria-required and the form family), touched display (A-5, now the form family) and the new state extensions (A-7) are rewritten or removed. The renderer (A-6) and the typing-without-acknowledgement rule have their own rows. IME rows are real in Chromium over CDP and labelled as simulations in Firefox and WebKit.
+
+Total: 138 rows. Brief requirements 001 to 015: 108 rows. New requirements 101 to 113: 30 rows. The spec has one test per row, with the same title, and a script compares the two.
+
+| Req | Case title |
+| --- | --- |
+| 001 | DATE-FIELD-001 a plain host renders a complete date from the descriptor |
+| 001 | DATE-FIELD-001 an empty field renders placeholders and the empty token |
+| 001 | DATE-FIELD-001 a plain refresh does not acknowledge a pending descriptor |
+| 001 | DATE-FIELD-001 an invalid refresh argument throws |
+| 002 | DATE-FIELD-002 a date-only value is submitted as a date |
+| 002 | DATE-FIELD-002 a local date-time value keeps its kind |
+| 002 | DATE-FIELD-002 a zoned value is submitted with its zone |
+| 002 | DATE-FIELD-002 hiding the zone label keeps the zone in the value |
+| 002 | DATE-FIELD-002 an object value and its ISO string behave identically |
+| 002 | DATE-FIELD-002 an edit keeps the value kind |
+| 002 | DATE-FIELD-002 a granularity the value kind lacks is rejected |
+| 003 | DATE-FIELD-003 two day digits advance to the next segment |
+| 003 | DATE-FIELD-003 a digit that cannot extend a month replaces it |
+| 003 | DATE-FIELD-003 arrow keys wrap at the segment limits |
+| 003 | DATE-FIELD-003 page keys step by the source amounts |
+| 003 | DATE-FIELD-003 Home and End set the segment limits |
+| 003 | DATE-FIELD-003 backspace removes a digit |
+| 003 | DATE-FIELD-003 clearing one segment keeps the committed value |
+| 003 | DATE-FIELD-003 clearing every segment commits null |
+| 003 | DATE-FIELD-003 the Delete key edits like Backspace |
+| 003 | DATE-FIELD-003 backspace on an empty segment moves focus back |
+| 003 | DATE-FIELD-003 tabbing visits editable segments and skips literals |
+| 003 | DATE-FIELD-003 completing a cleared segment commits the new date |
+| 003 | DATE-FIELD-003 editing shortcuts are native |
+| 003 | DATE-FIELD-003 a composed AM marker is accepted (CDP in Chromium, simulated in Firefox and WebKit) |
+| 003 | DATE-FIELD-003 paste into a segment is not applied |
+| 003 | DATE-FIELD-003 a refused keystroke leaves the segment unchanged |
+| 003 | DATE-FIELD-003 readonly segments are focusable and refuse edits |
+| 003 | DATE-FIELD-003 disabled segments are skipped by tabbing |
+| 003 | DATE-FIELD-003 Enter in a segment does not submit the form |
+| 004 | DATE-FIELD-004 day granularity shows date segments only |
+| 004 | DATE-FIELD-004 hour granularity stops at the hour |
+| 004 | DATE-FIELD-004 minute granularity adds minutes |
+| 004 | DATE-FIELD-004 second granularity adds seconds |
+| 004 | DATE-FIELD-004 forced leading zeros pad day and month |
+| 004 | DATE-FIELD-004 a 12-hour cycle shows AM and PM |
+| 004 | DATE-FIELD-004 a 24-hour cycle shows no day period |
+| 004 | DATE-FIELD-004 midnight and noon are 12 in the twelve-hour cycle |
+| 004 | DATE-FIELD-004 typing a day-period marker sets it |
+| 004 | DATE-FIELD-004 the day period steps between AM and PM |
+| 005 | DATE-FIELD-005 en-US orders month, day and year |
+| 005 | DATE-FIELD-005 de-DE orders day, month and year |
+| 005 | DATE-FIELD-005 ja-JP orders year, month and day |
+| 005 | DATE-FIELD-005 non-Latin numerals display, and submit as ASCII ISO |
+| 005 | DATE-FIELD-005 the Hebrew display calendar submits Gregorian ISO |
+| 005 | DATE-FIELD-005 the Japanese calendar shows and edits eras |
+| 005 | DATE-FIELD-005 the buddhist calendar displays and submits ISO |
+| 005 | DATE-FIELD-005 the islamic-umalqura calendar displays and submits ISO |
+| 005 | DATE-FIELD-005 typing the first letter of an era selects it |
+| 006 | DATE-FIELD-006 a leap day is accepted in a leap year |
+| 006 | DATE-FIELD-006 an impossible day is constrained on blur |
+| 006 | DATE-FIELD-006 day 31 in April is constrained on blur |
+| 006 | DATE-FIELD-006 a value below the minimum is committed and invalid |
+| 006 | DATE-FIELD-006 a value equal to the maximum is valid |
+| 006 | DATE-FIELD-006 an unavailable date is committed and invalid |
+| 006 | DATE-FIELD-006 a time in a spring-forward gap resolves forward |
+| 006 | DATE-FIELD-006 the first occurrence of a repeated hour keeps its offset |
+| 006 | DATE-FIELD-006 hiding the zone label does not change the instant |
+| 006 | DATE-FIELD-006 hour steps follow the zone across fall-back |
+| 006 | DATE-FIELD-006 year steps follow the calendar cycle at the limit |
+| 007 | DATE-FIELD-007 changing the locale discards a partial edit |
+| 007 | DATE-FIELD-007 changing the calendar keeps the committed value |
+| 007 | DATE-FIELD-007 changing the hour cycle rebuilds the display |
+| 007 | DATE-FIELD-007 a host value replaces an edit in progress |
+| 007 | DATE-FIELD-007 a changed default does not replace an uncontrolled value |
+| 008 | DATE-FIELD-008 an obsolete acknowledgement does not focus a node |
+| 008 | DATE-FIELD-008 an obsolete segment id never receives focus |
+| 008 | DATE-FIELD-008 acknowledging the current revision applies the pending focus |
+| 008 | DATE-FIELD-008 an acknowledgement with a missing segment key is ignored |
+| 008 | DATE-FIELD-008 a view revision that is not a positive integer throws |
+| 009 | DATE-FIELD-009 a required empty field blocks native submission |
+| 009 | DATE-FIELD-009 a required field with a committed value submits |
+| 009 | DATE-FIELD-009 aria mode never blocks submission |
+| 009 | DATE-FIELD-009 an out-of-range value blocks native submission |
+| 009 | DATE-FIELD-009 a server error is shown through the error part |
+| 009 | DATE-FIELD-009 a server error clears on a committed edit |
+| 009 | DATE-FIELD-009 a disabled date is not submitted |
+| 009 | DATE-FIELD-009 a readonly date is submitted |
+| 009 | DATE-FIELD-009 a native reset restores the default value |
+| 009 | DATE-FIELD-009 a controlled reset can be refused |
+| 009 | DATE-FIELD-009 autocomplete is passed through to the carrier |
+| 009 | DATE-FIELD-009 the blocked submission displays the error through the form family |
+| 009 | DATE-FIELD-009 changing validate and required changes the displayed validation |
+| 010 | DATE-FIELD-010 innerHTML markup exposes the group and spinbuttons |
+| 010 | DATE-FIELD-010 a text input exposes the spinbutton role in every engine |
+| 010 | DATE-FIELD-010 readiness waits for required parts |
+| 010 | DATE-FIELD-010 properties assigned before upgrade are recovered |
+| 010 | DATE-FIELD-010 the value summary describes the group |
+| 010 | DATE-FIELD-010 autoFocus focuses once after the first acknowledgement |
+| 011 | DATE-FIELD-011 a complete snapshot removes stale bounds |
+| 011 | DATE-FIELD-011 replaced segment parts are bound after refresh |
+| 011 | DATE-FIELD-011 one increment produces one request per channel |
+| 011 | DATE-FIELD-011 nested component parts are excluded |
+| 012 | DATE-FIELD-012 a synchronous host acceptance wins over a refusal |
+| 012 | DATE-FIELD-012 an external replacement after refusal is displayed |
+| 012 | DATE-FIELD-012 an options update emits no user request |
+| 012 | DATE-FIELD-012 a partial buffer emits an input request and no value request |
+| 013 | DATE-FIELD-013 a reconnected field discards an edit in progress |
+| 013 | DATE-FIELD-013 a pending focus does not survive removal |
+| 013 | DATE-FIELD-013 removing the focused segment moves focus to the previous one |
+| 013 | DATE-FIELD-013 a blur after destroy emits nothing |
+| 013 | DATE-FIELD-013 a removed field releases every listener and observer |
+| 014 | DATE-FIELD-014 two instances keep values and focus independent |
+| 014 | DATE-FIELD-014 a field inside a form is reset by the form |
+| 014 | DATE-FIELD-014 destroy restores only controller-owned attributes |
+| 014 | DATE-FIELD-014 destroy removes generated segment identifiers |
+| 015 | DATE-FIELD-015 running the case sequence twice returns to the baseline |
+| 015 | DATE-FIELD-015 an alternative order gives identical outcomes |
+| 101 | DATE-FIELD-101 a cancelled buffer request leaves the field unchanged |
+| 101 | DATE-FIELD-101 a refused uncontrolled commit reverts the buffer |
+| 101 | DATE-FIELD-101 a direct callback refusal reverts the buffer |
+| 102 | DATE-FIELD-102 literal separators are hidden and skipped |
+| 102 | DATE-FIELD-102 numeric segments keep left-to-right order in RTL |
+| 103 | DATE-FIELD-103 a partial date on an empty field submits nothing |
+| 103 | DATE-FIELD-103 a partial edit on a controlled field keeps the host value |
+| 103 | DATE-FIELD-103 an invalid calendar date keeps the committed value until blur |
+| 104 | DATE-FIELD-104 a placeholder value sets the structure without committing |
+| 104 | DATE-FIELD-104 the first step of an unset segment uses the placeholder |
+| 104 | DATE-FIELD-104 a placeholder is never committed |
+| 105 | DATE-FIELD-105 composition text is reverted on input (CDP in Chromium, simulated in Firefox and WebKit) |
+| 105 | DATE-FIELD-105 one composition produces at most one request |
+| 105 | DATE-FIELD-105 a composition in progress is not committed until it ends (CDP in Chromium, simulated in Firefox and WebKit) |
+| 106 | DATE-FIELD-106 a refused controlled edit reverts the segment |
+| 106 | DATE-FIELD-106 a host update during a request supersedes the edit |
+| 106 | DATE-FIELD-106 a stale request outcome is ignored |
+| 107 | DATE-FIELD-107 steps wrap rather than clamp at the bounds |
+| 107 | DATE-FIELD-107 native errors display at change and invalid |
+| 108 | DATE-FIELD-108 year steps cross the era boundary |
+| 109 | DATE-FIELD-109 auto-advance moves focus to the next existing segment without a revision |
+| 110 | DATE-FIELD-110 projections agree with the descriptor |
+| 110 | DATE-FIELD-110 no activity or result attribute is written |
+| 111 | DATE-FIELD-111 a submitted edit reflects the accepted value |
+| 111 | DATE-FIELD-111 the first enabled segment carries the validity |
+| 111 | DATE-FIELD-111 touched follows blur through the form family |
+| 112 | DATE-FIELD-112 typing projects text without a view acknowledgement |
+| 112 | DATE-FIELD-112 a structural change publishes a new revision only |
+| 113 | DATE-FIELD-113 generateParts renders segments without host code |
+| 113 | DATE-FIELD-113 generateParts is off by default and renders nothing |

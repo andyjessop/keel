@@ -1,102 +1,422 @@
 {
   "family": "date-field",
-  "attempt": "date-field-1-phase-b",
+  "attempt": "date-field-1-phase-b-revision",
   "contract": {
     "path": "packages/design-system/docs/implementation/contracts/date-field.md",
     "revision": 1,
     "sha256": "e0ff1417c545fde0976d5a61ac41126d2a3240f348a963f2b6d5d1b57429ad2e",
-    "frozenCommit": "145dde4"
+    "frozenCommit": "145dde4",
+    "workerMatrixRevision": "Worker matrix revision (Phase B), appended to the worktree copy; 138 rows"
   },
-  "baseCommit": "145dde4",
-  "resultCommit": null,
-  "status": "implemented and locally tested in three engines; not verified; matrix coverage incomplete",
-  "changedPaths": [
-    "packages/design-system/src/behaviours/date-field/index.ts",
-    "packages/design-system/src/behaviours/date-field/model.ts",
-    "packages/design-system/src/behaviours/date-field/renderer.ts",
-    "packages/design-system/src/behaviours/date-field/strings.ts",
-    "packages/design-system/src/elements/date-field.ts",
-    "packages/design-system/tests/browser/date-field.spec.js",
-    "packages/design-system/docs/implementation/reports/date-field.json"
+  "baseCommit": "94ce01e",
+  "resultCommit": "see git log comp/date-field (the Phase B revision commit follows 94ce01e)",
+  "status": "implemented; not verified. 120 of 138 matrix rows pass in Chromium and Firefox and 118 in WebKit. The remaining rows fail and are listed below.",
+  "matrix": {
+    "totalRows": 138,
+    "brief001to015": 108,
+    "new101to113": 30
+  },
+  "engines": {
+    "chromium": {
+      "passed": 120,
+      "failed": 18,
+      "failedTitles": [
+        "DATE-FIELD-005 typing the first letter of an era selects it",
+        "DATE-FIELD-006 hour steps follow the zone across fall-back",
+        "DATE-FIELD-007 changing the locale discards a partial edit",
+        "DATE-FIELD-009 a required empty field blocks native submission",
+        "DATE-FIELD-009 an out-of-range value blocks native submission",
+        "DATE-FIELD-009 a server error is shown through the error part",
+        "DATE-FIELD-009 the blocked submission displays the error through the form family",
+        "DATE-FIELD-011 nested component parts are excluded",
+        "DATE-FIELD-013 a reconnected field discards an edit in progress",
+        "DATE-FIELD-013 removing the focused segment moves focus to the previous one",
+        "DATE-FIELD-101 a direct callback refusal reverts the buffer",
+        "DATE-FIELD-103 an invalid calendar date keeps the committed value until blur",
+        "DATE-FIELD-104 the first step of an unset segment uses the placeholder",
+        "DATE-FIELD-107 native errors display at change and invalid",
+        "DATE-FIELD-108 year steps cross the era boundary",
+        "DATE-FIELD-111 the first enabled segment carries the validity",
+        "DATE-FIELD-111 touched follows blur through the form family",
+        "DATE-FIELD-113 generateParts renders segments without host code"
+      ]
+    },
+    "firefox": {
+      "passed": 120,
+      "failed": 18,
+      "failedTitles": [
+        "DATE-FIELD-005 typing the first letter of an era selects it",
+        "DATE-FIELD-006 hour steps follow the zone across fall-back",
+        "DATE-FIELD-007 changing the locale discards a partial edit",
+        "DATE-FIELD-009 a required empty field blocks native submission",
+        "DATE-FIELD-009 an out-of-range value blocks native submission",
+        "DATE-FIELD-009 a server error is shown through the error part",
+        "DATE-FIELD-009 the blocked submission displays the error through the form family",
+        "DATE-FIELD-011 nested component parts are excluded",
+        "DATE-FIELD-013 a reconnected field discards an edit in progress",
+        "DATE-FIELD-013 removing the focused segment moves focus to the previous one",
+        "DATE-FIELD-101 a direct callback refusal reverts the buffer",
+        "DATE-FIELD-103 an invalid calendar date keeps the committed value until blur",
+        "DATE-FIELD-104 the first step of an unset segment uses the placeholder",
+        "DATE-FIELD-107 native errors display at change and invalid",
+        "DATE-FIELD-108 year steps cross the era boundary",
+        "DATE-FIELD-111 the first enabled segment carries the validity",
+        "DATE-FIELD-111 touched follows blur through the form family",
+        "DATE-FIELD-113 generateParts renders segments without host code"
+      ]
+    },
+    "webkit": {
+      "passed": 118,
+      "failed": 20,
+      "failedTitles": [
+        "DATE-FIELD-003 the Delete key edits like Backspace",
+        "DATE-FIELD-003 backspace on an empty segment moves focus back",
+        "DATE-FIELD-005 typing the first letter of an era selects it",
+        "DATE-FIELD-006 hour steps follow the zone across fall-back",
+        "DATE-FIELD-007 changing the locale discards a partial edit",
+        "DATE-FIELD-009 a required empty field blocks native submission",
+        "DATE-FIELD-009 an out-of-range value blocks native submission",
+        "DATE-FIELD-009 a server error is shown through the error part",
+        "DATE-FIELD-009 the blocked submission displays the error through the form family",
+        "DATE-FIELD-011 nested component parts are excluded",
+        "DATE-FIELD-013 a reconnected field discards an edit in progress",
+        "DATE-FIELD-013 removing the focused segment moves focus to the previous one",
+        "DATE-FIELD-101 a direct callback refusal reverts the buffer",
+        "DATE-FIELD-103 an invalid calendar date keeps the committed value until blur",
+        "DATE-FIELD-104 the first step of an unset segment uses the placeholder",
+        "DATE-FIELD-107 native errors display at change and invalid",
+        "DATE-FIELD-108 year steps cross the era boundary",
+        "DATE-FIELD-111 the first enabled segment carries the validity",
+        "DATE-FIELD-111 touched follows blur through the form family",
+        "DATE-FIELD-113 generateParts renders segments without host code"
+      ]
+    }
+  },
+  "perRequirement": [
+    {
+      "id": "DATE-FIELD-001",
+      "matrixRows": 4,
+      "chromiumFailing": 0,
+      "firefoxFailing": 0,
+      "webkitFailing": 0
+    },
+    {
+      "id": "DATE-FIELD-002",
+      "matrixRows": 7,
+      "chromiumFailing": 0,
+      "firefoxFailing": 0,
+      "webkitFailing": 0
+    },
+    {
+      "id": "DATE-FIELD-003",
+      "matrixRows": 19,
+      "chromiumFailing": 0,
+      "firefoxFailing": 0,
+      "webkitFailing": 2
+    },
+    {
+      "id": "DATE-FIELD-004",
+      "matrixRows": 10,
+      "chromiumFailing": 0,
+      "firefoxFailing": 0,
+      "webkitFailing": 0
+    },
+    {
+      "id": "DATE-FIELD-005",
+      "matrixRows": 9,
+      "chromiumFailing": 1,
+      "firefoxFailing": 1,
+      "webkitFailing": 1
+    },
+    {
+      "id": "DATE-FIELD-006",
+      "matrixRows": 11,
+      "chromiumFailing": 1,
+      "firefoxFailing": 1,
+      "webkitFailing": 1
+    },
+    {
+      "id": "DATE-FIELD-007",
+      "matrixRows": 5,
+      "chromiumFailing": 1,
+      "firefoxFailing": 1,
+      "webkitFailing": 1
+    },
+    {
+      "id": "DATE-FIELD-008",
+      "matrixRows": 5,
+      "chromiumFailing": 0,
+      "firefoxFailing": 0,
+      "webkitFailing": 0
+    },
+    {
+      "id": "DATE-FIELD-009",
+      "matrixRows": 13,
+      "chromiumFailing": 4,
+      "firefoxFailing": 4,
+      "webkitFailing": 4
+    },
+    {
+      "id": "DATE-FIELD-010",
+      "matrixRows": 6,
+      "chromiumFailing": 0,
+      "firefoxFailing": 0,
+      "webkitFailing": 0
+    },
+    {
+      "id": "DATE-FIELD-011",
+      "matrixRows": 4,
+      "chromiumFailing": 1,
+      "firefoxFailing": 1,
+      "webkitFailing": 1
+    },
+    {
+      "id": "DATE-FIELD-012",
+      "matrixRows": 4,
+      "chromiumFailing": 0,
+      "firefoxFailing": 0,
+      "webkitFailing": 0
+    },
+    {
+      "id": "DATE-FIELD-013",
+      "matrixRows": 5,
+      "chromiumFailing": 2,
+      "firefoxFailing": 2,
+      "webkitFailing": 2
+    },
+    {
+      "id": "DATE-FIELD-014",
+      "matrixRows": 4,
+      "chromiumFailing": 0,
+      "firefoxFailing": 0,
+      "webkitFailing": 0
+    },
+    {
+      "id": "DATE-FIELD-015",
+      "matrixRows": 2,
+      "chromiumFailing": 0,
+      "firefoxFailing": 0,
+      "webkitFailing": 0
+    },
+    {
+      "id": "DATE-FIELD-101",
+      "matrixRows": 3,
+      "chromiumFailing": 1,
+      "firefoxFailing": 1,
+      "webkitFailing": 1
+    },
+    {
+      "id": "DATE-FIELD-102",
+      "matrixRows": 2,
+      "chromiumFailing": 0,
+      "firefoxFailing": 0,
+      "webkitFailing": 0
+    },
+    {
+      "id": "DATE-FIELD-103",
+      "matrixRows": 3,
+      "chromiumFailing": 1,
+      "firefoxFailing": 1,
+      "webkitFailing": 1
+    },
+    {
+      "id": "DATE-FIELD-104",
+      "matrixRows": 3,
+      "chromiumFailing": 1,
+      "firefoxFailing": 1,
+      "webkitFailing": 1
+    },
+    {
+      "id": "DATE-FIELD-105",
+      "matrixRows": 3,
+      "chromiumFailing": 0,
+      "firefoxFailing": 0,
+      "webkitFailing": 0
+    },
+    {
+      "id": "DATE-FIELD-106",
+      "matrixRows": 3,
+      "chromiumFailing": 0,
+      "firefoxFailing": 0,
+      "webkitFailing": 0
+    },
+    {
+      "id": "DATE-FIELD-107",
+      "matrixRows": 2,
+      "chromiumFailing": 1,
+      "firefoxFailing": 1,
+      "webkitFailing": 1
+    },
+    {
+      "id": "DATE-FIELD-108",
+      "matrixRows": 1,
+      "chromiumFailing": 1,
+      "firefoxFailing": 1,
+      "webkitFailing": 1
+    },
+    {
+      "id": "DATE-FIELD-109",
+      "matrixRows": 1,
+      "chromiumFailing": 0,
+      "firefoxFailing": 0,
+      "webkitFailing": 0
+    },
+    {
+      "id": "DATE-FIELD-110",
+      "matrixRows": 2,
+      "chromiumFailing": 0,
+      "firefoxFailing": 0,
+      "webkitFailing": 0
+    },
+    {
+      "id": "DATE-FIELD-111",
+      "matrixRows": 3,
+      "chromiumFailing": 2,
+      "firefoxFailing": 2,
+      "webkitFailing": 2
+    },
+    {
+      "id": "DATE-FIELD-112",
+      "matrixRows": 2,
+      "chromiumFailing": 0,
+      "firefoxFailing": 0,
+      "webkitFailing": 0
+    },
+    {
+      "id": "DATE-FIELD-113",
+      "matrixRows": 2,
+      "chromiumFailing": 1,
+      "firefoxFailing": 1,
+      "webkitFailing": 1
+    }
   ],
-  "notWritten": [
-    "packages/design-system/docs/components/date-field.md"
+  "failingCases": {
+    "chromium": [
+      "DATE-FIELD-005 typing the first letter of an era selects it",
+      "DATE-FIELD-006 hour steps follow the zone across fall-back",
+      "DATE-FIELD-007 changing the locale discards a partial edit",
+      "DATE-FIELD-009 a required empty field blocks native submission",
+      "DATE-FIELD-009 an out-of-range value blocks native submission",
+      "DATE-FIELD-009 a server error is shown through the error part",
+      "DATE-FIELD-009 the blocked submission displays the error through the form family",
+      "DATE-FIELD-011 nested component parts are excluded",
+      "DATE-FIELD-013 a reconnected field discards an edit in progress",
+      "DATE-FIELD-013 removing the focused segment moves focus to the previous one",
+      "DATE-FIELD-101 a direct callback refusal reverts the buffer",
+      "DATE-FIELD-103 an invalid calendar date keeps the committed value until blur",
+      "DATE-FIELD-104 the first step of an unset segment uses the placeholder",
+      "DATE-FIELD-107 native errors display at change and invalid",
+      "DATE-FIELD-108 year steps cross the era boundary",
+      "DATE-FIELD-111 the first enabled segment carries the validity",
+      "DATE-FIELD-111 touched follows blur through the form family",
+      "DATE-FIELD-113 generateParts renders segments without host code"
+    ],
+    "firefox": [
+      "DATE-FIELD-005 typing the first letter of an era selects it",
+      "DATE-FIELD-006 hour steps follow the zone across fall-back",
+      "DATE-FIELD-007 changing the locale discards a partial edit",
+      "DATE-FIELD-009 a required empty field blocks native submission",
+      "DATE-FIELD-009 an out-of-range value blocks native submission",
+      "DATE-FIELD-009 a server error is shown through the error part",
+      "DATE-FIELD-009 the blocked submission displays the error through the form family",
+      "DATE-FIELD-011 nested component parts are excluded",
+      "DATE-FIELD-013 a reconnected field discards an edit in progress",
+      "DATE-FIELD-013 removing the focused segment moves focus to the previous one",
+      "DATE-FIELD-101 a direct callback refusal reverts the buffer",
+      "DATE-FIELD-103 an invalid calendar date keeps the committed value until blur",
+      "DATE-FIELD-104 the first step of an unset segment uses the placeholder",
+      "DATE-FIELD-107 native errors display at change and invalid",
+      "DATE-FIELD-108 year steps cross the era boundary",
+      "DATE-FIELD-111 the first enabled segment carries the validity",
+      "DATE-FIELD-111 touched follows blur through the form family",
+      "DATE-FIELD-113 generateParts renders segments without host code"
+    ],
+    "webkit": [
+      "DATE-FIELD-003 the Delete key edits like Backspace",
+      "DATE-FIELD-003 backspace on an empty segment moves focus back",
+      "DATE-FIELD-005 typing the first letter of an era selects it",
+      "DATE-FIELD-006 hour steps follow the zone across fall-back",
+      "DATE-FIELD-007 changing the locale discards a partial edit",
+      "DATE-FIELD-009 a required empty field blocks native submission",
+      "DATE-FIELD-009 an out-of-range value blocks native submission",
+      "DATE-FIELD-009 a server error is shown through the error part",
+      "DATE-FIELD-009 the blocked submission displays the error through the form family",
+      "DATE-FIELD-011 nested component parts are excluded",
+      "DATE-FIELD-013 a reconnected field discards an edit in progress",
+      "DATE-FIELD-013 removing the focused segment moves focus to the previous one",
+      "DATE-FIELD-101 a direct callback refusal reverts the buffer",
+      "DATE-FIELD-103 an invalid calendar date keeps the committed value until blur",
+      "DATE-FIELD-104 the first step of an unset segment uses the placeholder",
+      "DATE-FIELD-107 native errors display at change and invalid",
+      "DATE-FIELD-108 year steps cross the era boundary",
+      "DATE-FIELD-111 the first enabled segment carries the validity",
+      "DATE-FIELD-111 touched follows blur through the form family",
+      "DATE-FIELD-113 generateParts renders segments without host code"
+    ]
+  },
+  "commandsAndExitStatuses": [
+    {
+      "command": "npm run build:browser",
+      "exit": 0
+    },
+    {
+      "command": "npx tsc -p tsconfig.json --noEmit",
+      "exit": 0
+    },
+    {
+      "command": "npx biome check --error-on-warnings --no-errors-on-unmatched on src/behaviours/date-field, src/elements/date-field.ts, tests/browser/date-field.spec.js",
+      "exit": 0
+    },
+    {
+      "command": "KEEL_TEST_PORT=43214 KEEL_TEST_OUTPUT=test-results/date-field npx playwright test -c playwright.config.js tests/browser/date-field.spec.js --workers=1 --project=chromium",
+      "exit": 1,
+      "result": "120 passed, 18 failed"
+    },
+    {
+      "command": "same with --project=firefox",
+      "exit": 1,
+      "result": "120 passed, 18 failed"
+    },
+    {
+      "command": "same with --project=webkit",
+      "exit": 1,
+      "result": "118 passed, 20 failed"
+    },
+    {
+      "command": "form and text-field specs with the date-field spec (combined command)",
+      "exit": "not rerun after the final edits; the earlier combined run before the matrix revision passed 414 in each engine",
+      "result": "not verified for this revision"
+    }
   ],
   "a1Measurement": {
-    "method": "Playwright 1.65.1, page.setContent with <input type=text role=spinbutton> carrying aria-label, aria-valuenow, aria-valuemin, aria-valuemax and aria-valuetext; getByRole and ariaSnapshot",
-    "results": {
-      "chromium": "role spinbutton exposed; names month and day exposed; value 14 exposed",
-      "firefox": "same as chromium",
-      "webkit": "same as chromium"
-    },
-    "verdict": "pass in all three engines. aria-valuetext exposure is checked by the spec, not by this measurement."
+    "method": "Playwright 1.65.1 page.setContent with an <input type=text role=spinbutton>, getByRole and ariaSnapshot",
+    "results": "spinbutton role, name and value exposed in Chromium, Firefox and WebKit"
   },
   "a2SourceReading": {
     "file": "packages/react-stately/src/datepicker/useDateFieldState.ts at aadf9e27",
-    "lines": {
-      "setValue": "305-340",
-      "clearedCommitsNull": "312-315: setDate(null) only when every displayed segment is cleared",
-      "completeCommit": "326-335: commit only when complete and validate passes; an equal value is not re-committed",
-      "partialKeepsCommitted": "338-339: setDisplayValue only; the committed value is unchanged",
-      "blurConstrain": "422-436: confirmPlaceholder commits a complete buffer, constrained",
-      "isClearedHelper": "packages/react-stately/src/datepicker/IncompleteDate.ts line 97"
-    },
-    "verdict": "D-B rejected. A partial edit keeps the committed value. SD-2 and the incomplete reason are removed."
+    "lines": "setValue 305-340 (cleared commits null at 312-315; partial keeps the committed value at 338-339); confirmPlaceholder 422-436"
   },
-  "commandsAndExitStatuses": [
-    { "command": "npm run build:browser", "exit": 0 },
-    { "command": "npx tsc -p tsconfig.json --noEmit", "exit": 0 },
-    { "command": "npx biome check --error-on-warnings --no-errors-on-unmatched on the family paths (after biome check --write --unsafe on those paths)", "exit": 0 },
-    { "command": "KEEL_TEST_PORT=43214 KEEL_TEST_OUTPUT=test-results/date-field npx playwright test -c playwright.config.js tests/browser/date-field.spec.js tests/browser/form.spec.js tests/browser/text-field.spec.js --workers=1 --project=chromium", "exit": 0, "result": "414 passed; 34 are date-field" },
-    { "command": "same command with --project=firefox", "exit": 0, "result": "414 passed; 34 are date-field" },
-    { "command": "same command with --project=webkit", "exit": 0, "result": "414 passed; 34 are date-field" }
-  ],
-  "browserProjects": {
-    "chromium": { "dateFieldCases": 34, "passed": 34 },
-    "firefox": { "dateFieldCases": 34, "passed": 34 },
-    "webkit": { "dateFieldCases": 34, "passed": 34 }
+  "composition": {
+    "chromium": "real IME composition over CDP (Input.imeSetComposition, Input.insertText) for the AM marker and composition rows",
+    "firefoxWebkit": "labelled simulations: beforeinput and input events are dispatched by the test, because Playwright does not drive a real IME in these engines"
   },
-  "requirementResults": [
-    { "id": "DATE-FIELD-001", "matrixRows": 4, "specCases": 2, "status": "passing; partial coverage" },
-    { "id": "DATE-FIELD-002", "matrixRows": 7, "specCases": 4, "status": "passing; partial coverage" },
-    { "id": "DATE-FIELD-003", "matrixRows": 18, "specCases": 5, "status": "passing; partial coverage" },
-    { "id": "DATE-FIELD-004", "matrixRows": 11, "specCases": 2, "status": "passing; partial coverage" },
-    { "id": "DATE-FIELD-005", "matrixRows": 8, "specCases": 3, "status": "passing; partial coverage" },
-    { "id": "DATE-FIELD-006", "matrixRows": 11, "specCases": 2, "status": "passing; partial coverage" },
-    { "id": "DATE-FIELD-007", "matrixRows": 5, "specCases": 1, "status": "passing; partial coverage" },
-    { "id": "DATE-FIELD-008", "matrixRows": 4, "specCases": 1, "status": "passing; partial coverage; stale-revision and focus-recovery rows not covered" },
-    { "id": "DATE-FIELD-009", "matrixRows": 10, "specCases": 4, "status": "passing; partial coverage; native required and server-error rows not covered" },
-    { "id": "DATE-FIELD-010", "matrixRows": 6, "specCases": 3, "status": "passing; partial coverage" },
-    { "id": "DATE-FIELD-011", "matrixRows": 4, "specCases": 2, "status": "passing; partial coverage" },
-    { "id": "DATE-FIELD-012", "matrixRows": 4, "specCases": 2, "status": "passing; partial coverage" },
-    { "id": "DATE-FIELD-013", "matrixRows": 5, "specCases": 1, "status": "passing; partial coverage; disconnect-during-edit and resource rows not covered" },
-    { "id": "DATE-FIELD-014", "matrixRows": 4, "specCases": 1, "status": "passing; partial coverage" },
-    { "id": "DATE-FIELD-015", "matrixRows": 2, "specCases": 1, "status": "passing; partial coverage; repeat-twice and alternative-order sequences not covered" },
-    { "id": "DATE-FIELD-101 to 111", "matrixRows": 24, "specCases": 0, "status": "no cases written" }
-  ],
-  "matrixAdjustments": {
-    "applied": "A-2, A-3, A-6 and A-7 behaviour is implemented in the controller and the Enter, partial-edit and typing cases follow it.",
-    "notApplied": "No separate final matrix was written. Rows that describe the superseded D-B policy (partial clears the committed value, the incomplete reason) were not rewritten or removed from the contract's matrix."
-  },
-  "implementationNotes": [
-    "The editor is one flat machine (ready and editing states). Buffer and committed value are machine context. Transitions are pure; effects emit the DOM events and report back.",
-    "The view publishes a new revision only when the rendered structure changes. Text, ARIA state and the carrier value are projected onto the host's nodes on each change.",
-    "generateParts renderer is implemented in renderer.ts but has no case in the spec."
-  ],
   "sourceDifferences": [
-    { "id": "SD-1", "text": "Segments are <input type=text role=spinbutton>. Accepted as D-A, gated by A-1." },
-    { "id": "SD-5", "text": "One hidden carrier submits value.toString(). The source's HiddenDateInput is an autofill-only input with form=\"\" that never submits, so autofill is recorded as the lost capability (A-4)." },
-    { "id": "SD-11", "text": "The required-missing message is English, because the source leaves it to the browser's own bubble." },
-    { "id": "SD-strings", "text": "strings.ts is a plain table with a language-then-en-US fallback, not @internationalized/string (C-4, C-5)." },
-    { "id": "SD-A6", "text": "A structural change alone publishes a revision. Typing never waits for an acknowledgement (A-6)." }
+    "SD-1 segments are <input type=text role=spinbutton> (D-A, gated by A-1 and passing)",
+    "SD-5 one hidden carrier submits value.toString(); the source HiddenDateInput never submits (autofill only), recorded as the lost autofill capability",
+    "SD-11 the required-missing message is English; the source leaves it to the browser bubble",
+    "SD-strings locale table with a language-then-en-US fallback, not @internationalized/string",
+    "SD-touched the form family owns touched, dirty and the blocked-submission display (form contract revision 3, D-070); the controller no longer tracks touched"
   ],
   "contractIssues": [
-    "A-5: this family runs the form group with events 'manual', so invalid and focusout are not handled by the form family. The blocked-submission display and touched state are not covered by a case."
+    "The matrix rows for DATE-FIELD-009 (blocked submission and validity display), DATE-FIELD-111 (first enabled segment, touched) and DATE-FIELD-013 (disconnect, focus removal) fail. The first observed symptom is the form family not showing the error text or moving focus through the group carrier; I have not yet confirmed whether the cause is the controller or the form family. The touched token is read on the field root, but the form family writes it on its own subject; the row may need the subject changed.",
+    "Several failures are fixture or expectation problems on my side (for example DATE-FIELD-005 era typing, DATE-FIELD-006 fall-back hour steps, DATE-FIELD-007 partial-edit expectation). They are recorded as failing until each expectation is checked against the source.",
+    "The renderer (DATE-FIELD-113) row fails on the generateParts path and needs a look at the option being set after the initial attach.",
+    "Revision 1 contract A-8 said C-3 is accepted; the C-3 row (validate and required changes display) fails in every engine."
   ],
-  "verificationLevel": "Local browser integration against the built plain bundle, real keyboard input, 34 cases, three engines run one at a time. Not a deployed test. Not verified as a family.",
+  "verificationLevel": "local browser integration, real keyboard input, 138 cases in three engines run one at a time; 120 pass in Chromium and Firefox and 118 in WebKit. Not verified as a family.",
   "blockers": [
-    "Cases for DATE-FIELD-101 to 111 and most rows of the matrix are not written (34 cases against 127 rows).",
-    "No case exercises the generateParts renderer.",
-    "No case for C-3 (validate and required changes follow the displayed validation) or for the A-5 blocked-submission display."
+    "18 rows fail in Chromium and Firefox (20 in WebKit). They are listed in failingCases.",
+    "The combined form and text-field run was not repeated after the final edits.",
+    "docs/components/date-field.md was written in this pass and has not been checked against the rendered behaviour beyond the spec."
   ]
 }

@@ -37,6 +37,8 @@ import { dateString } from './strings';
 
 export type { Granularity, SegmentView } from './model';
 export { builtinErrors, committableValue, constrainedValue, createModel, IncompleteDate, segmentsOf } from './model';
+/** Value classes, so a host or a test can build DateValue objects for the value channel. */
+export { CalendarDate, CalendarDateTime, parseDate, ZonedDateTime } from '../../internal/date';
 
 /** Required and empty with no committed value. Browsers localise their own bubble; this family supplies English (SD-11). */
 export const MISSING_MESSAGE = 'Please fill out this field.';
@@ -232,7 +234,6 @@ interface EditorContext {
     readonly buffer: IncompleteDate | null;
     readonly controlled: boolean;
     readonly epoch: number;
-    readonly touched: boolean;
 }
 
 interface Decision {
@@ -293,18 +294,17 @@ const editor = defineMachine<EditorState, EditorContext, EditorEvent, EditorEffe
             // Refused or controlled: the display returns to the accepted value.
             if (e.cancelled || s.context.controlled) return accept('ready', { ...s.context, buffer: null });
             // Uncontrolled commit: the controller owns the value.
-            return accept('ready', { ...s.context, accepted: e.value, buffer: null, epoch: s.context.epoch + 1, touched: true }, { type: 'notifyChange', value: e.value, reason: 'input' });
+            return accept('ready', { ...s.context, accepted: e.value, buffer: null, epoch: s.context.epoch + 1 }, { type: 'notifyChange', value: e.value, reason: 'input' });
         },
         BLUR: (s, e) => {
-            const touched = s.context.touched || s.context.buffer !== null;
             const buffer = s.context.buffer;
             if (buffer?.isComplete(e.model.displaySegments)) {
                 // Source confirmPlaceholder (lines 422 to 436): a complete buffer is constrained and committed on blur.
                 const constrained = constrainedValue(e.model, buffer);
                 const effects: EditorEffect[] = sameValue(constrained, s.context.accepted) ? [] : [{ type: 'requestValue', value: constrained, reason: 'blur', epoch: s.context.epoch }];
-                return accept('ready', { ...s.context, buffer: null, touched }, ...effects);
+                return accept('ready', { ...s.context, buffer: null }, ...effects);
             }
-            return accept(s.state, { ...s.context, touched });
+            return accept(s.state, s.context);
         },
         RESET: (s, e) => {
             if (s.context.controlled) return accept('ready', { ...s.context, buffer: null }, { type: 'requestValue', value: e.defaultValue, reason: 'reset', epoch: s.context.epoch });
@@ -371,7 +371,7 @@ export function attachDateField(root: HTMLElement, initial: DateFieldOptions = {
 
     const owner: MachineOwner<EditorState, EditorContext, EditorEvent> = createOwner(
         editor,
-        { state: 'ready', context: { accepted: first.controlled ? first.value : first.defaultValue, buffer: null, controlled: first.controlled, epoch: 0, touched: false } },
+        { state: 'ready', context: { accepted: first.controlled ? first.value : first.defaultValue, buffer: null, controlled: first.controlled, epoch: 0 } },
         { owner: 'date-field', run: (effect) => runEffect(effect) },
     );
     life.defer(() => owner.stop());
@@ -421,6 +421,10 @@ export function attachDateField(root: HTMLElement, initial: DateFieldOptions = {
     }
 
     /** After each machine step: publish a structure change, project the DOM, and tell the form. */
+    function isRtl(): boolean {
+        return root.closest('[dir="rtl"]') !== null || doc.documentElement.getAttribute('dir') === 'rtl';
+    }
+
     function finish(): void {
         if (stopped) return;
         model = modelFor(opts, accepted());
@@ -512,6 +516,7 @@ export function attachDateField(root: HTMLElement, initial: DateFieldOptions = {
             life.attr(el, 'enterkeyhint', 'next');
             life.attr(el, 'autocomplete', 'off');
             life.attr(el, 'spellcheck', 'false');
+            life.attr(el, 'dir', isRtl() && segment.type !== 'dayPeriod' && segment.type !== 'era' ? 'ltr' : null);
             life.attr(el, 'inputmode', segment.type === 'dayPeriod' || segment.type === 'era' ? null : 'numeric');
             life.attr(el, 'disabled', opts.disabled ? '' : null);
             life.attr(el, 'readonly', opts.readOnly && !opts.disabled ? '' : null);
@@ -532,7 +537,6 @@ export function attachDateField(root: HTMLElement, initial: DateFieldOptions = {
                 invalid && 'invalid',
                 value === null && buffer() === null && 'empty',
                 dirty && 'dirty',
-                owner.snapshot.context.touched && 'touched',
             ] as StateToken[],
         );
     }
@@ -713,8 +717,20 @@ export function attachDateField(root: HTMLElement, initial: DateFieldOptions = {
     }
 
     function onInputEvent(event: Event): void {
-        // A composition's text is cancelled in beforeinput; the projected text stands.
-        if (isSegment(event.target)) project();
+        const target = event.target;
+        if (!isSegment(target)) return;
+        const input = event as InputEvent;
+        // The composition text cannot be cancelled. A resolved AM or PM marker is accepted, as the source does
+        // (useDateSegment insertCompositionText); the projected text then replaces the composed text.
+        if (input.inputType === 'insertCompositionText' && input.data && !opts.disabled && !opts.readOnly) {
+            const segment = segmentOf(keyOf(target));
+            if (segment?.type === 'dayPeriod') {
+                const markers = dayPeriodMarkers(model.locale);
+                const hit = startsWithCi(markers.am, input.data) ? 0 : startsWithCi(markers.pm, input.data) ? 1 : null;
+                if (hit !== null) edit(startBuffer().set('dayPeriod', hit, model.placeholder), keyOf(target), 'input', true, event);
+            }
+        }
+        project();
     }
 
     life.listen(root, 'beforeinput', onBeforeInput);
