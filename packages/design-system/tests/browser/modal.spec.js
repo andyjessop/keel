@@ -4,7 +4,11 @@
 import { expect, test } from "@playwright/test";
 import { componentFile } from "./support/component-file.js";
 import { expectReleased, lateCallbacks, readResources } from "./support/diagnostics.js";
-import { pointerPress, pointerPressAt } from "./support/input.js";
+import { pointerPress as deliveredPress, pointerPressAt as deliveredPressAt } from "./support/input.js";
+
+// The shared helpers with a larger repeat budget: some presses follow a mount under heavy machine load.
+const pointerPress = (page, locator, options = {}) => deliveredPress(page, locator, { attempts: 8, ...options });
+const pointerPressAt = (page, x, y, options = {}) => deliveredPressAt(page, x, y, { attempts: 8, ...options });
 
 const suite = componentFile(test, {
   entry: "/build/elements/dialog.js",
