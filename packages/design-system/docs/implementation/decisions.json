@@ -223,6 +223,16 @@
       "authority": "orchestrator",
       "kind": "finding",
       "affects": []
+    },
+    {
+      "id": "D-027",
+      "title": "Form source differences",
+      "decision": "ui-form wraps the native form (P-2); cleared server errors stay cleared across reconnect (P-4); FORM-013 is not applicable because Form has no value channel (P-5); FieldError supports host-rendered content through the view protocol (P-6); smaller differences D-1..D-9 in the form contract. Native constraints are not evaluated in aria mode (source parity; proposal P-1 rejected).",
+      "authority": "orchestrator classification, not user-approved",
+      "kind": "compatibility-difference",
+      "affects": [
+        "FORM-*"
+      ]
     }
   ]
 }
