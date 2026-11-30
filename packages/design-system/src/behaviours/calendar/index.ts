@@ -408,7 +408,13 @@ export function attachCalendar(root: HTMLElement, initial: CalendarOptions = {})
     }
 
     // --- owners ----------------------------------------------------------------------------
-    const seed = observe(first, first.valueControlled ? first.value[0] : first.defaultValue[0]);
+    let seed: ReturnType<typeof observe>;
+    try {
+        seed = observe(first, first.valueControlled ? first.value[0] : first.defaultValue[0]);
+    } catch (error: unknown) {
+        life.destroy();
+        throw error;
+    }
     modelOwner = createOwner(modelMachine, { state: 'starting', context: initialModelContext(first, seed.env, seed.cal, seed.today) }, {
         owner: 'calendar',
         run: runModel,
@@ -494,6 +500,19 @@ export function attachCalendar(root: HTMLElement, initial: CalendarOptions = {})
             modelOwner.send({ type: 'FOCUS_WITHIN', within: false });
         });
     });
+    // A focus move to anything outside the grids drops a pending request for focus (contract 3.2).
+    life.listen(
+        doc,
+        'focusin',
+        (event) => {
+            const target = event.target;
+            if (target instanceof Node && parts.grids.some((grid) => grid.contains(target))) return;
+            if (viewOwner.snapshot.context.intent !== null || modelOwner.snapshot.context.focusWithin)
+                modelOwner.send({ type: 'FOCUS_WITHIN', within: false });
+            viewOwner.send({ type: 'FOCUS_WITHIN', within: false });
+        },
+        true,
+    );
     life.listen(root, 'change', (event) => {
         const target = event.target;
         if (target === parts.monthPicker || target === parts.yearPicker) {

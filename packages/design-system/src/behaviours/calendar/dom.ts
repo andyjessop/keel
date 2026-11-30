@@ -158,17 +158,7 @@ function syncPicker(select: HTMLSelectElement | null, value: string): void {
     if (has && select.value !== value) select.value = value;
 }
 
-export function unreleased(cells: ReadonlyMap<string, RenderedCell>, life: LifetimeControls, foreign: readonly Element[]): void {
-    for (const el of foreign) life.restoreAttrs(el);
-    void cells;
-}
-
 // --- root-level projection -------------------------------------------------------------
-
-export interface RootInfo {
-    /** True when the controller may write `role="application"` on the root. */
-    readonly writeRole: boolean;
-}
 
 const ownedLabels = new WeakMap<Element, string>();
 const headingText = new WeakMap<Element, { before: string; last: string }>();
