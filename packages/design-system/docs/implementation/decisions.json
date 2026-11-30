@@ -606,6 +606,17 @@
         "CALENDAR-114",
         "RANGE-CALENDAR-*"
       ]
+    },
+    {
+      "id": "D-063",
+      "title": "Press filter and grid-list shared surfaces",
+      "decision": "PressOptions.accepts(event) filters the raw events a press handles, so a collection row ignores presses that start in interactive children (grid-list GL-02; FOUNDATION-047). Grid-list may move listbox's pure collection model into src/internal/collection-model.ts (with CollectionSource lifted into collection.ts) on condition that listbox passes unchanged, and owns src/internal/grid-strings.ts. Collection vocabulary adds cell, selection-checkbox, drag-handle and link parts. A separate focusables module is declined in favour of overlay.tabbables.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "GRID-LIST-*",
+        "LISTBOX-*"
+      ]
     }
   ]
 }

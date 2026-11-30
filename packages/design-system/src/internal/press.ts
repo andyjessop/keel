@@ -65,6 +65,12 @@ export interface PressOptions {
      * that ends that press does not activate. Touch context menus are
      * suppressed while a long-pressable press is in progress.
      */
+    /**
+     * Filter the raw events this press handles (pointerdown, pointerup, mousedown, keydown,
+     * keyup and click). Returning false ignores the event, for example one that started in an
+     * interactive child of a collection row. Default: accept all. Decision D-063.
+     */
+    readonly accepts?: (event: globalThis.Event) => boolean;
     readonly longPress?: {
         readonly threshold?: number;
         readonly pointerTypes?: readonly PointerKind[];
@@ -355,15 +361,19 @@ export function attachPress(target: HTMLElement, scope: Scope, initial: PressOpt
         },
     );
     const local = scope.child('press-target');
+    const accepted = (event: globalThis.Event): boolean => owner.snapshot.context.options.accepts?.(event) !== false;
     local.listen(target, 'pointerdown', (event) => {
+        if (!accepted(event)) return;
         const e = event as PointerEvent;
         if (!e.isPrimary || e.button !== 0) return;
         owner.send({ type: 'POINTER_DOWN', pointerId: e.pointerId, pointerType: pointerKind(e.pointerType), ...pointerMods(target, e) });
     });
     local.listen(target, 'mousedown', (event) => {
+        if (!accepted(event)) return;
         if (owner.snapshot.context.options.preventFocusOnPress) event.preventDefault();
     });
     local.listen(target, 'pointerup', (event) => {
+        if (!accepted(event)) return;
         const e = event as PointerEvent;
         // Only the primary button of the primary pointer releases a press.
         if (e.button !== 0 || !e.isPrimary) return;
@@ -372,12 +382,14 @@ export function attachPress(target: HTMLElement, scope: Scope, initial: PressOpt
             owner.send({ type: 'POINTER_UP', pointerId: e.pointerId, pointerType: pointerKind(e.pointerType), inside: true, ...pointerMods(target, e) });
     });
     local.listen(target, 'keydown', (event) => {
+        if (!accepted(event)) return;
         const e = event as KeyboardEvent;
         if (e.isComposing) return;
         if (e.repeat && e.key === 'Enter') e.preventDefault();
         owner.send({ type: 'KEY_DOWN', repeat: e.repeat, ...keyMods(e), key: e.key });
     });
     local.listen(target, 'keyup', (event) => {
+        if (!accepted(event)) return;
         const e = event as KeyboardEvent;
         owner.send({ type: 'KEY_UP', ...keyMods(e), key: e.key });
     });
@@ -385,6 +397,7 @@ export function attachPress(target: HTMLElement, scope: Scope, initial: PressOpt
         owner.send({ type: 'BLUR' });
     });
     local.listen(target, 'click', (event) => {
+        if (!accepted(event)) return;
         owner.send({ type: 'CLICK', event: event as MouseEvent });
     });
     const handle: PressHandle = {
