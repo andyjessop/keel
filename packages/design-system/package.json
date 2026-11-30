@@ -338,6 +338,16 @@
       "types": "./src/elements/toggle-button.ts",
       "@workspace/source": "./src/elements/toggle-button.ts",
       "default": "./src/elements/toggle-button.ts"
+    },
+    "./behaviours/search-field": {
+      "types": "./src/behaviours/search-field/index.ts",
+      "@workspace/source": "./src/behaviours/search-field/index.ts",
+      "default": "./src/behaviours/search-field/index.ts"
+    },
+    "./elements/search-field": {
+      "types": "./src/elements/search-field.ts",
+      "@workspace/source": "./src/elements/search-field.ts",
+      "default": "./src/elements/search-field.ts"
     }
   },
   "files": [

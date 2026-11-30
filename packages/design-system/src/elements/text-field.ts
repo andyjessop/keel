@@ -9,6 +9,7 @@ import {
     textFieldStructure,
     type TextFieldHandle,
     type TextFieldOptions,
+    type ProposeReason,
     type ValidationResult,
 } from '../behaviours/text-field';
 import { owned } from '../internal/controller';
@@ -67,8 +68,8 @@ export class UiTextFieldElement extends UiElement<TextFieldOptions, TextFieldHan
         return this.handle?.validation() ?? null;
     }
     /** Propose a value as if the user had produced it. A no-op while not attached. */
-    propose(value: string): void {
-        this.handle?.propose(value);
+    propose(value: string, reason?: ProposeReason): void {
+        this.handle?.propose(value, reason);
     }
     /** Focus the input part. A no-op while not attached. */
     override focus(options?: FocusOptions): void {

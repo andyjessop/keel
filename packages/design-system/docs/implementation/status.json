@@ -472,7 +472,7 @@
         "verification.json run at 2c4d0ca"
       ],
       "phase": "verified",
-      "contractRevision": 2,
+      "contractRevision": 3,
       "implementationBase": "59cd069",
       "notes": "Reset snapshot ordering defect fixed (form-2); all form cases passed in the last integrated run."
     },
@@ -507,17 +507,18 @@
       "contractRevision": 2
     },
     "group": {
-      "state": "pending",
-      "taskId": null,
+      "state": "contract-ready",
+      "taskId": "a2c3f4396d7af4773",
       "attemptId": null,
-      "contractSha256": null,
+      "contractSha256": "d6f03f728f9de79c16f78708fed17927e57c285caef6b8ed35802e079b1481b9",
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [],
       "allowedPaths": [],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "contractRevision": 1
     },
     "link": {
       "state": "pending",
@@ -765,7 +766,7 @@
       "contractRevision": 2
     },
     "search-field": {
-      "state": "contract-ready",
+      "state": "integrated",
       "taskId": "a41294ff6619a8e64",
       "attemptId": null,
       "contractSha256": "a1195de21bdd3bc4fa4ad7d8b3f241d998457e5f8c914d7da4d394b69d9b2989",
@@ -776,10 +777,13 @@
         "text-field"
       ],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "f75d04f",
       "integrationCommit": null,
-      "evidence": [],
-      "contractRevision": 1
+      "evidence": [
+        "worker report: 55 per engine; integrated run search-field+text-field+button+modal+form+combobox 1327 per engine, exit 0; SEARCH-FIELD-012 c 60/60 repeats"
+      ],
+      "contractRevision": 2,
+      "phase": "integrated"
     },
     "select": {
       "state": "verified",
@@ -838,19 +842,20 @@
       "evidence": []
     },
     "slider": {
-      "state": "pending",
-      "taskId": null,
+      "state": "contract-ready",
+      "taskId": "a3e9b1f02246d7645",
       "attemptId": null,
-      "contractSha256": null,
+      "contractSha256": "9dc8c68096312ee891a1dbe272b9f5660c717daca84610b9fdc57513cf240d55",
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "form"
       ],
       "allowedPaths": [],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "contractRevision": 1
     },
     "switch": {
       "state": "integrated",
@@ -1087,19 +1092,20 @@
       "evidence": []
     },
     "virtualizer": {
-      "state": "pending",
-      "taskId": null,
+      "state": "contract-ready",
+      "taskId": "ac1d1c18982e8430d",
       "attemptId": null,
-      "contractSha256": null,
+      "contractSha256": "20f6d3ea0196fd62f4b0d13c4fa73dea300db547320be451e7e3719c6dc636a6",
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "drop-zone"
       ],
       "allowedPaths": [],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "contractRevision": 1
     }
   },
   "sharedCapabilityOwners": {}

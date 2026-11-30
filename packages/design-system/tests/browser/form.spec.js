@@ -992,6 +992,36 @@ test("FORM-005 a manual source clears server errors only when the host commits",
   }
 });
 
+test("FORM-005 a manual field still observes leaving the field and a blocked submission", async () => {
+  await suite.mount(CONSUMER.replace('data-ui-part="input">', 'data-ui-part="input" required>'));
+  await importBehaviour();
+  try {
+    await page().evaluate(() => {
+      window.__value = "";
+      const formHandle = window.__form.attachForm(document.getElementById("f"));
+      window.__field = window.__form.attachField(document.getElementById("consumer"), {
+        events: "manual",
+        source: { value: () => window.__value, baseline: () => "" },
+      });
+      window.__destroy = [window.__field, formHandle];
+    });
+    // An edit the host drives, then focus leaves the control: touched, as in native mode.
+    await page().getByLabel("Consumer").focus();
+    await page().evaluate(() => window.__field.edited());
+    expect((await read("c")).state ?? "").not.toContain("touched");
+    await page().getByLabel("Consumer").press("Tab");
+    expect((await read("c")).state ?? "").toContain("touched");
+    // The empty required control blocks submission: the field reports it and takes focus.
+    await activate("Save");
+    await expect.poll(async () => (await read("c")).invalid).toBe("true");
+    expect((await read("c")).state).toContain("invalid");
+    expect(await page().evaluate(() => document.activeElement?.id)).toBe("c");
+  } finally {
+    await destroyDirect();
+    suite.trackHostCleanup(() => page().evaluate(() => { delete window.__field; delete window.__value; }).catch(() => undefined));
+  }
+});
+
 test("FORM-005 the post-reset observation sees the restored values after a trusted click", async () => {
   await suite.mount(enhanced(field({ name: "plain", label: "Plain" })));
   await ready();

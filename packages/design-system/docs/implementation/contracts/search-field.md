@@ -623,3 +623,13 @@ Frozen by the orchestrator on 2026-11-30 against integration commit 5529d77, aft
 - **A-9 (SF-09).** The dialog family listens for Escape on the document in the bubble phase and ignores a default-prevented Escape (`escapeOwned` in `src/behaviours/dialog/index.ts`). Case 004a uses a real modal `ui-dialog` and asserts both halves: Escape in a non-empty field clears it and the dialog stays open; Escape in an empty field closes the dialog.
 - **A-10.** The engine facts in your report are re-measured inside the harness as cases (Chromium and Firefox native Escape clear, WebKit none; the `search` event only in Chromium, never used). All SD items are recorded compatibility differences. Every assertion must be able to fail. Use `pointerPress`/`pointerPressAt` (D-047); run engines one at a time with one worker (D-048) on port 43236.
 - **A-11.** Before implementing: delete your untracked draft of this contract, merge `components/implementation` into `comp/search-field` after D-067 is committed, and confirm the frozen hash.
+
+## Orchestrator correction (revision 2)
+
+Recorded at integration of `f75d04f` (text-field revision 2 `b7f6130`).
+
+- **A-R2-1 (CI-1).** `propose`'s default reason is `'command'`, the existing behaviour TEXT-FIELD-108 asserts; the freeze note saying `'input'` was wrong and is corrected in text-field revision 2. A reason other than `command` or `clear` throws `TypeError`.
+- **A-R2-2 (CI-2, known text-field lag).** Text-field observes a native form reset in the next task, so for that one task its accepted value is stale. Search-field, the only caller of `propose`, refreshes an uncontrolled field from the DOM before proposing a clear. A text-field fix (adopt the DOM value in `PROPOSE` when uncontrolled and different) is recorded as a follow-up, not made now. SEARCH-FIELD-012 c, which raced this, passed 60 of 60 repeats across the three engines at integration.
+- **A-R2-3 (SD-7 refined).** A clear-button press start focuses the input only for pointer presses; a keyboard or virtual activation does not, so the activating Space never types into the query.
+- **A-R2-4 (CI-3, CI-5).** The modal family's spec is `modal.spec.js`. The Chromium-only `search` event (and only for a non-empty query) is measured, never relied on. SD-8 and SD-9 are as reported.
+- **A-R2-5 (evidence).** IME is real only in Chromium (CDP); Firefox and WebKit use labelled synthetic composition. Touch is emulated. 011b asserts at most one native submit, because the browser decides whether a removed field still submits.

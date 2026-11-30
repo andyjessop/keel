@@ -235,8 +235,10 @@ export function attachField<V = string>(root: HTMLElement, initial: FieldOptions
     life.listen(eventHost, 'change', (event) => {
         if (native() && mine(event)) owner.send({ type: 'COMMITTED' });
     });
+    // Leaving the field and a blocked submission are facts about the controls, not about accepting a value, so both
+    // modes observe them; 'manual' hands only input and change to the consumer (form contract revision 3).
     life.listen(eventHost, 'focusout', (event) => {
-        if (!native() || !mine(event)) return;
+        if (!mine(event)) return;
         // Moving between items of a group is not leaving the group.
         if (group) {
             const next = (event as FocusEvent).relatedTarget;
@@ -248,7 +250,7 @@ export function attachField<V = string>(root: HTMLElement, initial: FieldOptions
         eventHost,
         'invalid',
         (event) => {
-            if (!native() || !mine(event)) return;
+            if (!mine(event)) return;
             const prevented = event.defaultPrevented;
             // The browser's own bubble is replaced by the ARIA display; aria mode leaves native behaviour alone.
             if (behaviourOf(owner.snapshot.context) === 'native') event.preventDefault();

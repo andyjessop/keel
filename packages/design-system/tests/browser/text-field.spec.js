@@ -3208,3 +3208,35 @@ test("TEXT-FIELD-115 only the registered ui events are added", async () => {
   await activate("Save");
   expect((await page().evaluate(() => [...window.__uiNames])).sort()).toEqual(["ui-value-change", "ui-value-request"]);
 });
+
+// ---------------------------------------------------------------------------
+// TEXT-FIELD-116 the clear reason (text-field revision 2)
+// ---------------------------------------------------------------------------
+
+test("TEXT-FIELD-116 propose with reason clear reaches the request and the change", async () => {
+  await mountTF(inForm(tf({ value: "abc" })));
+  await ready();
+  await host().evaluate((el) => el.propose("", "clear"));
+  expect(await logOf()).toEqual(["request:clear:", "value-change:clear:"]);
+  expect((await read()).value).toBe("");
+  const details = await detailsOf();
+  expect(details.map((entry) => entry.detail.reason)).toEqual(["clear", "clear"]);
+  expect(details[0].name).toBe("ui-value-request");
+  expect(details[1].name).toBe("ui-value-change");
+});
+
+test("TEXT-FIELD-116 propose rejects a reason other than command or clear", async () => {
+  await mountTF(inForm(tf({ value: "abc" })));
+  await ready();
+  const thrown = await host().evaluate((el) => {
+    try {
+      el.propose("x", "input");
+      return null;
+    } catch (error) {
+      return error.name;
+    }
+  });
+  expect(thrown).toBe("TypeError");
+  expect((await read()).value).toBe("abc");
+  expect(await requests()).toEqual([]);
+});

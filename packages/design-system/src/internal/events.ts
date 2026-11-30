@@ -52,6 +52,8 @@ export const UI_EVENTS = {
     'ui-toast-change': { cancelable: false },
     /** Read-only host-rendering descriptor. `{view, revision, reason}` */
     'ui-view-change': { cancelable: false },
+    /** Non-cancelable notice that an adjustment session ended (a drag released or cancelled, a key step finished). `{value, reason}`. Source `onChangeEnd`. */
+    'ui-value-commit': { cancelable: false },
     /** Cancelable notice that Enter asked to submit. Cancelling means the host handled it, so the key is consumed and the native submit does not run. `{value, originalEvent}` */
     'ui-submit-request': { cancelable: true },
 } as const satisfies Record<string, { cancelable: boolean }>;

@@ -884,4 +884,4 @@ Frozen by the orchestrator on 2026-11-30 against integration commit 35be224. The
 
 ## Orchestrator extension (revision 2)
 
-- **A-R2-1 (D-067).** Additive: `TextFieldReason` gains `'clear'`, and the handle's `propose(value, reason?)` takes an optional reason (default `'input'`). It exists for search-field's clear button and Escape. Nothing else changes: every existing TEXT-FIELD case passes unmodified, and one new TEXT-FIELD case proves the reason reaches `ui-value-request` and `ui-value-change`.
+- **A-R2-1 (D-067).** Additive: `TextFieldReason` gains `'clear'`, and the handle's `propose(value, reason?)` takes an optional reason (default `'command'`, the existing reason TEXT-FIELD-108 asserts; corrected at integration). It exists for search-field's clear button and Escape. Nothing else changes: every existing TEXT-FIELD case passes unmodified, and one new TEXT-FIELD case proves the reason reaches `ui-value-request` and `ui-value-change`.
