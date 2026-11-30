@@ -551,6 +551,17 @@
         "DISCLOSURE-111",
         "DISCLOSURE-GROUP-*"
       ]
+    },
+    {
+      "id": "D-058",
+      "title": "Tabs integration notes",
+      "decision": "Six TABS-109 cases asserted acknowledgedRevision 0 after mount because the lazy host's synchronous acknowledgement during attachment used to be lost; with D-054 it is replayed. The orchestrator changed those cases to compare against the revision recorded once the element is ready, which still proves that malformed, unknown and plain refreshes acknowledge nothing. The legacy Tabs section of docs/contracts.md was replaced with the frozen contract text (T-05). Tabs contract revision 2 records TI-1 to TI-7.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "TABS-109",
+        "TABS-013"
+      ]
     }
   ]
 }

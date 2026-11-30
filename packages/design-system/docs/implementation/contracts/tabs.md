@@ -1609,3 +1609,10 @@ Frozen by the orchestrator on 2026-11-30 against integration commit 3e692f9. The
 - **A-7.** P-1, P-3 to P-6 are accepted as orchestrator-classified decisions. SD-1 to SD-14 (including selection on the native click rather than on pointer down, under D-006) and B-2 to B-12 are recorded compatibility differences and breaking changes, not user-approved deviations.
 - **A-8.** Run the section 13.5 spike first and record each outcome; if one invalidates a row, return a contract issue before implementing that row. Use `pointerPress`/`pointerPressAt` for pointer input (D-047).
 - **A-9.** Before implementing: delete your untracked draft of this contract, merge the integration branch and confirm the hash.
+
+## Orchestrator correction (revision 2)
+
+Recorded by the orchestrator on 2026-11-30 under contract change control; text corrections only.
+
+- **R2-1 (section 2.5 and TABS-013, TI-1).** Replacing a required structural part (for example the `list`) reattaches the controller with the element's preserved uncontrolled value (decision D-051), so an uncontrolled selection survives instead of being re-derived. TABS-013 asserts the preserved value.
+- **R2-2.** TI-2 to TI-7 are accepted as reported: canonical token order `disabled selected`; disabled-tab cases use real mouse input and page focus; a focused tab dropped to the body by a DOM move is refocused (TI-4, added behaviour, needed for TABS-107 in Chromium); exiting panels tracked as a key set in T with generations in P; touch requires `hasTouch` on the file context; `aria-disabled="true"` is written for tabs disabled by `data-ui-disabled`.

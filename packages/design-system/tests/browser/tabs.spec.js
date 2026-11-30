@@ -4023,6 +4023,8 @@ for (const [name, argument] of [
   test(`TABS-109 a malformed acknowledgement is refused (${name})`, async () => {
     await mountTabs(lazy(), LAZY);
     await readyOf();
+    // The host's synchronous acknowledgement during attachment is replayed (decision D-054); compare against it.
+    const before = await readout("acknowledgedRevision");
     const outcome = await host().evaluate((el, source) => {
       try {
         el.refresh(new Function(`return (${source})`)());
@@ -4032,22 +4034,24 @@ for (const [name, argument] of [
       }
     }, argument);
     expect(outcome).toBe("TypeError");
-    expect(await readout("acknowledgedRevision")).toBe(0);
+    expect(await readout("acknowledgedRevision")).toBe(before);
   });
 }
 
 test("TABS-109 an unknown revision is not acknowledged", async () => {
   await mountTabs(lazy(), LAZY);
   await readyOf();
+  const before = await readout("acknowledgedRevision");
   await host().evaluate((el) => el.refresh({ viewRevision: 99 }));
-  expect(await readout("acknowledgedRevision")).toBe(0);
+  expect(await readout("acknowledgedRevision")).toBe(before);
 });
 
 test("TABS-109 a plain refresh does not acknowledge", async () => {
   await mountTabs(lazy(), LAZY);
   await readyOf();
+  const before = await readout("acknowledgedRevision");
   await host().evaluate((el) => el.refresh());
-  expect(await readout("acknowledgedRevision")).toBe(0);
+  expect(await readout("acknowledgedRevision")).toBe(before);
 });
 
 test("TABS-109 a reconnect restarts the revision", async () => {

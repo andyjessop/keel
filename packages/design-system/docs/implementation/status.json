@@ -796,10 +796,10 @@
       "evidence": []
     },
     "tabs": {
-      "state": "contract-ready",
+      "state": "integrated",
       "taskId": "afa2a31d84287332e",
       "attemptId": "tabs-1",
-      "contractSha256": "bac72830a65b5ea980cf00dc590223d4f3738c89a5d7a63e72b9aab68af713f8",
+      "contractSha256": "c881f78d0be546de318dd9303f9153d3a3da7a36a64fed17165a7e0985a832c8",
       "baseCommit": "9a36016c8dfcaba480860f5a4f8887f9db0d65c9",
       "owner": "sonnet-high worker",
       "dependencies": [],
@@ -812,11 +812,11 @@
         "packages/design-system/docs/implementation/reports/tabs.json",
         "packages/design-system/src/react/tabs.tsx"
       ],
-      "resultCommit": null,
+      "resultCommit": "15fda90",
       "integrationCommit": null,
       "evidence": [],
-      "phase": "implementation",
-      "contractRevision": 1
+      "phase": "integration",
+      "contractRevision": 2
     },
     "tag-group": {
       "state": "pending",
