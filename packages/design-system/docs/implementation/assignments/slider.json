@@ -7,8 +7,8 @@
   "branch": "comp/slider",
   "contract": {
     "path": "packages/design-system/docs/implementation/contracts/slider.md",
-    "sha256": null,
-    "state": "drafting"
+    "sha256": "9dc8c68096312ee891a1dbe272b9f5660c717daca84610b9fdc57513cf240d55",
+    "state": "frozen"
   },
   "conventions": {
     "path": "packages/design-system/docs/implementation/conventions.md",

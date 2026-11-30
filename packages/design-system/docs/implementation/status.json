@@ -841,19 +841,20 @@
       "evidence": []
     },
     "slider": {
-      "state": "pending",
-      "taskId": null,
+      "state": "contract-ready",
+      "taskId": "a3e9b1f02246d7645",
       "attemptId": null,
-      "contractSha256": null,
+      "contractSha256": "9dc8c68096312ee891a1dbe272b9f5660c717daca84610b9fdc57513cf240d55",
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "form"
       ],
       "allowedPaths": [],
       "resultCommit": null,
       "integrationCommit": null,
-      "evidence": []
+      "evidence": [],
+      "contractRevision": 1
     },
     "switch": {
       "state": "integrated",
