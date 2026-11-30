@@ -5,8 +5,8 @@
   "contractSha256": "4ecb7740a9c23a6480d172fdd2ad2f79edd28ac1fb49f2f5031d3349ab984882",
   "sharedRulesSha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851",
   "baseCommit": "e4d13af1991615ae6609ac578dd7b6b62fceccff",
-  "integrationMergedCommit": "59cd069",
-  "resultCommit": null,
+  "integrationMergedCommit": "d55bf02",
+  "resultCommit": "a1c4382",
   "status": "review",
   "changedPaths": [
     "packages/design-system/src/behaviours/button/index.ts",
