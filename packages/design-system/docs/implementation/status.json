@@ -43,7 +43,7 @@
       "evidence": []
     },
     "button": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "a9b7d1c73d10e8bd8",
       "attemptId": "button-1",
       "contractSha256": "4ecb7740a9c23a6480d172fdd2ad2f79edd28ac1fb49f2f5031d3349ab984882",
@@ -59,14 +59,16 @@
         "packages/design-system/docs/implementation/reports/button.json"
       ],
       "resultCommit": "a1c4382",
-      "integrationCommit": null,
-      "evidence": [],
-      "phase": "integration",
+      "integrationCommit": "2c4d0ca",
+      "evidence": [
+        "verification.json run at 2c4d0ca"
+      ],
+      "phase": "verified",
       "contractRevision": 1,
       "implementationBase": "35afcc8"
     },
     "calendar": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "a343b83e610b57045",
       "attemptId": "calendar-1",
       "contractSha256": "680d47c10004989f802174b9e6f0ff4a0c86b51a7a7bf95966bce3e8217014e0",
@@ -84,9 +86,11 @@
         "packages/design-system/docs/implementation/reports/calendar.json"
       ],
       "resultCommit": "f191f66",
-      "integrationCommit": null,
-      "evidence": [],
-      "phase": "integration",
+      "integrationCommit": "2c4d0ca",
+      "evidence": [
+        "verification.json run at 2c4d0ca"
+      ],
+      "phase": "verified",
       "contractRevision": 3
     },
     "checkbox": {
@@ -217,9 +221,9 @@
         "packages/design-system/src/internal/color-strings.ts"
       ],
       "resultCommit": "659163a",
-      "integrationCommit": "b891435",
+      "integrationCommit": "2c4d0ca",
       "evidence": [
-        "verification.json run at b891435"
+        "verification.json run at 2c4d0ca"
       ],
       "phase": "verified",
       "contractRevision": 1,
@@ -337,7 +341,7 @@
       "evidence": []
     },
     "disclosure": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "a7db761cb3cae8dd5",
       "attemptId": "disclosure-1",
       "contractSha256": "74c998c6f99ee9b3a8a1ac3d0eb34ebd876f35a152c365554de82a60e0c44935",
@@ -353,13 +357,15 @@
         "packages/design-system/docs/implementation/reports/disclosure.json"
       ],
       "resultCommit": "9527fc1",
-      "integrationCommit": null,
-      "evidence": [],
-      "phase": "integration",
+      "integrationCommit": "2c4d0ca",
+      "evidence": [
+        "verification.json run at 2c4d0ca"
+      ],
+      "phase": "verified",
       "contractRevision": 3
     },
     "disclosure-group": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "a500d66b6a0c9d377",
       "attemptId": "disclosure-group-1",
       "contractSha256": "e7d4560b5e0984e12c9c50a16fd6b97e3eb218aa454065b963e1229807cad408",
@@ -377,9 +383,11 @@
         "packages/design-system/docs/implementation/reports/disclosure-group.json"
       ],
       "resultCommit": "1ac8dd9",
-      "integrationCommit": null,
-      "evidence": [],
-      "phase": "integration",
+      "integrationCommit": "2c4d0ca",
+      "evidence": [
+        "verification.json run at 2c4d0ca"
+      ],
+      "phase": "verified",
       "contractRevision": 2
     },
     "drop-zone": {
@@ -402,9 +410,9 @@
         "packages/design-system/src/internal/dnd-strings.ts"
       ],
       "resultCommit": "19a48bc",
-      "integrationCommit": "ed1ee99",
+      "integrationCommit": "2c4d0ca",
       "evidence": [
-        "verification.json run at ed1ee99"
+        "verification.json run at 2c4d0ca"
       ],
       "phase": "verified",
       "contractRevision": 1,
@@ -426,7 +434,7 @@
       "evidence": []
     },
     "form": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "a3aef84919d4ffe68",
       "attemptId": "form-1",
       "contractSha256": "27b9da358e7747ffb2cc742ab9e465c23f3946ff4d4c732969f61a1cce76a2ae",
@@ -442,11 +450,11 @@
         "packages/design-system/docs/implementation/reports/form.json"
       ],
       "resultCommit": "459fe30",
-      "integrationCommit": "4916bae",
+      "integrationCommit": "2c4d0ca",
       "evidence": [
-        "verification.json run at 4916bae"
+        "verification.json run at 2c4d0ca"
       ],
-      "phase": "integrated",
+      "phase": "verified",
       "contractRevision": 1,
       "implementationBase": "59cd069",
       "notes": "Reset snapshot ordering defect fixed (form-2); all form cases passed in the last integrated run."
@@ -501,7 +509,7 @@
       "evidence": []
     },
     "listbox": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "ab683ee12058b60e6",
       "attemptId": "listbox-1",
       "contractSha256": "d6b484534833488d0e18f06b257cf1a73bb71472b982c8868aa97597e82683c0",
@@ -519,14 +527,16 @@
         "packages/design-system/docs/implementation/reports/listbox.json"
       ],
       "resultCommit": "b4e391b",
-      "integrationCommit": null,
-      "evidence": [],
-      "phase": "integration",
+      "integrationCommit": "2c4d0ca",
+      "evidence": [
+        "verification.json run at 2c4d0ca"
+      ],
+      "phase": "verified",
       "contractRevision": 1,
       "implementationBase": "4ad716d"
     },
     "menu": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "ad76e26c3d91c255b",
       "attemptId": "menu-1",
       "contractSha256": "1cebe5d3be614621b5b84273a96d2fffbf5d914d148c86604b3e51b9c73dea81",
@@ -546,9 +556,11 @@
         "packages/design-system/src/internal/hover.ts"
       ],
       "resultCommit": "fff560f",
-      "integrationCommit": null,
-      "evidence": [],
-      "phase": "integration",
+      "integrationCommit": "2c4d0ca",
+      "evidence": [
+        "verification.json run at 2c4d0ca"
+      ],
+      "phase": "verified",
       "contractRevision": 2,
       "implementationBase": "b2da0f8"
     },
@@ -566,7 +578,7 @@
       "evidence": []
     },
     "modal": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "a562ccf72ca29fa21",
       "attemptId": "modal-1",
       "contractSha256": "9dcc5234da7148e44277058850bc7d394f3c80cbce77a10fd29ffb673e6548fc",
@@ -584,9 +596,11 @@
         "packages/design-system/src/react/confirm-dialog.tsx"
       ],
       "resultCommit": "d453062",
-      "integrationCommit": null,
-      "evidence": [],
-      "phase": "integration",
+      "integrationCommit": "2c4d0ca",
+      "evidence": [
+        "verification.json run at 2c4d0ca"
+      ],
+      "phase": "verified",
       "contractRevision": 2,
       "implementationBase": "d55bf02",
       "notes": "Revision 2: text corrections R2-1 and R2-2 (no behaviour change). Spec routes pointer input through shared helpers (modal-2)."
@@ -625,7 +639,7 @@
       "evidence": []
     },
     "popover": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "adba0ca2f884be630",
       "attemptId": "popover-1",
       "contractSha256": "97857069f3ceba0de9c0ad290754fe7878e280cf5440e5e8f9d7777a7526bdff",
@@ -642,9 +656,11 @@
         "packages/design-system/src/react/popover.tsx"
       ],
       "resultCommit": "d046a06",
-      "integrationCommit": null,
-      "evidence": [],
-      "phase": "integration",
+      "integrationCommit": "2c4d0ca",
+      "evidence": [
+        "verification.json run at 2c4d0ca"
+      ],
+      "phase": "verified",
       "contractRevision": 1,
       "implementationBase": "039dae5"
     },
@@ -735,7 +751,7 @@
       "evidence": []
     },
     "select": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "a0203d3e71231463f",
       "attemptId": "select-1",
       "contractSha256": "c55cadbd3c4517c213fabd60324181be7631d768444d3868c8436079fe22a72b",
@@ -755,9 +771,11 @@
         "packages/design-system/docs/implementation/reports/select.json"
       ],
       "resultCommit": "0f75e3f",
-      "integrationCommit": null,
-      "evidence": [],
-      "phase": "integration",
+      "integrationCommit": "2c4d0ca",
+      "evidence": [
+        "verification.json run at 2c4d0ca"
+      ],
+      "phase": "verified",
       "contractRevision": 2
     },
     "separator": {
@@ -835,7 +853,7 @@
       "evidence": []
     },
     "tabs": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "afa2a31d84287332e",
       "attemptId": "tabs-1",
       "contractSha256": "c881f78d0be546de318dd9303f9153d3a3da7a36a64fed17165a7e0985a832c8",
@@ -852,9 +870,11 @@
         "packages/design-system/src/react/tabs.tsx"
       ],
       "resultCommit": "15fda90",
-      "integrationCommit": null,
-      "evidence": [],
-      "phase": "integration",
+      "integrationCommit": "2c4d0ca",
+      "evidence": [
+        "verification.json run at 2c4d0ca"
+      ],
+      "phase": "verified",
       "contractRevision": 2
     },
     "tag-group": {
@@ -871,7 +891,7 @@
       "evidence": []
     },
     "text-field": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": "a33ef6e9427d4a05c",
       "attemptId": "text-field-1",
       "contractSha256": "376923905008a832d97d319253ac1e89b53794e5930d7e7dd0df04f8efe0afb7",
@@ -889,9 +909,11 @@
         "packages/design-system/docs/implementation/reports/text-field.json"
       ],
       "resultCommit": "2112375",
-      "integrationCommit": null,
-      "evidence": [],
-      "phase": "integration",
+      "integrationCommit": "2c4d0ca",
+      "evidence": [
+        "verification.json run at 2c4d0ca"
+      ],
+      "phase": "verified",
       "contractRevision": 1,
       "implementationBase": "35be224"
     },
