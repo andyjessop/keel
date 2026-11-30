@@ -3093,6 +3093,48 @@ test('LISTBOX-105 hover focus is off by default', async () => {
   expect(await activeKey()).not.toBe('dog');
 });
 
+const hovered = () => ev(() => { const ad = document.querySelector('#owner').getAttribute('aria-activedescendant'); return ad ? (document.getElementById(ad)?.getAttribute('data-ui-key') ?? null) : null; });
+const VHOVER = () => VIRTUAL().replace('<ui-listbox', '<ui-listbox focus-on-hover');
+
+test('LISTBOX-105 hovering highlights the item in virtual mode and DOM focus stays on the owner', async () => {
+  await mount(VHOVER(), virtualOptions);
+  await ev(() => document.querySelector('#owner').focus());
+  await hoverOver('dog');
+  await expect.poll(hovered).toBe('dog');
+  expect(await ev(() => document.activeElement.id)).toBe('owner');
+  expect(await requests()).toEqual([]);
+  await hoverOver('fish');
+  await expect.poll(hovered).toBe('fish');
+});
+
+test('LISTBOX-105 virtual hover does not move the highlight after keyboard use', async () => {
+  await mount(VHOVER(), virtualOptions);
+  await ev(() => document.querySelector('#owner').focus());
+  await hl('first');
+  await press('ArrowDown');
+  const first = await hovered();
+  const { x, y } = await centre('fish');
+  await page().mouse.move(x, y);
+  await idle();
+  expect(await hovered()).toBe(first);
+});
+
+test('LISTBOX-105 virtual hover ignores touch pointers and inert items (sim-pointer)', async () => {
+  await mount(VHOVER(), { code: "root.options = { disabledKeys: ['dog'], virtualFocus: { owner: host.querySelector('#owner') } };" });
+  await ev(() => window.__kit.box().querySelector('[data-ui-key=cat]').dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'touch', bubbles: false })));
+  expect(await hovered()).toBe(null);
+  await hoverOver('dog');
+  await idle();
+  expect(await hovered()).not.toBe('dog');
+});
+
+test('LISTBOX-105 virtual hover is off without focus-on-hover', async () => {
+  await mount(VIRTUAL(), virtualOptions);
+  await hoverOver('dog');
+  await idle();
+  expect(await hovered()).toBe(null);
+});
+
 // ---------------------------------------------------------------------------
 // LISTBOX-106 Touch long press and the runtime selection behaviour
 // ---------------------------------------------------------------------------

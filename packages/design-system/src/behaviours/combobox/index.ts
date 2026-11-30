@@ -19,7 +19,6 @@ import { localeOf } from '../../internal/locale';
 import { createOwner, type MachineOwner } from '../../internal/machine';
 import { isApplePlatform, isEditingShortcut } from '../../internal/navigation';
 import { createAnnouncer, type Announcer } from '../../internal/announce';
-import { currentModality } from '../../internal/modality';
 import { attachPress } from '../../internal/press';
 import { hideOutside } from '../../internal/overlay';
 import type { Scope } from '../../internal/scope';
@@ -946,14 +945,6 @@ export function attachCombobox(root: HTMLElement, initial: ComboBoxOptions = {})
         scope.listen(doc, 'pointercancel', end, true);
     }
     life.listen(popup, 'pointerdown', startHold);
-    // Hover moves the highlight (source `shouldFocusOnHover`) unless the keyboard was the last input; the listbox does not do this in virtual mode.
-    life.listen(popup, 'pointermove', (event) => {
-        const e = event as PointerEvent;
-        if (e.pointerType === 'touch' || currentModality(doc) === 'keyboard') return;
-        const el = (e.target as Element).closest<HTMLElement>('[data-ui-part="item"]');
-        const key = el && listboxEl.contains(el) ? el.getAttribute('data-ui-key') : null;
-        if (key && key !== listbox.focusedKey && entries.some((entry) => entry.key === key && !entry.disabled)) listbox.highlight(key);
-    });
     if (trigger) {
         life.listen(trigger, 'pointerdown', startHold);
         life.listen(trigger, 'mousedown', (event) => event.preventDefault());
