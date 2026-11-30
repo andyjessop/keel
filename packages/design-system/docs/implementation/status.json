@@ -523,7 +523,7 @@
       "state": "integrated",
       "taskId": "a562ccf72ca29fa21",
       "attemptId": "modal-1",
-      "contractSha256": "608efbaf2e1a4714c7f79a30ed0589d8263428b9a5322d5c83cf7beae9aa79fe",
+      "contractSha256": "9dcc5234da7148e44277058850bc7d394f3c80cbce77a10fd29ffb673e6548fc",
       "baseCommit": "fb38710dc443f878d2d40fdfee2d4f770e04b487",
       "owner": "sonnet-high worker",
       "dependencies": [],
@@ -541,9 +541,9 @@
       "integrationCommit": null,
       "evidence": [],
       "phase": "integration",
-      "contractRevision": 1,
+      "contractRevision": 2,
       "implementationBase": "d55bf02",
-      "notes": "Follow-up modal-2: adopt shared pointer helpers after a load-related WebKit input loss in MODAL-103."
+      "notes": "Revision 2: text corrections R2-1 and R2-2 (no behaviour change). Spec routes pointer input through shared helpers (modal-2)."
     },
     "navigation-tree": {
       "state": "pending",

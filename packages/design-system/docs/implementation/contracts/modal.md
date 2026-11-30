@@ -1132,3 +1132,10 @@ Frozen by the orchestrator on 2026-11-30 against integration commit d55bf02. The
 - **A-8.** P-01 to P-25 (including P-14, restoration at the observed close rather than at exit completion) and B-01 to B-12 are recorded as orchestrator-classified compatibility differences and breaking changes, not user-approved deviations.
 - **A-9.** Under heavy machine load Playwright's WebKit click point can drift (decision D-039). Keep pointer input where a requirement is about the pointer (backdrop dismissal is); use keyboard activation elsewhere.
 - **A-10.** Before implementing: delete your untracked draft of this contract, then `git merge --ff-only components/implementation`.
+
+## Orchestrator correction (revision 2)
+
+Recorded by the orchestrator on 2026-11-30 under contract change control. Text corrections only; no behaviour or requirement changes, so revision 1 evidence is retained.
+
+- **R2-1 (Escape event order, section 3.3 and MODAL-004).** Measured in all three engines: the order is `ui-open-request`, then the platform's `cancel`, then `ui-open-change` and the platform's `close` in either order. The controller observes the close from the dialog's `open` attribute (a microtask) while `close` is a later task. MODAL-004 asserts this order.
+- **R2-2 (engine veto limit, N-5).** The number of consecutive `cancel` vetoes a platform allows without user activation varies (two on a clean page, six or more after earlier activation). The contract no longer promises that a second Escape is non-cancelable. Deterministic refusal comes from cancelling `ui-open-request` or `keyboardDismissDisabled`, which MODAL-004 asserts.
