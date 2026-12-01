@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "familyId": "sheet",
+  "tag": "ui-sheet",
+  "status": "implemented; verified in three engines at the browser-test level only",
+  "contract": "packages/design-system/docs/implementation/contracts/sheet.md (revision 0 with the orchestrator's rulings; not frozen)",
+  "rulings": "D-1 accepted; D-2 accepted with changes (data-ui-placement reused with center; data-ui-swipe-direction; data-ui-has-descendants; --ui-sheet-stack-index custom property); D-3 accepted (swipe in OPEN_REASONS); D-4 accepted (pointerDrag, additive; FOUNDATION-051); D-5 deferred",
+  "evidence": {
+    "level": "Browser component suite (Playwright, real Chromium, Firefox and WebKit, real modal dialog, trusted pointer presses and drags, no CSS). Not an authenticated or deployed end-to-end flow. No host CSS, so the rendered movement of the sheet is not measured; the offset is measured through --ui-sheet-drag-offset.",
+    "sheetSpec": {
+      "perEngine": {
+        "chromium": {
+          "passed": 60,
+          "failed": 0,
+          "skipped": 0,
+          "flaky": 0
+        },
+        "firefox": {
+          "passed": 60,
+          "failed": 0,
+          "skipped": 0,
+          "flaky": 0
+        },
+        "webkit": {
+          "passed": 60,
+          "failed": 0,
+          "skipped": 0,
+          "flaky": 0
+        }
+      },
+      "matrixCases": 60,
+      "requirements": [
+        {
+          "id": "SHEET-001",
+          "cases": 16
+        },
+        {
+          "id": "SHEET-002",
+          "cases": 4
+        },
+        {
+          "id": "SHEET-003",
+          "cases": 4
+        },
+        {
+          "id": "SHEET-004",
+          "cases": 3
+        },
+        {
+          "id": "SHEET-005",
+          "cases": 5
+        },
+        {
+          "id": "SHEET-006",
+          "cases": 4
+        },
+        {
+          "id": "SHEET-007",
+          "cases": 3
+        },
+        {
+          "id": "SHEET-008",
+          "cases": 2
+        },
+        {
+          "id": "SHEET-009",
+          "cases": 2
+        },
+        {
+          "id": "SHEET-010",
+          "cases": 3
+        },
+        {
+          "id": "SHEET-011",
+          "cases": 4
+        },
+        {
+          "id": "SHEET-012",
+          "cases": 4
+        },
+        {
+          "id": "SHEET-013",
+          "cases": 3
+        },
+        {
+          "id": "SHEET-014",
+          "cases": 3
+        }
+      ]
+    },
+    "sharedSpecs": {
+      "modal": {
+        "chromium": "334 passed",
+        "firefox": "334 passed",
+        "webkit": "334 passed"
+      },
+      "popover": {
+        "chromium": "345 passed",
+        "firefox": "345 passed",
+        "webkit": "345 passed"
+      },
+      "foundation": {
+        "chromium": "54 passed (includes FOUNDATION-051, new)",
+        "firefox": "54 passed",
+        "webkit": "54 passed"
+      }
+    },
+    "registrationCheck": "npm run check:registration: exit 0",
+    "typecheck": "npx tsc -p tsconfig.json --noEmit: exit 0",
+    "lint": "npx biome check --error-on-warnings on the changed paths: exit 0"
+  },
+  "deviations": [
+    "One direct page.mouse.move follows the lost-capture case (SHEET-003 (d)): Chromium dispatches lostpointercapture with the next pointer event, so the still-held pointer must move once. The press itself came from pointerDrag.",
+    "SHEET-003 (e) (a press during settling) was removed: the settle lasts a single frame and no trusted input can land inside it reliably. The stale-generation path is not exercised by a test.",
+    "Fixture scroll is not used in SHEET-004: the content is not scrolled in any case. Scroll versus swipe is covered at scroll top and at rest, not at a scroll position above zero.",
+    "Snap values are numbers or percentage strings only; CSS length strings such as '120px' are rejected by the controller (the source accepts any CSS length).",
+    "The rendered position of a dragged sheet is not measured (no host CSS). SHEET-010 (c) checks the rest position and the layout height only."
+  ],
+  "gaps": [
+    "Centre and dual-direction snap geometry is not implemented (D-5, deferred).",
+    "Touch and pen input are not exercised (the shared helpers are mouse-only).",
+    "Animation options of the source (swipeAnimation, swipeAnimationRange, stackAnimation, overscrollPadding) are not adopted (SD-05).",
+    "One transient failure was seen in two engines on a full-file run before the fixture was fixed (a scroll position set by a previous case moved the target out of view). The cases were reworked to need no scroll; all three engines then passed full-file runs (60/60)."
+  ]
+}

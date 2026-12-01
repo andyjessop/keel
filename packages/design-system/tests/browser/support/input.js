@@ -155,3 +155,35 @@ export async function pointerPressAt(page, x, y, { release = true, attempts = 8 
   }
   throw new Error(`No pointerdown reached the page at ${x},${y} in ${attempts} real mouse presses`);
 }
+
+/**
+ * A real press at the centre of `locator`, then `steps` real mouse moves that end at (dx, dy) from it, then a release unless
+ * `release` is false. The press uses the same reset, aim and verified-pointerdown steps as `pointerPress`, so a component
+ * never sees a second press for one call. The moves are one real `page.mouse.move` per step, in order.
+ */
+export async function pointerDrag(page, locator, { dx = 0, dy = 0, steps = 8, release = true, attempts = 8 } = {}) {
+  await expect(locator).toBeVisible();
+  const element = await locator.elementHandle();
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const box = await locator.boundingBox();
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await installWatchers(page);
+    await resetAfterDrag(page);
+    await aim(page, x, y);
+    await watch(page, element);
+    await page.mouse.down();
+    const seen = await delivered(page);
+    if (seen) {
+      for (let step = 1; step <= steps; step++) {
+        await page.mouse.move(x + (dx * step) / steps, y + (dy * step) / steps);
+      }
+      if (release) await page.mouse.up();
+      return { x, y, box, endX: x + dx, endY: y + dy };
+    }
+    await page.mouse.up();
+    await page.mouse.move(x + 200, y + 150, { steps: 3 });
+    if (attempt + 1 < attempts) note(attempt, "a locator (drag)");
+  }
+  throw new Error(`No pointerdown reached the target in ${attempts} real mouse presses (drag)`);
+}

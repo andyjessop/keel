@@ -33,11 +33,15 @@ export type Result = 'none' | 'success' | 'error' | 'cancelled';
  * to the common token list. Each has one documented owner family or service.
  */
 export const STATE_EXTENSIONS = {
-    /** Actual placement side of a positioned popup. Owner: shared positioning. */
-    'data-ui-placement': ['top', 'bottom', 'left', 'right'],
+    /** Actual placement side of a positioned popup, or the edge a sheet rests on (`center` for a centred sheet). Owners: shared positioning, sheet. */
+    'data-ui-placement': ['top', 'bottom', 'left', 'right', 'center'],
+    /** Resolved swipe direction of a sheet: the sides it may be dragged off. Owner: sheet. */
+    'data-ui-swipe-direction': ['top', 'bottom', 'vertical', 'left', 'right', 'horizontal'],
+    /** Marks a sheet that has open nested sheets above it (source `data-has-descendants`). Owner: sheet. */
+    'data-ui-has-descendants': ['true'],
     /** Presence phase while an exit or entry is in progress. Owner: shared presence. */
     'data-ui-transition': ['entering', 'exiting'],
-    /** An item or surface that is the source of an active drag. Owner: shared drag and drop; also a slider-type thumb while it is being dragged (slider family). */
+    /** An item or surface that is the source of an active drag. Owner: shared drag and drop; also a slider-type thumb while it is being dragged (slider family); also a sheet while a swipe holds its pointer. */
     'data-ui-dragging': ['true'],
     /** Current drop position on a target. Owner: shared drag and drop. */
     'data-ui-drop-target': ['on', 'before', 'after', 'root'],

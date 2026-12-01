@@ -5,6 +5,7 @@
 import { expect, test } from "@playwright/test";
 import { componentFile } from "./support/component-file.js";
 import { expectReleased, lateCallbacks, readResources } from "./support/diagnostics.js";
+import { pointerDrag } from "./support/input.js";
 
 const PROBE = "/build/testing/foundation-probe.js";
 
@@ -1269,3 +1270,35 @@ test("FOUNDATION-050 the text-field view ignores typed keystrokes but keeps Tab 
   }
   await expectReleased(page);
 });
+
+test("FOUNDATION-051 pointerDrag delivers a verified press, real moves and a release to the target", async () => {
+  await suite.mount(`<button type="button" id="drag-target">Drag me</button>`);
+  const page = suite.page;
+  await page.evaluate(() => {
+    window.__dragLog = [];
+    // The release point is outside the button, so the record is kept on the document.
+    const record = (event) => window.__dragLog.push({ type: event.type, x: event.clientX, target: event.target.id });
+    for (const type of ["pointerdown", "pointermove", "pointerup"]) document.addEventListener(type, record, true);
+    window.__dragStop = () => {
+      for (const type of ["pointerdown", "pointermove", "pointerup"]) document.removeEventListener(type, record, true);
+    };
+  });
+  const drag = await pointerDrag(page, page.locator("#drag-target"), { dx: 60, dy: 0, steps: 3 });
+  const log = await page.evaluate(() => window.__dragLog.slice());
+  const start = log.findIndex((entry) => entry.type === "pointerdown");
+  const after = log.slice(start);
+  // The first event after the verified press is the press itself, the last is the release, and the moves between them
+  // end at the requested point. Moves before the press (the aim steps) are excluded by the slice.
+  expect(after[0]).toEqual({ type: "pointerdown", x: after[0].x, target: "drag-target" });
+  expect(after.at(-1).type).toBe("pointerup");
+  const moves = after.filter((entry) => entry.type === "pointermove");
+  expect(Math.abs(moves.at(-1).x - drag.endX)).toBeLessThanOrEqual(1);
+  expect(Math.abs(after.at(-1).x - drag.endX)).toBeLessThanOrEqual(1);
+  await page.evaluate(() => {
+    window.__dragStop();
+    delete window.__dragStop;
+    delete window.__dragLog;
+  });
+  await expectReleased(page);
+});
+
