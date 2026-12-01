@@ -33,6 +33,5 @@ jobs:
             apps/ds-catalogue/playwright-report
             packages/ds/src/**/__screenshots__
             docs/audits/state-conflicts/__screenshots__
-            packages/design-system/test-results/browser
           if-no-files-found: ignore
           retention-days: 14

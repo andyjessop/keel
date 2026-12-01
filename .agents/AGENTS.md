@@ -14,4 +14,4 @@ Start every task by loading the `keel` skill (`.agents/skills/keel/SKILL.md`). F
 
 ## Before saying a change is done
 
-Run `npm run check` at the root, which lints, typechecks, tests and builds every package and app, and checks the skills. Report each command and its exit status. When the change is visible in the example app, run it (`npm run dev -w @keel/notes-example`, sign in with any email and the password `keel`) and check it in a browser, reading the store with `keel.actions()` and `keel.state()`.
+Run `npm run check` at the root, which lints, typechecks, runs the design-system layer and state-machine checks, tests (including the catalogue's browser tests, which need the Playwright engines) and builds every package and app, and checks the skills. Report each command and its exit status. When the change is visible in the example app, run it (`npm run dev -w @keel/notes-example`, sign in with any email and the password `keel`) and check it in a browser, reading the store with `keel.actions()` and `keel.state()`.

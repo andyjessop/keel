@@ -6,11 +6,7 @@ playwright-report/
 *.tsbuildinfo
 *.log
 .DS_Store
-packages/design-system/tests/browser/build/
 tmp/
 .worktrees/
-packages/design-system/docs/implementation/slices/
-packages/design-system/docs/implementation/assignments-*.json
-packages/design-system/test-results/
 .audit/
 __screenshots__/

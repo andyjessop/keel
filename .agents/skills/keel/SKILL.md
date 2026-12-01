@@ -86,6 +86,9 @@ The notes example, `keel:apps/notes`, is a complete Keel app that uses every par
 | Something is slow or re-renders too much | `../keel-fix-performance/SKILL.md` |
 | Review a change or pull request | `../keel-review/SKILL.md` |
 | Upgrade dependencies or Keel, fix failing gates or lint, keep docs current | `../keel-maintain/SKILL.md` |
+| Use an existing `@keel/ds` control or composition in a screen | `../keel-ds-use/SKILL.md` |
+| Change a shared `@keel/ds` control, composition, theme or export | `../keel-ds-contribute/SKILL.md` |
+| Review event ordering and who remembers what inside a `@keel/ds` control | `../keel-ds-state-machines/SKILL.md` |
 | Change a `@keel/*` package, or these skills | `../keel-framework-change/SKILL.md` |
 
 If two seem to fit, ask: will a user be able to do or see something new (build), is something wrong (fix a bug), or will only the look change (presentation)?

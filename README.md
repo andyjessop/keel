@@ -123,12 +123,13 @@ The rest follows from that:
 | `packages/form` | `@keel/form`: form state as a slice, per-field selectors, validation and submission in middleware. | [README](packages/form/README.md) |
 | `packages/core` | `@keel/core`: the HTTP base query, the user-facing error gate, route resolution and `RouteView`. | [keel-endpoints](.agents/skills/keel-endpoints/SKILL.md), [keel-errors](.agents/skills/keel-errors/SKILL.md), [keel-requirements](.agents/skills/keel-requirements/SKILL.md) |
 | `packages/live` | `@keel/live`: the live wire format, shared with servers, and `liveQuery`. | [keel-live](.agents/skills/keel-live/SKILL.md) |
-| `packages/design-system` | `@keel/design-system`: CSS-first primitives, the `--ui-*` token contract and the cascade layer order. It also exports 55 framework-independent component families (menus, dialogs, tables, colour pickers and more), each a controller for host markup with an optional custom element, with no React in their graph. | [README](packages/design-system/README.md), [components](packages/design-system/docs/components/), [contracts](packages/design-system/docs/contracts.md), [theme](packages/design-system/docs/theme.md) |
+| `packages/ds` | `@keel/ds`: CSS-first UI for Keel apps. Native HTML styled by CSS, small React components for markup and props, and a few interactive widgets, each imported from its own subpath (`@keel/ds/button`, `@keel/ds/text-field`). It includes the `--ui-*` token contract, the cascade layer order and three named themes. | [README](packages/ds/README.md), [contributing](docs/ds/contributing.md), [keel-ds-use](.agents/skills/keel-ds-use/SKILL.md), [keel-ds-contribute](.agents/skills/keel-ds-contribute/SKILL.md) |
 | `packages/test` | `@keel/test`: the store test harness. | [keel-store-tests](.agents/skills/keel-store-tests/SKILL.md) |
 | `packages/devtools` | `@keel/devtools`: the Redux recorder and the `keel` browser global. | [keel-reproduce](.agents/skills/keel-reproduce/SKILL.md) |
 | `packages/lint` | `@keel/lint`: the `keel-lint` command. | [keel-maintain](.agents/skills/keel-maintain/SKILL.md) |
 | `apps/starter` | Every root file of a Keel app, with no modules. New apps start as a copy of it. | [keel-start-app](.agents/skills/keel-start-app/SKILL.md) |
 | `apps/notes` | A complete example app using every part of the framework, with a development server. Every code shape the skills teach comes from here, and its tests prove them. | — |
+| `apps/ds-catalogue` | The catalogue that renders every `@keel/ds` control with examples, and the Service Desk pilot with its local SQLite fixture. It carries the design system's browser tests. | [README](apps/ds-catalogue/README.md), [design-system records](docs/ds/) |
 | `.agents/skills` | The Keel skills. | [The skills](#the-skills) |
 
 The packages ship TypeScript source, and apps compile them with Vite and Vitest. The router and form also build to `dist/`.
@@ -175,9 +176,12 @@ The skills are in `.agents/skills`, and `.claude/skills` links to them, so Claud
 
 ```sh
 npm install
-npm run check          # lint, typecheck, test and build every package and app, and check the skills
+npm run check          # lint, typecheck, layer and state-machine checks, tests (including the design system's browser tests), build every package and app, and check the skills
 npm run dev -w @keel/notes-example   # the example app with its development server, at http://localhost:5173
+npm run dev -w @keel/ds-catalogue    # the design-system catalogue, and the Service Desk pilot at /pilot/
 ```
+
+The design system's browser tests need the Playwright engines (`npx playwright install chromium firefox webkit`). `npm run check` runs them in Chromium. `npm run test:engines` repeats the Service Desk workflow and the state-conflict audit in Chromium, Firefox and WebKit. The catalogue's Playwright web server listens on `127.0.0.1:5186`; set `KEEL_PLAYWRIGHT_PORT` to use another port.
 
 In the example app, sign in with any email and the password `keel`. Its development server keeps everything in memory and speaks the live wire format, so the whole framework can be exercised in a browser.
 
