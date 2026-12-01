@@ -24,6 +24,7 @@ The design system's tokens and their rules are its public contract: `keel:packag
 | Style a module, or add a custom property | `tokens-and-layers.md` |
 | Override a design-system component, or change density or palette in one area | `tokens-and-layers.md` |
 | Fix a `no-inline-theme-style` lint failure | `tokens-and-layers.md` |
+| Style a component family from `@keel/design-system/behaviours` or `/elements` | `tokens-and-layers.md` |
 | Create or change an application theme | `themes.md` |
 
 ## Review checklist
