@@ -1,0 +1,182 @@
+{
+  "schemaVersion": 1,
+  "familyId": "toolbar",
+  "attemptId": "toolbar-1",
+  "contractSha256": "37002606decf125c85c5cc43f20253f2f8fae774db3dd882876f6ef647c6c16d",
+  "sharedRulesSha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851",
+  "baseCommit": "4672df4546ac4cae0730eb4e7473930708082c46",
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "resultCommit": null,
+  "status": "review",
+  "verified": false,
+  "changedPaths": [
+    "packages/design-system/src/behaviours/toolbar/index.ts",
+    "packages/design-system/src/elements/toolbar.ts",
+    "packages/design-system/tests/browser/toolbar.spec.js",
+    "packages/design-system/docs/components/toolbar.md",
+    "packages/design-system/docs/implementation/contracts/toolbar.md",
+    "packages/design-system/docs/implementation/reports/toolbar.json"
+  ],
+  "requirements": [
+    {
+      "id": "TOOLBAR-001",
+      "rows": 4,
+      "cases": 4,
+      "chromium": "4/4",
+      "firefox": "4/4",
+      "webkit": "4/4"
+    },
+    {
+      "id": "TOOLBAR-002",
+      "rows": 4,
+      "cases": 4,
+      "chromium": "4/4",
+      "firefox": "4/4",
+      "webkit": "4/4"
+    },
+    {
+      "id": "TOOLBAR-003",
+      "rows": 3,
+      "cases": 3,
+      "chromium": "3/3",
+      "firefox": "3/3",
+      "webkit": "3/3"
+    },
+    {
+      "id": "TOOLBAR-004",
+      "rows": 2,
+      "cases": 2,
+      "chromium": "2/2",
+      "firefox": "2/2",
+      "webkit": "2/2"
+    },
+    {
+      "id": "TOOLBAR-005",
+      "rows": 3,
+      "cases": 3,
+      "chromium": "3/3",
+      "firefox": "3/3",
+      "webkit": "3/3"
+    },
+    {
+      "id": "TOOLBAR-006",
+      "rows": 2,
+      "cases": 2,
+      "chromium": "2/2",
+      "firefox": "2/2",
+      "webkit": "2/2"
+    },
+    {
+      "id": "TOOLBAR-007",
+      "rows": 2,
+      "cases": 2,
+      "chromium": "2/2",
+      "firefox": "2/2",
+      "webkit": "2/2"
+    },
+    {
+      "id": "TOOLBAR-008",
+      "rows": 3,
+      "cases": 3,
+      "chromium": "3/3",
+      "firefox": "3/3",
+      "webkit": "3/3"
+    },
+    {
+      "id": "TOOLBAR-009",
+      "rows": 3,
+      "cases": 3,
+      "chromium": "3/3",
+      "firefox": "3/3",
+      "webkit": "3/3"
+    },
+    {
+      "id": "TOOLBAR-010",
+      "rows": 3,
+      "cases": 3,
+      "chromium": "3/3",
+      "firefox": "3/3",
+      "webkit": "3/3"
+    },
+    {
+      "id": "TOOLBAR-011",
+      "rows": 2,
+      "cases": 2,
+      "chromium": "2/2",
+      "firefox": "2/2",
+      "webkit": "2/2"
+    }
+  ],
+  "matrixRows": 31,
+  "testCasesPerEngine": 31,
+  "commands": [
+    {
+      "command": "npm run build:browser",
+      "exitStatus": 0
+    },
+    {
+      "command": "npx tsc -p tsconfig.json --noEmit",
+      "exitStatus": 0
+    },
+    {
+      "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/toolbar src/elements/toolbar.ts tests/browser/toolbar.spec.js",
+      "exitStatus": 0
+    },
+    {
+      "command": "KEEL_TEST_PORT=43251 KEEL_TEST_OUTPUT=test-results/toolbar npx playwright test -c playwright.config.js tests/browser/toolbar.spec.js --workers=1 --project=chromium",
+      "exitStatus": 0,
+      "result": "31 passed"
+    },
+    {
+      "command": "... --project=firefox",
+      "exitStatus": 0,
+      "result": "31 passed"
+    },
+    {
+      "command": "... --project=webkit",
+      "exitStatus": 0,
+      "result": "31 passed"
+    }
+  ],
+  "browserResults": {
+    "chromium": "31/31",
+    "firefox": "31/31",
+    "webkit": "31/31"
+  },
+  "engineFacts": {
+    "TOOLBAR-002 (d)": {
+      "chromium": "button reached by native Tab",
+      "firefox": "button reached by native Tab",
+      "webkit": "button not reached by native Tab (macOS default)"
+    }
+  },
+  "sourceDifferences": [
+    "S-1 Home and End not handled (source has no handling).",
+    "S-2 Text fields keep Left and Right (all text entry) and Up and Down (textarea, contenteditable, number); source intercepts all arrows (brief governs).",
+    "S-3 Focus recovers after removal of the focused child; source has no such path (brief governs).",
+    "S-4 Direction from the element's computed writing direction; source reads locale direction (I18nProvider.tsx 46).",
+    "S-5 data-orientation becomes data-ui-orientation (D-015).",
+    "S-6 Nested detection evaluated at attach and refresh(), not every render.",
+    "S-7 Source drops aria-labelledby when aria-label is given; Keel leaves host naming attributes alone.",
+    "S-8 Scroll-locked branch of scrollIntoViewport simplified (no getScrollParents/scrollRectIntoView, no centring).",
+    "S-9 Visibility fallback uses getClientRects when checkVisibility is missing.",
+    "S-10 No shadow-root traversal; inert honoured.",
+    "S-11 data-react-aria-prevent-focus check omitted (no hidden select in Keel)."
+  ],
+  "contractIssues": [],
+  "blockers": [],
+  "unproven": [
+    "Touch and pointer-entry focus return (D-8 pointer case) not tested.",
+    "Which removal path (focusout-settle or observer) ran in each engine was not instrumented.",
+    "Scroll-locked branch (S-8) and shadow-root behaviour (S-10) have no case.",
+    "Nested toolbar attached in reverse order not tested.",
+    "WebKit engine fact measured on macOS only.",
+    "No deployed or app-level end-to-end check; local browser integration only."
+  ],
+  "notes": [
+    "Verification is local browser integration against the built bundles. The family is not called verified.",
+    "A node_modules symlink to /Users/andy/dev/keel/node_modules was created at the worktree root (untracked, not committed).",
+    "No skill or root-level file was changed; npm run check at the repository root was not run, per the brief.",
+    "Commit uses the Co-Authored-By line from the brief."
+  ]
+}
