@@ -136,7 +136,7 @@ No colours, fonts, borders or decorative styles. No `style` writes at all.
 
 ## 7. Acceptance matrix (built)
 
-The cases are in `tests/browser/navigation-tree.spec.js`. Every title starts with its requirement ID. A case with a loop counts once per variant. The spec has **51 cases**. Each of Chromium, Firefox and WebKit ran all 51 on the final code, and all 51 passed in each engine. The WebKit run includes one engine-specific assertion (006 (a), described below).
+The cases are in `tests/browser/navigation-tree.spec.js`. Every title starts with its requirement ID. A case with a loop counts once per variant. The spec has **53 cases**. Each of Chromium, Firefox and WebKit ran all 53 on the final code, and all 53 passed in each engine. The WebKit run includes one engine-specific assertion (006 (a), described below).
 
 | Requirement | Cases | What they prove |
 | --- | --- | --- |
@@ -151,10 +151,10 @@ The cases are in `tests/browser/navigation-tree.spec.js`. Every title starts wit
 | 009 | 3 | (a) rows report no `aria-selected`. (b) rows are not draggable and raise no drag events. (c) a `selectionMode` option is ignored. |
 | 010 | 4 | (a) an options property set before connection applies on connect. (b) a row added later is marked. (c) a complete options replacement without a route clears the current row. (d) an attribute change is reconciled before any task runs. |
 | 011 | 4 | (a) replacing the fixture leaves no marker or listener from the removed tree. (b) disconnect and reconnect keep the route and uncontrolled expansion. (c) a second attachment to one root is refused. (d) an obsolete handle after destroy changes nothing. |
-| 012 | 2 | (a) two navigation trees hold independent routes. (b) destroy removes only the attributes the controller wrote, and keeps the host's own. |
-| 013 | 2 | (a) the same markup mounted twice gives the same markers. (b) a plain case that follows a route case leaves no marker behind. |
+| 012 | 3 | (a) two navigation trees hold independent routes. (b) a nested navigation tree inside a row keeps its own route, the outer tree does not count its rows, and Down from its link does not move the outer focus (a recorded difference, section 8). (c) destroy removes only the attributes the controller wrote, and keeps the host's own. |
+| 013 | 3 | (a) sequences A (a route set on a fresh tree) and B (a plain tree, then a pointer toggle), run in the fixed order A, B, A, B. (b) the same two sequences in the reverse order, B, A, B, A. (c) the same markup mounted twice gives the same markers. |
 
-**Total built: 51.** The planned matrix in the first draft had 54 cases. Four rows changed. Middle click (005) was not built (section 8). The direct-attachment variant of 010 was not built, so 010 has 4 cases instead of 8. The nested-component case of 012 was not built. The reverse-order run of 013 was not built, and 013 covers a second mount and a clean baseline instead. Branch-toggle cases were added to 006, which now has 7.
+**Total built: 53.** The first draft planned 54. Middle click (005 d) and the direct-attachment variant of 010 are recorded gaps (section 8), so 010 has 4 cases. The nested-component case is now 012 (b), and the reverse-order run is 013 (b), as the review asked. Branch-toggle cases were added to 006, which now has 7.
 
 ## 8. Source differences and evidence gaps
 
@@ -163,8 +163,7 @@ The cases are in `tests/browser/navigation-tree.spec.js`. Every title starts wit
 - **Reason for a link-press toggle.** A link-less branch with no toggle part is expanded by dispatching the tree's own arrow key from the row. The tree then reports `keyboard`, even for a pointer press, because the source's expansion callback has no reason. A tree `toggleKey(reason)` would report `pointer` correctly. This is not built, and it is not part of D-NT-2 or D-NT-3. Test 006 (e) asserts the `keyboard` reason and says why.
 - **Middle click not tested.** Case 005 (d) was planned and not built. The link controller only cancels `auxclick` while the link is disabled, so an enabled middle click is native. That behaviour is not verified by this spec.
 - **Direct attachment not tested for 010.** The 010 cases use the element only. The direct-attachment variant (`attachNavigationTree` on a plain div) is not covered, though 011 (c) and (d) and 012 (b) do use it.
-- **Nested component inside a row.** Not built (012 (b) was planned). A nested `ui-*` inside a row is a nested instance to the tree, and its keys belong to it.
-- **Reverse-order run.** Not built (013). Only the second-mount and clean-baseline checks run.
+- **Nested component inside a row: a difference from the source.** Case 012 (b) shows the tree's nested rule (`isInstanceRoot` and `boundaryOf`) at work. The outer tree does not own the nested tree's rows, and the nested tree keeps its own route. The source lets arrow keys move between rows from any focusable child (`useGridListItem.ts` 299 to 311), so Down from a nested control in a row would move to the next row there. In Keel the nested control keeps the key, and the outer tree does not move. The rule was not changed, as the review asked.
 - **Tree classifies a link as nested.** `attachLink` marks its anchor with `data-ui-root` (lifetime). The tree's `isInstanceRoot` then treats the link as a nested component, so the tree ignores its keys. The controller works round this by re-dispatching them from the row (decision 13). A tree change that treats a link part as interactive would remove the need. That change was not requested, so I did not make it.
 - **Virtualised navigation tree.** Excluded. The source's `NavigationTreeProps` does not name it (decision 16).
 - **Scroll position.** The reveal runs when a current row becomes rendered. It does not run on every update. Test 008 (b) checks this after a user scroll.

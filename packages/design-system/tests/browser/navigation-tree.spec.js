@@ -582,7 +582,33 @@ test('NAVIGATION-TREE-012 (a) two navigation trees hold independent routes', asy
         .toEqual([['intro'], ['about']]);
 });
 
-test('NAVIGATION-TREE-012 (b) destroy removes only the attributes the controller wrote and keeps the host ones', async () => {
+// A nested navigation tree inside a row is its own instance: the outer tree neither owns its rows nor its keys. Source: the
+// row's children are handled by the row (useGridListItem 299-311 re-dispatch from any focusable child), so the source lets the
+// outer keys move between rows from a nested control. Keel's nested rule (boundaryOf / isInstanceRoot) stops that. This case
+// records that difference and does not change the rule.
+test('NAVIGATION-TREE-012 (b) a nested navigation tree inside a row keeps its own route, and the outer tree does not move past it', async () => {
+    const html = `<ui-navigation-tree aria-label="Outer">
+      <div data-ui-part="item" data-ui-key="intro"><a data-ui-part="link" href="/intro">Introduction</a>
+        <ui-navigation-tree aria-label="Inner"><div data-ui-part="item" data-ui-key="inner-a"><a data-ui-part="link" href="/inner-a">Inner A</a></div></ui-navigation-tree>
+      </div>
+      <div data-ui-part="item" data-ui-key="guides">Guides ${TOGGLE_BUTTON}</div>
+      <div data-ui-part="group" data-ui-owner="guides"><div data-ui-part="item" data-ui-key="setup"><a data-ui-part="link" href="/setup">Setup</a></div></div>
+    </ui-navigation-tree>`;
+    await mount(html, { options: { selectedRoute: '/intro' } });
+    await ev(() => document.querySelector('#fixture ui-navigation-tree ui-navigation-tree').setAttribute('selected-route', '/inner-a'));
+    await flush();
+    expect(await ev(() => document.querySelector('#fixture [data-ui-key="inner-a"] [data-ui-part="link"]').getAttribute('aria-current'))).toBe('page');
+    expect(await linkAttr('intro', 'aria-current')).toBe('page');
+    // The outer tree does not count the nested rows as its own: only its `intro` row is in its structure.
+    expect(await ev(() => window.__navKit.box().querySelectorAll(':scope > [data-ui-part="item"]').length)).toBe(2);
+    // Keel difference: Down from the nested link is kept by the nested tree (one row, so it stays), and the outer tree does not
+    // move focus to `guides`. The source would move to the next row here.
+    await ev(() => document.querySelector('#fixture [data-ui-key="inner-a"] [data-ui-part="link"]').focus());
+    await press('ArrowDown');
+    expect(await activeKey()).toBe('inner-a');
+});
+
+test('NAVIGATION-TREE-012 (c) destroy removes only the attributes the controller wrote and keeps the host ones', async () => {
     await mount(`<div id="direct"><div data-ui-part="item" data-ui-key="intro" data-host="kept"><a data-ui-part="link" href="/intro">Intro</a></div></div>`, {});
     const result = await ev(() => {
         const root = document.querySelector('#direct');
@@ -603,17 +629,39 @@ test('NAVIGATION-TREE-012 (b) destroy removes only the attributes the controller
 // ---------------------------------------------------------------------------
 // NAVIGATION-TREE-013 Independent cases run again on the same page, and the shared baseline holds
 // ---------------------------------------------------------------------------
-test('NAVIGATION-TREE-013 (a) the route marker of a fixture is the same on a second mount of the same markup', async () => {
+// NAVIGATION-TREE-013: two independent sequences, run on one page in a fixed order and in the reverse order (DATE-PICKER-015).
+const SEQUENCE_013 = {
+    // A: a route is set on a fresh tree, and its markers are right.
+    A: async () => {
+        await mount(nav(''), { options: { selectedRoute: '/api/reference', defaultExpandedKeys: ['guides', 'api'] } });
+        expect(await currentKeys()).toEqual(['reference']);
+        expect(await ancestorKeys()).toEqual(['guides', 'api']);
+    },
+    // B: a plain tree with no route has no markers, and a pointer toggle still works.
+    B: async () => {
+        await mount(nav(''), { options: {} });
+        expect(await currentKeys()).toEqual([]);
+        expect(await ancestorKeys()).toEqual([]);
+        expect(await ev(() => document.querySelectorAll('#fixture [aria-current]').length)).toBe(0);
+        await pointerPress(page(), toggleOf('guides'));
+        expect(await attr('guides', 'aria-expanded')).toBe('true');
+    },
+};
+for (const [name, order] of [
+    ['fixed order A, B, A, B', ['A', 'B', 'A', 'B']],
+    ['reverse order B, A, B, A', ['B', 'A', 'B', 'A']],
+]) {
+    test(`NAVIGATION-TREE-013 (${name === 'fixed order A, B, A, B' ? 'a' : 'b'}) ${name} on one page leaves no state from one sequence in the next`, async () => {
+        for (const step of order) {
+            await SEQUENCE_013[step]();
+        }
+    });
+}
+
+test('NAVIGATION-TREE-013 (c) the same markup mounted twice gives the same markers', async () => {
     await mount(nav(''), { options: { selectedRoute: '/api/reference', defaultExpandedKeys: ['guides', 'api'] } });
     const first = [await currentKeys(), await ancestorKeys()];
     await mount(nav(''), { options: { selectedRoute: '/api/reference', defaultExpandedKeys: ['guides', 'api'] } });
     expect([await currentKeys(), await ancestorKeys()]).toEqual(first);
     expect(first).toEqual([['reference'], ['guides', 'api']]);
-});
-
-test('NAVIGATION-TREE-013 (b) the same case run after a route case leaves no marker behind', async () => {
-    await mount(nav(''), { options: {} });
-    expect(await currentKeys()).toEqual([]);
-    expect(await ancestorKeys()).toEqual([]);
-    expect(await ev(() => document.querySelectorAll('#fixture [aria-current]').length)).toBe(0);
 });
