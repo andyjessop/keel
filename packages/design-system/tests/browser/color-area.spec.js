@@ -399,10 +399,17 @@ test("COLOR-AREA-007 a drag produces several changes and exactly one commit with
 test("COLOR-AREA-007 a cancelled drag commits once with reason cancel and no further commit on release", async () => {
   await suite.mount(areaMarkup({ defaultValue: "#808080" }), async (fixture) => fixture.evaluate(logEvents));
   const b = await boxOf("c", "area");
-  await pointerPressAt(page(), b.x + b.width * 0.5, b.y + b.height * 0.5, { release: false });
   await page().evaluate(() => {
-    document.querySelector('[data-ui-part="area"]').dispatchEvent(new PointerEvent("pointercancel", { pointerId: 1, bubbles: true }));
+    window.__capture = null;
+    document.addEventListener("gotpointercapture", (event) => { window.__capture = { target: event.target, id: event.pointerId }; }, true);
   });
+  await pointerPressAt(page(), b.x + b.width * 0.5, b.y + b.height * 0.5, { release: false });
+  await expect.poll(() => page().evaluate(() => window.__capture !== null)).toBe(true);
+  await page().evaluate(() => {
+    const { target, id } = window.__capture;
+    target.dispatchEvent(new PointerEvent("pointercancel", { pointerId: id, bubbles: true, composed: true }));
+  });
+  await expect.poll(async () => typed((await snapshot("c")).log, "ui-value-commit").length).toBe(1);
   await page().mouse.up();
   const state = await snapshot("c");
   expect(typed(state.log, "ui-value-commit").map((c) => c.reason)).toEqual(["cancel"]);
