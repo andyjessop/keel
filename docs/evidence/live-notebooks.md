@@ -78,5 +78,5 @@ Run on 1 December 2026 at `497d3d0` against a fresh local Worker (`wrangler dev 
 | Mel creates "From Mel" in the owner's notebook (HTTP) | Owner's rendered list showed "From Mel" and revision 2 with no reload (a page marker survived, URL still `/notes`) |
 | Mel's socket opens | One snapshot at r2 containing "From Mel" |
 | Owner clicks "Remove Mel" | Owner's page moved to r3 and Mel left the member list; Mel's socket closed `4003 access revoked` with no frame after r2 |
-| Owner creates "After removal" | Owner's page showed it live at r4; Mel received nothing |
+| Owner creates "After removal" | Owner's list showed it with no reload (revision number not read); Mel received nothing |
 | Mel reconnects; reads the notebook and her own earlier note over HTTP | Socket closed `4003 no access` without a frame; both reads `404 not_found` |
