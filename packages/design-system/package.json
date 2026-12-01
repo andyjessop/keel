@@ -488,6 +488,16 @@
       "types": "./src/elements/table.ts",
       "@workspace/source": "./src/elements/table.ts",
       "default": "./src/elements/table.ts"
+    },
+    "./behaviours/color-swatch-picker": {
+      "types": "./src/behaviours/color-swatch-picker/index.ts",
+      "@workspace/source": "./src/behaviours/color-swatch-picker/index.ts",
+      "default": "./src/behaviours/color-swatch-picker/index.ts"
+    },
+    "./elements/color-swatch-picker": {
+      "types": "./src/elements/color-swatch-picker.ts",
+      "@workspace/source": "./src/elements/color-swatch-picker.ts",
+      "default": "./src/elements/color-swatch-picker.ts"
     }
   },
   "files": [

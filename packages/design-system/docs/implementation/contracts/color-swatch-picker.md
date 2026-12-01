@@ -132,3 +132,7 @@ Evidence gaps (not verified, stated plainly):
 - Typeahead is tested for one letter per fixture, not for repeated typing.
 - Grid geometry uses inline items in a table cell, as the listbox spec does. Its row and column rules are the listbox's.
 - Not verified: the orchestrator's shared suite gates (`check:registration`, `check:suite`), the package `exports` entries, and a deployed or React-adapter run.
+
+## Orchestrator review (revision 1)
+
+- Accepted: D-3 (duplicate normalised colours rejected, brief policy), D-4 (invalid values and `null` are refused with a TypeError, consistent with Keel's option validation and D-038; the source's types admit no `null`), D-6, D-11, D-13 and D-14 as recorded.

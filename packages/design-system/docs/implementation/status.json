@@ -249,7 +249,7 @@
       "implementationBase": "2257bb8"
     },
     "color-swatch-picker": {
-      "state": "running",
+      "state": "integrated",
       "taskId": null,
       "attemptId": "color-swatch-picker-1",
       "contractSha256": null,
@@ -260,7 +260,7 @@
         "listbox"
       ],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "3eb4fc0",
       "integrationCommit": null,
       "evidence": []
     },
