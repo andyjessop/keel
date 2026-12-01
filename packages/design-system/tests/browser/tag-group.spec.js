@@ -17,7 +17,7 @@ const suite = componentFile(test, {
   verifyReleased: expectReleased,
 });
 
-const EVENTS = ["ui-value-request", "ui-value-change", "ui-remove-request", "ui-navigate-request"];
+const EVENTS = ["ui-value-request", "ui-value-change", "ui-remove-request", "ui-navigate-request", "ui-action"];
 
 const page = () => suite.page;
 const group = (n = 0) => page().locator("#fixture ui-tag-group").nth(n);
@@ -32,20 +32,23 @@ const label = (key) => key.charAt(0).toUpperCase() + key.slice(1);
  * Plain markup for a tag group. `links` are keys whose tag has a link part (linkHref `#link-<key>`).
  * `disabled` keys carry the host-owned `data-ui-disabled` marker. Attributes go on the host element.
  */
-function groupHtml(keys = ["alice", "bob", "carol"], { attrs = "", removable = true, links = [], disabled = [], label: withLabel = true, empty = false, description = false, buttons = true, id = "group" } = {}) {
+function groupHtml(keys = ["alice", "bob", "carol"], { attrs = "", removable = true, links = [], disabled = [], actions = [], error = null, label: withLabel = true, empty = false, description = false, buttons = true, id = "group" } = {}) {
   const items = keys.map((key) => {
     const text = links.includes(key)
       ? `<a data-ui-part="link" href="#link-${key}">${label(key)}</a>`
       : label(key);
     const dis = disabled.includes(key) ? " data-ui-disabled" : "";
+    const act = actions.includes(key) ? " data-ui-action" : "";
     const button = buttons ? ` <button type="button" data-ui-part="remove">Remove</button>` : "";
-    return `<span data-ui-part="item" data-ui-key="${key}"${dis}>${text}${button}</span>`;
+    return `<span data-ui-part="item" data-ui-key="${key}"${dis}${act}>${text}${button}</span>`;
   }).join("");
   const labelPart = withLabel ? `<span data-ui-part="label" id="${id}-label">Recipients</span>` : "";
   const descriptionPart = description ? `<span data-ui-part="description" id="${id}-desc">Pick recipients</span>` : "";
   const emptyPart = empty ? `<span data-ui-part="empty" hidden>No recipients</span>` : "";
+  // error: "shown" renders a referenced error part, "hidden" a hidden one, "noid" one without an id.
+  const errorPart = error === null ? "" : `<span data-ui-part="error"${error === "hidden" ? " hidden" : ""}${error === "noid" ? "" : ` id="${id}-error"`}>Choose at least one</span>`;
   const removing = removable ? "allows-removing" : "";
-  return `<ui-tag-group id="${id}" ${removing} ${attrs}>${labelPart}<div data-ui-part="list">${items}</div>${descriptionPart}${emptyPart}</ui-tag-group>`;
+  return `<ui-tag-group id="${id}" ${removing} ${attrs}>${labelPart}<div data-ui-part="list">${items}</div>${descriptionPart}${errorPart}${emptyPart}</ui-tag-group>`;
 }
 
 /** Record every request and change event the group dispatches. The listener is removed with the case. */
@@ -631,4 +634,179 @@ test("TAG-GROUP-013 (reverse order) a Delete after a previous case's group was r
   await item("alice").focus();
   await page().keyboard.press("Delete");
   expect((await requests()).length).toBe(1);
+});
+
+// ---------------------------------------------------------------------------
+// TAG-GROUP-101: keyboard navigation beyond the arrows: Home, End, PageUp, PageDown, right-to-left and typeahead
+// Source: useSelectableCollection.ts lines 427 to 436 (PageDown, PageUp, Home, End) with ListKeyboardDelegate page moves
+// (clamped to the ends of a single row); useTagGroup.ts lines 109 and 115 (direction); useTypeSelect.ts lines 73 to 81.
+// ---------------------------------------------------------------------------
+
+test("TAG-GROUP-101 (Home) Home moves focus to the first enabled tag", async () => {
+  await suite.mount(groupHtml());
+  await item("carol").focus();
+  await page().keyboard.press("Home");
+  expect(await focusedKey()).toBe("alice");
+});
+
+test("TAG-GROUP-101 (End) End moves focus to the last enabled tag, skipping a disabled last tag", async () => {
+  await suite.mount(groupHtml(["alice", "bob", "carol"], { disabled: ["carol"] }));
+  await item("alice").focus();
+  await page().keyboard.press("End");
+  expect(await focusedKey()).toBe("bob");
+});
+
+test("TAG-GROUP-101 (PageDown, PageUp) the page keys clamp to the last and first tag of a single row", async () => {
+  await suite.mount(groupHtml());
+  await item("alice").focus();
+  await page().keyboard.press("PageDown");
+  expect(await focusedKey()).toBe("carol");
+  await page().keyboard.press("PageUp");
+  expect(await focusedKey()).toBe("alice");
+});
+
+test("TAG-GROUP-101 (right-to-left) in a dir=rtl group ArrowLeft moves forward and ArrowRight moves back", async () => {
+  await suite.mount(`<div dir="rtl">${groupHtml()}</div>`);
+  await item("alice").focus();
+  await page().keyboard.press("ArrowLeft");
+  expect(await focusedKey()).toBe("bob");
+  await page().keyboard.press("ArrowRight");
+  expect(await focusedKey()).toBe("alice");
+});
+
+test("TAG-GROUP-101 (typeahead) a printable key moves focus to the next tag whose text starts with it", async () => {
+  await suite.mount(groupHtml());
+  await item("alice").focus();
+  await page().keyboard.press("c");
+  expect(await focusedKey()).toBe("carol");
+});
+
+test("TAG-GROUP-101 (typeahead, wraps) a second key searches forward from the focused tag and wraps round", async () => {
+  await suite.mount(groupHtml());
+  await item("carol").focus();
+  await page().keyboard.press("b");
+  expect(await focusedKey()).toBe("bob");
+});
+
+// ---------------------------------------------------------------------------
+// TAG-GROUP-102: select all and Escape from the keyboard
+// Source: useSelectableCollection.ts lines 350 to 357 (Ctrl/Cmd+A selects all only when multiple) and lines 365 onward
+// (Escape clears selection when escapeKeyBehavior is clearSelection, useTagGroup.ts lines 76 to 78).
+// ---------------------------------------------------------------------------
+
+test("TAG-GROUP-102 (select all) Ctrl+A selects every tag in a multiple group", async () => {
+  await suite.mount(groupHtml(["alice", "bob", "carol"], { attrs: 'selection-mode="multiple"' }));
+  await item("bob").focus();
+  await page().keyboard.press("Control+a");
+  for (const key of ["alice", "bob", "carol"]) expect(await ariaSelected(key)).toBe("true");
+});
+
+test("TAG-GROUP-102 (select all, single) Ctrl+A does nothing in a single-selection group", async () => {
+  await suite.mount(groupHtml(["alice", "bob"], { attrs: 'selection-mode="single"' }));
+  await item("bob").focus();
+  await page().keyboard.press("Control+a");
+  expect(await selectedKeys()).toEqual([]);
+});
+
+test("TAG-GROUP-102 (escape) Escape clears the selection and reports one change with reason escape", async () => {
+  await suite.mount(groupHtml(["alice", "bob", "carol"], { attrs: 'selection-mode="multiple"' }));
+  await recordEvents();
+  await item("alice").focus();
+  await page().keyboard.press("Space");
+  await page().keyboard.press("ArrowRight");
+  await page().keyboard.press("Space");
+  await page().keyboard.press("Escape");
+  expect(await selectedKeys()).toEqual([]);
+  const changes = (await eventsSeen()).filter((entry) => entry.type === "ui-value-change" && entry.detail.reason === "escape");
+  expect(changes).toHaveLength(1);
+});
+
+test("TAG-GROUP-102 (escape none) with escape-key-behavior none, Escape keeps the selection", async () => {
+  await suite.mount(groupHtml(["alice", "bob"], { attrs: 'selection-mode="multiple" escape-key-behavior="none"' }));
+  await item("alice").focus();
+  await page().keyboard.press("Space");
+  await page().keyboard.press("Escape");
+  expect(await selectedKeys()).toEqual(["alice"]);
+});
+
+// ---------------------------------------------------------------------------
+// TAG-GROUP-103: onAction. A tag marked data-ui-action emits ui-action on activation (grid-list action rule, D-046).
+// Source: TagProps.onAction; useSelectableItem press interpretation (collection-model interpretPress).
+// ---------------------------------------------------------------------------
+
+test("TAG-GROUP-103 (keyboard) Enter on an action tag emits one ui-action with reason keyboard and selects nothing", async () => {
+  await suite.mount(groupHtml(["alice", "bob"], { actions: ["alice"], attrs: 'selection-mode="multiple"' }));
+  await recordEvents();
+  await item("alice").focus();
+  await page().keyboard.press("Enter");
+  const actions = (await eventsSeen()).filter((entry) => entry.type === "ui-action").map((entry) => ({ key: entry.detail.key, reason: entry.detail.reason }));
+  expect(actions).toEqual([{ key: "alice", reason: "keyboard" }]);
+  expect(await selectedKeys()).toEqual([]);
+});
+
+test("TAG-GROUP-103 (pointer) a pointer click on an action tag emits ui-action with reason pointer", async () => {
+  await suite.mount(groupHtml(["alice", "bob"], { actions: ["alice"] }));
+  await recordEvents();
+  await pressTag("alice");
+  const actions = (await eventsSeen()).filter((entry) => entry.type === "ui-action").map((entry) => ({ key: entry.detail.key, reason: entry.detail.reason }));
+  expect(actions).toEqual([{ key: "alice", reason: "pointer" }]);
+});
+
+test("TAG-GROUP-103 (plain tag) Enter on a tag without an action selects it and emits no ui-action", async () => {
+  await suite.mount(groupHtml(["alice", "bob"], { attrs: 'selection-mode="multiple"' }));
+  await recordEvents();
+  await item("bob").focus();
+  await page().keyboard.press("Enter");
+  expect(await selectedKeys()).toEqual(["bob"]);
+  expect((await eventsSeen()).filter((entry) => entry.type === "ui-action")).toEqual([]);
+});
+
+// ---------------------------------------------------------------------------
+// TAG-GROUP-104: shouldSelectOnPressUp. Source: useTagGroup.ts lines 63 to 64; the press is interpreted by interpretPress.
+// ---------------------------------------------------------------------------
+
+test("TAG-GROUP-104 (default) a pointer press selects on press start, before the button is released", async () => {
+  await suite.mount(groupHtml(["alice", "bob"], { attrs: 'selection-mode="multiple"' }));
+  const box = await item("alice").boundingBox();
+  await pointerPressAt(page(), box.x + 3, box.y + box.height / 2, { release: false });
+  expect(await selectedKeys()).toEqual(["alice"]);
+  await page().mouse.up();
+});
+
+test("TAG-GROUP-104 (select-on-press-up) a pointer press selects only on release, and one request is made", async () => {
+  await suite.mount(groupHtml(["alice", "bob"], { attrs: 'selection-mode="multiple" select-on-press-up' }));
+  await recordEvents();
+  const box = await item("alice").boundingBox();
+  await pointerPressAt(page(), box.x + 3, box.y + box.height / 2, { release: false });
+  expect(await selectedKeys()).toEqual([]);
+  await page().mouse.up();
+  await expect(item("alice")).toHaveAttribute("aria-selected", "true");
+  const requestsMade = (await eventsSeen()).filter((entry) => entry.type === "ui-value-request");
+  expect(requestsMade).toHaveLength(1);
+});
+
+// ---------------------------------------------------------------------------
+// TAG-GROUP-105: the error part. Named by its part marker and referenced by the list's aria-describedby, as useField
+// does (useField.ts lines 52 to 57: description, then error, each referenced when rendered).
+// ---------------------------------------------------------------------------
+
+test("TAG-GROUP-105 (described) a rendered error part is referenced after the description", async () => {
+  await suite.mount(groupHtml(["alice"], { description: true, error: "shown" }));
+  expect(await list().getAttribute("aria-describedby")).toBe("group-desc group-error");
+  await expect(page().locator('#fixture [data-ui-part="error"]')).toHaveText("Choose at least one");
+});
+
+test("TAG-GROUP-105 (hidden) a hidden error part is not referenced", async () => {
+  await suite.mount(groupHtml(["alice"], { error: "hidden" }));
+  expect(await list().getAttribute("aria-describedby")).toBe(null);
+});
+
+test("TAG-GROUP-105 (generated id) an error part without an id receives one, and the list references it", async () => {
+  await suite.mount(groupHtml(["alice"], { error: "noid" }));
+  const result = await page().evaluate(() => {
+    const error = document.querySelector('#fixture [data-ui-part="error"]');
+    return { id: error.id, described: document.querySelector("#fixture [data-ui-part=\"list\"]").getAttribute("aria-describedby") };
+  });
+  expect(result.id).not.toBe("");
+  expect(result.described).toBe(result.id);
 });

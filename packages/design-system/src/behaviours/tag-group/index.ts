@@ -35,6 +35,7 @@ import {
     type PointerKind,
     type SelectionState,
     clearAfter,
+    interpretPress,
     isInert,
     isSelectable,
     isSelected,
@@ -52,7 +53,7 @@ import { attachPress, type ActivationDetail, type PressDetail, type PressHandle 
 import { projectTokens } from '../../internal/state';
 import type { Scope } from '../../internal/scope';
 import { tagStringsFor, type TagStringTable } from './strings';
-import type { NavigateDetail, RemoveReason, RemoveRequest, SelectionChange, SelectionReason, SelectionRequest, TagGroupHandle, TagGroupMessages, TagGroupOptions } from './types';
+import type { ActionReason, NavigateDetail, RemoveReason, RemoveRequest, SelectionChange, SelectionReason, SelectionRequest, TagGroupHandle, TagGroupMessages, TagGroupOptions } from './types';
 
 export type * from './types';
 
@@ -69,6 +70,8 @@ interface Model {
     readonly options: ModelOptions;
     readonly behavior: SelectionBehavior;
     readonly allowsRemoving: boolean;
+    /** `shouldSelectOnPressUp`: a pointer selects on release (click) rather than on press start. */
+    readonly pressUp: boolean;
     readonly escape: 'clearSelection' | 'none';
     readonly controlled: boolean;
     readonly selection: Selection;
@@ -102,7 +105,7 @@ type TagEvent =
     | { readonly type: 'FOCUS'; readonly key: string | null }
     | { readonly type: 'FOCUS_TO'; readonly key: string }
     | { readonly type: 'MOVE'; readonly move: Move }
-    | { readonly type: 'PRESS'; readonly key: string; readonly pointerType: PointerKind; readonly mods: Modifiers; readonly reason: SelectionReason }
+    | { readonly type: 'PRESS'; readonly key: string; readonly pointerType: PointerKind; readonly mods: Modifiers; readonly phase: 'start' | 'press'; readonly keyName?: string; readonly originalEvent?: Event }
     | { readonly type: 'ANSWER_SELECTION'; readonly accepted: boolean; readonly next: SelectionState; readonly reason: SelectionReason }
     | { readonly type: 'SELECT_ALL' }
     | { readonly type: 'ESCAPE' }
@@ -116,7 +119,8 @@ type Effect =
     | { readonly type: 'select'; readonly next: SelectionState; readonly reason: SelectionReason; readonly originalEvent?: Event }
     | { readonly type: 'commit'; readonly change: SelectionChange }
     | { readonly type: 'remove'; readonly id: number; readonly keys: string[]; readonly reason: RemoveReason; readonly originalEvent?: Event }
-    | { readonly type: 'activate'; readonly key: string };
+    | { readonly type: 'activate'; readonly key: string }
+    | { readonly type: 'action'; readonly key: string; readonly pointerType: PointerKind; readonly mods: Modifiers; readonly originalEvent?: Event };
 
 type Step2 = Step<State, Context, Effect>;
 
@@ -213,10 +217,18 @@ const machine = defineMachine<State, Context, TagEvent, Effect>({
             if (!present(c, e.key)) return ignore(s, 'The tag has been removed');
             const policy = itemPolicy(policyOf(c), e.key);
             if (policy.inert) return ignore(s, 'The tag is disabled');
-            const next = resolveSelect(policyOf(c), c.sel, e.key, e.pointerType, e.mods, policy.isLink);
+            // The shared press interpretation decides whether this step selects, acts or does nothing (source useSelectableItem).
+            const intent = interpretPress(policy, { pressUp: c.model.pressUp, differentOrigin: false }, {
+                phase: e.phase,
+                pointerType: e.pointerType,
+                key: e.keyName,
+                hadPrimary: policy.hasPrimaryAction,
+            });
+            const next = intent === 'select' ? resolveSelect(policyOf(c), c.sel, e.key, e.pointerType, e.mods, policy.isLink) : c.sel;
             const effects: Effect[] = [];
             if (c.focusedKey !== e.key || s.state === 'awaiting-collection') effects.push({ type: 'focus', key: e.key });
-            if (next !== c.sel) effects.push({ type: 'select', next, reason: e.reason });
+            if (intent === 'action' && policy.hasAction) effects.push({ type: 'action', key: e.key, pointerType: e.pointerType, mods: e.mods, ...(e.originalEvent ? { originalEvent: e.originalEvent } : {}) });
+            if (next !== c.sel) effects.push({ type: 'select', next, reason: reasonOf(e.pointerType) });
             const focusedContext: Context = { ...c, focusedKey: e.key, pending: s.state === 'awaiting-collection' ? null : c.pending };
             const state: State = s.state === 'awaiting-collection' ? 'ready' : s.state;
             return accept(state, focusedContext, ...effects);
@@ -297,6 +309,7 @@ function modelOf(options: TagGroupOptions): Model {
         },
         behavior,
         allowsRemoving: !!options.allowsRemoving,
+        pressUp: !!options.shouldSelectOnPressUp,
         escape: options.escapeKeyBehavior ?? 'clearSelection',
         controlled,
         selection: toSelection(controlled ? options.selectedKeys : options.defaultSelectedKeys),
@@ -335,7 +348,8 @@ function scanList(list: HTMLElement, ownedDisabled: WeakSet<Element>): Scanned {
             section: null,
             rendered: !item.element.hidden,
             isLink: item.element.querySelector(LINK) !== null,
-            hasActionAttribute: false,
+            // A tag marked `data-ui-action` acts when pressed (grid-list's action marker, D-046 `ui-action`).
+            hasActionAttribute: item.element.hasAttribute('data-ui-action'),
         });
         labels.set(item.key, labelOf(item.element));
         elements.set(item.key, item.element);
@@ -391,11 +405,10 @@ export function attachTagGroup(root: HTMLElement, initial: TagGroupOptions = {})
             // remove button or a link belong to that control.
             accepts: (event: Event) => !(event instanceof KeyboardEvent) && !insideControl(event.target, el),
             onPhase: (detail: PressDetail) => {
-                if (detail.phase === 'start' && detail.pointerType === 'mouse') send({ type: 'PRESS', key, pointerType: 'mouse', mods: modsOf(detail), reason: 'pointer' });
+                if (detail.phase === 'start') send({ type: 'PRESS', key, pointerType: detail.pointerType, mods: modsOf(detail), phase: 'start' });
             },
             onActivate: (detail: ActivationDetail) => {
-                if (detail.pointerType === 'mouse' || detail.pointerType === 'keyboard') return;
-                send({ type: 'PRESS', key, pointerType: detail.pointerType, mods: modsOf(detail.originalEvent), reason: reasonOf(detail.pointerType) });
+                send({ type: 'PRESS', key, pointerType: detail.pointerType, mods: modsOf(detail.originalEvent), phase: 'press', originalEvent: detail.originalEvent });
             },
         });
         bindings.set(key, { element: el, scope, press });
@@ -420,6 +433,8 @@ export function attachTagGroup(root: HTMLElement, initial: TagGroupOptions = {})
         const labelEl = optionalPart(root, 'label');
         const descEl = optionalPart(root, 'description');
         if (descEl && !descEl.id) life.attr(descEl, 'id', generateId(doc, 'tag-group'));
+        const errorEl = optionalPart(root, 'error');
+        if (errorEl && !errorEl.id) life.attr(errorEl, 'id', generateId(doc, 'tag-group'));
         const emptyEl = optionalPart<HTMLElement>(root, 'empty');
         const strings = messages();
         setText(description, strings.removeDescription);
@@ -434,7 +449,8 @@ export function attachTagGroup(root: HTMLElement, initial: TagGroupOptions = {})
             if (!labelEl.id) life.attr(labelEl, 'id', generateId(doc, 'tag-group'));
             life.tokens(list, 'aria-labelledby', [labelEl.id]);
         } else life.tokens(list, 'aria-labelledby', []);
-        life.tokens(list, 'aria-describedby', [descEl ? descEl.id : null]);
+        // Source useTagGroup.ts line 120 and useField.ts lines 52 to 57: description, then error, each referenced when rendered.
+        life.tokens(list, 'aria-describedby', [descEl && !descEl.hidden ? descEl.id : null, errorEl && !errorEl.hidden ? errorEl.id : null]);
         projectTokens(life, list, [count === 0 && 'empty']);
         if (emptyEl) life.attr(emptyEl, 'hidden', count > 0 ? '' : null);
 
@@ -497,6 +513,23 @@ export function attachTagGroup(root: HTMLElement, initial: TagGroupOptions = {})
             case 'activate':
                 elements.get(effect.key)?.querySelector<HTMLAnchorElement>(LINK)?.click();
                 return;
+            case 'action': {
+                const element = elements.get(effect.key);
+                if (!element) return;
+                const href = element.querySelector<HTMLAnchorElement>(LINK)?.getAttribute('href') ?? null;
+                options.onAction?.({
+                    key: effect.key,
+                    reason: reasonOf(effect.pointerType),
+                    element,
+                    href,
+                    shiftKey: effect.mods.shiftKey,
+                    ctrlKey: effect.mods.ctrlKey,
+                    metaKey: effect.mods.metaKey,
+                    altKey: effect.mods.altKey,
+                    ...(effect.originalEvent ? { originalEvent: effect.originalEvent } : {}),
+                });
+                return;
+            }
         }
     };
 
@@ -623,12 +656,16 @@ export function attachTagGroup(root: HTMLElement, initial: TagGroupOptions = {})
             e.preventDefault();
             const policy = itemPolicy(policyOf(owner.snapshot.context), key);
             if (policy.isLink) send({ type: 'ACTIVATE', key });
-            else send({ type: 'PRESS', key, pointerType: 'keyboard', mods, reason: 'keyboard' });
+            else {
+                // Enter starts a press and completes it, as the keyboard press does in source useSelectableItem.
+                send({ type: 'PRESS', key, pointerType: 'keyboard', mods, phase: 'start', keyName: 'Enter' });
+                send({ type: 'PRESS', key, pointerType: 'keyboard', mods, phase: 'press', keyName: 'Enter' });
+            }
             return;
         }
         if (e.key === ' ' && key !== null && !typeahead.active) {
             e.preventDefault();
-            send({ type: 'PRESS', key, pointerType: 'keyboard', mods, reason: 'keyboard' });
+            send({ type: 'PRESS', key, pointerType: 'keyboard', mods, phase: 'start', keyName: ' ' });
             return;
         }
         if (e.key === 'Escape') {
@@ -733,7 +770,7 @@ function modsOf(source: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean;
     return { shiftKey: source.shiftKey, ctrlKey: source.ctrlKey, metaKey: source.metaKey, altKey: source.altKey };
 }
 
-function reasonOf(pointerType: PointerKind): SelectionReason {
+function reasonOf(pointerType: PointerKind): ActionReason {
     if (pointerType === 'mouse') return 'pointer';
     if (pointerType === 'touch' || pointerType === 'pen' || pointerType === 'keyboard' || pointerType === 'virtual') return pointerType;
     return 'pointer';

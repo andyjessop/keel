@@ -14,8 +14,9 @@ export class TagGroupElement extends UiElement<TagGroupOptions, TagGroupHandle> 
         'escape-key-behavior': { key: 'escapeKeyBehavior', type: { enum: ['clearSelection', 'none'] } },
         'disallow-empty-selection': { key: 'disallowEmptySelection', type: 'boolean' },
         'allows-removing': { key: 'allowsRemoving', type: 'boolean' },
+        'select-on-press-up': { key: 'shouldSelectOnPressUp', type: 'boolean' },
     } as const;
-    static override observedSubtreeAttributes = ['data-ui-key', 'data-ui-text', 'data-ui-disabled', 'aria-disabled', 'hidden', 'disabled'];
+    static override observedSubtreeAttributes = ['data-ui-key', 'data-ui-text', 'data-ui-action', 'data-ui-disabled', 'aria-disabled', 'hidden', 'disabled'];
 
     protected readonly family = 'tag-group';
 
@@ -38,6 +39,10 @@ export class TagGroupElement extends UiElement<TagGroupOptions, TagGroupHandle> 
             },
             onRemove: (request) => emit(this, 'ui-remove-request', request),
             onNavigate: (detail) => emit(this, 'ui-navigate-request', detail),
+            // Action events are dispatched on the tag, as grid-list dispatches `ui-action` on its row.
+            onAction: (detail) => {
+                emit(detail.element, 'ui-action', detail);
+            },
         };
     }
     /** Uncontrolled selection survives disconnect and reconnect. */

@@ -10,6 +10,26 @@ export type { Selection, SelectionBehavior, SelectionMode };
 export type TagKey = string;
 export type SelectionReason = 'pointer' | 'touch' | 'pen' | 'keyboard' | 'virtual' | 'select-all' | 'escape';
 export type RemoveReason = 'keyboard' | 'pointer';
+/** Action reasons follow the collection vocabulary (decision D-046); a tag has no double-click action. */
+export type ActionReason = 'pointer' | 'touch' | 'pen' | 'keyboard' | 'virtual';
+
+/**
+ * A tag marked `data-ui-action` was activated. The element dispatches `ui-action` on the tag
+ * (source `TagProps.onAction`, grid-list `ui-action`).
+ */
+export interface ActionDetail {
+    key: TagKey;
+    reason: ActionReason;
+    /** The tag. The element dispatches `ui-action` on it. */
+    element: HTMLElement;
+    /** The `href` of the tag's link part, or null. */
+    href: string | null;
+    shiftKey: boolean;
+    ctrlKey: boolean;
+    metaKey: boolean;
+    altKey: boolean;
+    originalEvent?: Event;
+}
 
 /** Cancelable request to change the selection. `value` is `'all'` or the keys in collection order. */
 export interface SelectionRequest {
@@ -59,6 +79,8 @@ export interface TagGroupOptions {
     /** Source default `toggle` (`AriaTagGroupProps.selectionBehavior`, useTagGroup.ts line 62). */
     selectionBehavior?: SelectionBehavior;
     disallowEmptySelection?: boolean;
+    /** Source `shouldSelectOnPressUp` (useTagGroup.ts line 63 to 64): select on release rather than on press. */
+    shouldSelectOnPressUp?: boolean;
     /** Tags that cannot be selected, acted on or removed. */
     disabledKeys?: Iterable<TagKey>;
     /** Source default `clearSelection` (useTagGroup.ts line 78). Escape clears selection. */
@@ -70,6 +92,7 @@ export interface TagGroupOptions {
     onSelectionCommit?: (change: SelectionChange) => void;
     onRemove?: (request: RemoveRequest) => boolean | void;
     onNavigate?: (detail: NavigateDetail) => boolean | void;
+    onAction?: (detail: ActionDetail) => void;
 }
 
 export interface TagGroupHandle extends Controller<TagGroupOptions> {

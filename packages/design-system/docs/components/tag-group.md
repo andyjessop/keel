@@ -55,6 +55,10 @@ Without `preventDefault`, the request is accepted. The tag stays in the DOM unti
 
 Remove button labels and the keyboard hint come from the pinned React Aria translations for 34 locales. The locale is the nearest `lang` attribute, then the document's, then the browser's. Override any string with `messages`.
 
+## Actions, press timing and errors
+
+A tag marked `data-ui-action` emits `ui-action` (with `key`, `reason`, `element`, `href` and modifier keys) when activated. `select-on-press-up` makes a mouse press select on release. An `error` part is referenced from the group's description list when it is rendered, and not when it has `hidden`.
+
 ## Not included
 
-Hover and pressed states, `shouldSelectOnPressUp`, an error message part, and `onAction` are not implemented yet. See the contract for the full list.
+Hover and pressed states are not implemented yet. `aria-invalid` is not written. See the contract for the full list.
