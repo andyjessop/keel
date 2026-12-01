@@ -788,6 +788,17 @@
         "toggle-button",
         "radio-group"
       ]
+    },
+    {
+      "id": "D-078",
+      "title": "Deferred: an inline (non-overlay) menu mode",
+      "decision": "React Aria renders Menu inline under Autocomplete and also as a standalone menu. Keel's menu family is overlay-only (trigger plus popover), so an autocomplete binds only to a listbox and AUTOCOMPLETE-008 covers the listbox. An inline menu mode is a menu-family feature (virtual focus owner, no trigger, no popover) deferred to a later phase; recorded in the menu and autocomplete contracts.",
+      "authority": "orchestrator",
+      "kind": "deferral",
+      "affects": [
+        "menu",
+        "autocomplete"
+      ]
     }
   ]
 }

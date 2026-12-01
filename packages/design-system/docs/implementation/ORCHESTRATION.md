@@ -38,7 +38,6 @@ Up to five workers run at once. Test ports come from `path-map.json`; engines ru
 
 ## Follow-ups not yet done
 
-- Menu inline mode: Keel's menu exists only as an overlay, so an autocomplete cannot bind to a menu (React Aria renders Menu inline under Autocomplete). AUTOCOMPLETE-008 covers the listbox only.
 - A full verification run of the 11 integrated families (and those merged after).
 - Toggle-button-group: defer an item's remount when `selectionMode` changes inside its own request handler (contract revision 3, A-R3-2).
 - Text-field: adopt the DOM value in `PROPOSE` when uncontrolled (search-field contract revision 2, A-R2-2).
@@ -49,6 +48,7 @@ Up to five workers run at once. Test ports come from `path-map.json`; engines ru
 - TableLayout overflow parity: D-075 (Keel's behaviour kept, recorded as a difference).
 - Listbox and grid-list virtualised modes: D-076 (the `source` pattern).
 - Edge auto-scroll during a drag and the legacy React form-control exports: deferred, D-077.
+- Menu inline mode for autocomplete: deferred, D-078.
 - Legacy `lifecycle.ts`, `register.ts` and `position.ts`: removed after tree and toast migrated.
 - `docs/contracts.md` Tree, Dialog, Toast and Positioning sections: point at the new families.
 
