@@ -20,6 +20,8 @@
  *   any            --UPDATE disabled|pending--> idle (press ends, no activation)
  *   any            --DESTROY-->        stopped (listeners released)
  * POINTER_UP over the target without a prior start reports `up` only.
+ * A long press ends with a CLEAR_LONG_PRESS 100 ms after the release (a timer in the press
+ * scope), or at once on a key press, so a later activation is not suppressed as its click.
  */
 import { accept, createOwner, defineMachine, ignore, reject } from './machine';
 import type { Scope } from './scope';
@@ -115,6 +117,7 @@ type Event =
     | { type: 'BLUR' }
     | { type: 'CLICK'; event: MouseEvent }
     | { type: 'LONG_PRESS'; pointerId: number }
+    | { type: 'CLEAR_LONG_PRESS' }
     | { type: 'UPDATE'; options: PressOptions }
     | { type: 'DESTROY' };
 type Effect =
@@ -123,6 +126,7 @@ type Effect =
     | { type: 'suppress'; event: MouseEvent }
     | { type: 'track'; longPress: boolean }
     | { type: 'longpress'; detail: PressDetail }
+    | { type: 'scheduleClear' }
     | { type: 'untrack' }
     | { type: 'release' };
 
@@ -153,6 +157,16 @@ function endPress(context: Context, m: Modifiers, up: boolean): Effect[] {
     return effects;
 }
 
+/**
+ * After a long press ends, the click that the release produces is still suppressed for
+ * CLICK_WINDOW_MS, and then the suppression lapses. Source: useLongPress.ts lines 121 to 131,
+ * which removes its click listener 100 ms after pointerup. Only a long press needs a timer.
+ */
+export const CLICK_WINDOW_MS = 100;
+function clearSoon(context: Context): Effect[] {
+    return context.longPressed ? [{ type: 'scheduleClear' }] : [];
+}
+
 const pressMachine = defineMachine<State, Context, Event, Effect>({
     id: 'press',
     states: ['idle', 'pointer-inside', 'pointer-outside', 'keyboard', 'stopped'],
@@ -175,6 +189,10 @@ const pressMachine = defineMachine<State, Context, Event, Effect>({
             const ending = s.state === 'idle' ? [] : endPress(s.context, none, false);
             return accept('stopped', s.context, ...ending, { type: 'release' });
         },
+        CLEAR_LONG_PRESS: (s) =>
+            s.state === 'stopped' || s.state === 'pointer-inside'
+                ? ignore(s, 'not clearable now')
+                : accept(s.state, { ...s.context, longPressed: false }),
         POINTER_UP: (s, e) =>
             e.inside && !blocked(s.context.options)
                 ? accept(s.state, s.context, phase('up', e.pointerType, mods(e)))
@@ -203,7 +221,7 @@ const pressMachine = defineMachine<State, Context, Event, Effect>({
                 if (e.repeat) return ignore(s, 'repeat');
                 return accept(
                     'keyboard',
-                    { ...s.context, key: e.key, pointerType: 'keyboard', lastModality: 'keyboard' },
+                    { ...s.context, key: e.key, pointerType: 'keyboard', lastModality: 'keyboard', longPressed: false },
                     phase('start', 'keyboard', mods(e)),
                     phase('change', 'keyboard', mods(e), true),
                 );
@@ -220,10 +238,10 @@ const pressMachine = defineMachine<State, Context, Event, Effect>({
             POINTER_LEAVE: (s, e) => accept('pointer-outside', s.context, phase('change', s.context.pointerType, mods(e), false)),
             POINTER_UP: (s, e) =>
                 e.pointerId === s.context.pointerId
-                    ? accept('idle', { ...s.context, pointerId: null }, ...endPress(s.context, mods(e), true))
+                    ? accept('idle', { ...s.context, pointerId: null }, ...endPress(s.context, mods(e), true), ...clearSoon(s.context))
                     : ignore(s, 'another pointer'),
             POINTER_CANCEL: (s, e) =>
-                accept('idle', { ...s.context, pointerId: null, lastModality: null }, ...endPress(s.context, mods(e), false)),
+                accept('idle', { ...s.context, pointerId: null, lastModality: null }, ...endPress(s.context, mods(e), false), ...clearSoon(s.context)),
         },
         'pointer-outside': {
             POINTER_ENTER: (s, e) => accept('pointer-inside', s.context, phase('change', s.context.pointerType, mods(e), true)),
@@ -231,12 +249,12 @@ const pressMachine = defineMachine<State, Context, Event, Effect>({
                 e.pointerId === s.context.pointerId
                     ? accept('idle', { ...s.context, pointerId: null, lastModality: null }, phase('end', s.context.pointerType, mods(e)), {
                           type: 'untrack',
-                      })
+                      }, ...clearSoon(s.context))
                     : ignore(s, 'another pointer'),
             POINTER_CANCEL: (s, e) =>
                 accept('idle', { ...s.context, pointerId: null, lastModality: null }, phase('end', s.context.pointerType, mods(e)), {
                     type: 'untrack',
-                }),
+                }, ...clearSoon(s.context)),
         },
         keyboard: {
             KEY_DOWN: (s, e) => (e.repeat || e.key === s.context.key ? ignore(s, 'repeat') : ignore(s, 'another key')),
@@ -280,6 +298,8 @@ function inside(target: Element, event: PointerEvent): boolean {
  */
 export function attachPress(target: HTMLElement, scope: Scope, initial: PressOptions): PressHandle {
     const tracking = { scope: undefined as Scope | undefined };
+    // The pending end of the click window. Cancelled on release, and the scope cancels it too.
+    let cancelClear: () => void = () => undefined;
     // A tracked release is seen by the document listener first (capture phase).
     const handled = new WeakSet<globalThis.Event>();
     const owner = createOwner(
@@ -302,6 +322,10 @@ export function attachPress(target: HTMLElement, scope: Scope, initial: PressOpt
                         return;
                     case 'longpress':
                         options.longPress?.onLongPress(effect.detail);
+                        return;
+                    case 'scheduleClear':
+                        cancelClear();
+                        cancelClear = scope.timeout(() => self.send({ type: 'CLEAR_LONG_PRESS' }), CLICK_WINDOW_MS);
                         return;
                     case 'track': {
                         tracking.scope?.destroy();
@@ -352,6 +376,8 @@ export function attachPress(target: HTMLElement, scope: Scope, initial: PressOpt
                     case 'release':
                         tracking.scope?.destroy();
                         tracking.scope = undefined;
+                        cancelClear();
+                        cancelClear = () => undefined;
                         self.stop();
                         return;
                     default:
