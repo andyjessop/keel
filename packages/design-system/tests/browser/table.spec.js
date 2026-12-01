@@ -5,17 +5,25 @@
 //   real          trusted Playwright input (keyboard, mouse).
 //   sim           SIMULATION: a synthetic DOM event dispatched from page code.
 //
-// Drag and drop (TABLE-010) is covered at the end of this file (pass 2). Virtualisation (TABLE-011) is not built: it is pass 3.
-// Hierarchy (TABLE-008) and load more (TABLE-009) are covered in pass 1. TABLE-016 (full rerun) is a harness-level gap.
+// Drag and drop (TABLE-010) is covered in pass 2. Virtualisation (TABLE-011) is covered in pass 3, at the end of this file.
+// Hierarchy (TABLE-008) and load more (TABLE-009) are covered in pass 1.
 import { expect, test } from '@playwright/test';
 import { componentFile } from './support/component-file.js';
 import { expectReleased } from './support/diagnostics.js';
+import { pointerPressAt } from './support/input.js';
 
 const suite = componentFile(test, {
   entry: '/build/elements/table.js',
   tags: ['ui-table'],
   controlledClock: false,
-  styleOwnership: [{ selector: '[data-ui-part="column"]', properties: ['width'] }],
+  styleOwnership: [
+    // A static column's width is the table's (pass 1). A virtualised table's geometry belongs to its virtualizer (pass 3),
+    // which owns the same functional properties as in the virtualizer's own suite.
+    { selector: '[data-ui-part="column"]', properties: ['width'] },
+    { selector: 'ui-virtualizer, [data-ui-root]', properties: ['display', 'overflow-x', 'overflow-y', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'width', 'height'] },
+    { selector: '[data-ui-part="render-region"]', properties: ['position', 'width', 'height'] },
+    { selector: '[data-ui-key]', properties: ['position', 'display', 'top', 'left', 'right', 'width', 'height', 'overflow-x', 'overflow-y', 'z-index', 'opacity', 'transform', 'contain'] },
+  ],
   verifyReleased: expectReleased,
 });
 
@@ -482,14 +490,24 @@ test('TABLE-007 cancelling a pointer drag restores the starting width and releas
   const box = await page().locator('#fixture th[data-ui-key="name"] [data-ui-part="column-resizer"]').boundingBox();
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
-  await page().mouse.move(x, y);
-  await page().mouse.down();
-  await page().mouse.move(x + 40, y, { steps: 4 });
-  // sim: a synthetic pointercancel for the active pointer (real cancellation needs a platform event).
+  // Record the element and pointer that the controller captured, as COLOR-AREA-005 does. The simulated cancel
+  // must reach that element with that pointer id, or the controller ignores it (its END needs the pressing pointer).
   await ev(() => {
-    const resizer = document.querySelector('#fixture th[data-ui-key="name"] [data-ui-part="column-resizer"]');
-    resizer.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, bubbles: true, composed: true }));
+    window.__capture = null;
+    document.addEventListener('gotpointercapture', (event) => { window.__capture = { target: event.target, id: event.pointerId }; }, true);
   });
+  await pointerPressAt(page(), x, y, { release: false });
+  // gotpointercapture is dispatched lazily, before the next pointer event, so move one pixel to flush it.
+  await page().mouse.move(x + 1, y);
+  await expect.poll(() => ev(() => window.__capture !== null)).toBe(true);
+  await page().mouse.move(x + 40, y, { steps: 4 });
+  // sim: a synthetic pointercancel for the captured pointer (real cancellation needs a platform event).
+  await ev(() => {
+    const { target, id } = window.__capture;
+    target.dispatchEvent(new PointerEvent('pointercancel', { pointerId: id, bubbles: true, composed: true }));
+  });
+  // The cancel is committed when the controller reports the end phase; wait for it before asserting.
+  await expect.poll(async () => (await resizes()).at(-1)?.phase).toBe('end');
   await page().mouse.up();
   expect(await widthPx('name')).toBe(100);
   expect((await resizes()).at(-1).phase).toBe('end');
@@ -1071,4 +1089,428 @@ test('TABLE-010 a row with an action starts a keyboard drag only with Alt+Enter;
   expect(await ev(() => window.__actions)).toHaveLength(1);
   await press('Escape');
   expect(await dropLog()).toEqual([]);
+});
+
+// ---------------------------------------------------------------------------
+// TABLE-011: a virtualised table. The table composes the virtualizer: TableLayout mounts the rows, and the table
+// reads them through the virtualizer's own handle (its `source`). The host below is plain page code, installed once.
+// ---------------------------------------------------------------------------
+
+/** Runs in the page. Installs `window.__vt`, the host of the virtualised table fixtures. */
+async function installVirtualHost() {
+  await import('/build/elements/virtualizer.js');
+  const virtualizer = await import('/build/behaviours/virtualizer.js');
+  const table = await import('/build/behaviours/table.js');
+  const COLUMNS = [
+    { key: 'name', label: 'Name', width: 200 },
+    { key: 'size', label: 'Size', width: 150 },
+    { key: 'kind', label: 'Kind', width: 150 },
+  ];
+  const PART = { headerrow: 'header', column: 'column', row: 'row', cell: 'cell' };
+  const host = {
+    disposed: 0,
+    current: null,
+    paint(el, view) {
+      el.replaceChildren();
+      el.textContent = view.content?.text ?? '';
+      // A tall cell is an image of that height, as the virtualizer's own suite sizes its content: no inline style.
+      if (view.content?.height) {
+        const img = document.createElement('img');
+        img.alt = '';
+        img.width = 10;
+        img.height = view.content.height;
+        img.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+        el.append(img);
+      }
+    },
+    render(view) {
+      const el = document.createElement('div');
+      if (PART[view.type]) el.setAttribute('data-ui-part', PART[view.type]);
+      if (view.type === 'column' || view.type === 'cell') host.paint(el, view);
+      return el;
+    },
+    update(view, element) {
+      if (view.type === 'column' || view.type === 'cell') host.paint(element, view);
+    },
+    dispose() {
+      host.disposed += 1;
+    },
+    /** The model of `count` rows keyed `${prefix}${i}`, one cell per column. `cellHeight` makes a row's content tall. */
+    model(count, { prefix = 'r', columns = COLUMNS, cellHeight = null } = {}) {
+      const entries = [
+        { key: 'thead', type: 'tableheader', parentKey: null, level: 0, index: 0, textValue: '' },
+        { key: 'hrow', type: 'headerrow', parentKey: 'thead', level: 1, index: 0, textValue: '' },
+      ];
+      for (const [i, c] of columns.entries()) {
+        entries.push({ key: c.key, type: 'column', parentKey: 'hrow', level: 2, index: i, colIndex: i, textValue: c.label, content: { text: c.label } });
+      }
+      entries.push({ key: 'tbody', type: 'tablebody', parentKey: null, level: 0, index: 1, textValue: '' });
+      const rows = [];
+      for (let i = 0; i < count; i++) {
+        const key = `${prefix}${i}`;
+        const label = `Row ${i}`;
+        entries.push({ key, type: 'row', parentKey: 'tbody', level: 1, index: i, textValue: label });
+        columns.forEach((c, ci) => {
+          const text = ci === 0 ? label : `${c.label} ${i}`;
+          entries.push({ key: `${key}-${c.key}`, type: 'cell', parentKey: key, level: 2, index: ci, colIndex: ci, textValue: text, content: { text, height: cellHeight } });
+        });
+        rows.push({ key, text: label });
+      }
+      return { entries, rows };
+    },
+    /** The table's source: the full row order, and the virtualizer handle's own commands. */
+    sourceOf(rows, handle) {
+      return {
+        entries: () => rows,
+        reveal: (key) => handle.reveal(key),
+        refresh: () => handle.refresh(),
+        elementFor: (key) => handle.elementFor(key),
+        rectOf: (key) => handle.rectOf(key),
+        visibleRect: () => handle.visibleRect(),
+        retain: (keys) => handle.retain(keys),
+      };
+    },
+    layoutOf({ rowSize, estimatedRowSize, headerSize, columns, sticky }) {
+      const options = { headingSize: headerSize, columnWidths: new Map(columns.map((c) => [c.key, c.width])), stickyColumns: new Set(sticky) };
+      if (estimatedRowSize == null) options.rowSize = rowSize;
+      else options.estimatedRowSize = estimatedRowSize;
+      return new virtualizer.TableLayout(options);
+    },
+    /**
+     * Sets the virtualizer's options on the fixture's `#vt` element. The fixture is still detached (the harness sets
+     * options before connection), so the element has no handle yet: `attach` runs after the fixture connects.
+     */
+    mount(config, scope) {
+      const { count = 1000, prefix = 'r', columns = COLUMNS, rowSize = 48, estimatedRowSize = null, headerSize = 40, sticky = [], cellHeight = null } = config;
+      const model = host.model(count, { prefix, columns, cellHeight });
+      const root = scope.querySelector('#vt');
+      const layout = host.layoutOf({ rowSize, estimatedRowSize, headerSize, columns, sticky });
+      root.options = { layout, model: { entries: () => model.entries }, render: host.render, update: host.update, dispose: host.dispose };
+      host.pending = { model, layout, columns, rowSize, estimatedRowSize, headerSize, sticky, cellHeight, config };
+    },
+    /** Attaches the table controller to the connected virtualizer root. */
+    attach() {
+      const pending = host.pending;
+      const root = document.getElementById('vt');
+      const handle = root.handle;
+      const source = host.sourceOf(pending.model.rows, handle);
+      const tableOptions = pending.config.tableOptions ?? {};
+      const grid = table.attachTable(root, { source, selectionMode: pending.config.selectionMode ?? 'multiple', ...tableOptions });
+      host.current = { ...pending, root, handle, grid, source };
+      return host.summary();
+    },
+    /** Mounts a row and refreshes, as the table does after a reveal (virtualizer contract A-R2-4). */
+    reveal(key) {
+      const { handle } = host.current;
+      const el = handle.reveal(key);
+      handle.refresh();
+      return el;
+    },
+    /** Scrolls from the top to the end in steps, so every row is mounted, and measured, once. */
+    sweep(step = 200) {
+      const { handle, root } = host.current;
+      handle.scrollBy(0, -1000000);
+      for (let guard = 0; guard < 5000; guard++) {
+        const before = root.scrollTop;
+        handle.scrollBy(0, step);
+        if (root.scrollTop === before) break;
+      }
+    },
+    /** Destroys the table (the host owns its attachment, so it must release it before the fixture is removed). */
+    destroy() {
+      host.current?.grid.destroy();
+      host.current = null;
+    },
+    /** Replaces the model and the layout in place (both at once), and the table's source with them. */
+    replace(config = {}) {
+      const { count = 50, prefix = 'n', cellHeight = null } = config;
+      const cur = host.current;
+      const model = host.model(count, { prefix, columns: cur.columns, cellHeight });
+      const layout = host.layoutOf({ rowSize: cur.rowSize, estimatedRowSize: cur.estimatedRowSize, headerSize: cur.headerSize, columns: cur.columns, sticky: cur.sticky });
+      cur.root.options = { layout, model: { entries: () => model.entries }, render: host.render, update: host.update, dispose: host.dispose };
+      const source = host.sourceOf(model.rows, cur.handle);
+      cur.grid.update({ source, selectionMode: 'multiple' });
+      cur.source = source;
+      cur.layout = layout;
+      return host.summary();
+    },
+    /** The cell element of a body row, mounting the row first when it is not mounted. */
+    cell(key, index) {
+      const { handle } = host.current;
+      const row = handle.elementFor(key) ?? handle.reveal(key);
+      return row ? (row.children[index] ?? null) : null;
+    },
+    headerCell(key) {
+      return host.current.root.querySelector(`[data-ui-part="column"][data-ui-key="${key}"]`);
+    },
+    focused() {
+      const active = document.activeElement;
+      if (!active) return null;
+      const row = active.closest('[data-ui-part="row"]');
+      if (row) return { key: row.getAttribute('data-ui-key'), index: Array.from(row.children).indexOf(active) };
+      if (active.matches('[data-ui-part="column"]')) return { key: active.getAttribute('data-ui-key'), index: 'header' };
+      return null;
+    },
+    summary() {
+      const { root, handle, grid } = host.current;
+      return {
+        rowcount: root.getAttribute('aria-rowcount'),
+        mounted: handle.mountedKeys(),
+        focused: host.focused(),
+        selected: grid.selectedKeys === 'all' ? 'all' : grid.selectedKeys.size,
+      };
+    },
+  };
+  window.__vt = host;
+}
+
+// ---------------------------------------------------------------------------
+// TABLE-011: a virtualised table composes the virtualizer (pass 3). TableLayout mounts the rows, and the table reads them
+// through the virtualizer's handle. Each case names the virtualizer row it proves (the VIRTUALIZER id in brackets).
+// ---------------------------------------------------------------------------
+
+/** A virtualised-table case. The table is destroyed in `finally`, so the fixture is removed with nothing attached. */
+const virtualTest = (title, body) =>
+  test(title, async () => {
+    try {
+      await body();
+    } finally {
+      await ev(() => window.__vt?.destroy());
+    }
+  });
+
+/** Mounts a virtualised table in a `ui-virtualizer` root (`#vt`). Geometry: 40 px header, 48 px rows, 240 px viewport. */
+async function mountVirtual(config = {}, { viewportHeight = 240, viewportWidth = null } = {}) {
+  await ev(installVirtualHost);
+  const width = viewportWidth ? ` viewport-width="${viewportWidth}"` : '';
+  await suite.mount(`<ui-virtualizer id="vt" viewport-height="${viewportHeight}"${width}><div data-ui-part="render-region"></div></ui-virtualizer>`, async (fixture) => {
+    await fixture.evaluate((host, opts) => window.__vt.mount(opts, host), config);
+  });
+  await ev(() => window.__vt.attach());
+}
+const virtualSummary = () => ev(() => window.__vt.summary());
+/** A row or header column's box, relative to the viewport's border box. */
+const boxOf = (key, { header = false, index = null } = {}) =>
+  ev(([k, isHeader, i]) => {
+    const root = document.getElementById('vt');
+    const el = isHeader ? window.__vt.headerCell(k) : i === null ? window.__vt.current.handle.elementFor(k) : window.__vt.cell(k, i);
+    if (!el) return null;
+    const b = root.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height };
+  }, [key, header, index]);
+
+virtualTest('TABLE-011 (VIRTUALIZER-110) a 1,000-row table mounts a window and reports the full row count and each mounted row\'s place', async () => {
+  await mountVirtual({ count: 1000 });
+  const s = await virtualSummary();
+  expect(s.rowcount).toBe('1001');
+  expect(s.mounted).toContain('r0');
+  expect(s.mounted).not.toContain('r999');
+  expect(await ev(() => window.__vt.current.root.getAttribute('role'))).toBe('grid');
+  expect(await ev(() => window.__vt.headerCell('name').parentElement.getAttribute('aria-rowindex'))).toBe('1');
+  expect(await ev(() => window.__vt.current.handle.elementFor('r0').getAttribute('aria-rowindex'))).toBe('2');
+  expect(await ev(() => window.__vt.current.handle.elementFor('r0').getAttribute('role'))).toBe('row');
+});
+
+virtualTest('TABLE-011 (VIRTUALIZER-110) Control+End reveals the last row, which was not mounted, and focuses its last cell', async () => {
+  await mountVirtual({ count: 1000 });
+  expect(await ev(() => window.__vt.current.handle.elementFor('r999'))).toBeNull();
+  await ev(() => window.__vt.cell('r0', 0).focus());
+  await press('Control+End');
+  expect(await ev(() => window.__vt.focused())).toEqual({ key: 'r999', index: 2 });
+  expect(await ev(() => window.__vt.current.handle.elementFor('r999').getAttribute('aria-rowindex'))).toBe('1001');
+});
+
+virtualTest('TABLE-011 (VIRTUALIZER-110) PageDown moves to the row one viewport below, measured from the layout for rows not yet mounted', async () => {
+  await mountVirtual({ count: 1000 });
+  await ev(() => window.__vt.cell('r0', 0).focus());
+  // r0 starts 40 px down (below the header) and the viewport is 240 px, so the target edge is 280 px: r5 starts there.
+  await press('PageDown');
+  expect(await ev(() => window.__vt.focused())).toEqual({ key: 'r5', index: 0 });
+  // After r5 is shown the viewport moves, and the next edge is 240 px further: r10 starts there.
+  await press('PageDown');
+  expect(await ev(() => window.__vt.focused())).toEqual({ key: 'r10', index: 0 });
+});
+
+virtualTest('TABLE-011 (VIRTUALIZER-111) ArrowDown moves through rows that were not mounted, and each row reports its place', async () => {
+  await mountVirtual({ count: 1000 });
+  await ev(() => window.__vt.cell('r0', 1).focus());
+  for (let step = 0; step < 60; step++) await press('ArrowDown');
+  expect(await ev(() => window.__vt.focused())).toEqual({ key: 'r60', index: 1 });
+  expect(await ev(() => window.__vt.current.handle.elementFor('r60').getAttribute('aria-rowindex'))).toBe('62');
+  // Only the focused row is retained, so the row left behind is no longer mounted.
+  expect(await ev(() => window.__vt.current.handle.elementFor('r0'))).toBeNull();
+});
+
+virtualTest('TABLE-011 (VIRTUALIZER-110) a shift-click selects the range from the anchor to a row that was not mounted, by key', async () => {
+  await mountVirtual({ count: 1000 });
+  await page().locator('#vt [data-ui-key="r2"] > [data-ui-part="cell"]').nth(0).click();
+  await ev(() => window.__vt.reveal('r600'));
+  await page().locator('#vt [data-ui-key="r600"] > [data-ui-part="cell"]').nth(0).click({ modifiers: ['Shift'] });
+  const state = await ev(() => {
+    const { grid, handle } = window.__vt.current;
+    const selected = grid.selectedKeys;
+    return { size: selected.size, r2: selected.has('r2'), r300: selected.has('r300'), r600: selected.has('r600'), r601: selected.has('r601'), r300Mounted: handle.elementFor('r300') !== null };
+  });
+  expect(state).toEqual({ size: 599, r2: true, r300: true, r600: true, r601: false, r300Mounted: false });
+});
+
+virtualTest('TABLE-011 (VIRTUALIZER-111) a focused row stays mounted and focused when it scrolls out of the viewport', async () => {
+  await mountVirtual({ count: 1000 });
+  await ev(() => window.__vt.current.grid.focusKey('r10', 0));
+  await ev(() => window.__vt.current.handle.scrollBy(0, 3000));
+  const state = await ev(() => {
+    const { handle } = window.__vt.current;
+    const el = handle.elementFor('r10');
+    return { mounted: el !== null, focused: el !== null && document.activeElement === el.children[0], rowY: handle.rectOf('r10').y, visibleY: handle.visibleRect().y, r5Mounted: handle.elementFor('r5') !== null };
+  });
+  expect(state.mounted).toBe(true);
+  expect(state.focused).toBe(true);
+  // The row is now above the visible range, so it stays mounted only because it is retained.
+  expect(state.rowY).toBeLessThan(state.visibleY);
+  expect(state.r5Mounted).toBe(false);
+});
+
+virtualTest('TABLE-011 (VIRTUALIZER-104) a vertical arrow lands on the cell in the same layout column, and ArrowUp returns to the header', async () => {
+  await mountVirtual({ count: 50 });
+  await ev(() => window.__vt.headerCell('size').focus());
+  await press('ArrowDown');
+  expect(await ev(() => window.__vt.focused())).toEqual({ key: 'r0', index: 1 });
+  await press('ArrowDown');
+  await press('ArrowDown');
+  expect(await ev(() => window.__vt.focused())).toEqual({ key: 'r2', index: 1 });
+  const header = await boxOf('size', { header: true });
+  const cell = await boxOf('r2', { index: 1 });
+  expect(header.x).toBe(200);
+  expect(cell.x).toBe(header.x);
+  await press('ArrowUp');
+  await press('ArrowUp');
+  await press('ArrowUp');
+  expect(await ev(() => window.__vt.focused())).toEqual({ key: 'size', index: 'header' });
+});
+
+virtualTest('TABLE-011 (VIRTUALIZER-105) a sticky body column keeps its place while the table scrolls sideways, and the header stays at the top', async () => {
+  // The header's sticky column is not asserted: its header row clips it (TableLayout gives header rows no allowOverflow).
+  await mountVirtual({ count: 100, sticky: ['name'] }, { viewportWidth: 300 });
+  await ev(() => window.__vt.current.handle.scrollBy(150, 0));
+  expect(await boxOf('r0', { index: 0 })).toMatchObject({ x: 0 });
+  expect(await boxOf('r0', { index: 1 })).toMatchObject({ x: 50 });
+  expect(await boxOf('size', { header: true })).toMatchObject({ x: 50 });
+  await ev(() => window.__vt.current.handle.scrollBy(0, 600));
+  expect(await boxOf('size', { header: true })).toMatchObject({ y: 0 });
+});
+
+virtualTest('TABLE-011 (VIRTUALIZER-012) a row that crosses the bottom edge of the viewport is clipped by it', async () => {
+  await mountVirtual({ count: 50 });
+  // r4 starts 232 px down and is 48 px tall; the viewport is 240 px, so 8 px of it is visible.
+  const state = await ev(() => {
+    const root = document.getElementById('vt');
+    const row = window.__vt.current.handle.elementFor('r4');
+    const b = root.getBoundingClientRect();
+    const r = row.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const below = document.elementFromPoint(x, b.bottom + 2);
+    const visible = document.elementFromPoint(x, b.bottom - 2);
+    return { height: r.height, visible: b.bottom - r.top, belowInTable: root.contains(below), visibleIsRow: row.contains(visible) };
+  });
+  expect(state).toEqual({ height: 48, visible: 8, belowInTable: false, visibleIsRow: true });
+});
+
+virtualTest('TABLE-011 (VIRTUALIZER-002) estimated rows settle at the height of their tallest cell, and the scroll range settles with them', async () => {
+  await mountVirtual({ count: 200, estimatedRowSize: 30, cellHeight: 60 });
+  // Only mounted rows are measured. Each sweep mounts and measures what it passes, so the total settles once every row has
+  // been measured at one height. A tall cell is an inline image, which sits on the text baseline, so the row is the image
+  // plus the font's descent (4 px in Chromium and WebKit, 6 px in Firefox). The height is asserted as a range that the
+  // estimate (30 px) and a wrong measurement both fall outside; the total is asserted against the measured height.
+  const settled = async () => {
+    const state = await ev(() => {
+      const { handle } = window.__vt.current;
+      const heights = handle.mountedKeys().filter((key) => /^r\d+$/.test(key)).map((key) => handle.elementFor(key).getBoundingClientRect().height);
+      return { distinct: [...new Set(heights)], content: handle.contentSize().height };
+    });
+    return state.distinct.length === 1 && state.content === 40 + 200 * state.distinct[0];
+  };
+  await expect
+    .poll(async () => {
+      await ev(() => window.__vt.sweep());
+      return settled();
+    }, { timeout: 15000 })
+    .toBe(true);
+  const state = await ev(() => {
+    const { handle, root } = window.__vt.current;
+    const rowHeight = handle.elementFor('r199').getBoundingClientRect().height;
+    handle.scrollBy(0, 100000);
+    return { rowHeight, lastY: handle.rectOf('r199').y, scrollTop: root.scrollTop, maxScroll: root.scrollHeight - root.clientHeight };
+  });
+  expect(state.rowHeight).toBeGreaterThanOrEqual(60);
+  expect(state.rowHeight).toBeLessThan(80);
+  expect(state.lastY).toBe(40 + 199 * state.rowHeight);
+  expect(state.scrollTop).toBe(state.maxScroll);
+});
+
+virtualTest('TABLE-011 (VIRTUALIZER-010) a model and layout replacement that races a measurement frame leaves only the new rows mounted', async () => {
+  await mountVirtual({ count: 200, estimatedRowSize: 30, cellHeight: 60 });
+  // The scroll schedules measurement, and the replacement follows in the same task, before that frame runs.
+  await ev(() => {
+    window.__vt.current.handle.scrollBy(0, 2400);
+    window.__vt.replace({ count: 50, prefix: 'n', cellHeight: 60 });
+  });
+  // Straight after the race, only rows of the new model are mounted, and the full row count is the new one.
+  const raced = await ev(() => {
+    const { handle, root } = window.__vt.current;
+    return { mounted: handle.mountedKeys(), rowcount: root.getAttribute('aria-rowcount'), r0: handle.elementFor('r0') };
+  });
+  // Body rows are keyed r<n> (the old model) or n<n> (the new one); only the new ones may stay mounted.
+  const bodyRows = raced.mounted.filter((key) => /^[rn]\d+$/.test(key));
+  expect(bodyRows.length).toBeGreaterThan(0);
+  expect(bodyRows.every((key) => key.startsWith('n'))).toBe(true);
+  expect(raced.rowcount).toBe('51');
+  expect(raced.r0).toBeNull();
+  // Then every new row is measured, and the content settles at the new size (the image's baseline adds a few pixels, as in
+  // VIRTUALIZER-002).
+  await expect
+    .poll(async () => {
+      await ev(() => window.__vt.sweep());
+      return ev(() => {
+        const { handle } = window.__vt.current;
+        const heights = handle.mountedKeys().filter((key) => /^n\d+$/.test(key)).map((key) => handle.elementFor(key).getBoundingClientRect().height);
+        const distinct = [...new Set(heights)];
+        return distinct.length === 1 && handle.contentSize().height === 40 + 50 * distinct[0];
+      });
+    }, { timeout: 15000 })
+    .toBe(true);
+  // The sweep ends at the bottom, so the first row is mounted again before it is read.
+  await ev(() => window.__vt.reveal('n0'));
+  const rowHeight = await ev(() => window.__vt.current.handle.elementFor('n0').getBoundingClientRect().height);
+  expect(rowHeight).toBeGreaterThanOrEqual(60);
+  expect(rowHeight).toBeLessThan(80);
+  expect(await ev(() => window.__vt.current.handle.elementFor('n0').getAttribute('aria-rowindex'))).toBe('2');
+});
+
+virtualTest('TABLE-011 (VIRTUALIZER-016) two virtualised scenarios run in alternating order on one page give identical results', async () => {
+  const scenarios = {
+    reveal: async () => {
+      await mountVirtual({ count: 1000 });
+      await ev(() => window.__vt.cell('r0', 0).focus());
+      await press('Control+End');
+      return { focused: await ev(() => window.__vt.focused()), rowcount: await ev(() => window.__vt.current.root.getAttribute('aria-rowcount')) };
+    },
+    range: async () => {
+      await mountVirtual({ count: 300 });
+      await page().locator('#vt [data-ui-key="r1"] > [data-ui-part="cell"]').nth(0).click();
+      await ev(() => window.__vt.reveal('r100'));
+      await page().locator('#vt [data-ui-key="r100"] > [data-ui-part="cell"]').nth(0).click({ modifiers: ['Shift'] });
+      return ev(() => window.__vt.current.grid.selectedKeys.size);
+    },
+  };
+  const results = [];
+  for (const name of ['reveal', 'range', 'reveal', 'range']) {
+    results.push(await scenarios[name]());
+    await ev(() => window.__vt.destroy());
+    await suite.unmount();
+    await expectReleased(suite.page);
+  }
+  expect(results[2]).toEqual(results[0]);
+  expect(results[3]).toEqual(results[1]);
+  expect(results[1]).toBe(100);
 });

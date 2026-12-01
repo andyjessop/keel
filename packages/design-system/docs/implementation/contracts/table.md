@@ -1,8 +1,10 @@
-# Table implementation contract (revision 4, pass 2 of 3)
+# Table implementation contract (revision 5, pass 3 of 3)
 
 Family `table`. Tag `ui-table`. Browser file `tests/browser/table.spec.js`. Source commit `aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2`. Citations are to the pinned files: `Table.tsx` (react-aria-components/src), `packages/react-aria/src/table/*`, `packages/react-stately/src/table/*`, `packages/react-stately/src/grid/useGridState.ts`, `packages/react-stately/src/selection/*`, `packages/@react-types/table/src/index.d.ts`. Pinned files were read raw from GitHub at that commit; none was executed.
 
-**Status: passes 1 and 2 built, verified in Chromium, Firefox and WebKit (64 cases, one worker each).** Still not built: virtualisation (TABLE-011, pass 3). See section 10.
+**Status: passes 1, 2 and 3 built, verified in Chromium, Firefox and WebKit (76 cases, one worker each).** Pass 3 builds virtualisation (TABLE-011, 12 cases). The pass 3 scope is complete except one sticky-column behaviour, blocked on a shared-file change (decision 48). The virtualised-table gaps that the brief did not ask for are listed in section 11.
+
+Revision 5 changes (pass 3): a virtualised table composes the integrated virtualizer (decisions 40-48). The table keeps every row's place in the full list, so a range, a page move and a row count reach rows that are not mounted. The TABLE-007 cancel case records the pointer that the controller captured, as COLOR-AREA-005 does, and waits for the end phase before it asserts. Pass 2 is accepted as built (section 3).
 
 Revision 4 changes (pass 2): drag and drop is built (TABLE-010, decisions 34-39). Keyboard focus now reaches a body row itself, and a header row wraps (decision 8, corrected from the source). A row action follows the source's press rules and is not unwired (decision 27, corrected). The two orchestrator rulings are recorded as accepted (sections 3 and 9).
 
@@ -12,7 +14,7 @@ Revision 3 changes: the controller is rewritten on `defineMachine` and `createOw
 
 - Parts: `table`, `header` (one or more header rows), `column` (leaf header), `column-group` (header spanning columns), `column-resizer`, `row`, `cell`, `load-more`. `TableFooter` is not built.
 - Closest integrated family: `grid-list` (its focus model, its `loaderMachine` for load more, and its `ui-action` payload).
-- Dependencies: `drop-zone` and `virtualizer` are composed in passes 2 and 3.
+- Dependencies: `drop-zone` (pass 2, through the shared `dnd.ts` module, decision 34) and `virtualizer` (pass 3, decisions 40-48).
 
 ## 2. Anatomy
 
@@ -72,6 +74,16 @@ Status: **built** unless marked otherwise.
 38. **Drop target collection (built).** Targets follow the shared `dropTargets` order: the root, a before-target on the first row, and an on-target and an after-target on each row. `initialTarget` follows grid-list: a keyboard drag starts after the focused row, or after the last selected row. `targetAtPoint` uses the shared hit test. Labels come from the shared messages (`dndMessagesFor`), as grid-list's do.
 39. **Not built in pass 2.** `pointerDragSource: 'handle'` (dragging only from a handle inside the row), selection checkboxes and the drag preview. The shared module's edge auto-scroll is not used by the table, and no shared file was changed.
 
+40. **Composition (built, pass 3).** A virtualised table is a `ui-virtualizer` root: the root is the scroll viewport and the grid, the `render-region` holds the mounted views, and `TableLayout` (`src/internal/virtual.ts`) places them. The host's `render` creates the header rows, columns, body rows and cells; the table reads them through the virtualizer handle. It is attached with `attachTable(root, { source })` after the element connects, in the way listbox and grid list attach over a virtualiser root (virtualizer section 4.8, decision A-6). A static table (a `table` part) is unchanged. **Not built:** a `<ui-table>` element that takes a `source`; the composition is at behaviour level, as for listbox and grid list.
+41. **The source is fixed at attach (built).** `update` refuses a change between a static and a virtualised table (`index.ts`, `update`), because the two differ in what the grid is (a `table` part, or the viewport). Replacing the `source` object with another of the same kind is allowed.
+42. **Full row order (built).** `scanDom` takes body rows from `source.entries()`, in collection order, mounted or not. A mounted row's cells are read from the DOM. A row that is not mounted, or whose cells are not mounted yet, has one cell per leaf column at the leaf's ordinals (virtualised rows have no spans). Range selection, select-all and page moves read this full order (`selectRow`, `orderOf`), so a range reaches rows the virtualizer has not mounted.
+43. **Reveal, refresh, then focus (built).** A move, typeahead or `focusKey` to a row that is not mounted calls `source.reveal(key)`, then `source.refresh()`, then re-applies the roving stops (`revealRow`). `reveal` mounts the row in one pass, but a row's cells are nested views that mount in a later pass, so the refresh is needed (virtualizer contract A-R2-4, which assigns the refresh to the composing collection). The roving stop is applied again because a cell without a `tabindex` cannot take focus. Source for the lazy cells: `behaviours/virtualizer/index.ts:708-727` (`reveal` runs one pass unless the offset changes).
+44. **Retention of the focused row and cell (built).** Whenever focus is inside the grid, the table retains the focused row and the focused cell (`retainFocused`). The cell's key is the `data-ui-key` that the virtualizer writes on it, so no key is added to the model. Retaining the row alone is not enough: the focused cell is a nested view, and it leaves the mount with focus when it scrolls out, so focus is lost and the table's restore then scrolls the cell back into view. This is the failure VIRTUALIZER-111 is about, found and fixed in pass 3. A retain is sent only when the keys change, because a retain is a command that runs a pass.
+45. **Page moves measure from the layout (built).** In a virtualised table, PageUp and PageDown move to the row one visible height away, measured with `createListDelegate`'s `pageBelow` and `pageAbove` (`src/internal/list-delegate.ts:154`) from `rectOf` and `visibleRect`, so rows that are not mounted count (`pageTargetOf`, `MoveOptions.pageTarget` in `model.ts`). A static table keeps its row count (`PAGE = 10`, decision 8).
+46. **Row indexes (built).** In a virtualised table the grid writes `aria-rowcount` with the full row count (header rows and every body row), and each mounted row writes `aria-rowindex` with its place in that full list, header rows first (`project`). A row that is not mounted has no element, so it has no `aria-rowindex` until it is mounted, and its place is still counted. A static table writes neither. The grid-list family does the same from its `source` (`grid-list/index.ts:991` and `:1052`).
+47. **Widths, drag and drop and tree rows are not composed (gap, by decision).** Column widths belong to `TableLayout` (its `columnWidths`), so the table writes no width for a virtualised table and refuses a resize request (`requestWidth`). Drag and drop is off for a virtualised table (`draggable`). Tree rows (`data-ui-parent`), load-more rows, links and row actions in unmounted rows are not composed. The mounted rows keep the static table's rules, but no case proves them in a virtualised table.
+48. **Sticky header column is blocked on a shared file (not built).** `TableLayout.build` gives a header row (`src/internal/virtual.ts:1132`) no `allowOverflow`, so the header row is `overflow: hidden`. A sticky header column then sticks inside its own clipped box and does not move. I checked this in Chromium with a temporary `rowInfo.allowOverflow = true` on the header row: the header column then stayed at x = 0 while the next column moved to x = 50, and the change was reverted. Body sticky columns work without it, and TABLE-011's sticky case asserts only that behaviour. **Blocked on:** the one-line change in `src/internal/virtual.ts` is a shared file, so it needs the orchestrator's approval. Proposed: set `allowOverflow` on the header row as the body row already does (virtual.ts, the `rowInfo.allowOverflow = true` line for body rows).
+
 ## 4. API mapping
 
 | Source member | Keel | Attribute | Event |
@@ -97,13 +109,13 @@ Status: **built** unless marked otherwise.
 | `TableLoadMoreItem` `isLoading`, `onLoadMore` | `loading`, `onLoadMore` | `loading` | `ui-load-more` (decision 32) |
 | `TableLoadMoreItem` `direction`, `scrollOffset` | `data-ui-direction`, `scrollOffset` | `data-ui-direction`, `scroll-offset` | decision 32 |
 | `dragAndDropHooks` | `dragAndDrop` (`getItems`, `routes`, `acceptedDragTypes`, `getDropOperation`, `shouldAcceptItemDrop`, `dropActivateDelay`, `disabled`); `onDragStart`, `onDrop` and the other drag and drop callbacks | `data-ui-key` on the row | `ui-drag-start`, `ui-drag-move`, `ui-drag-end`, `ui-drop-enter`, `ui-drop-move`, `ui-drop-exit`, `ui-drop-activate`, `ui-drop` (decisions 34-39) |
-| virtualisation | not built (pass 3) | | |
+| virtualisation | `source` (`TableSource`: `entries`, `reveal`, `refresh`, `elementFor`, `rectOf`, `visibleRect`, `retain`) on a `ui-virtualizer` root (decisions 40-46) | `aria-rowcount`, `aria-rowindex` (decision 46) | | decisions 40-48 |
 
 ## 5. State machines
 
 Six flat machines in `machine.ts`, one owner each, created with `createOwner` and stopped on teardown. The transitions are pure; effects run in `index.ts` and report DOM facts by sending events.
 
-- **N (navigation)**: `outside | inside`. FOCUS moves to `inside` with the focused identity. LEAVE (focus out, or a pointer down outside) moves to `outside`. MOVE (a keyboard result) moves focus while `inside`. RESTORE (focus lost after a reorder) restores it while `inside`. Outside, a MOVE or RESTORE is ignored.
+- **N (navigation)**: `outside | inside`. In a virtualised table a MOVE or RESTORE to a row that is not mounted reveals it first (decision 43). FOCUS moves to `inside` with the focused identity. LEAVE (focus out, or a pointer down outside) moves to `outside`. MOVE (a keyboard result) moves focus while `inside`. RESTORE (focus lost after a reorder) restores it while `inside`. Outside, a MOVE or RESTORE is ignored.
 - **S (selection)**: `idle`. A change whose `changed` flag is set becomes one `request` effect, which calls the host and commits. An unchanged proposal is ignored.
 - **O (sort)**: `idle`. SORT on a sortable column becomes one `request` effect; SORT on any other column is ignored.
 - **R (resize)**: `idle | dragging`. STEP (keyboard, from the measured width, clamped to bounds; a step at a bound is ignored) emits `start`, `resize` (if accepted) and `end` within the key press. START moves to `dragging` and captures the pointer. MOVE computes a clamped width and asks the host; RESULT keeps an accepted width. END (or cancel) returns to `idle`; cancel restores the starting widths.
@@ -118,13 +130,14 @@ Destroy stops every owner and destroys every child scope. A stale sentinel repor
 - Header and body rows: `role`, `aria-selected` (selection modes only), `aria-expanded`, `aria-level`, `aria-posinset`, `aria-setsize` (tree tables only), `hidden` (collapsed descendants only).
 - Body rows: `data-ui-state` tokens `selected` and `disabled`.
 - Column headers: `role`, `aria-sort`, `data-ui-resizing` while dragging, `style.width` (leaves only, owned through `life.style`, restored on destroy).
+- Virtualised table (pass 3): the root gets `role`, `aria-multiselectable` and `aria-rowcount`; each mounted row gets `aria-rowindex`. The table writes no width there (decision 47). The virtualizer owns the geometry of every view.
 - Load-more row: `aria-busy` while `loading`.
 - Cells and resizers: `role`, `tabindex` (one tab stop; resizers are native tab stops).
 - Presses are child scopes, one per row and per sortable header column. Sentinels are child scopes, one per load-more row.
 
 ## 7. Acceptance matrix
 
-Each case is one title in `tests/browser/table.spec.js`, and each title starts with its requirement ID. **Passing in Chromium, Firefox and WebKit, one worker each: 64 cases.** The TABLE-016 scenarios are a parameterised loop of four scenarios, each run twice on one page.
+Each case is one title in `tests/browser/table.spec.js`, and each title starts with its requirement ID. **Passing in Chromium, Firefox and WebKit, one worker each: 76 cases.** The TABLE-016 scenarios are a parameterised loop of four scenarios, each run twice on one page.
 
 | Requirement | Cases | Proved | Status |
 | --- | --- | --- | --- |
@@ -134,20 +147,20 @@ Each case is one title in `tests/browser/table.spec.js`, and each title starts w
 | TABLE-004 | 9 | Arrows, with header rows wrapping (two cases: the header wrap, and a body row's focus moving onto the row); Home and End; Ctrl+Home and Ctrl+End; PageUp and PageDown; RTL; input keeps its keys; `tab` mode; typeahead (two cases) | covered for the arrow mode |
 | TABLE-005 | 3 | Sort cycle; refused sort; focus identity after reorder | covered for the sort surface |
 | TABLE-006 | 6 | Keyboard minimum bound; pointer maximum bound; DOM refusal on the resizer; controlled width not shown until supplied; a percentage and two fractions share the container; the default minimum of 75 px stops a keyboard shrink | covered for widths built in pass 1 |
-| TABLE-007 | 5 | Keyboard phases; pointer phases; cancel restores width (synthetic `pointercancel`, labelled sim); disconnect releases capture; keyboard commit once on the resizer | covered; cancel simulated |
+| TABLE-007 | 5 | Keyboard phases; pointer phases; cancel restores width (synthetic `pointercancel` at the captured element and pointer, labelled sim, waited for the end phase); disconnect releases capture; keyboard commit once on the resizer | covered; cancel simulated |
 | TABLE-008 | 4 | Collapsed branch hides its child, ArrowRight expands, child is level 2 at position 1 of 1; ArrowLeft on a child moves to the parent and ArrowLeft collapses; a collapsed selected descendant stays selected; a refused expansion keeps the branch open | covered for the tree column |
 | TABLE-009 | 2 | A visible sentinel requests one load, suppressed while loading, re-armed after the load; the load-more row is not a navigation target | covered for the end direction |
 | TABLE-010 | 6 | A pointer drag of a row onto the top of another reorders it through `ui-drop` (real mouse in Chromium and WebKit, simulated native drag in Firefox, sim); a keyboard drag: Enter, ArrowUp, Enter reorders through `ui-drop` and the host applies it; a refused drop reaches the host but changes no DOM; a stale target (its row removed mid-drag) is never delivered; Escape cancels a keyboard drag; a row with an action starts a keyboard drag only with Alt+Enter, and plain Enter performs the action | covered for reorder, refusal, cancel and stale targets; reparenting (`move`) not exercised |
-| TABLE-011 | 0 | not built (pass 3) | gap |
+| TABLE-011 | 12 | Virtualised rows through the virtualizer (decisions 40-46): counts and indexes; Control+End to an unmounted row; PageDown from layout extents; ArrowDown across unmounted rows; a shift-click range across unmounted rows; a focused row and cell kept while scrolled out; a vertical move in the same column; a sticky body column and a sticky header row; clipping at the viewport edge; estimated rows converging; a model replacement that races a measurement; two scenarios rerun on one page | covered; sticky header column blocked (decision 48) |
 | TABLE-012 | 2 | Selected and disabled tokens on rows; none on the root; `aria-sort` and `data-ui-resizing` on the column | partial |
 | TABLE-013 | 2 | Options before upgrade; complete replacement | partial |
 | TABLE-014 | 1 | Uncontrolled selection survives reconnect | partial |
 | TABLE-015 | 1 | Two instances keep separate selection | partial |
 | TABLE-016 | 4 | Four scenarios (sort, selection, resize, typeahead), each run twice on the same page with fresh markup, identical results | covered for these four |
 
-**Total: 64 cases** (2 + 4 + 13 + 9 + 3 + 6 + 5 + 4 + 2 + 6 + 2 + 2 + 1 + 1 + 4). The count is taken from the spec's titles (`grep` of `test('TABLE-`), plus the four TABLE-016 scenarios. The run passed 64 of 64 in each engine. Forbidden APIs (`skip`, `fixme`, `only`, `waitForTimeout`, `force`) do not occur.
+**Total: 76 cases** (2 + 4 + 13 + 9 + 3 + 6 + 5 + 4 + 2 + 6 + 12 + 2 + 2 + 1 + 1 + 4). The count is taken from the spec's titles (`grep` of `test('TABLE-` and `virtualTest('TABLE-`), plus the four TABLE-016 scenarios. The run passed 76 of 76 in each engine. Forbidden APIs (`skip`, `fixme`, `only`, `waitForTimeout`, `force`) do not occur.
 
-**Virtualizer rows covered: none.** Pass 3 covers them (section 10).
+**Virtualizer rows covered (pass 3).** Each TABLE-011 case names its virtualizer row in its title. Row 110 has four cases (the count and the indexes, Control+End, PageDown, and a range by key), row 111 has two (ArrowDown across unmounted rows, and a retained focus), and rows 010, 016, 104, 105, 012 and 002 have one each. Row 105 is proved for a body column and the header row only; the header column is blocked (decision 48). Rows 112 to 116 are outside this family's brief.
 
 ## 8. Implementation notes
 
@@ -169,7 +182,8 @@ So the source's effective default is `selection`. Keel follows it, and the brief
 
 - **Pass 1 (built):** the machine rewrite; spans and grouped headers (TABLE-002); row actions and links (TABLE-003); proportional, fractional and percentage widths (TABLE-006); hierarchy (TABLE-008); load more (TABLE-009); the P-2 ruling.
 - **Pass 2 (built, revision 4):** drag and drop (TABLE-010, decisions 34-39), through the shared `dnd.ts` as grid-list does, with the `drop-zone` element not nested (decision 34). Keyboard and pointer reorder, refusal with no DOM change, stale targets, and Escape. Reparenting (`move`) is wired through `routeDrop` but has no case yet. Decision 8 (the wrap and the row edge) and decision 27 (the row action) were read from the source and corrected. The two orchestrator rulings are recorded (sections 3 and 9). Edge auto-scroll stays with the shared module and is not used by the table.
-- **Pass 3: virtualisation (TABLE-011).** Composes `virtualizer`. Must cover these virtualizer rows, which revision A-R2-1 left partly covered: **110** (selection across unloaded rows), **111** (PageDown extents, arrows, focus retained while the focused row scrolls out), **010** (model or layout replacement racing a measurement frame), **016**, **104**, **105**, **012** (spatial navigation, sticky columns, clipping) and **002**. Each becomes a table case under TABLE-011 and is listed by its virtualizer row in the report.
+- **Pass 3 (built): virtualisation (TABLE-011).** Composes `virtualizer` (decisions 40-48). The 12 cases and the virtualizer rows they cover are listed in section 7. **Blocked:** the sticky header column needs the shared-file change in decision 48, which the orchestrator must approve. The virtualised gaps in section 11 are outside the brief's pass 3 scope.
+- **Pass 3 scope taken from the brief:** the merge of `components/implementation` (the lesson 8 title rule and the eight press redeliveries), the TABLE-007 Firefox cancel fix, and pass 2 accepted as built (sections 3 and 7).
 
 ## 11. Source differences and evidence gaps
 
@@ -177,6 +191,9 @@ So the source's effective default is `selection`. Keel follows it, and the brief
 - **`onRowAction`:** declared but not wired in `Table.tsx` (decision 27).
 - **Row link:** the source uses `LinkDOMProps` on `Row`; Keel uses an in-cell link part (decision 28).
 - **Horizontal wrap:** resolved in pass 2 (decision 8). Body rows do not wrap; header rows wrap within their own row. **Gap:** for grouped (multi-level) headers, the source's wrap walks the collection's key order (`findNextKey`, `GridKeyboardDelegate.ts`), and `TableCollection.ts` was not read to confirm the order; Keel wraps within the row Keel reads.
+- **Virtualised tables, pass 3:** not composed: spans, tree rows, load more, links and row actions in unmounted rows, sort and typeahead in a virtualised table (no case), PageUp (the extents are the same rule as PageDown, not separately proved), widths and resizing (decision 47), drag and drop (decision 47), and the `<ui-table>` element form (decision 40). The sticky header column is blocked (decision 48). The header's clipping is the virtualizer's `TableLayout`, not the table's.
+- **Tall cells in the virtualised cases:** a tall cell is an inline image, which sits on the text baseline. The row is the image plus the font's descent: 4 px in Chromium and WebKit, 6 px in Firefox. The cases assert the row against the image height and a range, not an exact value.
+- **TABLE-007 under load:** the cancel case failed in Firefox under load (expected 100, got 140), because the simulated `pointercancel` used a hard-coded pointer id, and the controller ignores a cancel from another pointer. The case now uses the element and pointer recorded from `gotpointercapture`. Repeated 25 times in Firefox, it passed 25 of 25. That is evidence against the old failure, not a proof under every load.
 - **Drag and drop, pass 2:** the drop-zone element is not nested (decision 34). `move` (reparenting) has no case. The stale-target check is defensive; the shared module moves a session away from a removed row (decision 37). A pointer drag in Firefox is simulated (`sim`), because Firefox delivers no trusted drag events under Playwright.
 - **Expansion keys** act on the tree cell, not the row (decision 31).
 - **Posinset and setsize** count rendered siblings only (decision 29).

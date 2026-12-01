@@ -2,7 +2,7 @@
 
 `ui-table` turns a native `<table>` into an interactive grid. It adds keyboard navigation, row selection, sort requests and column resizing. The host still renders the table and owns its rows, so the element never reorders or removes rows itself.
 
-**Status: partial.** This version covers navigation, selection, sorting, resizing, drag and drop reordering, hierarchy, load more, spans and row actions. Virtualised rows are not built yet. A static table needs no element at all: a plain `<table>` with `scope` on its headers is already accessible.
+**Status: partial.** This version covers navigation, selection, sorting, resizing, drag and drop reordering, hierarchy, load more, spans and row actions. A large table can also be virtualised (see below), with its rows mounted by a virtualizer. A static table needs no element at all: a plain `<table>` with `scope` on its headers is already accessible.
 
 ## Markup
 
@@ -71,9 +71,48 @@ The resizer is a value part, as in the source: a width request is the cancelable
 
 When the host reorders or removes rows while focus is inside the grid, the component keeps focus on the same row key. If that row is gone, focus moves to the header column. The component also re-checks itself on every DOM change inside the table, so a host does not need to call anything. Direct attachment callers can call `refresh()` on the handle to force the same check.
 
+## Virtualised tables
+
+A table with thousands of rows mounts only the rows on screen. The rows are mounted by a `ui-virtualizer`, and the table is attached to that virtualizer's root with a `source` that gives the full row order (contract decisions 40-48). The table then reads the mounted rows from the DOM, and it navigates, selects and counts over every row in the source.
+
+```js
+import '/build/elements/virtualizer.js';
+import { attachTable } from '/build/behaviours/table.js';
+import { TableLayout } from '/build/behaviours/virtualizer.js';
+
+const root = document.getElementById('results'); // a <ui-virtualizer> with a render-region
+root.options = {
+  layout: new TableLayout({ rowSize: 48, headingSize: 40, columnWidths: new Map([['name', 200]]) }),
+  model: { entries: () => entries }, // header rows, then the body rows, cells as children of rows
+  render(view, recycled) { /* create the element for view.key and its type */ },
+  dispose() {},
+};
+// After the element connects, attach the table over the same root.
+const grid = attachTable(root, {
+  selectionMode: 'multiple',
+  source: {
+    entries: () => rows, // every body row in order: { key, text, disabled? }
+    reveal: (key) => root.handle.reveal(key),
+    refresh: () => root.handle.refresh(),
+    elementFor: (key) => root.handle.elementFor(key),
+    rectOf: (key) => root.handle.rectOf(key),
+    visibleRect: () => root.handle.visibleRect(),
+    retain: (keys) => root.handle.retain(keys),
+  },
+});
+```
+
+Your `render` creates the header rows (`data-ui-part="header"`), the columns (`column` with `data-ui-key`), the body rows (`row` with `data-ui-key`) and the cells (`cell`). The table writes the roles and the state. Three things differ from a static table:
+
+- The row count and each mounted row's place are written as `aria-rowcount` and `aria-rowindex`, so a screen reader knows the size of the whole table.
+- A range selection, a page move (PageUp and PageDown measure the visible height from the layout) and a move to the last row reach rows that are not mounted. The virtualizer mounts the row first.
+- The focused row and cell stay mounted while they scroll out of view, so focus is not lost.
+
+The table does not resize columns, reorder rows or show tree rows in a virtualised table yet. Column widths belong to the layout, and a resize request is refused. A sticky header column does not stick yet, because the shared virtualizer layout clips header rows (contract decision 48).
+
 ## Not built yet
 
-- Virtualised rows through the virtualizer (pass 3).
+- Resizing, drag and drop, tree rows and load more in a virtualised table (decision 47).
 - Reparenting by drop (`routes: ['move']`) is wired but has no test yet.
 - Selection checkboxes, drag handles and the drag preview.
 - `TableFooter`.

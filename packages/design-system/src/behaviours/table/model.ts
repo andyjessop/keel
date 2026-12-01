@@ -11,8 +11,8 @@
 import { type Direction, moveForKey, moveIndex } from '../../internal/navigation';
 
 export interface GridCell {
-    /** The focus target: a body cell, a header column or a header group. */
-    readonly el: HTMLElement;
+    /** The focus target: a body cell, a header column or a header group. Null for a cell of a row that is not mounted. */
+    readonly el: HTMLElement | null;
     /** The first column ordinal the cell covers. */
     readonly start: number;
     /** How many ordinals it covers (`colspan`). */
@@ -30,7 +30,8 @@ export interface GridRow {
     readonly id: string;
     /** The host key of a body row, null for a header row. */
     readonly key: string | null;
-    readonly el: HTMLElement;
+    /** The row's element. Null for a row of a virtualised table that is not mounted. */
+    readonly el: HTMLElement | null;
     readonly header: boolean;
     readonly cells: readonly GridCell[];
     readonly disabled: boolean;
@@ -74,6 +75,11 @@ export interface MoveOptions {
     readonly ctrl: boolean;
     readonly direction: Direction;
     readonly page: number;
+    /**
+     * The row index one page away from `fromRow`, or -1 when there is none. A virtualised table measures the page from
+     * the layout, so the rows it has not mounted count too. Without it, a page is `page` rows.
+     */
+    readonly pageTarget?: (fromRow: number, forward: boolean) => number;
 }
 
 /**
@@ -123,7 +129,9 @@ export function navigate(rows: readonly GridRow[], from: Pos, key: string, optio
         return { row: from.row, cell: key === 'Home' ? 0 : row.cells.length - 1 };
     }
     if (key === 'PageDown' || key === 'PageUp') {
-        const target = moveIndex(rows.length, from.row, key === 'PageDown' ? 'pageNext' : 'pagePrevious', available, { page: options.page });
+        const target = options.pageTarget
+            ? options.pageTarget(from.row, key === 'PageDown')
+            : moveIndex(rows.length, from.row, key === 'PageDown' ? 'pageNext' : 'pagePrevious', available, { page: options.page });
         const destination = rows[target];
         if (!destination) return null;
         return { row: target, cell: onRow ? ON_ROW : cellCovering(destination, ordinal) };

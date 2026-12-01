@@ -29,7 +29,6 @@ import {
     scanCollection,
     selectAll,
     selectionDetail,
-    type CollectionItem,
     type RangeResult,
     type Selection,
     type SelectionPolicy,
@@ -69,6 +68,7 @@ import {
     routeDrop,
 } from '../../internal/dnd';
 import { localeOf } from '../../internal/locale';
+import { createListDelegate } from '../../internal/list-delegate';
 import { createOwner, type MachineOwner } from '../../internal/machine';
 import { directionOf, moveForKey, textLabel } from '../../internal/navigation';
 import { type ActivationDetail, attachPress, type PressDetail, type PressHandle, type PressOptions } from '../../internal/press';
@@ -157,6 +157,17 @@ interface Leaf {
     readonly span: number;
     readonly tree: boolean;
 }
+/** One body row as a scan reads it, before its cells are read. `el` is null for a virtualised row that is not mounted. */
+interface ScanEntry {
+    readonly key: string;
+    readonly el: HTMLElement | null;
+    readonly parent: string | null;
+    readonly branchAttr: boolean;
+    readonly disabled: boolean;
+    readonly levelAttr: number;
+    /** The first cell's text, for a row that is not mounted (typeahead). */
+    readonly text: string;
+}
 /** One scan of the DOM: the navigable rows, the leaf columns and the load-more rows. */
 interface Scan {
     readonly rows: GridRow[];
@@ -210,7 +221,9 @@ function declaredSize(value: string | null): ColumnSize | undefined {
 
 export function attachTable(root: HTMLElement, initial: TableOptions = {}): TableHandle {
     const life = lifetime(root, 'table');
-    const table = part<HTMLTableElement>(root, 'table');
+    // A static table has a `table` part, which is the grid. A virtualised table's grid is its viewport (the root),
+    // because its rows are mounted by a virtualizer inside it (pass 3).
+    const table: HTMLElement = initial.source !== undefined ? root : part<HTMLTableElement>(root, 'table');
     const doc = root.ownerDocument;
 
     let options: TableOptions = { ...initial };
@@ -308,19 +321,32 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
         const treeLeaf = leaves.find((leaf) => leaf.tree);
         const treeStart = treeLeaf?.start ?? null;
 
-        const items: CollectionItem[] = scanCollection(root, ROW);
-        const entries = items.map((item) => {
-            const el = item.element;
-            const parentAttr = el.getAttribute('data-ui-parent');
-            return {
-                key: item.key,
-                el,
-                parent: parentAttr && parentAttr !== '' ? parentAttr : null,
-                branchAttr: el.hasAttribute('data-ui-has-children'),
-                disabled: itemDisabled(el) || disabled.has(item.key),
-                levelAttr: Number(el.getAttribute('data-ui-level')),
-            };
-        });
+        // A static table reads every body row from the DOM. A virtualised table takes the full row order from its
+        // source, so a row that is not mounted is still a row: its element is null until the virtualizer mounts it.
+        const source = options.source;
+        const entries: ScanEntry[] = source
+            ? source.entries().map((entry) => ({
+                  key: entry.key,
+                  el: source.elementFor(entry.key),
+                  parent: null,
+                  branchAttr: false,
+                  disabled: entry.disabled === true || disabled.has(entry.key),
+                  levelAttr: Number.NaN,
+                  text: entry.text ?? '',
+              }))
+            : scanCollection(root, ROW).map((item) => {
+                  const el = item.element;
+                  const parentAttr = el.getAttribute('data-ui-parent');
+                  return {
+                      key: item.key,
+                      el,
+                      parent: parentAttr && parentAttr !== '' ? parentAttr : null,
+                      branchAttr: el.hasAttribute('data-ui-has-children'),
+                      disabled: itemDisabled(el) || disabled.has(item.key),
+                      levelAttr: Number(el.getAttribute('data-ui-level')),
+                      text: '',
+                  };
+              });
         const hasChildKeys = new Set(entries.map((entry) => entry.parent).filter((parent): parent is string => parent !== null));
         const hidden = hiddenRows(entries.map((entry) => ({ key: entry.key, parent: entry.parent, expanded: expanded.has(entry.key) })));
         // Depth: a root row is level 1. A child is one level below its parent when the parent is rendered. When it is
@@ -346,11 +372,22 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
             const hasChildren = entry.branchAttr || hasChildKeys.has(entry.key);
             const isHidden = hidden.has(entry.key);
             const cells: GridCell[] = [];
-            let cursor = 0;
-            for (const cell of owned<HTMLElement>(entry.el, CELL)) {
-                const span = (cell as HTMLTableCellElement).colSpan || 1;
-                cells.push({ el: cell, start: cursor, span, column: null, tree: treeStart !== null && cursor === treeStart, text: textLabel(cell) });
-                cursor += span;
+            // A virtualised row's cells are nested views, mounted by a later pass than the row itself. Until they are, the
+            // row's cells are read from the leaf columns, as for a row that is not mounted.
+            const domCells = entry.el ? owned<HTMLElement>(entry.el, CELL) : [];
+            if (entry.el && (!source || domCells.length > 0)) {
+                let cursor = 0;
+                for (const cell of domCells) {
+                    const span = (cell as HTMLTableCellElement).colSpan || 1;
+                    cells.push({ el: cell, start: cursor, span, column: null, tree: treeStart !== null && cursor === treeStart, text: textLabel(cell) });
+                    cursor += span;
+                }
+            } else {
+                // A row that is not mounted has one cell per leaf column, at the leaf's ordinals (virtualised rows have no spans).
+                // Its first cell carries the source's text, which typeahead searches.
+                leaves.forEach((leaf, index) => {
+                    cells.push({ el: null, start: leaf.start, span: leaf.span, column: null, tree: leaf.start === treeStart, text: index === 0 ? entry.text : '' });
+                });
             }
             const disabledRow = entry.disabled;
             bodyRows.push({
@@ -456,7 +493,9 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
     }
 
     function applyLayout(scan: Scan): void {
-        if (!life.alive || scan.leaves.length === 0) return;
+        // A virtualised table's columns are placed by its virtualizer layout (TableLayout), which owns their widths. The
+        // table writes none there, so it does not own a width it would have to restore.
+        if (!life.alive || scan.leaves.length === 0 || options.source) return;
         const available = containerWidth();
         // A container that is not rendered has no width to share out. Keep the last layout until it is.
         if (available <= 0) return;
@@ -502,6 +541,8 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
      * the resized column takes the width and columns to the right keep their declared size.
      */
     function requestWidth(key: string, width: number, reason: ResizeReason): boolean {
+        // Not built for virtualised tables (pass 3): their widths belong to TableLayout, so a width request is refused.
+        if (options.source) return false;
         if (options.onColumnResizeRequest?.({ key, width, reason }) === false) return false;
         if (options.columnWidths === undefined) {
             const bounds = layoutBounds.get(key) ?? { min: 0, max: Number.POSITIVE_INFINITY };
@@ -537,20 +578,63 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
         run: (effect: ExpansionEffect) => commitExpansion(effect),
     });
 
+    /**
+     * Mounts a row of a virtualised table and gives its cells their roving state. The virtualizer mounts a row's cells in
+     * a later pass, so the table refreshes after the reveal (virtualizer contract A-R2-4). A cell without a tabindex
+     * cannot take focus, so the roving state is applied again to the new cells.
+     */
+    function revealRow(key: string): void {
+        const source = options.source;
+        if (!source) return;
+        source.reveal(key);
+        source.refresh();
+        applyRoving(scanDom());
+    }
+
     function runNavigation(effect: NavEffect): void {
         if (effect.type === 'release') return;
-        const scan = scanDom();
+        let scan = scanDom();
         if (effect.type === 'roving') {
             applyRoving(scan);
             return;
         }
-        const row = rowById(effect.id, scan) ?? scan.rows.find((candidate) => candidate.header && candidate.focusable);
+        let row = rowById(effect.id, scan) ?? scan.rows.find((candidate) => candidate.header && candidate.focusable);
+        // A virtualised row outside the mounted window is mounted first (the virtualizer does so synchronously), then focused.
+        if (row && options.source && !row.header && (row.el === null || row.cells.every((cell) => cell.el === null)) && row.key !== null) {
+            revealRow(row.key);
+            scan = scanDom();
+            row = rowById(effect.id, scan) ?? row;
+        }
         if (row && effect.ordinal === ON_ROW && !row.header) {
-            row.el.focus();
+            row.el?.focus();
+            retainFocused();
             return;
         }
         const cell = row?.cells[cellCovering(row, effect.ordinal)];
-        cell?.el.focus();
+        cell?.el?.focus();
+        retainFocused();
+    }
+
+    /** The keys the virtualizer must keep mounted, as last sent. A retain is a command with a pass, so it is sent on change only. */
+    let retainedKeys = '';
+    /**
+     * Keeps the focused row and the focused cell mounted while they are out of view. A cell is a nested view of its row:
+     * retaining the row alone keeps the row, and the cell leaves the mount with focus. The cell's key is the `data-ui-key`
+     * the virtualizer writes on it, so no key is added to the model for it. A focused header is sticky already.
+     */
+    function retainFocused(): void {
+        const source = options.source;
+        if (!source) return;
+        const focused = navOwner.snapshot.state === 'inside' ? navOwner.snapshot.context.id : null;
+        const keys: string[] = [];
+        if (focused !== null && !focused.startsWith('header:')) keys.push(focused);
+        const active = doc.activeElement;
+        const cellKey = active instanceof HTMLElement && root.contains(active) ? active.getAttribute('data-ui-key') : null;
+        if (cellKey !== null && !keys.includes(cellKey)) keys.push(cellKey);
+        const joined = keys.join('\n');
+        if (joined === retainedKeys) return;
+        retainedKeys = joined;
+        source.retain(keys);
     }
 
     function commitSelection(effect: SelectionEffect): void {
@@ -642,7 +726,8 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
     function selectRow(element: HTMLElement, reason: SelectionReason, gesture: 'toggle' | 'replace' | 'extend', event?: Event): void {
         const key = element.getAttribute('data-ui-key');
         if (key === null) return;
-        const rows = scanCollection(root, ROW);
+        // Every body row in order, mounted or not: a range can then cover rows the virtualizer has not mounted.
+        const rows = scanDom().rows.flatMap((row) => (row.header || row.key === null ? [] : [{ key: row.key, disabled: row.disabled }]));
         const disabled = disabledSet();
         const selectable = (k: string) => {
             const row = rows.find((candidate) => candidate.key === k);
@@ -676,13 +761,16 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
         for (const row of scan.rows) {
             if (row.header || row.key === null || row.hidden) continue;
             order.push(row.key);
+            // A row that is not mounted has no element to read. Its disabled state comes from its source, and its link and
+            // action are read once it is mounted.
+            const el = row.el;
             byKey.set(row.key, {
                 key: row.key,
-                hostDisabled: itemDisabled(row.el),
+                hostDisabled: el ? itemDisabled(el) : row.disabled,
                 section: row.parent,
-                rendered: true,
-                isLink: row.el.querySelector('a[data-ui-part="link"]') !== null,
-                hasActionAttribute: row.el.hasAttribute('data-ui-action'),
+                rendered: el !== null,
+                isLink: el !== null && el.querySelector('a[data-ui-part="link"]') !== null,
+                hasActionAttribute: el?.hasAttribute('data-ui-action') === true,
             });
         }
         const snapshot: ModelSnapshot = { byKey, fullOrder: order, order };
@@ -867,11 +955,37 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
         return moveFocus(target, key, event, scan);
     }
 
+    /**
+     * The page move of a virtualised table: the row one visible height away, measured from the layout (createListDelegate's
+     * `pageBelow` and `pageAbove`, the rule the listbox and grid list use). Undefined for a static table, which pages by rows.
+     */
+    function pageTargetOf(scan: Scan): ((fromRow: number, forward: boolean) => number) | undefined {
+        const source = options.source;
+        if (!source) return undefined;
+        const delegate = createListDelegate({
+            entries: () => scan.rows.flatMap((row) => (row.header || row.key === null ? [] : [{ key: row.key, textValue: row.cells[0]?.text ?? '', disabled: !row.focusable }])),
+            rect: (key) => source.rectOf(key),
+            visible: () => source.visibleRect(),
+            content: () => null,
+            scrollable: () => true,
+            layout: 'stack',
+            orientation: 'vertical',
+            direction: () => directionOf(root),
+            disabledBehavior: disabledBehavior(),
+        });
+        return (fromRow, forward) => {
+            const from = scan.rows[fromRow];
+            if (!from || from.header || from.key === null) return -1;
+            const key = forward ? delegate.pageBelow(from.key) : delegate.pageAbove(from.key);
+            return key === null ? -1 : scan.rows.findIndex((row) => row.key === key);
+        };
+    }
+
     /** Move focus by arrows, Home/End, Ctrl+Home/End and PageUp/PageDown. RTL flips horizontal arrows. */
     function moveFocus(target: HTMLElement, key: string, event: KeyboardEvent, scan: Scan): boolean {
         const pos = positionOf(target, scan);
         if (!pos) return false;
-        const destination = navigate(scan.rows, pos, key, { ctrl: event.ctrlKey || event.metaKey, direction: directionOf(root), page: PAGE });
+        const destination = navigate(scan.rows, pos, key, { ctrl: event.ctrlKey || event.metaKey, direction: directionOf(root), page: PAGE, pageTarget: pageTargetOf(scan) });
         if (!destination) return false;
         const row = scan.rows[destination.row];
         if (!row) return false;
@@ -893,12 +1007,16 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
     // -----------------------------------------------------------------------
 
     function applyRoving(scan: Scan): void {
+        retainFocused();
         const target = navigationTab() ? null : focusTarget(scan);
         for (const row of scan.rows) {
+            // A row that is not mounted has no element to project onto; the virtualizer mounts it when it is focused.
             for (const cell of row.cells) {
+                if (cell.el === null) continue;
                 const value = navigationTab() ? (row.disabled || row.hidden ? '-1' : '0') : cell.el === target ? '0' : '-1';
                 life.attr(cell.el, 'tabindex', value);
             }
+            if (row.el === null) continue;
             // A body row is a focus target of its own (ON_ROW). It takes the roving stop only when it holds the position.
             if (!row.header) life.attr(row.el, 'tabindex', navigationTab() ? null : row.el === target ? '0' : '-1');
             // A column resizer is a native tab stop of its own, outside the arrow path.
@@ -912,43 +1030,53 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
         const selecting = selectionOn();
         life.attr(table, 'role', scan.treeColumn ? 'treegrid' : 'grid');
         life.attr(table, 'aria-multiselectable', selecting && multiple() ? 'true' : null);
+        // A virtualised table states its full size, and every mounted row states its place in it. The scan lists every
+        // row, so the position of a row the virtualizer has not mounted is still counted (header rows come first).
+        life.attr(table, 'aria-rowcount', options.source ? String(scan.rows.length) : null);
         const bodyRows = scan.rows.filter((row) => !row.header);
-        for (const row of scan.rows) {
+        for (const [index, row] of scan.rows.entries()) {
+            const rowEl = row.el;
+            if (rowEl === null) continue;
+            life.attr(rowEl, 'aria-rowindex', options.source ? String(index + 1) : null);
             if (row.header) {
-                life.attr(row.el, 'role', 'row');
+                life.attr(rowEl, 'role', 'row');
                 for (const cell of row.cells) {
-                    life.attr(cell.el, 'role', 'columnheader');
+                    const el = cell.el;
+                    if (el === null) continue;
+                    life.attr(el, 'role', 'columnheader');
                     if (cell.column === null) {
-                        life.attr(cell.el, 'aria-sort', null);
+                        life.attr(el, 'aria-sort', null);
                         continue;
                     }
-                    const isSortable = cell.el.hasAttribute('data-ui-sortable');
+                    const isSortable = el.hasAttribute('data-ui-sortable');
                     // A sortable column that is not the sorted one reports aria-sort none (useTableColumnHeader.ts:93-95).
-                    life.attr(cell.el, 'aria-sort', isSortable ? (sort?.column === cell.column ? sort.direction : 'none') : null);
-                    projectExtension(life, cell.el, 'data-ui-resizing', dragColumn === cell.el ? 'true' : null);
+                    life.attr(el, 'aria-sort', isSortable ? (sort?.column === cell.column ? sort.direction : 'none') : null);
+                    projectExtension(life, el, 'data-ui-resizing', dragColumn === el ? 'true' : null);
                 }
                 continue;
             }
             const selected = selecting && isSelected(selection, row.key as string);
-            life.attr(row.el, 'role', 'row');
-            life.attr(row.el, 'aria-selected', selecting ? (selected ? 'true' : 'false') : null);
-            projectTokens(life, row.el, [selected && 'selected', row.disabled && 'disabled']);
-            life.attr(row.el, 'aria-expanded', row.hasChildren ? (row.expanded ? 'true' : 'false') : null);
-            life.attr(row.el, 'aria-level', scan.treeColumn ? String(row.level) : null);
+            life.attr(rowEl, 'role', 'row');
+            life.attr(rowEl, 'aria-selected', selecting ? (selected ? 'true' : 'false') : null);
+            projectTokens(life, rowEl, [selected && 'selected', row.disabled && 'disabled']);
+            life.attr(rowEl, 'aria-expanded', row.hasChildren ? (row.expanded ? 'true' : 'false') : null);
+            life.attr(rowEl, 'aria-level', scan.treeColumn ? String(row.level) : null);
             const siblings = bodyRows.filter((candidate) => candidate.parent === row.parent);
             const position = siblings.indexOf(row) + 1;
-            life.attr(row.el, 'aria-posinset', scan.treeColumn ? String(position) : null);
-            life.attr(row.el, 'aria-setsize', scan.treeColumn ? String(siblings.length) : null);
+            life.attr(rowEl, 'aria-posinset', scan.treeColumn ? String(position) : null);
+            life.attr(rowEl, 'aria-setsize', scan.treeColumn ? String(siblings.length) : null);
             if (row.hidden) {
-                life.attr(row.el, 'hidden', '');
-                hiddenWritten.add(row.el);
-            } else if (hiddenWritten.has(row.el)) {
-                life.attr(row.el, 'hidden', null);
-                hiddenWritten.delete(row.el);
+                life.attr(rowEl, 'hidden', '');
+                hiddenWritten.add(rowEl);
+            } else if (hiddenWritten.has(rowEl)) {
+                life.attr(rowEl, 'hidden', null);
+                hiddenWritten.delete(rowEl);
             }
             for (const cell of row.cells) {
-                const rowHeader = cell.el.localName === 'th' && cell.el.getAttribute('scope') === 'row';
-                life.attr(cell.el, 'role', rowHeader ? 'rowheader' : 'gridcell');
+                const el = cell.el;
+                if (el === null) continue;
+                const rowHeader = el.localName === 'th' && el.getAttribute('scope') === 'row';
+                life.attr(el, 'role', rowHeader ? 'rowheader' : 'gridcell');
             }
         }
     }
@@ -956,7 +1084,7 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
     function syncPresses(scan: Scan): void {
         const wanted = new Set<HTMLElement>();
         for (const leaf of scan.leaves) if (sortable(leaf.el)) wanted.add(leaf.el);
-        for (const row of scan.rows) if (!row.header) wanted.add(row.el);
+        for (const row of scan.rows) if (!row.header && row.el !== null) wanted.add(row.el);
         for (const [el, bound] of presses) {
             if (wanted.has(el)) continue;
             bound.press.destroy();
@@ -1107,6 +1235,8 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
     const dragSession = observeDragSession(life, doc);
 
     function draggable(): boolean {
+        // Drag and drop is not composed with the virtualizer in pass 3: a virtualised table's rows are not drag sources.
+        if (options.source) return false;
         const dnd = options.dragAndDrop;
         return !!dnd?.getItems && !dnd.disabled;
     }
@@ -1149,7 +1279,7 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
     function targetSpec(): DropTargetSpec {
         const dnd = options.dragAndDrop;
         const snapshotNow = (): ModelSnapshot => policyContext().snapshot;
-        const rowEl = (key: string): HTMLElement | undefined => scanned.rows.find((row) => !row.header && row.key === key)?.el;
+        const rowEl = (key: string): HTMLElement | undefined => scanned.rows.find((row) => !row.header && row.key === key)?.el ?? undefined;
         const label = (target: DropTarget): string => {
             const m = dndMessagesFor(localeOf(root));
             const locale = localeOf(root);
@@ -1260,7 +1390,7 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
         if (draggable()) {
             const policy = policyContext(scan);
             for (const row of scan.rows) {
-                if (row.header || row.key === null || row.hidden) continue;
+                if (row.header || row.key === null || row.hidden || row.el === null) continue;
                 // A row with an action drags on Alt+Enter, so Enter can still activate it (grid-list's startKeys).
                 const startKeys = itemPolicy(policy, row.key).hasAction ? 'Alt+Enter' : 'Enter';
                 wanted.set(row.el, startKeys);
@@ -1399,6 +1529,10 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
 
     const handle: TableHandle = {
         update(next) {
+            // Static and virtualised tables differ in what their grid is (a `table` part, or the viewport), so the change is refused.
+            if ((next.source !== undefined) !== (initial.source !== undefined)) {
+                throw new Error('a table cannot change between static and virtualised: its source is fixed when it is attached');
+            }
             options = { ...next };
             reconcile();
         },
@@ -1409,11 +1543,17 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
             life.destroy();
         },
         focusKey(key, cell = 0) {
-            const scan = scanDom();
-            const row = scan.rows.find((candidate) => (key === null ? candidate.header : candidate.key === key));
+            let scan = scanDom();
+            let row = scan.rows.find((candidate) => (key === null ? candidate.header : candidate.key === key));
+            if (row && options.source && !row.header && row.el === null && row.key !== null) {
+                revealRow(row.key);
+                scan = scanDom();
+                row = scan.rows.find((candidate) => candidate.key === key);
+            }
             const el = row?.cells[cell]?.el ?? row?.cells[0]?.el;
             if (!el) return false;
             el.focus();
+            retainFocused();
             return doc.activeElement === el;
         },
         get focusedKey() {

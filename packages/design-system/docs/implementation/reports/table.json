@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "familyId": "table",
-  "attemptId": "table-2",
-  "revision": 4,
-  "pass": 2,
+  "attemptId": "table-3",
+  "revision": 5,
+  "pass": 3,
   "status": "partial",
-  "verifiedClaim": "Passes 1 and 2 are built and pass in Chromium, Firefox and WebKit (64 cases, one worker each). Pass 2 adds drag and drop (TABLE-010): row reordering by mouse or keyboard through the shared dnd.ts module, a refused drop that changes no DOM, a stale target that is never delivered, Escape cancellation, and Alt+Enter for rows with an action. It also settles two source questions: body rows do not wrap between rows (header rows wrap within their row), and onRowAction does reach the row, so row actions follow the source's press rules. Not built: virtualisation (TABLE-011, pass 3). Reparenting (move) is wired but untested. The family is not verified as a whole.",
+  "verifiedClaim": "Passes 1, 2 and 3 are built and pass in Chromium, Firefox and WebKit (76 cases, one worker each). Pass 3 composes the integrated virtualizer for a virtualised table (TABLE-011, 12 cases): a full row count and each mounted row's place, Control+End to an unmounted row, PageDown from layout extents, ArrowDown across unmounted rows, a range selected by key across unmounted rows, a focused row and cell kept mounted while scrolled out, a vertical move in the same column, a sticky body column, clipping at the viewport edge, estimated rows converging, a model replacement racing a measurement, and a same-page rerun. Its sticky header column is blocked: the shared TableLayout gives header rows no allowOverflow (contract decision 48). The TABLE-007 cancel case now records the captured pointer. Pass 2 is accepted. The family is not verified as a whole until the orchestrator decides the shared-file change.",
   "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
   "paths": {
     "controller": "packages/design-system/src/behaviours/table/index.ts",
@@ -20,16 +20,46 @@
     "report": "packages/design-system/docs/implementation/reports/table.json"
   },
   "commands": [
-    { "command": "git merge --no-edit components/implementation (into comp/table)", "exit": 0, "result": "clean merge; worker-lessons lesson 10 present" },
-    { "command": "npx tsc -p tsconfig.json --noEmit (packages/design-system)", "exit": 0 },
-    { "command": "npm run build:browser (packages/design-system)", "exit": 0 },
-    { "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/table src/elements/table.ts tests/browser/table.spec.js", "exit": 0 },
-    { "command": "KEEL_TEST_PORT=43242 KEEL_TEST_OUTPUT=test-results/table npx playwright test -c playwright.config.js tests/browser/table.spec.js --workers=1 --project=chromium", "exit": 0, "result": "64 passed, 0 failed" },
-    { "command": "same, --project=firefox", "exit": 0, "result": "64 passed, 0 failed" },
-    { "command": "same, --project=webkit", "exit": 0, "result": "64 passed, 0 failed" }
+    {
+      "command": "git merge --no-edit components/implementation (into comp/table)",
+      "exit": 0,
+      "result": "merged as f44081c; no table file conflicts"
+    },
+    {
+      "command": "npm run build:browser (packages/design-system)",
+      "exit": 0
+    },
+    {
+      "command": "KEEL_TEST_PORT=43242 KEEL_TEST_OUTPUT=test-results/table npx playwright test -c playwright.config.js tests/browser/table.spec.js --workers=1 --project=chromium",
+      "exit": 0,
+      "result": "76 passed, 0 failed"
+    },
+    {
+      "command": "same, --project=firefox",
+      "exit": 0,
+      "result": "76 passed, 0 failed"
+    },
+    {
+      "command": "same, --project=webkit",
+      "exit": 0,
+      "result": "76 passed, 0 failed"
+    },
+    {
+      "command": "same, --project=firefox -g 'TABLE-007 cancelling a pointer drag' --repeat-each=25",
+      "exit": 0,
+      "result": "25 passed, 0 failed (repeat check for the load-dependent cancel case)"
+    },
+    {
+      "command": "npx tsc -p tsconfig.json --noEmit (packages/design-system)",
+      "exit": 0
+    },
+    {
+      "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/table src/elements/table.ts tests/browser/table.spec.js",
+      "exit": 0
+    }
   ],
   "matrix": {
-    "total": 64,
+    "total": 76,
     "perRequirement": {
       "TABLE-001": 2,
       "TABLE-002": 4,
@@ -41,33 +71,84 @@
       "TABLE-008": 4,
       "TABLE-009": 2,
       "TABLE-010": 6,
-      "TABLE-011": 0,
+      "TABLE-011": 12,
       "TABLE-012": 2,
       "TABLE-013": 2,
       "TABLE-014": 1,
       "TABLE-015": 1,
       "TABLE-016": 4
     },
-    "note": "TABLE-016 is a loop of four scenarios, each run twice on one page. Counted from the spec's test titles."
+    "note": "TABLE-016 is a loop of four scenarios, each run twice on one page. TABLE-011 titles are written with the grep pattern virtualTest('TABLE-; the page host is installed once per case."
   },
-  "virtualizerRowsCovered": [],
+  "virtualizerRowsCovered": [
+    {
+      "virtualizerRow": "110",
+      "cases": [
+        "TABLE-011 (VIRTUALIZER-110) 1,000-row table ... full row count and each mounted row's place",
+        "TABLE-011 (VIRTUALIZER-110) Control+End reveals the last row ...",
+        "TABLE-011 (VIRTUALIZER-110) PageDown moves to the row one viewport below ...",
+        "TABLE-011 (VIRTUALIZER-110) a shift-click selects the range ... by key"
+      ],
+      "gap": "PageUp not separately proved"
+    },
+    {
+      "virtualizerRow": "111",
+      "cases": [
+        "TABLE-011 (VIRTUALIZER-111) ArrowDown moves through rows that were not mounted ...",
+        "TABLE-011 (VIRTUALIZER-111) a focused row stays mounted and focused when it scrolls out of the viewport"
+      ],
+      "gap": "none"
+    },
+    {
+      "virtualizerRow": "010",
+      "cases": [
+        "TABLE-011 (VIRTUALIZER-010) a model and layout replacement that races a measurement frame ..."
+      ]
+    },
+    {
+      "virtualizerRow": "016",
+      "cases": [
+        "TABLE-011 (VIRTUALIZER-016) two virtualised scenarios run in alternating order on one page ..."
+      ]
+    },
+    {
+      "virtualizerRow": "104",
+      "cases": [
+        "TABLE-011 (VIRTUALIZER-104) a vertical arrow lands on the cell in the same layout column ..."
+      ]
+    },
+    {
+      "virtualizerRow": "105",
+      "cases": [
+        "TABLE-011 (VIRTUALIZER-105) a sticky body column keeps its place ..."
+      ],
+      "gap": "the sticky header column is blocked (decision 48)"
+    },
+    {
+      "virtualizerRow": "012",
+      "cases": [
+        "TABLE-011 (VIRTUALIZER-012) a row that crosses the bottom edge of the viewport is clipped by it"
+      ]
+    },
+    {
+      "virtualizerRow": "002",
+      "cases": [
+        "TABLE-011 (VIRTUALIZER-002) estimated rows settle at the height of their tallest cell ..."
+      ]
+    }
+  ],
   "decisionsForOrchestrator": [
-    "Accepted (pass 2): P-2 disabledBehavior defaults to selection, the runtime value (useTableState.ts:147). Recorded in contract sections 3 and 9.",
-    "Accepted (pass 2): grouped columns are read from host-rendered header rows as a recorded source difference (contract decision 25).",
-    "Corrected (pass 2): onRowAction is wired. Table.tsx:736-744 to useTable.ts:104-112 to useGrid.ts:174 to useGridRow.ts:63-72. Pass 1 said it was not wired. Row actions now follow the source's press rules (contract decision 27).",
-    "Resolved (pass 2): body rows do not wrap between rows. TableKeyboardDelegate.ts:87-123 wraps only the column headers of one header row. Body cells reach the row itself at a row end, because the table delegate's focus mode is row (useTable.ts:79-88, GridKeyboardDelegate.ts:264-266). Contract decision 8.",
-    "Recorded (pass 2): the drop-zone element is not nested in the table. grid-list composes dnd.ts directly, and the table does the same (contract decision 34). Please confirm this reading of 'compose drop-zone the way grid-list does'.",
-    "Not a shared-file change: no file under src/internal, src/elements/base.ts or tests/browser/support was edited. No new event, token or extension was registered; every drag and drop event is already in src/internal/events.ts."
+    "Blocked, shared file (decision 48): src/internal/virtual.ts TableLayout.build gives header rows no allowOverflow (line 1132), so a sticky header column is clipped and does not stick. Proposed one-line change: set rowInfo.allowOverflow = true on the header row, as the body row already does. Verified in Chromium with a temporary edit (the header column stayed at x = 0 while the next column moved to x = 50), then reverted. Not committed. Needs your approval.",
+    "Recorded (pass 3): the composition is behaviour-level, attachTable over a ui-virtualizer root with a source, as listbox and grid list do (virtualizer section 4.8). No <ui-table> element takes a source (decision 40).",
+    "Recorded (pass 3): TableSource gains refresh(), which the table calls after a reveal (virtualizer contract A-R2-4). It is a member of the table's own source type; the virtualizer handle already has refresh(). No new event, token or extension.",
+    "Recorded (pass 3): virtualised tables do not resize, drag, show tree rows or load more (decision 47). Those are outside the brief's pass 3 scope and need a decision if they are wanted in the virtualised case.",
+    "Not a shared-file change in the committed diff: no file under src/internal, src/elements/base.ts or tests/browser/support was edited."
   ],
   "evidenceGaps": [
-    "Reparenting (routes: ['move']) is wired through routeDrop but has no test.",
-    "Grouped (multi-level) header wrap follows the header row Keel reads; the source's key order across levels (TableCollection.ts) was not read.",
-    "The stale-target check in the drop handler is defensive. The shared module moves a keyboard session away from a removed row first, so the host sees a different valid target or no drop (contract decision 37).",
-    "The Firefox pointer drag is a simulated native drag (sim), because Firefox delivers no trusted drag events under Playwright. Chromium and WebKit use real mouse input.",
-    "The drop-zone element's own announcements and the shared edge auto-scroll are not exercised by the table.",
-    "Widths use the nearest block box as the container, not the source's ResizableTableContainer (not verified).",
-    "Hierarchy posinset and setsize count rendered siblings only.",
-    "TABLE-007 cancel is a synthetic pointercancel (labelled sim). No assistive technology check has been run.",
-    "The Firefox load-more case needs its recorder attached in the mount step; a later listener misses the first report."
+    "The sticky header column is not proved (decision 48, shared file).",
+    "A virtualised table's spans, tree rows, load more, links and row actions in unmounted rows are not proved. Sort, typeahead and PageUp in a virtualised table have no case.",
+    "A tall cell is an inline image, so the row height includes the font's descent (4 px Chromium and WebKit, 6 px Firefox). Those cases assert a range against the image height, not an exact height.",
+    "The TABLE-007 Firefox cancel failure was load-dependent. It passed 25 of 25 repeats in Firefox at this load, which is evidence against the old failure and not a proof under every load.",
+    "Earlier gaps stand: the reparenting (move) route has no test; grouped multi-level header wrap; the drop-zone element is not nested; widths use the nearest block box; posinset and setsize count rendered siblings only; no assistive technology check has been run; the Firefox load-more case needs its recorder attached in the mount step."
   ]
 }

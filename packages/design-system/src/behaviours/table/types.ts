@@ -141,7 +141,50 @@ export interface TableDropRequest extends DropRequest {
     route: DropRoute | null;
 }
 
+/** A row of a virtualised table, as the model lists it. `text` is the first cell's text, which typeahead searches. */
+export interface TableSourceEntry {
+    readonly key: string;
+    readonly text?: string;
+    readonly disabled?: boolean;
+}
+
+/** A layout rectangle in the viewport's region coordinates. */
+export interface TableRect {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
+
+/**
+ * The rows of a virtualised table (contract `table`, pass 3). The host attaches the table to a virtualizer root and
+ * passes this object, which combines the full row order with the virtualizer's own handle: `reveal`, `elementFor`,
+ * `rectOf`, `visibleRect` and `retain` are the handle's methods. The table reads mounted rows from the DOM and
+ * navigates over every row in `entries()`, so a row that is not mounted can still be selected and reached.
+ */
+export interface TableSource {
+    /** Every body row in collection order, mounted or not. */
+    entries(): readonly TableSourceEntry[];
+    /** Mount `key` if needed, scroll it into view, and return its element (or null). */
+    reveal(key: string): HTMLElement | null;
+    /** Re-read the model and mount what is visible. The table calls it after a reveal, so the cells of the row are mounted. */
+    refresh(): void;
+    /** The mounted element for `key`, or null. Never mounts. */
+    elementFor(key: string): HTMLElement | null;
+    /** The layout rectangle of `key`, mounted or not. Page moves measure from it. */
+    rectOf(key: string): TableRect | null;
+    visibleRect(): TableRect;
+    /** The keys that stay mounted outside the visible range: the focused row. */
+    retain(keys: Iterable<string>): void;
+}
+
 export interface TableOptions {
+    /**
+     * A virtualised table's rows. Set it when the table is attached and keep it for the table's life: a table is either
+     * static (a `table` part in the markup) or virtualised, and that does not change. Replacing this object with another
+     * source of the same kind is allowed.
+     */
+    source?: TableSource;
     selectionMode?: SelectionMode;
     selectedKeys?: Iterable<TableKey> | 'all';
     defaultSelectedKeys?: Iterable<TableKey> | 'all';
