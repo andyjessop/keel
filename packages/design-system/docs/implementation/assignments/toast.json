@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "familyId": "toast",
+  "attemptId": "toast-1",
+  "baseCommit": "c9b7d236580ab3657ef446f62214d268482da332",
+  "worktree": "/Users/andy/dev/keel/.worktrees/toast",
+  "branch": "comp/toast",
+  "contract": {
+    "path": "packages/design-system/docs/implementation/contracts/toast.md",
+    "sha256": null,
+    "state": "drafting"
+  },
+  "conventions": {
+    "path": "packages/design-system/docs/implementation/conventions.md",
+    "sha256": "87e11f8ff61ab3304fcd2e805399413e4bcfe5b2a83ff5ad3ee9cd3a1934f010"
+  },
+  "sharedRules": {
+    "path": "docs/component-kit/contracts/shared-rules.md",
+    "sha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851"
+  },
+  "browserContract": {
+    "path": "docs/component-kit/contracts/browser-tests.md",
+    "sha256": "f58627c7a064cddb5e73d2c8c163a416bdd227a42198a71206a4b0dfcd167149"
+  },
+  "brief": {
+    "path": "docs/component-kit/components/toast.md",
+    "sha256": "074153ba26dc69f01c77fc54bd7a6dc51946b82ed9336e549fcd8013bfa23489"
+  },
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "sourceSlice": "packages/design-system/docs/implementation/slices/toast.json",
+  "tag": "ui-toast",
+  "dependencies": [],
+  "capabilities": [
+    "K04",
+    "K07",
+    "K17",
+    "K24",
+    "K25",
+    "K28",
+    "K29"
+  ],
+  "ownedParts": [
+    "UNSTABLE_ToastRegion",
+    "UNSTABLE_ToastList",
+    "UNSTABLE_Toast",
+    "UNSTABLE_ToastContent",
+    "UNSTABLE_ToastQueue"
+  ],
+  "requirementIds": [
+    "TOAST-001",
+    "TOAST-002",
+    "TOAST-003",
+    "TOAST-004",
+    "TOAST-005",
+    "TOAST-006",
+    "TOAST-007",
+    "TOAST-008",
+    "TOAST-009",
+    "TOAST-010",
+    "TOAST-011",
+    "TOAST-012",
+    "TOAST-013",
+    "TOAST-014",
+    "TOAST-015"
+  ],
+  "allowedPaths": [
+    "packages/design-system/src/behaviours/toast/",
+    "packages/design-system/src/elements/toast.ts",
+    "packages/design-system/tests/browser/toast.spec.js",
+    "packages/design-system/docs/components/toast.md",
+    "packages/design-system/docs/implementation/contracts/toast.md",
+    "packages/design-system/docs/implementation/reports/toast.json",
+    "packages/design-system/src/react/toast.tsx"
+  ],
+  "forbiddenSharedPaths": [
+    "package.json",
+    "package-lock.json",
+    "packages/design-system/package.json",
+    "packages/design-system/src/internal/",
+    "packages/design-system/src/elements/base.ts",
+    "packages/design-system/tests/browser/support/",
+    "packages/design-system/vite.browser.config.ts",
+    "packages/design-system/playwright.config.js",
+    "packages/design-system/biome.json",
+    "packages/design-system/src/index.ts",
+    "packages/design-system/docs/implementation/ (except your contract and report)"
+  ],
+  "browserTestFile": "packages/design-system/tests/browser/toast.spec.js",
+  "testPort": 43247,
+  "requiredProjects": [
+    "chromium",
+    "firefox",
+    "webkit"
+  ],
+  "reportPath": "packages/design-system/docs/implementation/reports/toast.json"
+}
