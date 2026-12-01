@@ -537,8 +537,8 @@
       "owner": "haiku-high worker",
       "dependencies": [],
       "allowedPaths": [],
-      "resultCommit": "d012397",
-      "integrationCommit": "0e1f056",
+      "resultCommit": "4591403",
+      "integrationCommit": "1f46d7c",
       "evidence": []
     },
     "listbox": {

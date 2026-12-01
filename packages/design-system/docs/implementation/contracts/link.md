@@ -151,3 +151,7 @@ Evidence gaps:
 - Changed files: `src/behaviours/link/index.ts` (the `onNavigateRequest` option, the `navigationRequest` port and the `requestNavigation` effect), `src/elements/link.ts` (the option mapped to the event), `src/internal/events.ts` (the registry entry), `tests/browser/link.spec.js` (14 new cases), `docs/components/link.md` and this contract.
 - Evidence: `npm run check:registration` exits 0 after the registry change. The link spec passes 75 of 75 in Chromium, Firefox and WebKit. A deliberate break (cancellation removed from the behaviour) turns both cancel cases red, so the cancel assertions can fail.
 - Not changed: no `href`, `target`, `rel` or `download` is written; no router dependency; no state token; no other registered name.
+
+## Orchestrator review (revision 2)
+
+- D-071 built as specified. Accepted: the `onNavigateRequest` option for direct attachment (returning false cancels), following the request-option pattern of the other families; an empty `href` raises no request (handleLinkClick's truthy-href check, openLink.tsx 211-219).
