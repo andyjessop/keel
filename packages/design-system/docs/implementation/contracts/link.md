@@ -138,3 +138,8 @@ Evidence gaps:
   - WebKit navigates a same-document fragment link in place for a modified click, instead of opening a new tab. This is the browser's native behaviour and the controller does not prevent it. LINK-002 expects the in-place navigation in WebKit only.
   - Firefox matched the expectations without engine-specific branches.
   - Harness note: a modified click that opens a new window moves keyboard focus, so the harness misses the modifier's key-up. The test closes new pages and calls `bringToFront()` before releasing the modifier.
+
+## Orchestrator review (revision 1)
+
+- Accepted as recorded differences: disabled anchors keep `href` and take `tabindex="-1"` (the source renders a span without a destination when disabled); middle-click cancelled while disabled; Enter activates on keydown (D-006); `aria-current="false"` is not current (the accessibility tree exposes it as not current, so the token follows ARIA rather than the source's truthy-string check); no hover or focus data attributes; `href=""` stays a native link; a disconnect ends a press silently, as button does.
+- Router integration is decided as D-071 (`ui-navigate-request`), to be built as link revision 2 before breadcrumbs and navigation-tree are dispatched.

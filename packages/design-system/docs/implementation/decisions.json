@@ -705,6 +705,18 @@
         "form",
         "date-field"
       ]
+    },
+    {
+      "id": "D-071",
+      "title": "Client-side navigation is a cancelable ui-navigate-request",
+      "decision": "Link registers ui-navigate-request (cancelable, bubbles, composed) with detail {href, target, reason, originalEvent}. It is dispatched for an enabled link activation exactly when the source's shouldClientNavigate (react-aria utils/openLink.tsx at aadf9e27) would hand the link to the router: same-origin href, target absent or _self, no download attribute, no modifier keys. If a listener calls preventDefault, the controller prevents the native navigation, so the host navigates (in a Keel app, by dispatching a router action); otherwise the native anchor navigates. Cancelling refuses the native navigation, consistent with the other request events. The package gains no router dependency. Link contract revision 2; breadcrumbs and navigation-tree inherit it.",
+      "authority": "orchestrator",
+      "kind": "registered-event",
+      "affects": [
+        "link",
+        "breadcrumbs",
+        "navigation-tree"
+      ]
     }
   ]
 }

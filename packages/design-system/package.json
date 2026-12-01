@@ -418,6 +418,16 @@
       "types": "./src/elements/number-field.ts",
       "@workspace/source": "./src/elements/number-field.ts",
       "default": "./src/elements/number-field.ts"
+    },
+    "./behaviours/link": {
+      "types": "./src/behaviours/link/index.ts",
+      "@workspace/source": "./src/behaviours/link/index.ts",
+      "default": "./src/behaviours/link/index.ts"
+    },
+    "./elements/link": {
+      "types": "./src/elements/link.ts",
+      "@workspace/source": "./src/elements/link.ts",
+      "default": "./src/elements/link.ts"
     }
   },
   "files": [

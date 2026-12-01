@@ -529,7 +529,7 @@
       "phase": "verified"
     },
     "link": {
-      "state": "running",
+      "state": "integrated",
       "taskId": null,
       "attemptId": "link-1",
       "contractSha256": null,
@@ -537,8 +537,8 @@
       "owner": "haiku-high worker",
       "dependencies": [],
       "allowedPaths": [],
-      "resultCommit": null,
-      "integrationCommit": null,
+      "resultCommit": "d012397",
+      "integrationCommit": "0e1f056",
       "evidence": []
     },
     "listbox": {
