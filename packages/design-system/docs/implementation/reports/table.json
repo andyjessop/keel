@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "familyId": "table",
+  "attemptId": "table-1",
+  "phase": "A: interactive grid core (navigation, selection, sort request, column resize, projections)",
+  "status": "partial",
+  "verifiedClaim": "Browser behaviour of the implemented surface passes in Chromium, Firefox and WebKit. The family is not verified as a whole.",
+  "baseCommit": "a76006cc6aacac37c05d0db92b29a65d8633c63f",
+  "branch": "comp/table",
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "paths": {
+    "controller": "packages/design-system/src/behaviours/table/index.ts",
+    "types": "packages/design-system/src/behaviours/table/types.ts",
+    "element": "packages/design-system/src/elements/table.ts",
+    "spec": "packages/design-system/tests/browser/table.spec.js",
+    "consumerDoc": "packages/design-system/docs/components/table.md",
+    "contract": "packages/design-system/docs/implementation/contracts/table.md",
+    "report": "packages/design-system/docs/implementation/reports/table.json"
+  },
+  "commands": [
+    {
+      "command": "npm run build:browser (packages/design-system)",
+      "exit": 0
+    },
+    {
+      "command": "KEEL_TEST_PORT=43242 KEEL_TEST_OUTPUT=test-results/table npx playwright test -c playwright.config.js tests/browser/table.spec.js --workers=1 --project=chromium",
+      "exit": 0,
+      "result": "32 passed, 0 failed"
+    },
+    {
+      "command": "KEEL_TEST_PORT=43242 KEEL_TEST_OUTPUT=test-results/table npx playwright test -c playwright.config.js tests/browser/table.spec.js --workers=1 --project=firefox",
+      "exit": 0,
+      "result": "32 passed, 0 failed"
+    },
+    {
+      "command": "KEEL_TEST_PORT=43242 KEEL_TEST_OUTPUT=test-results/table npx playwright test -c playwright.config.js tests/browser/table.spec.js --workers=1 --project=webkit",
+      "exit": 0,
+      "result": "32 passed, 0 failed"
+    },
+    {
+      "command": "npx tsc -p tsconfig.json --noEmit",
+      "exit": 0
+    },
+    {
+      "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/table src/elements/table.ts tests/browser/table.spec.js",
+      "exit": 0
+    }
+  ],
+  "browserResults": {
+    "chromium": {
+      "total": 32,
+      "passed": 32,
+      "failed": 0
+    },
+    "firefox": {
+      "total": 32,
+      "passed": 32,
+      "failed": 0
+    },
+    "webkit": {
+      "total": 32,
+      "passed": 32,
+      "failed": 0
+    }
+  },
+  "matrix": {
+    "total": 32,
+    "perRequirement": {
+      "TABLE-001": 2,
+      "TABLE-002": 2,
+      "TABLE-003": 6,
+      "TABLE-004": 6,
+      "TABLE-005": 3,
+      "TABLE-006": 3,
+      "TABLE-007": 4,
+      "TABLE-008": 0,
+      "TABLE-009": 0,
+      "TABLE-010": 0,
+      "TABLE-011": 0,
+      "TABLE-012": 2,
+      "TABLE-013": 2,
+      "TABLE-014": 1,
+      "TABLE-015": 1,
+      "TABLE-016": 0
+    }
+  },
+  "requirementStatus": {
+    "TABLE-001": "covered",
+    "TABLE-002": "partial: row headers and removed columns; spans and grouped columns not built",
+    "TABLE-003": "partial: row actions and links not built",
+    "TABLE-004": "partial: typeahead not built",
+    "TABLE-005": "covered for the phase-A surface; host reorder simulated by DOM move",
+    "TABLE-006": "partial: proportional and absolute sizes not built",
+    "TABLE-007": "covered; cancellation uses a synthetic pointercancel (sim)",
+    "TABLE-008": "gap: not built",
+    "TABLE-009": "gap: not built",
+    "TABLE-010": "gap: not built (needs dnd.ts)",
+    "TABLE-011": "gap: not built (needs virtual.ts)",
+    "TABLE-012": "partial: row and column projections asserted; cell and resizer projections not all",
+    "TABLE-013": "partial: options before upgrade and complete replacement; late parts and duplicate requests not tested",
+    "TABLE-014": "partial: reconnect only; obsolete handle not tested",
+    "TABLE-015": "partial: selection isolation only; nested component not tested",
+    "TABLE-016": "gap: full same-page rerun not run"
+  },
+  "virtualizerRowsCovered": [],
+  "virtualizerRowsNotCovered": [
+    "110",
+    "111",
+    "010",
+    "016",
+    "104",
+    "105",
+    "012",
+    "002"
+  ],
+  "decisionsForOrchestrator": [
+    "P-1: add ui-column-resize-request (cancelable, detail {key, width, reason}) to src/internal/events.ts so a DOM listener can refuse a width. Until approved, refusal is by the onColumnResizeRequest option only.",
+    "Scope: TABLE-010 (drag and drop, dnd.ts) and TABLE-011 (virtualisation, virtual.ts) are not started. Recommend a follow-up phase after this one is accepted.",
+    "Defaults: escapeKeyBehavior, keyboardNavigationBehavior and TableLoadMoreItem direction and scrollOffset are taken from the brief. Pinned Table.tsx does not annotate them. Confirm or allow reading @react-aria/table and @react-types/table.",
+    "Column resize defaults (min 0, max unbounded) are Keel choices, not checked against @react-aria/table."
+  ],
+  "simulations": [
+    "TABLE-007 cancellation dispatches a synthetic pointercancel with pointerId 1 on the resizer (labelled sim in the contract)."
+  ],
+  "evidenceGaps": [
+    "No hierarchy, load-more, drag-and-drop or virtualisation cases exist, so those requirements have no passing evidence.",
+    "Typeahead, row actions, links, column spans, grouped headers and proportional or absolute widths are not built.",
+    "No manual assistive technology or physical device check has been run. The roles are asserted through the DOM only.",
+    "The browser build covers the element and behaviour only; the package exports for ./behaviours/table and ./elements/table are added by the orchestrator at integration."
+  ],
+  "worktreeNotes": [
+    "packages/design-system/node_modules is an untracked symlink to /Users/andy/dev/keel/node_modules, created for the build. It is not committed."
+  ]
+}

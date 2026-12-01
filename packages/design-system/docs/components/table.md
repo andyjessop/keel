@@ -1,0 +1,77 @@
+# Table
+
+`ui-table` turns a native `<table>` into an interactive grid. It adds keyboard navigation, row selection, sort requests and column resizing. The host still renders the table and owns its rows, so the element never reorders or removes rows itself.
+
+**Status: partial.** This version covers navigation, selection, sorting and resizing. Hierarchy, load more, drag and drop, and virtualised rows are not built yet. A static table needs no element at all: a plain `<table>` with `scope` on its headers is already accessible.
+
+## Markup
+
+Mark the parts with `data-ui-part`. Each row and column needs a stable `data-ui-key`.
+
+```html
+<ui-table selection-mode="multiple">
+  <table data-ui-part="table" aria-label="Files">
+    <thead>
+      <tr data-ui-part="header">
+        <th scope="col" data-ui-part="column" data-ui-key="name" data-ui-sortable data-min-width="40" data-max-width="300">
+          Name<span data-ui-part="column-resizer"></span>
+        </th>
+        <th scope="col" data-ui-part="column" data-ui-key="kind">Kind</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr data-ui-part="row" data-ui-key="alpha">
+        <th scope="row" data-ui-part="cell">Alpha</th>
+        <td data-ui-part="cell">Doc</td>
+      </tr>
+    </tbody>
+  </table>
+</ui-table>
+```
+
+- `data-ui-sortable` on a column makes a press or Enter on it request a sort.
+- `data-min-width` and `data-max-width` bound a column's resize, in CSS pixels.
+- A `column-resizer` inside a header makes that column resizable. The resizer is a separate tab stop.
+- Keys must be non-empty and unique. A missing or duplicate key throws, and the element reports it.
+
+Do not put `style` attributes in the markup for widths. The component writes `width` on column headers itself and restores it when it is removed.
+
+## Options and attributes
+
+| Option | Attribute | Default | Meaning |
+| --- | --- | --- | --- |
+| `selectionMode` | `selection-mode` | `none` | `none`, `single` or `multiple` |
+| `selectedKeys` / `defaultSelectedKeys` | | none | Controlled or uncontrolled selection, as keys or `'all'` |
+| `selectionBehavior` | `selection-behavior` | `toggle` | Plain press toggles a row, or replaces the selection with `replace` |
+| `disabledKeys` | | none | Rows that cannot be selected |
+| `disabledBehavior` | `disabled-behavior` | `all` | `all` also removes the row from keyboard navigation; `selection` keeps it focusable |
+| `escapeKeyBehavior` | `escape-key-behavior` | `clearSelection` | Escape clears the selection, or does nothing with `none` |
+| `keyboardNavigationBehavior` | `keyboard-navigation-behavior` | `arrow` | `tab` leaves arrows to the browser |
+| `sortDescriptor` / `defaultSortDescriptor` | | none | `{column, direction}`; `null` is controlled and unsorted |
+| `columnWidths` / `defaultColumnWidths` | | none | Width per column key, as a `Map` or an entry array |
+
+Keyboard use: arrows move between cells and rows. Home and End move within a row, and Ctrl (or Meta on macOS) with Home or End moves to the corners. PageUp and PageDown move ten rows. Space or Enter selects the focused row or sorts the focused column. Arrow keys inside an input in a cell edit that input and do not move the grid.
+
+## Events
+
+- `ui-value-request` (cancelable): a selection is about to change. Cancelling it refuses the change. Detail: `{value, reason}`, where `value` is `'all'` or the keys in order.
+- `ui-value-change`: an uncontrolled selection changed.
+- `ui-sort-request` (cancelable): a sort is requested. Detail: `{value: {column, direction}, reason}`. Cancelling it refuses the change. The host reorders its own rows.
+- `ui-column-resize`: `{phase: 'start' | 'resize' | 'end', widths}`. `widths` is a `Map` of every column's width in pixels.
+
+Keyboard resizing emits `start`, `resize` and `end` for each step. Pointer resizing emits `start`, one `resize` per accepted move, then `end`.
+
+A width refusal cannot be made from a DOM listener yet. Use the `onColumnResizeRequest` option, which returns `false` to refuse a change, when a host has to control widths. Adding a cancelable event for this is a proposal awaiting approval.
+
+## Focus after a reorder
+
+When the host reorders or removes rows while focus is inside the grid, the component keeps focus on the same row key. If that row is gone, focus moves to the header column. The component also re-checks itself on every DOM change inside the table, so a host does not need to call anything. Direct attachment callers can call `refresh()` on the handle to force the same check.
+
+## Not built yet
+
+- Hierarchy (`expandedKeys`, `treeColumn`, lazy child rows).
+- Load more at the start or end.
+- Drag and drop, including reorder and reparenting.
+- Virtualised rows through the virtualizer.
+- Row actions and links.
+- Typeahead, column spans and grouped headers.
