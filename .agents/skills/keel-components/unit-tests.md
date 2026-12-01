@@ -16,7 +16,7 @@ React gets unit tests only. They check that a component renders the right thing 
 
 ## Shape
 
-The app's `src/test/unit-store.ts` builds a store from the app's real reducers (`createRootReducer`) with a hand-made starting state and no middleware, so selectors run for real but nothing loads or reacts. Put server data in the cache with `api.util.upsertQueryEntries`, which needs no middleware. This is `keel:apps/notes/src/modules/notes/react/note-row.test.tsx`, shortened:
+The app's `src/test/unit-store.ts` builds a store from the app's real reducers (`createRootReducer`) with a hand-made starting state and no middleware, so selectors run for real but nothing loads or reacts. Put server data in the cache with `api.util.upsertQueryEntries`, which needs no middleware. This is `keel:apps/notes/apps/web/src/modules/notes/react/note-row.test.tsx`, shortened:
 
 ```tsx
 // @vitest-environment happy-dom
@@ -42,4 +42,4 @@ it("disables the archive button while that note is being archived", () => {
 });
 ```
 
-The first line gives this file a DOM. Store tests never have one. Name the file `<component>.test.tsx` beside the component. Unit tests run with `npm run test`. `keel:apps/notes/src/test/unit-store.ts` is the helper.
+The first line gives this file a DOM. Store tests never have one. Name the file `<component>.test.tsx` beside the component. Unit tests run with `npm run test`. `keel:apps/notes/apps/web/src/test/unit-store.ts` is the helper.

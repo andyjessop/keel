@@ -1,6 +1,6 @@
 # Selectors
 
-Selectors are the module's public read interface. Components and other modules read state only through them, so the module can change its state's shape without breaking anyone. The selectors in `keel:apps/notes/src/modules/notes/redux/catalogue.ts` show every kind below.
+Selectors are the module's public read interface. Components and other modules read state only through them, so the module can change its state's shape without breaking anyone. The selectors in `keel:apps/notes/apps/web/src/modules/notes/redux/catalogue.ts` show every kind below.
 
 ## Typing the state a selector takes
 

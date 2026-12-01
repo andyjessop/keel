@@ -1,6 +1,6 @@
 # Testing route resolution
 
-Use the harness from `../keel-store-tests/SKILL.md`, and the app's `selectRouteResolution` from `src/requirements.ts`. Test every outcome the plan names: ready, pending where it matters, each redirect, and each failure. The store tests in `keel:apps/notes/src/modules/notes/notes.store.test.ts` and `keel:apps/notes/src/modules/session/session.store.test.ts` cover each one.
+Use the harness from `../keel-store-tests/SKILL.md`, and the app's `selectRouteResolution` from `src/requirements.ts`. Test every outcome the plan names: ready, pending where it matters, each redirect, and each failure. The store tests in `keel:apps/notes/apps/web/src/modules/notes/notes.store.test.ts` and `keel:apps/notes/apps/web/src/modules/session/session.store.test.ts` cover each one.
 
 ## Ready
 

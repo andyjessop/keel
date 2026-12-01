@@ -97,7 +97,7 @@ app.live.push("/v1/live/notes", { items: [] });       // every note disappears
 app.live.close("/v1/live/notes", 4004);              // the resource is gone
 ```
 
-Close codes 4001, 4003 and 4004 mean unauthenticated, forbidden and not found. Other codes are treated as drops and reconnect with backoff. To test reconnection without waiting, use Vitest's fake timers for that test only and advance them past the backoff delay, as "reconnects the live list after the connection drops" in `keel:apps/notes/src/modules/notes/notes.store.test.ts` does:
+Close codes 4001, 4003 and 4004 mean unauthenticated, forbidden and not found. Other codes are treated as drops and reconnect with backoff. To test reconnection without waiting, use Vitest's fake timers for that test only and advance them past the backoff delay, as "reconnects the live list after the connection drops" in `keel:apps/notes/apps/web/src/modules/notes/notes.store.test.ts` does:
 
 ```ts
 vi.useFakeTimers();

@@ -10,7 +10,7 @@ dispatch(router.replace("notes", { query: { sort: "title" } }));        // repla
 dispatch(router.navigateToUrl("/notes?sort=title"));                     // a raw path, as if typed
 ```
 
-`navigate` and `replace` return a promise of `"committed"`, `"blocked"` or `"superseded"`. `navigateToUrl` is for paths you hold as text, such as a `returnTo` value. Check a `returnTo` is a path on this app (it starts with `/` and not `//`) before following it, as `safeReturnTo` in `keel:apps/notes/src/modules/session/redux.ts` does.
+`navigate` and `replace` return a promise of `"committed"`, `"blocked"` or `"superseded"`. `navigateToUrl` is for paths you hold as text, such as a `returnTo` value. Check a `returnTo` is a path on this app (it starts with `/` and not `//`) before following it, as `safeReturnTo` in `keel:apps/notes/apps/web/src/modules/session/redux.ts` does.
 
 Never assign `window.location` or call `location.assign` or `location.replace`. The `no-location-navigation` lint rule fails if you do. Leave the app with `router.leave` instead (below).
 
@@ -31,7 +31,7 @@ dispatch(router.leave(response.redirectUrl));       // history defaults to "push
 
 Any URL works: absolute, relative (resolved against the document's base URI), or a custom scheme. The router's middleware records it in `state.router.departure` as `{ url, history }`, with the URL as you passed it, then loads it: `"push"` adds a history entry, so Back returns to the app, and `"replace"` doesn't. Use `"replace"` when the page being left shouldn't be returned to, such as after signing out. `leave` doesn't run guards or change the current route. A custom scheme or a download can leave the page in place, so don't treat `departure` as proof that the page has gone.
 
-The notes example signs out this way: `signOut` in `keel:apps/notes/src/modules/session/redux.ts` sends the request, records a failure with `appFailure` if it fails, and otherwise leaves for the sign-in page with `"replace"`.
+The notes example signs out this way: `signOut` in `keel:apps/notes/apps/web/src/modules/session/redux.ts` sends the request, records a failure with `appFailure` if it fails, and otherwise leaves for the sign-in page with `"replace"`.
 
 ## Changing the query on the current route
 
@@ -95,7 +95,7 @@ app.dispatch(router.patchQuery("notes", { sort: "title" }));
 expect(app.getState().router.current?.query).toEqual({ sort: "title" });
 ```
 
-The notes example's "sorts by title when asked" test in `keel:apps/notes/src/modules/notes/notes.store.test.ts` does this end to end.
+The notes example's "sorts by title when asked" test in `keel:apps/notes/apps/web/src/modules/notes/notes.store.test.ts` does this end to end.
 
 The harness's router has no browser, so `router.leave` loads nothing. Assert the departure in state instead; the `@@keel/router/LEAVE` action also shows in `app.actions()`:
 
@@ -106,4 +106,4 @@ await app.expectState((state) => {
 });
 ```
 
-The "signing out" tests in `keel:apps/notes/src/modules/session/session.store.test.ts` prove both the departure and the failure that keeps the user on the page.
+The "signing out" tests in `keel:apps/notes/apps/web/src/modules/session/session.store.test.ts` prove both the departure and the failure that keeps the user on the page.

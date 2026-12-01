@@ -1,6 +1,6 @@
 # Rendering the resolution
 
-`src/app.tsx` decides what to draw from the resolver. Pages render only when their route is `ready`, so a page can assume its required data is present. This is `keel:apps/notes/src/app.tsx`, minus imports:
+`src/app.tsx` decides what to draw from the resolver. Pages render only when their route is `ready`, so a page can assume its required data is present. This is `keel:apps/notes/apps/web/src/app.tsx`, minus imports:
 
 ```tsx
 const titles: Record<FailureReason, string> = {

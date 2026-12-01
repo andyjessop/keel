@@ -18,13 +18,13 @@ A live query needs a WebSocket endpoint on the server, which is real server work
 
 ## How it works
 
-The server sends a full snapshot of the resource when the socket opens and the client asks for it, and again whenever the resource changes. Each snapshot has a revision, and the client ignores any snapshot older than the last one it saw. The frame format is `keel:packages/live/src/wire.ts`, which the server uses too; `keel:apps/notes/dev-server.ts` is a small server that speaks it.
+The server sends a full snapshot of the resource when the socket opens and the client asks for it, and again whenever the resource changes. Each snapshot has a revision, and the client ignores any snapshot older than the last one it saw. The frame format is `keel:packages/live/src/wire.ts`, which the server uses too; `keel:apps/notes/apps/web/dev-server.ts` is a small server that speaks it.
 
 `liveQuery` from `@keel/live/client` builds an RTK Query endpoint definition. Its query opens the socket and resolves with the first snapshot, retrying dropped connections with backoff. Its cache lifecycle keeps the socket open while anything subscribes, writes each snapshot into the cache, reconnects after a drop, and closes the socket when the last subscriber leaves. When the server closes the resource for good (4001, 4003 or 4004), the endpoint refetches itself, so the failure lands in the query's error state as a `RequestError` with status 401, 403 or 404. The implementation and its tests are in `keel:packages/live/src/query.ts` and `client.test.ts`.
 
 ## Define one
 
-This is the notes list from `keel:apps/notes/src/modules/notes/redux/catalogue.ts`:
+This is the notes list from `keel:apps/notes/apps/web/src/modules/notes/redux/catalogue.ts`:
 
 ```ts
 import { liveQuery } from "@keel/live/client";

@@ -11,7 +11,7 @@ Use it whenever behaviour needs proving. Store tests are Keel's main evidence th
 
 ## The harness
 
-Each app binds the framework's harness to its own store in `src/test/harness.ts`, as `keel:apps/starter/src/test/harness.ts` does:
+Each app binds the framework's harness to its own store in `src/test/harness.ts`, as `keel:apps/starter/apps/web/src/test/harness.ts` does:
 
 ```ts
 import { createTestHarness } from "@keel/test";
@@ -78,7 +78,7 @@ it("shows not found for a note that isn't in the list", async () => {
 });
 ```
 
-Name each test after what the user would see happen, in plain words. Put the file beside the behaviour it proves, as `<topic>.store.test.ts`. Keep shared server responses in `src/test/fixtures.ts`, as `keel:apps/notes/src/test/fixtures.ts` does, and wrap common set-up (such as "signed in, with the notes list") in a small helper in the test file. `keel:apps/notes/src/modules/notes/notes.store.test.ts` is a full example.
+Name each test after what the user would see happen, in plain words. Put the file beside the behaviour it proves, as `<topic>.store.test.ts`. Keep shared server responses in `src/test/fixtures.ts`, as `keel:apps/notes/apps/web/src/test/fixtures.ts` does, and wrap common set-up (such as "signed in, with the notes list") in a small helper in the test file. `keel:apps/notes/apps/web/src/modules/notes/notes.store.test.ts` is a full example.
 
 ## Tests written to answer a question
 

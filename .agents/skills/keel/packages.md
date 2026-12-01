@@ -21,7 +21,7 @@ Each package lives in `keel:packages/<name>`. Its `src/index.ts` (or the entry f
 
 `@keel/ds` is CSS first: native HTML styled by CSS, small React components for markup and props, and a few interactive widgets (menus, comboboxes, dialogs, tabs, trees, charts) for what HTML cannot do. Its export map is the list of what exists, and `keel:apps/ds-catalogue` renders every control with a running example and a bookmarkable address (`npm run dev -w @keel/ds-catalogue`). Import each control from the subpath of the module that defines it, and load `@keel/ds/styles.css` once in `src/app.tsx`. `../keel-ds-use/SKILL.md` explains how to use a control in a screen and `../keel-ds-contribute/SKILL.md` how to change the package. The package has no `src/index.ts`, so the "entry file" rule at the top of this page means its export map.
 
-The packages ship TypeScript source, not built files, apart from the router and form, which also build to `dist/`. Apps compile them with Vite and Vitest, using the `@workspace/source` resolve condition, as in `keel:apps/starter/vite.config.ts`.
+The packages ship TypeScript source, not built files, apart from the router and form, which also build to `dist/`. Apps compile them with Vite and Vitest, using the `@workspace/source` resolve condition, as in `keel:apps/starter/apps/web/vite.config.ts`.
 
 ## How an app gets Keel
 

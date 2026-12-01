@@ -1,6 +1,6 @@
 # Writing requirements
 
-All helpers come from `@keel/core/resolve`. Define requirements in the owning module's `requirements.ts`, export them from its `public.ts`, and map them to routes in `src/requirements.ts`. The notes example has both kinds: `keel:apps/notes/src/modules/notes/requirements.ts` uses the helpers, and `keel:apps/notes/src/modules/session/requirements.ts` is a custom requirement with a redirect.
+All helpers come from `@keel/core/resolve`. Define requirements in the owning module's `requirements.ts`, export them from its `public.ts`, and map them to routes in `src/requirements.ts`. The notes example has both kinds: `keel:apps/notes/apps/web/src/modules/notes/requirements.ts` uses the helpers, and `keel:apps/notes/apps/web/src/modules/session/requirements.ts` is a custom requirement with a redirect.
 
 ## Mapping requirements to routes
 

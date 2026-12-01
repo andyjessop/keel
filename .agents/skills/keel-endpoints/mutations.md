@@ -11,7 +11,7 @@ createNote: build.mutation<Note, { title: string; body: string }>({
 }),
 ```
 
-These are from `keel:apps/notes/src/modules/notes/redux/catalogue.ts`. `archiveNote` expects an empty response, so it has no schema. `createNote` returns the new note, so it parses it.
+These are from `keel:apps/notes/apps/web/src/modules/notes/redux/catalogue.ts`. `archiveNote` expects an empty response, so it has no schema. `createNote` returns the new note, so it parses it.
 
 The base query adds an `idempotency-key` header to every mutation, generated once per call. Setting `retries` on `keelBaseQuery` makes it retry a call after a network failure with the same key, so the server can tell a retry from a second request. Never retry a mutation by dispatching it again: that is a new call with a new key.
 
@@ -43,7 +43,7 @@ const [archive, { isLoading }] = useArchiveNoteMutation();
 <Button disabled={isLoading} onClick={() => void archive({ id })}>Archive</Button>
 ```
 
-When the mutation is part of a workflow, or other components need its status, use a thunk and keep the status in the module's slice (`../keel-state/effects.md`), as `archiveNote` does. From a form's `onSubmit`, dispatch it as `keel:apps/notes/src/modules/notes/redux/editor.ts` does (`../keel-forms/forms.md`).
+When the mutation is part of a workflow, or other components need its status, use a thunk and keep the status in the module's slice (`../keel-state/effects.md`), as `archiveNote` does. From a form's `onSubmit`, dispatch it as `keel:apps/notes/apps/web/src/modules/notes/redux/editor.ts` does (`../keel-forms/forms.md`).
 
 ## Errors
 

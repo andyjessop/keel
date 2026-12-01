@@ -1,0 +1,26 @@
+{
+  "name": "@keel-starter/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The web client of the Keel starter: every root file, no modules.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "format": "biome format --write --no-errors-on-unmatched .",
+    "lint": "biome check --error-on-warnings --no-errors-on-unmatched . && keel-lint src",
+    "test": "npm run typecheck && vitest run --passWithNoTests && vitest run --config vitest.store.config.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@keel/core": "*",
+    "@keel/devtools": "*",
+    "@keel/ds": "*",
+    "@keel/live": "*",
+    "@keel/router": "*"
+  },
+  "devDependencies": {
+    "@keel/lint": "*",
+    "@keel/test": "*"
+  }
+}

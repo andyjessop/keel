@@ -44,7 +44,7 @@ Copy controls are the exception to the outline-button rule. Wrap copyable monosp
 
 ## Rows
 
-This is `keel:apps/notes/src/modules/notes/react/note-list.tsx`, shortened:
+This is `keel:apps/notes/apps/web/src/modules/notes/react/note-list.tsx`, shortened:
 
 ```tsx
 export const NoteList: FC = () => {

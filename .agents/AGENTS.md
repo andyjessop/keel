@@ -6,6 +6,7 @@ Start every task by loading the `keel` skill (`.agents/skills/keel/SKILL.md`). F
 
 ## Rules for this repository
 
+- `apps/starter` and `apps/notes` are each a copyable application root with `apps/web`, `apps/worker` and `packages/contracts` workspaces (`@keel-starter/*` and `@keel-notes/*`). The root `package.json` lists those folders explicitly; the app roots themselves are not workspaces.
 - A change to a package, `apps/starter` or `apps/notes` updates every skill that describes it, in the same commit. `keel-framework-change` lists which skills describe which package.
 - Every code shape a skill teaches comes from `apps/notes` or `apps/starter`, and is proved by their tests. Write and test a new shape there before a skill teaches it.
 - Skills point at code with `keel:` paths instead of copying it. Never set `keel-commit` by hand; `npm run publish:skills` sets it on the published copy.
@@ -14,4 +15,4 @@ Start every task by loading the `keel` skill (`.agents/skills/keel/SKILL.md`). F
 
 ## Before saying a change is done
 
-Run `npm run check` at the root, which lints, typechecks, runs the design-system layer and state-machine checks, tests (including the catalogue's browser tests, which need the Playwright engines) and builds every package and app, and checks the skills. Report each command and its exit status. When the change is visible in the example app, run it (`npm run dev -w @keel/notes-example`, sign in with any email and the password `keel`) and check it in a browser, reading the store with `keel.actions()` and `keel.state()`.
+Run `npm run check` at the root, which lints, typechecks, runs the design-system layer and state-machine checks, tests (including the catalogue's browser tests, which need the Playwright engines) and builds every package and app, and checks the skills. Report each command and its exit status. When the change is visible in the example app, run it (`npm run dev -w @keel-notes/web`, sign in with any email and the password `keel`) and check it in a browser, reading the store with `keel.actions()` and `keel.state()`.

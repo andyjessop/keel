@@ -26,7 +26,7 @@ Rows can then select their own entry by id, and changing one entry changes only 
 
 ## A slice
 
-`notesUi` in `keel:apps/notes/src/modules/notes/redux/catalogue.ts` is a complete example, with a status union and the thunk that drives it. The shape:
+`notesUi` in `keel:apps/notes/apps/web/src/modules/notes/redux/catalogue.ts` is a complete example, with a status union and the thunk that drives it. The shape:
 
 ```ts
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";

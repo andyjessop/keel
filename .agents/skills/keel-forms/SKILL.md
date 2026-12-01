@@ -11,7 +11,7 @@ Use this skill whenever the app collects input: sign-in, settings, creating or e
 
 Form state is application state, so it lives in the store: values, dirty and touched flags, validation results and submission status. `@keel/form` provides it. There are no form hooks or components. React reads fields with `useAppSelector` and sends changes with `dispatch`.
 
-The package's full guide is `keel:packages/form/README.md`, and its exact API (every action, selector and config option) is `FormConfig`, `FormActions` and `TargetedFormSelectors` in `keel:packages/form/src/index.ts`. The notes example has two forms: sign-in in `keel:apps/notes/src/modules/session/redux.ts` and the note editor in `keel:apps/notes/src/modules/notes/redux/editor.ts`.
+The package's full guide is `keel:packages/form/README.md`, and its exact API (every action, selector and config option) is `FormConfig`, `FormActions` and `TargetedFormSelectors` in `keel:packages/form/src/index.ts`. The notes example has two forms: sign-in in `keel:apps/notes/apps/web/src/modules/session/redux.ts` and the note editor in `keel:apps/notes/apps/web/src/modules/notes/redux/editor.ts`.
 
 ## Rules
 

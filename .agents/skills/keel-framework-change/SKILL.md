@@ -7,7 +7,7 @@ description: Changes the Keel framework itself, in the Keel repository - one of 
 
 ## When to use this skill
 
-Use it when the change is to the Keel repository: a `@keel/*` package, `apps/starter`, `apps/notes`, `apps/ds-catalogue`, or the skills in `.agents/skills`. The skills are Keel's documentation and live in the same repository, so a framework change isn't finished until the skills that describe the changed behaviour are updated in the same commit.
+Use it when the change is to the Keel repository: a `@keel/*` package, `apps/starter`, `apps/notes`, `apps/ds-catalogue`, or the skills in `.agents/skills`. `apps/starter` and `apps/notes` are application roots, not workspaces: each holds `apps/web` (`@keel-starter/web`, `@keel-notes/web`), and the root `package.json` lists those folders explicitly. Install and run scripts from the repository root, with `-w <workspace name>`. The skills are Keel's documentation and live in the same repository, so a framework change isn't finished until the skills that describe the changed behaviour are updated in the same commit.
 
 ## Steps
 
@@ -34,7 +34,7 @@ Each skill's reference files are listed in its `SKILL.md`, so check those too.
 
    If a rule changes, update its text in `../keel/SKILL.md` and keep its number. Give a new rule the next unused number, and never reuse a removed one. If the change is breaking, raise `keel-version` in `../keel/SKILL.md`.
 5. **Run `npm run check`** at the repository root. It runs every package's and app's lint, typecheck, tests and build, the design-system layer and state-machine checks, and `check:skills`, which validates every skill's frontmatter, every reference between skills, and every `keel:` path.
-6. **Verify** with `../keel-verify/SKILL.md`, running `apps/notes` in a browser when the change is visible there.
+6. **Verify** with `../keel-verify/SKILL.md`, running the Notes web client (`npm run dev -w @keel-notes/web`) in a browser when the change is visible there.
 7. **Publishing to a skill library** happens from a committed, clean tree: `npm run publish:skills` writes a copy of the skills to `dist/skills/` with `keel-commit` set to the current commit, ready to upload. Never edit `keel-commit` by hand.
 
 ## Done

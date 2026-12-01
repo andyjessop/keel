@@ -70,7 +70,7 @@ Use these paths through the code instead of guessing where something lives:
 - **From one module to another:** what a module offers others is exactly what its `public.ts` exports.
 - **From a component on screen:** search for its visible text in the modules' `react.tsx` and `react/` files.
 
-The notes example, `keel:apps/notes`, is a complete Keel app that uses every part of the framework, and its tests prove each code shape these skills teach. When a skill says "as in the notes example", read the file it names there.
+The notes example, `keel:apps/notes` (its client is `keel:apps/notes/apps/web`; every `src/...` path above is relative to the client), is a complete Keel app that uses every part of the framework, and its tests prove each code shape these skills teach. When a skill says "as in the notes example", read the file it names there.
 
 ## Choose the skill for the task
 

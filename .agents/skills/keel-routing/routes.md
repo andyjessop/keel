@@ -4,7 +4,7 @@ The URL is a serialisation of Redux state. The committed route (its name, params
 
 ## The route tree
 
-Routes are plain data in `src/router.ts`. This is `keel:apps/notes/src/router.ts`:
+Routes are plain data in `src/router.ts`. This is `keel:apps/notes/apps/web/src/router.ts`:
 
 ```ts
 import { createRouter, q, type RouteName, type RouterState, route, type TypedRouter } from "@keel/router";

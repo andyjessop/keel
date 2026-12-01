@@ -5,7 +5,7 @@ A theme gives a product its look by setting the design system's input tokens. Co
 ## Appearance and theme are separate
 
 - **Appearance** is light, dark or system, set as `data-ui-theme` on `<html>`. The design system switches tokens with `light-dark()`.
-- **Theme** is the named set of token values, set as `data-app-theme` on `<html>`. An app with one look sets it once in `index.html`, so it is in place at first paint, and never changes it. `@keel/ds` ships three packs: `default` (`@keel/ds/themes/default.css`, which Notes and the starter select), `tide` (`@keel/ds/themes/tide.css`, which the Service Desk pilot in the catalogue selects) and `macchiato` (`@keel/ds/themes/macchiato.css`, opt-in). Import the pack after `@keel/ds/styles.css`, as `keel:apps/starter/src/app.tsx` does. The catalogue's own entry does not load Tide, and the pilot's does, which is the pattern to copy: a pack costs nothing in an entry that does not import it.
+- **Theme** is the named set of token values, set as `data-app-theme` on `<html>`. An app with one look sets it once in `index.html`, so it is in place at first paint, and never changes it. `@keel/ds` ships three packs: `default` (`@keel/ds/themes/default.css`, which Notes and the starter select), `tide` (`@keel/ds/themes/tide.css`, which the Service Desk pilot in the catalogue selects) and `macchiato` (`@keel/ds/themes/macchiato.css`, opt-in). Import the pack after `@keel/ds/styles.css`, as `keel:apps/starter/apps/web/src/app.tsx` does. The catalogue's own entry does not load Tide, and the pilot's does, which is the pattern to copy: a pack costs nothing in an entry that does not import it.
 
 Both are browser preferences, kept out of the store (`../keel-components/local-state.md`).
 

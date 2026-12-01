@@ -4,7 +4,7 @@ Both live in the module that owns the state (K-06). The `modular-effects` lint r
 
 ## Thunks: asynchronous work the UI starts
 
-Use a thunk when a user action starts work that takes time and the module tracks its status, as `archiveNote` in `keel:apps/notes/src/modules/notes/redux/catalogue.ts` does:
+Use a thunk when a user action starts work that takes time and the module tracks its status, as `archiveNote` in `keel:apps/notes/apps/web/src/modules/notes/redux/catalogue.ts` does:
 
 ```ts
 export const archiveNote = createAsyncThunk<
@@ -26,7 +26,7 @@ Thunks and endpoints get the store's `extra` (origin, `fetch`, live client). Nev
 
 ## Listeners: reactions
 
-Use listener middleware for "when this happens, do that": reacting to another module's action, to a form's submission, to a route commit, or to a change in state. The module exports a function that builds it, as `createSessionMiddleware` in `keel:apps/notes/src/modules/session/redux.ts` does:
+Use listener middleware for "when this happens, do that": reacting to another module's action, to a form's submission, to a route commit, or to a change in state. The module exports a function that builds it, as `createSessionMiddleware` in `keel:apps/notes/apps/web/src/modules/session/redux.ts` does:
 
 ```ts
 export function createSessionMiddleware(): Middleware {

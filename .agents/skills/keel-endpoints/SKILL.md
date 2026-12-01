@@ -9,7 +9,7 @@ description: Adds and changes HTTP endpoints in a Keel application with RTK Quer
 
 Use this skill when a module needs to read from or write to the server over HTTP, or when the server's responses or errors aren't handled correctly. Load `../keel/SKILL.md` first if you haven't.
 
-The app has one RTK Query API in `src/api.ts`, created with `keelBaseQuery()` and no endpoints. Each module injects the endpoints it owns. This is `keel:apps/notes/src/api.ts`:
+The app has one RTK Query API in `src/api.ts`, created with `keelBaseQuery()` and no endpoints. Each module injects the endpoints it owns. This is `keel:apps/notes/apps/web/src/api.ts`:
 
 ```ts
 import { createApi } from "@reduxjs/toolkit/query/react";

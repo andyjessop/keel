@@ -16,7 +16,7 @@ The rest follows from that:
 
 ## One page load, start to finish
 
-This follows the notes example, `keel:apps/notes`, which has a `session` module and a `notes` module.
+This follows the notes example, `keel:apps/notes` (its client is in `keel:apps/notes/apps/web`), which has a `session` module and a `notes` module.
 
 1. **Boot.** `src/main.tsx` creates the store and renders `<App />` inside a react-redux `Provider`. If the app uses the devtools recorder, it is installed first, so a capture still works when boot fails.
 2. **Store creation.** `src/store.ts` calls `configureStore` with `createRootReducer`, which combines the router, API and module reducers. It adds the framework's middleware (the API, router and resolver middleware) plus each module's. It passes an `extra` object holding the outside world (the origin, `fetch` and the live socket client) to every thunk and endpoint, which is what lets tests replace them.

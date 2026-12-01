@@ -32,7 +32,7 @@ export const skillsApi = api.enhanceEndpoints({ addTagTypes: ["Skill"] }).inject
 });
 ```
 
-The request is a `KeelRequest`: `path`, `schema`, and optionally `method`, `params` (the query string; `undefined` values are left out), `body` (sent as JSON) and `csrf: false`. Its definition is in `keel:packages/core/src/http.ts`. Encode path segments with `encodeURIComponent`. The session module in `keel:apps/notes/src/modules/session/redux.ts` has a real query and mutation.
+The request is a `KeelRequest`: `path`, `schema`, and optionally `method`, `params` (the query string; `undefined` values are left out), `body` (sent as JSON) and `csrf: false`. Its definition is in `keel:packages/core/src/http.ts`. Encode path segments with `encodeURIComponent`. The session module in `keel:apps/notes/apps/web/src/modules/session/redux.ts` has a real query and mutation.
 
 ## Shape lists for lookups
 
