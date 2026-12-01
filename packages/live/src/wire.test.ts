@@ -4,7 +4,6 @@ import { z } from "zod";
 import {
   encodeLiveError,
   encodeLiveMore,
-  encodeLiveSnapshot,
   LIVE_MAX_CLIENT_FRAME_BYTES,
   LIVE_MAX_SERVER_FRAME_BYTES,
   liveClientFrame,
@@ -12,7 +11,6 @@ import {
   parseLiveClientFrame,
   parseLiveFrame,
   parseLiveServerFrame,
-  parseLiveWireFrame,
   readLiveFrameText,
 } from "./wire.ts";
 
@@ -168,19 +166,6 @@ describe("live wire size limit", () => {
     );
     expect(parseLiveFrame(z.string(), '"ok"', 4)).toBe("ok");
     expect(parseLiveFrame(z.string(), '"ok"', 3)).toBeUndefined();
-  });
-});
-
-describe("the deprecated helpers kept for the notes dev server", () => {
-  it("still read and write frames, and still check their shape", () => {
-    expect(parseLiveWireFrame(encodeLiveMore())).toEqual(refresh);
-    expect(parseLiveWireFrame(encodeLiveSnapshot(3, [1, 2]))).toEqual({
-      type: "snapshot",
-      revision: 3,
-      data: [1, 2],
-    });
-    expect(parseLiveWireFrame("nope")).toBeUndefined();
-    expect(() => encodeLiveSnapshot(-1, null)).toThrow();
   });
 });
 

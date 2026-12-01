@@ -186,27 +186,3 @@ export function encodeLiveError(code: string, detail?: string): string {
     }),
   );
 }
-
-/**
- * @deprecated Checks the envelope but not `data` against a feature schema.
- * Servers should use `encodeLiveSnapshotFrame` from `@keel/live/server`.
- */
-export function encodeLiveSnapshot(revision: number, data: unknown): string {
-  return JSON.stringify(
-    liveSnapshotFrame.parse({ type: "snapshot", revision, data }),
-  );
-}
-
-/**
- * @deprecated Parses a frame in either direction. Use `parseLiveClientFrame`
- * or `parseLiveServerFrame`, which accept only the frames their receiver
- * should ever see.
- */
-export function parseLiveWireFrame(
-  text: string,
-): LiveClientFrame | LiveServerFrame | undefined {
-  return (
-    parseLiveClientFrame(text, LIVE_MAX_SERVER_FRAME_BYTES) ??
-    parseLiveServerFrame(text)
-  );
-}

@@ -9,7 +9,7 @@ import {
   LIVE_MAX_SERVER_FRAME_BYTES,
   parseLiveClientFrame,
 } from "./server.ts";
-import { encodeLiveSnapshot, parseLiveServerFrame } from "./wire.ts";
+import { parseLiveServerFrame } from "./wire.ts";
 
 const noteSchema = z.strictObject({ id: z.string(), title: z.string().min(1) });
 const listSchema = z.strictObject({ items: z.array(noteSchema) });
@@ -83,7 +83,9 @@ describe("the server helper", () => {
     });
     expect(parseLiveClientFrame(encodeLiveError("x"))).toBeUndefined();
     expect(
-      parseLiveClientFrame(encodeLiveSnapshot(1, { title: "t" })),
+      parseLiveClientFrame(
+        encodeLiveSnapshotFrame(noteSchema, 1, { id: "a", title: "t" }),
+      ),
     ).toBeUndefined();
   });
 
