@@ -2,7 +2,7 @@
 
 `ui-table` turns a native `<table>` into an interactive grid. It adds keyboard navigation, row selection, sort requests and column resizing. The host still renders the table and owns its rows, so the element never reorders or removes rows itself.
 
-**Status: partial.** This version covers navigation, selection, sorting and resizing. Hierarchy, load more, drag and drop, and virtualised rows are not built yet. A static table needs no element at all: a plain `<table>` with `scope` on its headers is already accessible.
+**Status: partial.** This version covers navigation, selection, sorting, resizing, drag and drop reordering, hierarchy, load more, spans and row actions. Virtualised rows are not built yet. A static table needs no element at all: a plain `<table>` with `scope` on its headers is already accessible.
 
 ## Markup
 
@@ -73,10 +73,9 @@ When the host reorders or removes rows while focus is inside the grid, the compo
 
 ## Not built yet
 
-- Hierarchy (`expandedKeys`, `treeColumn`, lazy child rows).
-- Load more at the start or end.
-- Drag and drop, including reorder and reparenting.
-- Virtualised rows through the virtualizer.
-- Row actions and links.
-- Column spans and grouped headers.
-- Proportional, fractional and percentage widths (today only pixel widths).
+- Virtualised rows through the virtualizer (pass 3).
+- Reparenting by drop (`routes: ['move']`) is wired but has no test yet.
+- Selection checkboxes, drag handles and the drag preview.
+- `TableFooter`.
+
+Drag and drop is built for row reordering with `dragAndDrop` (see `contracts/table.md`, decisions 34-39): a row is dragged with the mouse, or with Enter (Alt+Enter on a row that has an action), and the host applies the move when `ui-drop` is accepted. Hierarchy, load more, spans, grouped headers, row actions and links, and proportional, fractional and percentage widths are also built.

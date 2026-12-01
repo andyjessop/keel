@@ -77,25 +77,48 @@ export interface MoveOptions {
 }
 
 /**
- * The destination of a navigation key from `from`, or null when the key does not move
- * focus. Horizontal arrows stop at the ends of the row (no wrap). Vertical arrows and
- * PageUp/PageDown skip unavailable rows. Home and End move within the row, and Ctrl+Home
- * and Ctrl+End move to the first or last available row.
+ * The cell value that means "the body row itself". A row is a focus target of its own. The
+ * source's table keyboard delegate is built without a focus mode, so it uses `row`
+ * (useTable.ts:79-88 and GridKeyboardDelegate.ts:72), and the focus moves onto the row when a
+ * horizontal arrow runs past the end of it (GridKeyboardDelegate.ts:264-266, 305-307).
+ */
+export const ON_ROW = -1;
+
+/**
+ * The destination of a navigation key from `from`, or null when the key does not move focus.
+ *
+ * Horizontal arrows on a body cell step through the row. Past its last (or first) cell the focus
+ * moves onto the row itself, and the next arrow enters the first (or last) cell of that row. They
+ * never wrap to another row. A header row does wrap: past its last column comes its first, and
+ * back again (TableKeyboardDelegate.ts:87-123, `findNextColumnKey` and `findPreviousColumnKey`).
+ * Vertical arrows and PageUp/PageDown skip unavailable rows and keep the column ordinal, or stay on
+ * the row when the focus is on it. Home and End move within the row, or to the first or last body
+ * row when the focus is on a row. Ctrl+Home and Ctrl+End move to the first or last available row.
  */
 export function navigate(rows: readonly GridRow[], from: Pos, key: string, options: MoveOptions): Pos | null {
     const row = rows[from.row];
-    const cell = row?.cells[from.cell];
-    if (!row || !cell) return null;
+    if (!row) return null;
+    const onRow = from.cell === ON_ROW;
+    const cell = onRow ? undefined : row.cells[from.cell];
+    if (!onRow && !cell) return null;
     const available = (index: number) => rows[index]?.focusable === true;
-    const ordinal = cell.start;
+    const bodyAvailable = (index: number) => available(index) && rows[index]?.header === false;
+    const ordinal = cell ? cell.start : ON_ROW;
     const vertical = moveForKey(key, 'vertical', options.direction);
     const horizontal = moveForKey(key, 'horizontal', options.direction);
     if (key === 'Home' || key === 'End') {
+        const edge = key === 'Home' ? 'first' : 'last';
         if (options.ctrl) {
-            const target = moveIndex(rows.length, -1, key === 'Home' ? 'first' : 'last', available);
+            const target = moveIndex(rows.length, -1, edge, available);
             const destination = rows[target];
             if (!destination) return null;
+            if (onRow) return { row: target, cell: ON_ROW };
             return { row: target, cell: key === 'Home' ? 0 : destination.cells.length - 1 };
+        }
+        if (onRow) {
+            // From a row, Home and End go to the first or last body row (GridKeyboardDelegate.ts:336, 373).
+            const target = moveIndex(rows.length, -1, edge, bodyAvailable);
+            return target < 0 ? null : { row: target, cell: ON_ROW };
         }
         return { row: from.row, cell: key === 'Home' ? 0 : row.cells.length - 1 };
     }
@@ -103,18 +126,30 @@ export function navigate(rows: readonly GridRow[], from: Pos, key: string, optio
         const target = moveIndex(rows.length, from.row, key === 'PageDown' ? 'pageNext' : 'pagePrevious', available, { page: options.page });
         const destination = rows[target];
         if (!destination) return null;
-        return { row: target, cell: cellCovering(destination, ordinal) };
+        return { row: target, cell: onRow ? ON_ROW : cellCovering(destination, ordinal) };
     }
     if (vertical === 'next' || vertical === 'previous') {
         const target = moveIndex(rows.length, from.row, vertical, available);
         const destination = rows[target];
         if (!destination) return null;
-        return { row: target, cell: cellCovering(destination, ordinal) };
+        return { row: target, cell: onRow ? ON_ROW : cellCovering(destination, ordinal) };
     }
     if (horizontal === 'next' || horizontal === 'previous') {
-        const target = moveIndex(row.cells.length, from.cell, horizontal, () => true);
-        if (target < 0) return null;
-        return { row: from.row, cell: target };
+        const forward = horizontal === 'next';
+        if (onRow) {
+            // Right enters the first cell (the last in RTL, where the mapping has already flipped the key).
+            if (row.cells.length === 0) return null;
+            return { row: from.row, cell: forward ? 0 : row.cells.length - 1 };
+        }
+        const count = row.cells.length;
+        const target = from.cell + (forward ? 1 : -1);
+        if (row.header) {
+            // A header row wraps (TableKeyboardDelegate.ts:87-123). One column has nowhere to go.
+            if (count < 2) return null;
+            return { row: from.row, cell: (target + count) % count };
+        }
+        if (target >= 0 && target < count) return { row: from.row, cell: target };
+        return { row: from.row, cell: ON_ROW };
     }
     return null;
 }

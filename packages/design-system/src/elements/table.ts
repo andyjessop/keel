@@ -75,6 +75,15 @@ export class TableElement extends UiElement<TableOptions, TableHandle> {
             onExpandedChange: (change) => emit(this, 'ui-expanded-change', change),
             onAction: (detail) => emit(this, 'ui-action', detail),
             onLoadMore: (detail) => emit(this, 'ui-load-more', detail),
+            // Drag events go on the row being dragged; drop events go on the table. Names are the registered ones.
+            onDragStart: (detail) => emit(detail.element, 'ui-drag-start', detail),
+            onDragMove: (detail) => emit(detail.element, 'ui-drag-move', detail),
+            onDragEnd: (detail) => emit(detail.element, 'ui-drag-end', detail),
+            onDropEnter: (detail) => emit(this, 'ui-drop-enter', detail),
+            onDropMove: (detail) => emit(this, 'ui-drop-move', detail),
+            onDropExit: (detail) => emit(this, 'ui-drop-exit', detail),
+            onDropActivate: (detail) => emit(this, 'ui-drop-activate', detail),
+            onDrop: (request) => emit(this, 'ui-drop', request),
         };
     }
     /** The resizer of the column with this key. The controller owns the element; events are dispatched on it. */

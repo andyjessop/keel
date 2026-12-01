@@ -36,10 +36,42 @@ import {
     type SelectionResult,
     toSelection,
 } from '../../internal/collection';
+import {
+    dropTargetAtPoint,
+    dropTargets,
+    eligibleDropOperation,
+    interpretPress,
+    itemPolicy,
+    type ModelEntry,
+    type ModelSnapshot,
+    type PolicyContext,
+    type PressConfig,
+    sameParent,
+} from '../../internal/collection-model';
 import { boundaryOf, lifetime, owned, part } from '../../internal/controller';
+import {
+    type DragSourceHandle,
+    type DragSourceSpec,
+    type DragTypes,
+    type DropHandlers,
+    type DropOperation,
+    type DropRequest,
+    type DropRoute,
+    type DropTarget,
+    type DropTargetHandle,
+    type DropTargetSpec,
+    type ItemDropTarget,
+    dndMessagesFor,
+    formatMessage,
+    observeDragSession,
+    registerDragSource,
+    registerDropTarget,
+    routeDrop,
+} from '../../internal/dnd';
+import { localeOf } from '../../internal/locale';
 import { createOwner, type MachineOwner } from '../../internal/machine';
 import { directionOf, moveForKey, textLabel } from '../../internal/navigation';
-import { attachPress, type PressHandle, type PressOptions } from '../../internal/press';
+import { type ActivationDetail, attachPress, type PressDetail, type PressHandle, type PressOptions } from '../../internal/press';
 import type { Scope } from '../../internal/scope';
 import { observeSentinel } from '../../internal/sentinel';
 import { projectExtension, projectTokens } from '../../internal/state';
@@ -59,6 +91,7 @@ import {
     type GridCell,
     type GridRow,
     navigate,
+    ON_ROW,
     parentRow,
     type Pos,
     typeaheadTarget,
@@ -110,7 +143,7 @@ const GROUP = '[data-ui-part="column-group"]';
 const RESIZER = '[data-ui-part="column-resizer"]';
 const CELL = '[data-ui-part="cell"]';
 const LOAD_MORE = '[data-ui-part="load-more"]';
-const FOCUSABLE = `${COLUMN}, ${GROUP}, ${RESIZER}, ${CELL}`;
+const FOCUSABLE = `${COLUMN}, ${GROUP}, ${RESIZER}, ${CELL}, ${ROW}`;
 /** Controls that keep their own keys and presses. A link is one of them. */
 const INTERACTIVE = 'input, textarea, select, button, a[href], [contenteditable]:not([contenteditable="false"]), [data-ui-part="link"]';
 /** Rows moved by PageUp and PageDown. */
@@ -363,6 +396,11 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
 
     /** The row and cell index of a focus target. A resizer belongs to its column's cell. */
     function positionOf(el: HTMLElement, scan: Scan): Pos | null {
+        if (el.matches(ROW)) {
+            // A body row is focused as itself (ON_ROW), not through one of its cells.
+            const r = scan.rows.findIndex((row) => !row.header && row.el === el);
+            return r >= 0 ? { row: r, cell: ON_ROW } : null;
+        }
         const target = el.matches(RESIZER) ? (el.closest<HTMLElement>(COLUMN) ?? el) : el;
         for (let r = 0; r < scan.rows.length; r++) {
             const row = scan.rows[r];
@@ -381,6 +419,7 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
         const found = remembered.id !== null ? rowById(remembered.id, scan) : undefined;
         const row = found?.focusable ? found : scan.rows.find((candidate) => candidate.header && candidate.focusable);
         if (!row) return null;
+        if (row === found && remembered.ordinal === ON_ROW && !row.header) return row.el;
         const index = row === found ? cellCovering(row, remembered.ordinal) : 0;
         return row.cells[index]?.el ?? null;
     }
@@ -506,6 +545,10 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
             return;
         }
         const row = rowById(effect.id, scan) ?? scan.rows.find((candidate) => candidate.header && candidate.focusable);
+        if (row && effect.ordinal === ON_ROW && !row.header) {
+            row.el.focus();
+            return;
+        }
         const cell = row?.cells[cellCovering(row, effect.ordinal)];
         cell?.el.focus();
     }
@@ -617,21 +660,63 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
         proposeSelection(result, reason, event, key, key);
     }
 
-    function gestureFor(event: MouseEvent | undefined): 'toggle' | 'replace' | 'extend' {
+    function gestureFor(event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean } | undefined): 'toggle' | 'replace' | 'extend' {
         if (event?.shiftKey && multiple()) return 'extend';
         if (event?.ctrlKey || event?.metaKey || (options.selectionBehavior ?? 'toggle') === 'toggle') return 'toggle';
         return 'replace';
     }
 
-    /** A body row's activation: a selection in a selection mode, else its action when the row declares one. */
-    function activateRow(element: HTMLElement, reason: PressReason, gesture: 'toggle' | 'replace' | 'extend', event?: Event): void {
-        if (selectionOn()) {
-            selectRow(element, reason, gesture, event);
-            return;
+    /**
+     * The press policy of every visible body row, read from the last scan. It is the shared row policy
+     * (`itemPolicy`, collection-model.ts), so a row's selection and action follow the same rules as grid-list.
+     */
+    function policyContext(scan: Scan = scanned): PolicyContext {
+        const byKey = new Map<string, ModelEntry>();
+        const order: string[] = [];
+        for (const row of scan.rows) {
+            if (row.header || row.key === null || row.hidden) continue;
+            order.push(row.key);
+            byKey.set(row.key, {
+                key: row.key,
+                hostDisabled: itemDisabled(row.el),
+                section: row.parent,
+                rendered: true,
+                isLink: row.el.querySelector('a[data-ui-part="link"]') !== null,
+                hasActionAttribute: row.el.hasAttribute('data-ui-action'),
+            });
         }
-        if (!element.hasAttribute('data-ui-action')) return;
+        const snapshot: ModelSnapshot = { byKey, fullOrder: order, order };
+        const behavior = options.selectionBehavior ?? 'toggle';
+        return {
+            options: {
+                selectionMode: selectionMode(),
+                selectionBehavior: behavior,
+                disallowEmptySelection: options.disallowEmptySelection ?? false,
+                disabledKeys: disabledSet(),
+                disabledBehavior: disabledBehavior(),
+                actions: false,
+                linkBehavior: 'action',
+                virtualFocus: undefined,
+            },
+            behavior,
+            selection: currentSelection(),
+            snapshot,
+        };
+    }
+
+    /** Table presses: no release-to-select, selection on press start, actions on press (the grid-list press bridge). */
+    const pressConfig: PressConfig = { pressUp: false, differentOrigin: false };
+
+    /** Apply the intent `interpretPress` chose for a body row: select it with the gesture, or perform its action. */
+    function applyIntent(element: HTMLElement, intent: 'select' | 'action' | null, reason: PressReason, gesture: 'toggle' | 'replace' | 'extend', event?: Event): void {
+        if (intent === 'select') selectRow(element, reason, gesture, event);
+        else if (intent === 'action') performAction(element, reason, event);
+    }
+
+    /** Dispatch `ui-action` for a row. The caller has already decided that the press is an action. */
+    function performAction(element: HTMLElement, reason: PressReason, event?: Event): void {
         const key = element.getAttribute('data-ui-key');
-        if (key === null || itemDisabled(element) || disabledSet().has(key)) return;
+        if (key === null) return;
         const keyboard = event as KeyboardEvent | undefined;
         const detail: ActionDetail = {
             key,
@@ -697,6 +782,31 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
         resizeOwner.send(message);
     }
 
+    /** A body row whose Enter key is down and waiting for its release. An action fires on key up (interpretPress). */
+    let pendingEnter: HTMLElement | null = null;
+
+    /**
+     * Space and Enter on a body row. Enter that starts a drag does nothing else (GRID-LIST-004). Space selects on key down,
+     * and Enter selects on key down only when the row has no action; an action fires when Enter is released.
+     */
+    function keyboardRow(row: HTMLElement, key: string, event: KeyboardEvent, scan: Scan): boolean {
+        const source = dragSources.get(row);
+        if (key === 'Enter' && source && event.altKey === (source.startKeys === 'Alt+Enter')) {
+            source.handle.start('keyboard');
+            return true;
+        }
+        const rowKey = row.getAttribute('data-ui-key');
+        if (rowKey === null) return false;
+        const policy = itemPolicy(policyContext(scan), rowKey);
+        if (key === 'Enter' && policy.hasAction) {
+            pendingEnter = row;
+            return true;
+        }
+        const intent = interpretPress(policy, pressConfig, { phase: 'start', pointerType: 'keyboard', key, hadPrimary: policy.hasPrimaryAction });
+        applyIntent(row, intent, 'keyboard', gestureFor(event), event);
+        return true;
+    }
+
     /** Apply one keyboard command on a focused cell or header. Returns true when the key was used. */
     function handleKey(target: HTMLElement, event: KeyboardEvent, scan: Scan): boolean {
         const key = event.key;
@@ -724,10 +834,7 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
                 return true;
             }
             const row = target.closest<HTMLElement>('[data-ui-part="row"]');
-            if (row) {
-                activateRow(row, 'keyboard', 'toggle', event);
-                return true;
-            }
+            if (row) return keyboardRow(row, key, event, scan);
             return false;
         }
         if (navigationTab()) return false;
@@ -767,8 +874,15 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
         const destination = navigate(scan.rows, pos, key, { ctrl: event.ctrlKey || event.metaKey, direction: directionOf(root), page: PAGE });
         if (!destination) return false;
         const row = scan.rows[destination.row];
-        const cell = row?.cells[destination.cell];
-        if (!row || !cell) return false;
+        if (!row) return false;
+        // The row itself is a destination (ON_ROW): its ordinal is ON_ROW, so the focus lands on the row element.
+        if (destination.cell === ON_ROW) {
+            event.preventDefault();
+            navOwner.send({ type: 'MOVE', id: row.id, ordinal: ON_ROW });
+            return true;
+        }
+        const cell = row.cells[destination.cell];
+        if (!cell) return false;
         event.preventDefault();
         navOwner.send({ type: 'MOVE', id: row.id, ordinal: cell.start });
         return true;
@@ -785,6 +899,8 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
                 const value = navigationTab() ? (row.disabled || row.hidden ? '-1' : '0') : cell.el === target ? '0' : '-1';
                 life.attr(cell.el, 'tabindex', value);
             }
+            // A body row is a focus target of its own (ON_ROW). It takes the roving stop only when it holds the position.
+            if (!row.header) life.attr(row.el, 'tabindex', navigationTab() ? null : row.el === target ? '0' : '-1');
             // A column resizer is a native tab stop of its own, outside the arrow path.
             if (row.header) for (const resizer of owned<HTMLElement>(row.el, RESIZER)) life.attr(resizer, 'tabindex', '0');
         }
@@ -858,13 +974,35 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
         }
     }
 
+    /** Whether a row's press had a primary action when it started (grid-list's `hadPrimary`), kept until the press ends. */
+    const pressStartPrimary = new Map<HTMLElement, boolean>();
+
     function pressOptions(el: HTMLElement): PressOptions {
         return {
             accepts: (event) => acceptsPress(el, event),
-            onActivate: ({ pointerType, originalEvent }) => {
-                const event = originalEvent;
-                if (el.matches(COLUMN)) sortColumn(el, reasonOf(pointerType), event);
-                else activateRow(el, reasonOf(pointerType), gestureFor(event as MouseEvent | undefined), event);
+            onPhase: (detail: PressDetail) => {
+                if (el.matches(COLUMN) || detail.phase !== 'start') return;
+                const key = el.getAttribute('data-ui-key');
+                if (key === null) return;
+                const policy = itemPolicy(policyContext(), key);
+                pressStartPrimary.set(el, policy.hasPrimaryAction);
+                // A mouse selects on press start unless its press is the primary action (interpretPress, press start).
+                const intent = interpretPress(policy, pressConfig, { phase: 'start', pointerType: detail.pointerType, hadPrimary: policy.hasPrimaryAction });
+                applyIntent(el, intent, reasonOf(detail.pointerType), gestureFor(detail), undefined);
+            },
+            onActivate: (detail: ActivationDetail) => {
+                const { pointerType, originalEvent } = detail;
+                if (el.matches(COLUMN)) {
+                    sortColumn(el, reasonOf(pointerType), originalEvent);
+                    return;
+                }
+                const key = el.getAttribute('data-ui-key');
+                if (key === null) return;
+                const policy = itemPolicy(policyContext(), key);
+                const hadPrimary = pressStartPrimary.get(el) ?? policy.hasPrimaryAction;
+                pressStartPrimary.delete(el);
+                const intent = interpretPress(policy, pressConfig, { phase: 'press', pointerType, hadPrimary });
+                applyIntent(el, intent, reasonOf(pointerType), gestureFor(originalEvent as MouseEvent | undefined), originalEvent);
             },
         };
     }
@@ -943,6 +1081,7 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
         syncLoaders(scan);
         applyLayout(scan);
         applyRoving(scan);
+        syncDrag(scan);
         // A host reorder or removal can take focus with it. Put focus back on the same row identity.
         const active = doc.activeElement;
         if (active === null || active === doc.body) navOwner.send({ type: 'RESTORE' });
@@ -951,6 +1090,207 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
     // -----------------------------------------------------------------------
     // Listeners.
     // -----------------------------------------------------------------------
+
+    // -----------------------------------------------------------------------
+    // Drag and drop (TABLE-010). Each body row is a drag source and the table is one drop target, both registered
+    // through the shared dnd.ts module, as grid-list does. The controller never moves a row: an accepted drop is
+    // the host's to apply, and a refused one changes nothing.
+    // -----------------------------------------------------------------------
+
+    interface DragEntry {
+        readonly handle: DragSourceHandle;
+        readonly startKeys: 'Enter' | 'Alt+Enter';
+        readonly sig: string;
+    }
+    const dragSources = new Map<HTMLElement, DragEntry>();
+    let dropEntry: { readonly handle: DropTargetHandle; readonly sig: string } | null = null;
+    const dragSession = observeDragSession(life, doc);
+
+    function draggable(): boolean {
+        const dnd = options.dragAndDrop;
+        return !!dnd?.getItems && !dnd.disabled;
+    }
+    function dropRoutes(): readonly DropRoute[] {
+        return options.dragAndDrop?.routes ?? [];
+    }
+    function rowKeyOf(el: HTMLElement): string {
+        return el.getAttribute('data-ui-key') ?? '';
+    }
+    /** The keys a drag from `el` carries: every selected visible row when `el` is selected in a multiple selection. */
+    function keysFor(el: HTMLElement): ReadonlySet<string> {
+        const key = rowKeyOf(el);
+        const selection = currentSelection();
+        const selected = (k: string) => selection === 'all' || selection.has(k);
+        if (multiple() && selected(key)) {
+            return new Set(scanned.rows.filter((row) => !row.header && row.key !== null && !row.hidden && selected(row.key)).map((row) => row.key as string));
+        }
+        return new Set([key]);
+    }
+    /** Whether the row with `key` is in the host's DOM and visible now. A drop onto anything else is stale. */
+    function present(key: string): boolean {
+        return scanDom().rows.some((row) => !row.header && row.key === key && !row.hidden);
+    }
+
+    function sourceSpec(el: HTMLElement, startKeys: 'Enter' | 'Alt+Enter'): DragSourceSpec {
+        return {
+            element: el,
+            disabled: !!options.dragAndDrop?.disabled,
+            getItems: () => [...(options.dragAndDrop?.getItems?.(keysFor(el)) ?? [])],
+            getAllowedDropOperations: () => [...(options.dragAndDrop?.getAllowedDropOperations?.() ?? (['move', 'copy', 'link'] as DropOperation[]))],
+            keys: () => keysFor(el),
+            startKeys,
+            draggedElements: () => [...keysFor(el)].map((k) => scanned.rows.find((row) => row.key === k)?.el).filter((x): x is HTMLElement => !!x),
+            onDragStart: (detail) => options.onDragStart?.({ ...detail, key: rowKeyOf(el), element: el, keys: detail.keys ?? keysFor(el) }),
+            onDragMove: (detail) => options.onDragMove?.({ ...detail, key: rowKeyOf(el), element: el, keys: detail.keys ?? keysFor(el) }),
+            onDragEnd: (detail) => options.onDragEnd?.({ ...detail, key: rowKeyOf(el), element: el, keys: detail.keys ?? new Set([rowKeyOf(el)]) }),
+        };
+    }
+
+    function targetSpec(): DropTargetSpec {
+        const dnd = options.dragAndDrop;
+        const snapshotNow = (): ModelSnapshot => policyContext().snapshot;
+        const rowEl = (key: string): HTMLElement | undefined => scanned.rows.find((row) => !row.header && row.key === key)?.el;
+        const label = (target: DropTarget): string => {
+            const m = dndMessagesFor(localeOf(root));
+            const locale = localeOf(root);
+            const order = snapshotNow().order;
+            const text = (k: string): string => scanned.rows.find((row) => row.key === k)?.cells[0]?.text ?? k;
+            if (target.type === 'root') return m.dropOnRoot;
+            const at = order.indexOf(target.key);
+            if (target.dropPosition === 'on') return formatMessage(m.dropOnItem, { itemText: text(target.key) }, locale);
+            if (target.dropPosition === 'before') {
+                const previous = at > 0 ? (order[at - 1] as string) : null;
+                return previous === null
+                    ? formatMessage(m.insertBefore, { itemText: text(target.key) }, locale)
+                    : formatMessage(m.insertBetween, { beforeItemText: text(previous), afterItemText: text(target.key) }, locale);
+            }
+            const next = at >= 0 && at < order.length - 1 ? (order[at + 1] as string) : null;
+            return next === null
+                ? formatMessage(m.insertAfter, { itemText: text(target.key) }, locale)
+                : formatMessage(m.insertBetween, { beforeItemText: text(target.key), afterItemText: text(next) }, locale);
+        };
+        return {
+            element: root,
+            disabled: !!dnd?.disabled,
+            acceptedDragTypes: dnd?.acceptedDragTypes ?? 'all',
+            getDropOperation: (types, allowed, target) => {
+                const info = dragSession();
+                const internal = info.active && !!info.source && root.contains(info.source);
+                return eligibleDropOperation({ dragAndDrop: options.dragAndDrop, snapshot: snapshotNow() }, types, allowed, target, {
+                    isInternal: internal,
+                    keys: internal ? info.keys : null,
+                });
+            },
+            ...(dnd?.shouldAcceptItemDrop
+                ? { acceptsItemDrop: (target: ItemDropTarget, types: DragTypes) => options.dragAndDrop?.shouldAcceptItemDrop?.(target, types) ?? true }
+                : {}),
+            ...(dnd?.dropActivateDelay !== undefined ? { dropActivateDelay: dnd.dropActivateDelay } : {}),
+            collection: {
+                targets: () => dropTargets(snapshotNow().order),
+                has: (target) => target.type === 'root' || present(target.key),
+                reveal: (target) => (target.type === 'root' ? root : (rowEl(target.key) ?? null)),
+                label,
+                orientation: 'vertical',
+                targetAtPoint: (x, y, isValid) => {
+                    const target = dropTargetAtPoint(
+                        snapshotNow().order,
+                        (key) => rowEl(key)?.getBoundingClientRect() ?? null,
+                        x,
+                        y,
+                        isValid,
+                        'stack',
+                        'vertical',
+                        directionOf(root),
+                    );
+                    if (isValid(target)) return target;
+                    return isValid({ type: 'root' }) ? { type: 'root' } : null;
+                },
+                initialTarget: (_types, isValid) => {
+                    // A keyboard drag starts after the focused row, or after the last selected row (grid-list's initialTarget).
+                    const snap = snapshotNow();
+                    const selection = currentSelection();
+                    const selectedKey = (k: string) => selection === 'all' || selection.has(k);
+                    const focused = navOwner.snapshot.context.id;
+                    let key: string | null = focused !== null && snap.order.includes(focused) ? focused : null;
+                    let position: 'before' | 'after' = 'after';
+                    if (key !== null && selectedKey(key)) {
+                        const selected = snap.order.filter(selectedKey);
+                        if (selected.length > 1 && selected[0] === key) position = 'before';
+                        else key = selected.at(-1) ?? key;
+                    }
+                    if (key === null) key = snap.order.filter(selectedKey).at(-1) ?? null;
+                    if (key === null) return null;
+                    const target: DropTarget = { type: 'item', key, dropPosition: position };
+                    return isValid(target) ? target : null;
+                },
+            },
+            onDropEnter: (detail) => options.onDropEnter?.(detail),
+            onDropMove: (detail) => options.onDropMove?.(detail),
+            onDropExit: (detail) => options.onDropExit?.(detail),
+            onDropActivate: (detail) => options.onDropActivate?.(detail),
+            onDrop: (incoming: DropRequest) => {
+                const info = dragSession();
+                const internal = info.active && !!info.source && root.contains(info.source);
+                // A keyboard or virtual drop reaches the module without the source's identity; the session supplies it.
+                const request: DropRequest = internal && !incoming.isInternal ? { ...incoming, isInternal: true, keys: info.keys } : incoming;
+                // A target whose row has been removed or hidden since it was chosen is stale, so the drop is refused.
+                if (request.target.type === 'item' && !present(request.target.key)) return false;
+                const handlers: DropHandlers = {};
+                const noop = (): void => undefined;
+                const names: Record<DropRoute, keyof DropHandlers> = {
+                    drop: 'onDrop',
+                    reorder: 'onReorder',
+                    move: 'onMove',
+                    insert: 'onInsert',
+                    itemDrop: 'onItemDrop',
+                    rootDrop: 'onRootDrop',
+                };
+                for (const route of dropRoutes()) handlers[names[route]] = noop;
+                const parent = request.target.type === 'item' ? sameParent(snapshotNow(), request.target, request.keys) : true;
+                const route = routeDrop(request, handlers, parent);
+                if (route === null) return false;
+                return options.onDrop?.({ ...request, route }) !== false;
+            },
+        };
+    }
+
+    /** Bring the drag sources and the drop target in line with the rows and the options. Rebuilt only when their signature changes. */
+    function syncDrag(scan: Scan): void {
+        const wanted = new Map<HTMLElement, 'Enter' | 'Alt+Enter'>();
+        if (draggable()) {
+            const policy = policyContext(scan);
+            for (const row of scan.rows) {
+                if (row.header || row.key === null || row.hidden) continue;
+                // A row with an action drags on Alt+Enter, so Enter can still activate it (grid-list's startKeys).
+                const startKeys = itemPolicy(policy, row.key).hasAction ? 'Alt+Enter' : 'Enter';
+                wanted.set(row.el, startKeys);
+            }
+        }
+        for (const [el, entry] of [...dragSources]) {
+            if (wanted.has(el)) continue;
+            entry.handle.destroy();
+            dragSources.delete(el);
+        }
+        for (const [el, startKeys] of wanted) {
+            const sig = `${startKeys}|${!!options.dragAndDrop?.disabled}`;
+            const entry = dragSources.get(el);
+            if (entry && entry.sig === sig) continue;
+            entry?.handle.destroy();
+            dragSources.set(el, { handle: registerDragSource(life, sourceSpec(el, startKeys)), startKeys, sig });
+        }
+        const dnd = options.dragAndDrop;
+        const routes = dropRoutes();
+        if (dnd && routes.length > 0) {
+            const sig = `${!!dnd.disabled}|${dnd.acceptedDragTypes === 'all' ? 'all' : String(dnd.acceptedDragTypes)}|${dnd.dropActivateDelay}|${routes.join(',')}`;
+            if (!dropEntry || dropEntry.sig !== sig) {
+                dropEntry?.handle.destroy();
+                dropEntry = { handle: registerDropTarget(life, targetSpec()), sig };
+            }
+        } else if (dropEntry) {
+            dropEntry.handle.destroy();
+            dropEntry = null;
+        }
+    }
 
     life.listen(root, 'focusin', (event) => {
         const el = focusableOwned(event.target);
@@ -975,8 +1315,23 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
     life.listen(root, 'keydown', (event) => {
         const target = focusableOwned(event.target);
         const key = event as KeyboardEvent;
-        if (!target || key.isComposing || key.altKey) return;
+        // Alt+Enter is the only Alt key a grid uses: it starts a drag from a row that has an action.
+        if (!target || key.isComposing || (key.altKey && key.key !== 'Enter')) return;
+        // While a drag session runs, the shared module owns the keys (arrows move the target, Enter drops, Escape cancels).
+        if (dragSession().active) return;
         if (handleKey(target, key, scanDom())) key.preventDefault();
+    });
+    life.listen(root, 'keyup', (event) => {
+        const key = event as KeyboardEvent;
+        if (key.key !== 'Enter' || pendingEnter === null) return;
+        const row = pendingEnter;
+        pendingEnter = null;
+        if (!row.contains(key.target as Node)) return;
+        const rowKey = row.getAttribute('data-ui-key');
+        if (rowKey === null) return;
+        const policy = itemPolicy(policyContext(), rowKey);
+        const intent = interpretPress(policy, pressConfig, { phase: 'press', pointerType: 'keyboard', key: 'Enter', hadPrimary: policy.hasPrimaryAction });
+        applyIntent(row, intent, 'keyboard', 'toggle', key);
     });
     life.listen(root, 'pointerdown', (event) => {
         const pointer = event as PointerEvent;

@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "familyId": "table",
-  "attemptId": "table-1",
-  "revision": 3,
-  "pass": 1,
+  "attemptId": "table-2",
+  "revision": 4,
+  "pass": 2,
   "status": "partial",
-  "verifiedClaim": "Pass 1 is built and passes in Chromium, Firefox and WebKit (54 cases, one worker each). Built: the machine rewrite, spans, grouped header rows, row actions and links, percentage, fractional and proportional widths with the source's 75 px default minimum, hierarchy, load more, and the disabledBehavior runtime default. Not built: drag and drop (TABLE-010, pass 2) and virtualisation (TABLE-011, pass 3). The family is not verified as a whole.",
+  "verifiedClaim": "Passes 1 and 2 are built and pass in Chromium, Firefox and WebKit (64 cases, one worker each). Pass 2 adds drag and drop (TABLE-010): row reordering by mouse or keyboard through the shared dnd.ts module, a refused drop that changes no DOM, a stale target that is never delivered, Escape cancellation, and Alt+Enter for rows with an action. It also settles two source questions: body rows do not wrap between rows (header rows wrap within their row), and onRowAction does reach the row, so row actions follow the source's press rules. Not built: virtualisation (TABLE-011, pass 3). Reparenting (move) is wired but untested. The family is not verified as a whole.",
   "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
   "paths": {
     "controller": "packages/design-system/src/behaviours/table/index.ts",
@@ -20,26 +20,27 @@
     "report": "packages/design-system/docs/implementation/reports/table.json"
   },
   "commands": [
+    { "command": "git merge --no-edit components/implementation (into comp/table)", "exit": 0, "result": "clean merge; worker-lessons lesson 10 present" },
     { "command": "npx tsc -p tsconfig.json --noEmit (packages/design-system)", "exit": 0 },
     { "command": "npm run build:browser (packages/design-system)", "exit": 0 },
     { "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/table src/elements/table.ts tests/browser/table.spec.js", "exit": 0 },
-    { "command": "KEEL_TEST_PORT=43242 KEEL_TEST_OUTPUT=test-results/table npx playwright test -c playwright.config.js tests/browser/table.spec.js --workers=1 --project=chromium", "exit": 0, "result": "54 passed, 0 failed" },
-    { "command": "same, --project=firefox", "exit": 0, "result": "54 passed, 0 failed" },
-    { "command": "same, --project=webkit", "exit": 0, "result": "54 passed, 0 failed" }
+    { "command": "KEEL_TEST_PORT=43242 KEEL_TEST_OUTPUT=test-results/table npx playwright test -c playwright.config.js tests/browser/table.spec.js --workers=1 --project=chromium", "exit": 0, "result": "64 passed, 0 failed" },
+    { "command": "same, --project=firefox", "exit": 0, "result": "64 passed, 0 failed" },
+    { "command": "same, --project=webkit", "exit": 0, "result": "64 passed, 0 failed" }
   ],
   "matrix": {
-    "total": 54,
+    "total": 64,
     "perRequirement": {
       "TABLE-001": 2,
       "TABLE-002": 4,
-      "TABLE-003": 10,
-      "TABLE-004": 8,
+      "TABLE-003": 13,
+      "TABLE-004": 9,
       "TABLE-005": 3,
       "TABLE-006": 6,
       "TABLE-007": 5,
       "TABLE-008": 4,
       "TABLE-009": 2,
-      "TABLE-010": 0,
+      "TABLE-010": 6,
       "TABLE-011": 0,
       "TABLE-012": 2,
       "TABLE-013": 2,
@@ -47,15 +48,23 @@
       "TABLE-015": 1,
       "TABLE-016": 4
     },
-    "note": "TABLE-016 is a loop of four scenarios, each run twice on one page."
+    "note": "TABLE-016 is a loop of four scenarios, each run twice on one page. Counted from the spec's test titles."
   },
+  "virtualizerRowsCovered": [],
   "decisionsForOrchestrator": [
-    "P-2 resolved in pass 1: disabledBehavior defaults to selection, the runtime value (useTableState.ts:147), not the JSDoc all (Table.tsx:611-613). Record in the consumer doc and decisions.",
-    "Grouped headers: the source's grouped model is not reachable from the public Column (Table.tsx:1230). The host renders header rows and the controller reads them; recorded as a source difference under the brief.",
-    "Row action wiring: onRowAction is declared but not wired in Table.tsx. Keel uses data-ui-action with the registry's ui-action payload.",
-    "Horizontal wrap (contract decision 8) is unresolved: the built behaviour stops at the ends and the cited range was not re-read. Pass 2 must check TableKeyboardDelegate.ts:87-123."
+    "Accepted (pass 2): P-2 disabledBehavior defaults to selection, the runtime value (useTableState.ts:147). Recorded in contract sections 3 and 9.",
+    "Accepted (pass 2): grouped columns are read from host-rendered header rows as a recorded source difference (contract decision 25).",
+    "Corrected (pass 2): onRowAction is wired. Table.tsx:736-744 to useTable.ts:104-112 to useGrid.ts:174 to useGridRow.ts:63-72. Pass 1 said it was not wired. Row actions now follow the source's press rules (contract decision 27).",
+    "Resolved (pass 2): body rows do not wrap between rows. TableKeyboardDelegate.ts:87-123 wraps only the column headers of one header row. Body cells reach the row itself at a row end, because the table delegate's focus mode is row (useTable.ts:79-88, GridKeyboardDelegate.ts:264-266). Contract decision 8.",
+    "Recorded (pass 2): the drop-zone element is not nested in the table. grid-list composes dnd.ts directly, and the table does the same (contract decision 34). Please confirm this reading of 'compose drop-zone the way grid-list does'.",
+    "Not a shared-file change: no file under src/internal, src/elements/base.ts or tests/browser/support was edited. No new event, token or extension was registered; every drag and drop event is already in src/internal/events.ts."
   ],
   "evidenceGaps": [
+    "Reparenting (routes: ['move']) is wired through routeDrop but has no test.",
+    "Grouped (multi-level) header wrap follows the header row Keel reads; the source's key order across levels (TableCollection.ts) was not read.",
+    "The stale-target check in the drop handler is defensive. The shared module moves a keyboard session away from a removed row first, so the host sees a different valid target or no drop (contract decision 37).",
+    "The Firefox pointer drag is a simulated native drag (sim), because Firefox delivers no trusted drag events under Playwright. Chromium and WebKit use real mouse input.",
+    "The drop-zone element's own announcements and the shared edge auto-scroll are not exercised by the table.",
     "Widths use the nearest block box as the container, not the source's ResizableTableContainer (not verified).",
     "Hierarchy posinset and setsize count rendered siblings only.",
     "TABLE-007 cancel is a synthetic pointercancel (labelled sim). No assistive technology check has been run.",

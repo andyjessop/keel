@@ -4,6 +4,22 @@
  */
 import type { SelectionBehavior, SelectionMode } from '../../internal/collection';
 import type { Controller } from '../../internal/controller';
+import type {
+    DragEndDetail,
+    DragMoveDetail,
+    DragStartDetail,
+    DragType,
+    DragTypes,
+    DropActivateDetail,
+    DropEnterDetail,
+    DropExitDetail,
+    DropMoveDetail,
+    DropOperation,
+    DropRequest,
+    DropRoute,
+    DropTarget,
+    ItemDropTarget,
+} from '../../internal/dnd';
 import type { ColumnSize } from './layout';
 
 export type { ColumnSize, ColumnStaticSize } from './layout';
@@ -86,6 +102,45 @@ export interface LoadMoreDetail {
     direction: 'start' | 'end';
 }
 
+/** The keys a drag carries, as `getItems` sees them: the row dragged, or every selected row when it is selected. */
+export interface TableDragItem {
+    readonly [type: string]: string;
+}
+export interface TableDragAndDrop {
+    /** The items a drag of `keys` carries. Required to make rows draggable. */
+    getItems?: (keys: ReadonlySet<string>) => readonly TableDragItem[];
+    getAllowedDropOperations?: () => readonly DropOperation[];
+    /**
+     * Which requests a drop may make. `reorder` moves a row between its siblings, `move` reparents it,
+     * `insert` takes an outside drop between rows, `itemDrop` drops onto a row and `rootDrop` drops on the table.
+     */
+    routes?: readonly DropRoute[];
+    acceptedDragTypes?: 'all' | readonly DragType[];
+    getDropOperation?: (types: DragTypes, allowed: readonly DropOperation[], target: DropTarget) => DropOperation;
+    shouldAcceptItemDrop?: (target: ItemDropTarget, types: DragTypes) => boolean;
+    dropActivateDelay?: number;
+    disabled?: boolean;
+}
+export interface TableDragStart extends DragStartDetail {
+    key: string;
+    element: HTMLElement;
+    keys: ReadonlySet<string>;
+}
+export interface TableDragMove extends DragMoveDetail {
+    key: string;
+    element: HTMLElement;
+    keys: ReadonlySet<string>;
+}
+export interface TableDragEnd extends DragEndDetail {
+    key: string;
+    element: HTMLElement;
+    keys: ReadonlySet<string>;
+}
+/** A drop request. `route` says which handler it reaches; null means no route can take it, so it is refused. */
+export interface TableDropRequest extends DropRequest {
+    route: DropRoute | null;
+}
+
 export interface TableOptions {
     selectionMode?: SelectionMode;
     selectedKeys?: Iterable<TableKey> | 'all';
@@ -122,6 +177,18 @@ export interface TableOptions {
     onExpandedChange?: (change: ExpandedChange) => void;
     onAction?: (detail: ActionDetail) => void;
     onLoadMore?: (detail: LoadMoreDetail) => void;
+    /** Row reordering and reparenting. Rows are draggable only when `getItems` is set. */
+    dragAndDrop?: TableDragAndDrop;
+    /** Return false to cancel a drag before it starts. */
+    onDragStart?: (detail: TableDragStart) => boolean | void;
+    onDragMove?: (detail: TableDragMove) => void;
+    onDragEnd?: (detail: TableDragEnd) => void;
+    onDropEnter?: (detail: DropEnterDetail) => void;
+    onDropMove?: (detail: DropMoveDetail) => void;
+    onDropExit?: (detail: DropExitDetail) => void;
+    onDropActivate?: (detail: DropActivateDetail) => void;
+    /** Return false to refuse a drop. The host applies the change itself, and a refused drop changes nothing. */
+    onDrop?: (request: TableDropRequest) => boolean | void;
 }
 
 export interface TableHandle extends Controller<TableOptions> {

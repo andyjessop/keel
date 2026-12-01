@@ -5,9 +5,8 @@
 //   real          trusted Playwright input (keyboard, mouse).
 //   sim           SIMULATION: a synthetic DOM event dispatched from page code.
 //
-// Not covered by this file (see the contract's gap list): drag and drop (TABLE-010)
-// and virtualisation (TABLE-011), which are passes 2 and 3. Hierarchy (TABLE-008) and
-// load more (TABLE-009) are covered in pass 1. TABLE-016 (full rerun) is a harness-level gap.
+// Drag and drop (TABLE-010) is covered at the end of this file (pass 2). Virtualisation (TABLE-011) is not built: it is pass 3.
+// Hierarchy (TABLE-008) and load more (TABLE-009) are covered in pass 1. TABLE-016 (full rerun) is a harness-level gap.
 import { expect, test } from '@playwright/test';
 import { componentFile } from './support/component-file.js';
 import { expectReleased } from './support/diagnostics.js';
@@ -208,8 +207,9 @@ test('TABLE-002 removing a column from the host takes it out of the navigation p
   });
   await press('ArrowRight');
   expect(await focusedCell()).toBe('header:1');
+  // The header row wraps (TableKeyboardDelegate.ts:87-123): past Kind comes Name, never the removed Size column.
   await press('ArrowRight');
-  expect(await focusedCell()).toBe('header:1');
+  expect(await focusedCell()).toBe('header:0');
 });
 
 // ---------------------------------------------------------------------------
@@ -285,7 +285,8 @@ test('TABLE-003 an embedded button keeps its own press and does not select its r
 // ---------------------------------------------------------------------------
 // TABLE-004: keyboard navigation, editing keys and RTL.
 // ---------------------------------------------------------------------------
-test('TABLE-004 arrows move by cell and by row and stop at the edges', async () => {
+test('TABLE-004 arrows move by cell and by row; header arrows wrap within the header row and ArrowUp stops at the top', async () => {
+  // Source: a column header wraps to its neighbour at the row end (TableKeyboardDelegate.ts:87-123). Body rows do not wrap (see the next case).
   await mount(tableMarkup({ attrs: 'selection-mode="none"' }));
   await focusCell('header', 0);
   await press('ArrowDown');
@@ -295,10 +296,30 @@ test('TABLE-004 arrows move by cell and by row and stop at the edges', async () 
   await press('ArrowUp');
   expect(await focusedCell()).toBe('header:1');
   await press('ArrowLeft');
+  expect(await focusedCell()).toBe('header:0');
   await press('ArrowLeft');
-  expect(await focusedCell()).toBe('header:0');
+  expect(await focusedCell()).toBe('header:2');
   await press('ArrowUp');
-  expect(await focusedCell()).toBe('header:0');
+  expect(await focusedCell()).toBe('header:2');
+});
+
+test('TABLE-004 past the last cell of a body row the focus moves onto the row, and the next arrow enters its first cell', async () => {
+  // Source: GridKeyboardDelegate.getKeyRightOf returns the parent row when focusMode is row (GridKeyboardDelegate.ts:264-266).
+  // The row does not wrap to the next row: ArrowDown from the row goes to the next row's row element.
+  await mount(tableMarkup({ attrs: 'selection-mode="none"' }));
+  await focusCell('alpha', 2);
+  await press('ArrowRight');
+  expect(await focusedCell()).toBe('alpha:-1');
+  expect(await ev(() => document.activeElement.tagName)).toBe('TR');
+  await press('ArrowRight');
+  expect(await focusedCell()).toBe('alpha:0');
+  await press('ArrowLeft');
+  expect(await focusedCell()).toBe('alpha:-1');
+  await press('ArrowLeft');
+  expect(await focusedCell()).toBe('alpha:2');
+  await press('ArrowRight');
+  await press('ArrowDown');
+  expect(await focusedCell()).toBe('beta:-1');
 });
 
 test('TABLE-004 Home, End, Ctrl+Home and Ctrl+End move within the row and the grid', async () => {
@@ -870,3 +891,184 @@ for (const name of Object.keys(SCENARIOS_016)) {
     expect(first).toEqual(EXPECTED_016[name]);
   });
 }
+
+// ---------------------------------------------------------------------------
+// Pass 2: the source's press rules for row actions (collection-model.ts interpretPress, from useSelectableItem.ts:265-364).
+// ---------------------------------------------------------------------------
+const ACTION_SELECTABLE = ACTION_MARKUP.replace('<ui-table>', '<ui-table selection-mode="multiple">');
+
+test('TABLE-003 Space on a row with an action selects nothing and dispatches no action (only Enter performs it)', async () => {
+  await mount(ACTION_MARKUP);
+  await recordActions();
+  await focusCell('alpha', 0);
+  await press(' ');
+  expect(await ev(() => window.__actions)).toEqual([]);
+  expect(await rowAttr('alpha', 'aria-selected')).toBeNull();
+});
+
+test('TABLE-003 with nothing selected a press on an action row performs the action and does not select the row', async () => {
+  await mount(ACTION_SELECTABLE);
+  await recordActions();
+  await click(rowCell('alpha', 1));
+  expect(await ev(() => window.__actions)).toEqual([{ key: 'alpha', reason: 'pointer', href: '#alpha-doc' }]);
+  expect(await selectedKeys()).toEqual([]);
+});
+
+test('TABLE-003 once a row is selected a press on an action row selects it instead of acting', async () => {
+  await mount(ACTION_SELECTABLE);
+  await recordActions();
+  await click(rowCell('beta', 1));
+  expect(await selectedKeys()).toEqual(['beta']);
+  await click(rowCell('alpha', 1));
+  expect(await ev(() => window.__actions)).toEqual([]);
+  expect(await selectedKeys()).toEqual(['alpha', 'beta']);
+});
+
+// ---------------------------------------------------------------------------
+// TABLE-010: drag and drop. Rows are drag sources and the table is one drop target, both through the shared dnd.ts module,
+// as grid-list does. The controller never moves a row: an accepted drop is applied by the host, and a refused one changes nothing.
+// Pointer drags are real mouse input in Chromium and WebKit, and a simulated native drag in Firefox (sim).
+// ---------------------------------------------------------------------------
+const DND_TABLE = `<ui-table selection-mode="none"><table data-ui-part="table" aria-label="Files"><thead><tr data-ui-part="header">${header(COLUMNS)}</tr></thead><tbody>${body(ROWS)}</tbody></table></ui-table>`;
+const DND_OPTIONS = "({ dragAndDrop: { getItems: (keys) => [...keys].map((k) => ({ 'text/plain': k })), routes: ['reorder'] } })";
+
+/**
+ * The host applies accepted drops: a reorder moves the dragged row before or after the target. `window.__refuse` makes the
+ * host cancel. Every request is recorded with its target and route, so a test can see what reached the host.
+ */
+async function installDnd() {
+  await ev(() => {
+    const root = document.querySelector('#fixture ui-table');
+    window.__drops = [];
+    window.__starts = [];
+    window.__refuse = false;
+    root.addEventListener('ui-drag-start', (e) => window.__starts.push(e.detail.key));
+    root.addEventListener('ui-drop', (e) => {
+      const t = e.detail.target;
+      if (t.type !== 'item') return;
+      window.__drops.push({ key: t.key, position: t.dropPosition, route: e.detail.route, keys: [...e.detail.keys] });
+      if (window.__refuse) {
+        e.preventDefault();
+        return;
+      }
+      const dragged = root.querySelector(`tr[data-ui-key="${[...e.detail.keys][0]}"]`);
+      const ref = root.querySelector(`tr[data-ui-key="${t.key}"]`);
+      if (t.dropPosition === 'after') ref.after(dragged);
+      else ref.before(dragged);
+    });
+    // Simulated native drag for Firefox (sim): the same events a browser fires, with a constructed DataTransfer.
+    window.__kit = {
+      fire(target, type, { dt, x, y } = {}) {
+        const r = target.getBoundingClientRect();
+        const event = new DragEvent(type, { bubbles: true, cancelable: true, composed: true, dataTransfer: dt, clientX: x ?? r.left + r.width / 2, clientY: y ?? r.top + r.height / 2 });
+        target.dispatchEvent(event);
+        return event.defaultPrevented;
+      },
+      point(el, pos) {
+        const r = el.getBoundingClientRect();
+        return { x: r.left + Math.min(r.width / 2, 40), y: pos === 'before' ? r.top + 2 : pos === 'after' ? r.bottom - 2 : r.top + r.height / 2 };
+      },
+      simDrag(source, target, pos) {
+        const dt = new DataTransfer();
+        dt.items.add('alpha', 'text/plain');
+        this.fire(source, 'dragstart', { dt });
+        const p = this.point(target, pos);
+        this.fire(target, 'dragenter', { dt, ...p });
+        this.fire(target, 'dragover', { dt, ...p });
+        this.fire(target, 'drop', { dt, ...p });
+        this.fire(source, 'dragend', { dt });
+      },
+    };
+  });
+}
+const dropLog = () => ev(() => window.__drops);
+const rowOrder = () => ev(() => [...document.querySelectorAll('#fixture tr[data-ui-key]')].map((r) => r.getAttribute('data-ui-key')));
+
+test('TABLE-010 a pointer drag of gamma onto the top of alpha reorders it through ui-drop, and the host applies the move', async () => {
+  await mountWith(DND_TABLE, DND_OPTIONS);
+  await installDnd();
+  if (test.info().project.name === 'firefox') {
+    await ev(() => window.__kit.simDrag(document.querySelector('#fixture tr[data-ui-key="gamma"]'), document.querySelector('#fixture tr[data-ui-key="alpha"]'), 'before'));
+  } else {
+    const source = await page().locator('#fixture tr[data-ui-key="gamma"]').boundingBox();
+    const target = await page().locator('#fixture tr[data-ui-key="alpha"]').boundingBox();
+    await page().mouse.move(source.x + 12, source.y + source.height / 2);
+    await page().mouse.down();
+    await page().mouse.move(source.x + 12, source.y + source.height / 2 - 4, { steps: 4 });
+    await page().mouse.move(target.x + 10, target.y + 2, { steps: 8 });
+    await page().mouse.move(target.x + 11, target.y + 2, { steps: 2 });
+    await page().mouse.up();
+  }
+  expect(await dropLog()).toEqual([{ key: 'alpha', position: 'before', route: 'reorder', keys: ['gamma'] }]);
+  expect(await rowOrder()).toEqual(['gamma', 'alpha', 'beta']);
+});
+
+test('TABLE-010 keyboard drag: Enter starts it, ArrowUp moves the target, Enter drops, and the host reorders', async () => {
+  await mountWith(DND_TABLE, DND_OPTIONS);
+  await installDnd();
+  await focusCell('gamma', 0);
+  await press('Enter');
+  // The session starts on the row after the focused one. Each ArrowUp moves to the previous valid target (between rows only).
+  await press('ArrowUp');
+  await press('ArrowUp');
+  await press('Enter');
+  expect(await ev(() => window.__starts)).toEqual(['gamma']);
+  expect(await dropLog()).toEqual([{ key: 'alpha', position: 'after', route: 'reorder', keys: ['gamma'] }]);
+  expect(await rowOrder()).toEqual(['alpha', 'gamma', 'beta']);
+});
+
+test('TABLE-010 a refused drop reaches the host but changes no DOM: the rows keep their order', async () => {
+  await mountWith(DND_TABLE, DND_OPTIONS);
+  await installDnd();
+  await ev(() => {
+    window.__refuse = true;
+  });
+  await focusCell('gamma', 0);
+  await press('Enter');
+  await press('ArrowUp');
+  await press('ArrowUp');
+  await press('Enter');
+  expect(await dropLog()).toEqual([{ key: 'alpha', position: 'after', route: 'reorder', keys: ['gamma'] }]);
+  expect(await rowOrder()).toEqual(['alpha', 'beta', 'gamma']);
+});
+
+test('TABLE-010 a stale target is never delivered: a row removed during the drag is not the drop target', async () => {
+  await mountWith(DND_TABLE, DND_OPTIONS);
+  await installDnd();
+  await focusCell('gamma', 0);
+  await press('Enter');
+  await press('ArrowUp');
+  await press('ArrowUp');
+  // The target is alpha, after it. The host removes alpha before the drop lands.
+  await ev(() => document.querySelector('#fixture tr[data-ui-key="alpha"]').remove());
+  await press('Enter');
+  expect((await dropLog()).some((drop) => drop.key === 'alpha')).toBe(false);
+  expect(await rowOrder()).toEqual(['beta', 'gamma']);
+});
+
+test('TABLE-010 Escape cancels a keyboard drag: no ui-drop reaches the host and the rows do not move', async () => {
+  await mountWith(DND_TABLE, DND_OPTIONS);
+  await installDnd();
+  await focusCell('gamma', 0);
+  await press('Enter');
+  await press('ArrowUp');
+  await press('Escape');
+  expect(await ev(() => window.__starts)).toEqual(['gamma']);
+  expect(await dropLog()).toEqual([]);
+  expect(await rowOrder()).toEqual(['alpha', 'beta', 'gamma']);
+});
+
+test('TABLE-010 a row with an action starts a keyboard drag only with Alt+Enter; plain Enter performs the action', async () => {
+  await mountWith(ACTION_MARKUP, DND_OPTIONS);
+  await installDnd();
+  await recordActions();
+  await focusCell('alpha', 0);
+  await press('Enter');
+  expect(await ev(() => window.__actions)).toEqual([{ key: 'alpha', reason: 'keyboard', href: '#alpha-doc' }]);
+  expect(await ev(() => window.__starts)).toEqual([]);
+  await press('Alt+Enter');
+  expect(await ev(() => window.__starts)).toEqual(['alpha']);
+  expect(await ev(() => window.__actions)).toHaveLength(1);
+  await press('Escape');
+  expect(await dropLog()).toEqual([]);
+});
