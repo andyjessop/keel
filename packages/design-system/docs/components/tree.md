@@ -117,6 +117,12 @@ The expand and collapse toggle is named `Expand` when its branch is collapsed an
 
 The element exposes `focusKey(key)`, which returns `false` when the row is not visible or not focusable, and the getters `selectedKeys` and `expandedKeys`.
 
+`setStop(key)` moves the roving tab stop to a visible, focusable row without focusing it and without emitting an event. It returns `false` for a missing, hidden or ineligible key. Focus stays where it was. The navigation tree uses it to put the stop on its current row (contract decision 39).
+
+### Arrow keys from a child in tab mode
+
+In `keyboard-navigation-behavior="tab"` a row's keys belong to its content, so a key pressed in a child control never reaches the rows. A row can opt back in with the presence attribute `data-ui-arrow-navigation`. When its child has focus, Up and Down then move to the row above or below, and Right and Left expand or collapse the row (Right and Left swap in right-to-left text). Left from a leaf child moves focus to its parent row. Other keys stay with the child. The default is off, so a row without the attribute behaves as before (contract decision 38). The navigation tree sets this attribute on every row, because its source sets `allowsArrowNavigation` on every item (`NavigationTree.tsx` 263).
+
 ## What is not built
 
 Drag handles are not built: the row is the drag source. A drop does not select the moved rows. A loading message is not announced when a load-more part requests. `renderEmptyState` is not built. The contract at `docs/implementation/contracts/tree.md` lists each of these and records how the built parts differ from the source.

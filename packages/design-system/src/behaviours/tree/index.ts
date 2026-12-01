@@ -217,6 +217,7 @@ type TEvent =
     | { type: 'SELECT_ALL' }
     | { type: 'ESCAPE'; event?: Event }
     | { type: 'FOCUS_KEY'; key: string; preventScroll: boolean }
+    | { type: 'SET_STOP'; key: string }
     | { type: 'REQUEST_DONE'; serial: number; accepted: boolean }
     | { type: 'EXPAND_DONE'; serial: number; accepted: boolean }
     | { type: 'DESTROY' };
@@ -495,6 +496,12 @@ const treeMachine = defineMachine<TState, TContext, TEvent, TEffect>({
             if (!navigableIn(pcOf(c), e.key)) return reject(s, 'not focusable');
             return accept<TState, TContext, TEffect>('focused', { ...c, focusedKey: e.key, remembered: true }, { type: 'focus', key: e.key, preventScroll: e.preventScroll });
         },
+        // Decision 39 (setStop): move the roving stop without focusing or emitting anything. The commit projects the new stop.
+        SET_STOP: (s, e) => {
+            const c = s.context;
+            if (!navigableIn(pcOf(c), e.key)) return reject(s, 'not focusable');
+            return accept<TState, TContext, TEffect>(s.state, { ...c, focusedKey: e.key, remembered: true });
+        },
         REQUEST_DONE: (s, e) => {
             const c = s.context;
             const req = c.selectionRequest;
@@ -706,6 +713,47 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
     }
 
     /**
+     * A child's arrow keys in tab mode when its row allows arrow navigation (decision 38). Up and Down move to the row above or
+     * below, as the source re-dispatches them to the collection (useGridListItem.ts 299-311). Right expands a collapsed branch,
+     * and Left collapses an expanded one or moves focus to the parent row. Both only while the row is the focused key (480-523).
+     * Every other key stays with the child.
+     */
+    function tabChildArrows(row: TreeRow & { el: HTMLElement }, e: KeyboardEvent, expandKey: string, collapseKey: string): void {
+        const c = ctx();
+        const d = c.derived;
+        const consume = (): void => {
+            e.preventDefault();
+            e.stopPropagation();
+        };
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            if (e.altKey) return;
+            consume();
+            tree.send({ type: 'NAVIGATE', target: moveTarget(row.key, e.key === 'ArrowDown' ? 'next' : 'previous'), homeEnd: false, mods: modsOf(e) });
+            return;
+        }
+        if (c.focusedKey !== row.key) return;
+        if (e.key === expandKey) {
+            if (isBranch(d, row.key) && !c.expanded.has(row.key)) {
+                consume();
+                tree.send({ type: 'EXPAND', key: row.key, expand: true, reason: 'keyboard', event: e });
+            }
+            return;
+        }
+        if (e.key === collapseKey) {
+            if (isBranch(d, row.key) && c.expanded.has(row.key)) {
+                consume();
+                tree.send({ type: 'EXPAND', key: row.key, expand: false, reason: 'keyboard', event: e });
+                return;
+            }
+            const parent = row.owner === null ? undefined : d.structure.byKey.get(row.owner);
+            if (parent && navigableIn(pcOf(c), parent.key)) {
+                consume();
+                focusRow(parent.key, false);
+            }
+        }
+    }
+
+    /**
      * Arrow mode inside a row (decision 16): Right or Left moves across the row's content, returning to
      * the row at the forward end and wrapping to the last item at the backward end, as the source does.
      */
@@ -818,6 +866,7 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
             life.attr(el, 'aria-selected', isSelectable(pc, key) ? String(selected) : null);
             projectTokens(life, el, [branch && expanded && 'expanded', selected && 'selected', row.disabled && 'disabled']);
             if (isInert(pc, key)) life.restoreAttrs(el, ['tabindex']);
+            else if (row.arrowNavigation && row.focusChild && c.options.keyboardNavigationBehavior === 'tab') life.attr(el, 'tabindex', '-1');
             else life.attr(el, 'tabindex', c.focusedKey === key ? '0' : '-1');
             for (const toggle of owned<HTMLElement>(el, TOGGLE)) {
                 life.attr(toggle, 'tabindex', '-1');
@@ -1484,6 +1533,11 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
         }
 
         if (fromChild && row && control) {
+            // Tab mode leaves a row's keys to its content, except the arrow keys of a row that allows arrow navigation (decision 38).
+            if (!arrow && row.arrowNavigation) {
+                tabChildArrows(row, e, expandKey, collapseKey);
+                return;
+            }
             // Tab mode leaves a row's keys to its content. Arrow mode leaves the control the keys it owns.
             if (!arrow || controlOwnsKey(control, e, arrow)) return;
             if (key === 'PageDown' || key === 'PageUp') {
@@ -1606,6 +1660,10 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
         focusKey(key, options) {
             if (!tree.alive) return false;
             return tree.send({ type: 'FOCUS_KEY', key, preventScroll: options?.preventScroll ?? false }).kind === 'accepted';
+        },
+        setStop(key) {
+            if (!tree.alive) return false;
+            return tree.send({ type: 'SET_STOP', key }).kind === 'accepted';
         },
         get selectedKeys() {
             return orderValue(ctx(), ctx().selection.selection);

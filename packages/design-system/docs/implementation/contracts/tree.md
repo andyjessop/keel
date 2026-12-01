@@ -268,3 +268,12 @@ The pending-frame precondition in cases 11 and 12 reads the resource ledger's `f
 - D-36b: a primary action from a touch press reports `touch`, consistent with D-046. D-32c: no loading announcement unless the source makes one; none is ported.
 - `renderEmptyState` is a React render prop; in Keel the host renders empty-state markup, and TREE-001 covers the empty tree.
 - Tree no longer imports the legacy `src/elements/lifecycle.ts`, `src/elements/register.ts` or `src/internal/position.ts`; they can be removed once toast is migrated.
+
+## Amendment (navigation-tree, decisions 38 and 39)
+
+Requested by the navigation-tree family, approved by the orchestrator. Both are additive and default off; no existing behaviour changes.
+
+- **Decision 38: per-row arrow navigation in tab mode.** A row with the presence attribute `data-ui-arrow-navigation` keeps Up and Down, and Right and Left (expand and collapse, reversed in RTL, and Left from a leaf moves to the parent row), when a child of the row has focus in tab mode. Source: `useGridListItem.ts` 299-311 (vertical keys re-dispatched to the collection), 388-402 and 437 (tab mode, `allowsArrowNavigation`), 480-523 (expansion keys, `focusedKey` check). Such a row's tab index is `-1`, as the source writes it (437). Without the attribute, tab mode is unchanged. Tests: TREE-102 (a) and (b).
+- **Decision 39: `setStop(key)`.** `TreeHandle.setStop(key): boolean` moves the roving stop (`focusedKey` and `remembered`) without focusing the row and without an event. It is one `SET_STOP` transition of the tree's own machine, so the commit projects the tab index. It returns `false` for a key that is missing, hidden or not navigable. Source: `useSelectableCollection.ts` `setFocusedKey` (which focuses only when the collection has focus). The element proxies it as `setStop`. Test: TREE-101 (a).
+- The element observes `data-ui-arrow-navigation` (`observedSubtreeAttributes`).
+- Registry: no new event, token or extension. `state.ts` gains `data-ui-current-ancestor` for navigation-tree (decision D-NT-1), not for this family.

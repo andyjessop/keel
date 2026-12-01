@@ -188,4 +188,6 @@ export interface TreeHandle extends Controller<TreeOptions> {
     readonly selectedKeys: string[];
     readonly expandedKeys: string[];
     focusKey(key: string, options?: { preventScroll?: boolean }): boolean;
+    /** Move the roving tab stop to `key` without focusing it. False for a missing or ineligible key (contract decision 39). */
+    setStop(key: string): boolean;
 }

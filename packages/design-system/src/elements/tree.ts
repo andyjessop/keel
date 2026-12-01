@@ -31,7 +31,7 @@ export class TreeElement extends UiElement<TreeOptions, TreeHandle> {
         loading: { key: 'loading', type: 'boolean' },
         'scroll-offset': { key: 'scrollOffset', type: 'number' },
     } as const;
-    static override observedSubtreeAttributes = ['data-ui-owner', 'data-ui-has-children', 'data-ui-disabled', 'data-ui-focus-mode', 'aria-disabled', 'data-ui-text'];
+    static override observedSubtreeAttributes = ['data-ui-owner', 'data-ui-has-children', 'data-ui-disabled', 'data-ui-focus-mode', 'data-ui-arrow-navigation', 'aria-disabled', 'data-ui-text'];
 
     protected readonly family = 'tree';
 
@@ -95,6 +95,10 @@ export class TreeElement extends UiElement<TreeOptions, TreeHandle> {
 
     focusKey(key: string, options?: { preventScroll?: boolean }): boolean {
         return this.handle?.focusKey(key, options) ?? false;
+    }
+    /** Move the roving stop to `key` without focusing it (decision 39). False for a missing or ineligible key. */
+    setStop(key: string): boolean {
+        return this.handle?.setStop(key) ?? false;
     }
     get selectedKeys(): readonly string[] {
         return this.handle?.selectedKeys ?? [];

@@ -53,6 +53,8 @@ export const STATE_EXTENSIONS = {
     'data-ui-outside': ['true'],
     /** An item or date that cannot be selected but can still be focused. */
     'data-ui-unavailable': ['true'],
+    /** A row that is an ancestor of the current page's row, whether it is expanded or collapsed. Owner: navigation-tree (the rows above the current page). */
+    'data-ui-current-ancestor': ['true'],
     /** Layout of a collection. Owner: the collection family. */
     'data-ui-layout': ['stack', 'grid'],
     /** The kind of component that opened a popup. Owner: popover (written by the family that opens it). */
