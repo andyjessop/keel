@@ -38,6 +38,8 @@ Up to five workers run at once. Test ports come from `path-map.json`; engines ru
 
 ## Follow-ups not yet done
 
+- Virtualizer TableLayout parity: `src/internal/virtual.ts` sets `allowOverflow` on table header columns, the header wrapper, body rows and body cells, which the pinned TableLayout.ts does not (table contract pass 3 review). Decide whether to align with the source (sticky body columns would then clip, as in the source) or record the difference.
+- The legacy `src/elements/lifecycle.ts`, `src/elements/register.ts` and `src/internal/position.ts` are no longer used by tree; remove them once toast is migrated.
 - A full verification run of the 11 integrated families (and those merged after).
 - Toggle-button-group: defer an item's remount when `selectionMode` changes inside its own request handler (contract revision 3, A-R3-2).
 - Text-field: adopt the DOM value in `PROPOSE` when uncontrolled (search-field contract revision 2, A-R2-2).

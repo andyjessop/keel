@@ -478,6 +478,16 @@
       "types": "./src/elements/color-slider.ts",
       "@workspace/source": "./src/elements/color-slider.ts",
       "default": "./src/elements/color-slider.ts"
+    },
+    "./behaviours/table": {
+      "types": "./src/behaviours/table/index.ts",
+      "@workspace/source": "./src/behaviours/table/index.ts",
+      "default": "./src/behaviours/table/index.ts"
+    },
+    "./elements/table": {
+      "types": "./src/elements/table.ts",
+      "@workspace/source": "./src/elements/table.ts",
+      "default": "./src/elements/table.ts"
     }
   },
   "files": [

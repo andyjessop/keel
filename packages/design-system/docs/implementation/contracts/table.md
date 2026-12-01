@@ -202,3 +202,9 @@ So the source's effective default is `selection`. Keel follows it, and the brief
 - **Simulations:** TABLE-007 cancel dispatches a synthetic `pointercancel` (labelled sim). No assistive technology check has been run.
 - **Browser evidence:** 64 cases pass in Chromium, Firefox and WebKit (pass 2 adds 10 cases and changes two; pass 1 had 54). The Firefox load-more case needed its recorder attached in the mount step, because the first sentinel report arrives on the next frame; this is a harness-timing rule, not a component difference.
 - **Remaining source reads** (not verified in pass 2): `useTableRowGroup`, `useTableHeaderRow`, the selection checkbox, `TableCollection.ts` key order (the grouped-header gap above), and the source's own handling of a vanished drop target. Read in pass 2: `TableKeyboardDelegate.ts` (whole), `GridKeyboardDelegate.ts` (whole), `useTable.ts`, `useGrid.ts`, `useGridRow.ts`, `useTableRow.ts`, `useSelectableItem.ts` (whole), `useTableState.ts`, `useGridState.ts`, `Table.tsx` (the table props and `useTable` call site).
+
+## Orchestrator review (pass 3)
+
+- Decision 48: no shared change. The pinned TableLayout.ts:261 gives header rows no `allowOverflow`, so a sticky header column is clipped in the source too; recorded as a source-parity evidence gap.
+- Accepted: TableSource.refresh() (decision 43) and the virtualised scope limit (decision 47: no resize, drag, tree rows or load-more in a virtualised table).
+- Follow-up outside this family: Keel's TableLayout in `src/internal/virtual.ts` sets `allowOverflow` on header columns, the header wrapper, body rows and body cells, which the pinned TableLayout does not; the TABLE-011 body sticky case depends on it. Recorded in ORCHESTRATION.md for a virtualizer parity decision.

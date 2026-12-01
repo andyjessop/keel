@@ -900,7 +900,7 @@
       "phase": "verified"
     },
     "table": {
-      "state": "running",
+      "state": "integrated",
       "taskId": null,
       "attemptId": "table-1",
       "contractSha256": null,
@@ -911,7 +911,7 @@
         "virtualizer"
       ],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "e9395ff",
       "integrationCommit": null,
       "evidence": []
     },
