@@ -40,6 +40,8 @@ export class LinkElement extends UiElement<LinkOptions, LinkHandle> {
             onPressPhase: (detail) => {
                 emit(this, 'ui-press', detail);
             },
+            // A cancelled request (emit returns false) makes the behaviour prevent the native navigation.
+            onNavigateRequest: (detail) => emit(this, 'ui-navigate-request', detail),
         };
     }
     /** Focus the link part. A no-op while the element is not attached or the link is disabled. */
