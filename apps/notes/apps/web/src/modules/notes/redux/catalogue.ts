@@ -1,5 +1,10 @@
 import { appFailure, isOutcomeUncertain } from "@keel/core/errors";
-import { newCommandId } from "@keel/core/http";
+import { newCommandId, type RequestError } from "@keel/core/http";
+import { liveQuery } from "@keel/live/client";
+import {
+  liveNotebook,
+  liveNotebookPath,
+} from "@keel-notes/contracts/notebooks";
 import {
   type CreateReceipt,
   createReceipt,
@@ -27,6 +32,11 @@ export interface NoteList {
   ids: string[];
   byId: Record<string, NoteListItem>;
   nextCursor: string | null;
+  /**
+   * The notebook revision the first page was read at. Only a list that came
+   * from the notebook's live connection has one; a list from HTTP has none.
+   */
+  revision?: number;
 }
 
 /**
@@ -49,22 +59,66 @@ export const listNotesKey = (notebookId: string | undefined): string =>
 /** The cache key of one note's detail. */
 export const noteKey = (noteId: string): string => `getNote:${noteId}`;
 
+/** A page of the server's list in the shape the store keeps. */
+function toNoteList(page: NotePage, revision?: number): NoteList {
+  return {
+    ids: page.items.map((item) => item.id),
+    byId: Object.fromEntries(page.items.map((item) => [item.id, item])),
+    nextCursor: page.nextCursor,
+    ...(revision === undefined ? {} : { revision }),
+  };
+}
+
+/**
+ * A notebook that isn't the person's own is watched live, for its first
+ * page. The personal notebook, and every page after the first, come from HTTP.
+ */
+const isLiveFirstPage = (arg: ListNotesArg | undefined): boolean =>
+  arg?.notebookId !== undefined && arg.cursor === undefined;
+
+/**
+ * The live half of `listNotes`. The notebook's connection answers with the
+ * shared `liveNotebook` snapshot: its revision and the same first page the
+ * HTTP list returns. Each snapshot replaces the whole cached list, so a note
+ * archived or renamed by someone else appears at once, and a list that had
+ * loaded older pages goes back to its first page (the next page is one
+ * "Load more notes" away). A terminal close (4001, 4003, 4004) refetches the
+ * endpoint, which lands in the query's error state with status 401, 403 or 404.
+ */
+const liveFirstPage = liveQuery<
+  ListNotesArg | undefined,
+  typeof liveNotebook,
+  NoteList
+>(api, (arg) => liveNotebookPath(arg?.notebookId ?? ""), liveNotebook, {
+  transform: (body): NoteList => toNoteList(body.notes, body.revision),
+});
+
 export const notesApi = api.injectEndpoints({
   endpoints: (build) => ({
     listNotes: build.query<NoteList, ListNotesArg | undefined>({
-      query: (arg) => ({
-        path:
-          arg?.notebookId === undefined
-            ? "/api/notes"
-            : `/api/notebooks/${encodeURIComponent(arg.notebookId)}/notes`,
-        params: { cursor: arg?.cursor },
-        schema: notePage,
-      }),
-      transformResponse: (page: NotePage): NoteList => ({
-        ids: page.items.map((item) => item.id),
-        byId: Object.fromEntries(page.items.map((item) => [item.id, item])),
-        nextCursor: page.nextCursor,
-      }),
+      queryFn: async (arg, queryApi, _options, baseQuery) => {
+        if (isLiveFirstPage(arg)) {
+          return liveFirstPage.queryFn(arg, queryApi);
+        }
+        const reply = await baseQuery({
+          path:
+            arg?.notebookId === undefined
+              ? "/api/notes"
+              : `/api/notebooks/${encodeURIComponent(arg.notebookId)}/notes`,
+          params: { cursor: arg?.cursor },
+          schema: notePage,
+        });
+        return reply.error === undefined
+          ? { data: toNoteList(notePage.parse(reply.data)) }
+          : { error: reply.error as RequestError };
+      },
+      onCacheEntryAdded: async (arg, lifecycle) => {
+        if (isLiveFirstPage(arg)) {
+          await liveFirstPage.onCacheEntryAdded(arg, lifecycle);
+        }
+      },
+      // A notebook's socket closes two seconds after the person leaves it.
+      keepUnusedDataFor: 2,
       // Every page of a notebook lands in one cache entry, so its list is a single value to select.
       serializeQueryArgs: ({ queryArgs }) =>
         listNotesKey(queryArgs?.notebookId),
@@ -128,8 +182,10 @@ export const notesApi = api.injectEndpoints({
           return;
         }
         // A list that is already loaded is now missing the new note, so load its first page again.
+        // A notebook's live list needs no refresh: its connection delivers the new revision.
         const arg = { notebookId };
         if (
+          !isLiveFirstPage(arg) &&
           notesApi.endpoints.listNotes.select(arg)(getState() as NotesState)
             .data !== undefined
         ) {
@@ -429,6 +485,14 @@ export const selectNoteUpdatedAt = (
   state: NotesState,
   id: string,
 ): string | undefined => selectNoteList(state).data?.byId[id]?.updatedAt;
+
+/**
+ * The notebook revision the open list shows, when the notebook is watched
+ * live. It rises with every committed change to the notebook, so two people
+ * looking at the same notebook can tell whether they see the same state.
+ */
+export const selectLiveRevision = (state: NotesState): number | null =>
+  selectNoteList(state).data?.revision ?? null;
 
 export type NotesStatus = "loading" | "ready" | "failed";
 

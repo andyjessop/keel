@@ -4,6 +4,8 @@ import {
   addMemberFromHttp,
   addMemberInput,
   addMemberOutcome,
+  liveNotebook,
+  liveNotebookPath,
   member,
   memberList,
   membershipReceipt,
@@ -134,5 +136,52 @@ describe("membership commands", () => {
         refusal: { code: "not_a_user" },
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("the live notebook snapshot", () => {
+  const frame = {
+    notebookId: "personal-u1",
+    revision: 4,
+    notes: {
+      items: [
+        {
+          id: "n1",
+          title: "Shopping",
+          archived: false,
+          updatedAt: "2026-12-01T10:00:00.000Z",
+          revision: 2,
+        },
+      ],
+      nextCursor: null,
+    },
+  };
+
+  it("is a notebook's revision and the same first page the HTTP list returns", () => {
+    expect(liveNotebook.parse(frame)).toEqual(frame);
+  });
+
+  it("carries nothing else: no body, no members, no extra field", () => {
+    const withBody = {
+      ...frame,
+      notes: {
+        ...frame.notes,
+        items: frame.notes.items.map((item) => ({ ...item, body: "private" })),
+      },
+    };
+    expect(liveNotebook.safeParse(withBody).success).toBe(false);
+    expect(liveNotebook.safeParse({ ...frame, members: [] }).success).toBe(
+      false,
+    );
+    expect(liveNotebook.safeParse({ ...frame, revision: -1 }).success).toBe(
+      false,
+    );
+  });
+
+  it("names the upgrade path from the notebook id, encoded", () => {
+    expect(liveNotebookPath("personal-u1")).toBe(
+      "/api/notebooks/personal-u1/live",
+    );
+    expect(liveNotebookPath("a/b")).toBe("/api/notebooks/a%2Fb/live");
   });
 });

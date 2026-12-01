@@ -2,7 +2,7 @@
 
 Start with the call the feature's caller should make. For example, renaming a note takes a signed-in actor and a rename command. The notes module owns the access check, the revision check and the atomic write, so the caller can ask for a rename without knowing their order.
 
-- **Wire dependencies where their lifetime begins.** In a Hono handler, take the bindings the feature uses from `c.env`. If a Durable Object owned the records, its Drizzle client would be built from the object's own storage. Keep the Hono context and the full Worker environment at the entry point. Keep request-specific state local to the call.
+- **Wire dependencies where their lifetime begins.** In a Hono handler, take the bindings the feature uses from `c.env`. A Durable Object builds its Drizzle client from its own storage (`drizzle(ctx.storage)` in `keel:apps/notes/apps/worker/src/modules/notebooks/object.ts`, for the object's own tables) and from the Worker's D1 binding for the notebook's data (`drizzle(env.DB)`), so the same operations a route calls, such as `removeMember`, run unchanged inside the object. Keep the Hono context and the full Worker environment at the entry point. Keep request-specific state local to the call.
 - **Distinguish dependencies from inputs.** A database, a clock and an id generator are dependencies. The actor and the command belong to this call. Take the actor from the authenticated session, and validate the incoming command with the shared Zod contract at the transport boundary. Keep dependency types on the server.
 - **Use the smallest shape that works.** For one operation, an ordinary function with explicit parameters is enough. When several operations share dependencies, one small interface can carry them. Import pure functions directly. Use an existing client type where it fits. Add an adapter when it hides a concrete detail the caller would otherwise have to understand.
 
@@ -16,6 +16,6 @@ const outcome = renameOutcome.parse(
 );
 ```
 
-The route maps the outcome to HTTP. A later MCP handler offering rename (Notes has none yet) would call the same operation with its own authenticated actor and validated input, and get the same access and revision rules.
+The route maps the outcome to HTTP. The Durable Object is a second caller of one operation today: the owner's remove-member request goes through the notebook's object, which calls the same `removeMember` the route would. A later MCP handler offering rename (Notes has none yet) would call the same operation with its own authenticated actor and validated input, and get the same access and revision rules.
 
 **Check the result.** Follow one real call from the entry point to the owner. Every dependency should be visible where it is supplied. If a caller has to fetch a row, check the revision and then tell the module to rename, move that decision into the module. Exercise the outcome through the running app with the normal local bindings.

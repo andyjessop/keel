@@ -12,10 +12,11 @@ import {
   type Middleware,
   type PayloadAction,
 } from "@reduxjs/toolkit";
+import type { QueryCacheKey } from "@reduxjs/toolkit/query";
 
 import type { AppDispatch, AppRootState } from "../../../store.ts";
 import { signedOut } from "../../session/public.ts";
-import { verifyNotebookAccess } from "./access.ts";
+import { notebookAccessLost, verifyNotebookAccess } from "./access.ts";
 import {
   notebooksApi,
   selectCanManageMembers,
@@ -408,6 +409,19 @@ export function createSharingMiddleware(): Middleware {
         );
         held = { notebookId, unsubscribe: () => subscription.unsubscribe() };
       }
+    },
+  });
+
+  // Once access to a notebook is confirmed lost, who belongs to it goes too:
+  // the names and roles were the notebook's to show, not the person's to keep.
+  listeners.startListening({
+    actionCreator: notebookAccessLost,
+    effect: ({ payload }, listenerApi) => {
+      listenerApi.dispatch(
+        notebooksApi.internalActions.removeQueryResult({
+          queryCacheKey: `listMembers:${payload.notebookId}` as QueryCacheKey,
+        }),
+      );
     },
   });
 

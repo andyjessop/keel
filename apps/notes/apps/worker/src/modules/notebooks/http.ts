@@ -24,7 +24,7 @@ import { addMember } from "./add-member.ts";
 import { type NotebooksDeps, systemDeps } from "./deps.ts";
 import { listMembers } from "./list-members.ts";
 import { listNotebooks } from "./list-notebooks.ts";
-import { removeMember } from "./remove-member.ts";
+import { publishChange, registerLive, removeMemberInOrder } from "./live.ts";
 
 const deps = (c: Context<AppEnv>): NotebooksDeps =>
   systemDeps(drizzle(c.env.DB));
@@ -92,6 +92,8 @@ export function registerNotebooks(app: OpenAPIHono<AppEnv>): void {
   const read = [requireSession({ csrf: false })];
   const write = [requireSession({ csrf: true })];
 
+  registerLive(app);
+
   app.openapi(
     createRoute({ ...listNotebooksRoute, middleware: read }),
     async (c) => {
@@ -128,9 +130,11 @@ export function registerNotebooks(app: OpenAPIHono<AppEnv>): void {
           ),
         ),
       );
-      return outcome.ok
-        ? c.json(membershipReceipt.parse(outcome.receipt), 200)
-        : refusal(c, outcome.refusal.code);
+      if (!outcome.ok) {
+        return refusal(c, outcome.refusal.code);
+      }
+      publishChange(c, c.req.valid("param").notebookId);
+      return c.json(membershipReceipt.parse(outcome.receipt), 200);
     },
   );
 
@@ -138,8 +142,8 @@ export function registerNotebooks(app: OpenAPIHono<AppEnv>): void {
     createRoute({ ...removeMemberRoute, middleware: write }),
     async (c) => {
       const outcome = removeMemberOutcome.parse(
-        await removeMember(
-          deps(c),
+        await removeMemberInOrder(
+          c,
           c.get("actor"),
           removeMemberFromHttp(
             c.req.valid("param"),

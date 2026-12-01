@@ -121,7 +121,7 @@ app.live.sendRaw("/v1/live/notes", '{"type":"more","cursor":"*"}'); // wrong dir
 
 A snapshot the endpoint's schema refuses is dropped too, and the last good data stays. `keel:packages/live/src/client.test.ts` tests each of these.
 
-Only an app with a live query uses these (`keel:packages/live/src/client.test.ts` and `keel:packages/test/src/harness.test.ts` show them working). Close codes 4001, 4003 and 4004 mean unauthenticated, forbidden and not found. Other codes are treated as drops and reconnect with backoff. To test reconnection without waiting, use Vitest's fake timers for that test only and advance them past the backoff delay:
+Only an app with a live query uses these (`keel:packages/live/src/client.test.ts` and `keel:packages/test/src/harness.test.ts` show them working, and `keel:apps/notes/apps/web/src/live-notebooks.store.test.ts` shows a shared notebook's list, its stale and malformed snapshots, a drop, 4003 and 4004 closes and sign-out; it pushes with the notebook's revision as the frame revision, through `pushNotebook` in `keel:apps/notes/apps/web/src/test/fixtures.ts`). Close codes 4001, 4003 and 4004 mean unauthenticated, forbidden and not found. Other codes are treated as drops and reconnect with backoff. To test reconnection without waiting, use Vitest's fake timers for that test only and advance them past the backoff delay:
 
 ```ts
 vi.useFakeTimers();

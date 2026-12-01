@@ -21,7 +21,10 @@ const { listNotes, getNote, createNote, archiveNote } = notesApi.endpoints;
  *
  * A 404 about a note or a notebook's notes is also what the server says when
  * the notebook has stopped being the person's, so a 404 while a shared
- * notebook is open asks the notebooks module to check. If it confirms the
+ * notebook is open asks the notebooks module to check. The notebook's live
+ * connection says the same with a close code: 4003 (no access) arrives as a
+ * 403 on the list, and 4004 as a 404. A close code is not proof either, so
+ * both go through the same check. If it confirms the
  * loss, this drops what was cached from that notebook: its list, and every
  * note detail it held or that is open, so nothing of it can be read from the
  * store afterwards.
@@ -38,7 +41,13 @@ export function createNotebookAccessMiddleware(): Middleware {
     ),
     effect: (action, listenerApi) => {
       const failure = (action as { payload?: unknown }).payload;
-      if (!isRequestError(failure) || failure.status !== 404) {
+      if (
+        !isRequestError(failure) ||
+        !(
+          failure.status === 404 ||
+          (failure.status === 403 && listNotes.matchRejected(action))
+        )
+      ) {
         return;
       }
       const notebookId = selectSelectedNotebookId(

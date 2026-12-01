@@ -22,5 +22,15 @@
       // The one ordered migration history for this database.
       "migrations_dir": "migrations/d1/DB"
     }
-  ]
+  ],
+  // One object per notebook, named by the notebook's id. It holds that
+  // notebook's WebSockets and delivers authorised snapshots; notes and
+  // membership stay in D1.
+  "durable_objects": {
+    "bindings": [{ "name": "NOTEBOOK", "class_name": "NotebookObject" }]
+  },
+  // The history of Durable Object classes, not of their tables. The tables in
+  // the object's own SQLite are created by the object (src/modules/notebooks/
+  // migrations). Never edit a tag that has been deployed; add a new one.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["NotebookObject"] }]
 }

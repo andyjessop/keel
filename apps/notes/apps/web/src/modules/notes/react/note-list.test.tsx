@@ -132,3 +132,30 @@ it("offers no Retry archive after a definite refusal", () => {
   );
   expect(screen.queryByRole("button", { name: "Retry archive" })).toBeNull();
 });
+
+it("shows the revision of a live notebook, and nothing for one that is not", () => {
+  const live = createUnitStore();
+  live.dispatch(
+    notesApi.util.upsertQueryEntries([
+      {
+        endpointName: "listNotes",
+        arg: undefined,
+        value: { ids: [], byId: {}, nextCursor: null, revision: 14 },
+      },
+    ]),
+  );
+  render(
+    <Provider store={live}>
+      <NoteList />
+    </Provider>,
+  );
+  expect(screen.getByText("Live: notebook revision 14")).toBeTruthy();
+  cleanup();
+
+  render(
+    <Provider store={storeWithList({})}>
+      <NoteList />
+    </Provider>,
+  );
+  expect(screen.queryByText(/notebook revision/)).toBeNull();
+});

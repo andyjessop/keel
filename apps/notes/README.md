@@ -22,17 +22,20 @@ A copied app is its own npm project. Copy this folder's contents to the new repo
 
 `apps/worker` is a real backend: Better Auth sessions (email and password) on D1, notes in notebooks, with idempotent, revision-checked writes, and an OpenAPI document at `/api/openapi.json`. Everyone has a personal notebook, created the first time it is needed. Its owner can share it with another existing account by email, see who belongs to it and remove a member. Members read and write its notes but can't change who belongs. Removing a member takes effect on their very next request: every read and write answers 404, and the notebook leaves their list. D1 is the authority for users, sessions, notes, notebook membership and write receipts, and `apps/worker/migrations/d1/DB/` is its one ordered migration history.
 
+A notebook that someone has shared is also live. `GET /api/notebooks/{notebookId}/live` is a WebSocket that sends the notebook's revision and its first page of notes whenever it changes, to members only. Each notebook has one SQLite-backed Durable Object (`NotebookObject`) that holds its sockets and delivers those snapshots; it holds no notes and no member list of its own, only the decisions it needs to finish a member's removal after a restart (`migrations/` beside `src/modules/notebooks/object.ts`). Removing a member closes their open sockets with close code 4003, and their reconnect is refused. A delivery that is lost between a commit and the object being told is not recovered until the next change or a client refresh; the outbox of a later milestone will close that gap. The web client opens the socket for a shared notebook that is selected in the URL; your own notebook stays on HTTP unless you select it by id (`/notes?notebook=personal-<your id>`).
+
 From the Keel repository root:
 
 ```sh
 npm run dev -w @keel-notes/worker          # makes .dev.vars, migrates local D1, serves http://127.0.0.1:8787
 npm run seed -w @keel-notes/worker         # signs up ada@example.com / keel-demo-1 with two notes (needs the Worker running)
 npm run db:generate -w @keel-notes/worker -- --name <change>   # after editing a schema.ts
+npm run db:generate:object -w @keel-notes/worker -- --name <change>   # after editing notebooks/object-schema.ts
 ```
 
 Secrets come from `apps/worker/.dev.vars` (ignored by git; `.dev.vars.example` shows the names). `npm run dev` creates it with fresh random secrets if it is missing. For deployment use `wrangler secret put`.
 
-The routes are `GET|POST /api/session`, `POST /api/session/sign-up`, `DELETE /api/session`, `GET|POST /api/notes` (your personal notebook), `GET /api/notes/{noteId}`, `POST /api/notes/{noteId}/rename|archive`, `GET /api/notebooks`, `GET|POST /api/notebooks/{notebookId}/notes`, `GET|POST /api/notebooks/{notebookId}/members` and `POST /api/notebooks/{notebookId}/members/{userId}/remove`. Every unsafe request needs the session cookie `keel_notes_session`, the `x-csrf-token` header from the public session and a same-origin `Origin` header; every note mutation also needs an `idempotency-key` header holding a UUID. Origins other than the Worker's own (for example the Vite dev server) are listed in `TRUSTED_ORIGINS`.
+The routes are `GET|POST /api/session`, `POST /api/session/sign-up`, `DELETE /api/session`, `GET|POST /api/notes` (your personal notebook), `GET /api/notes/{noteId}`, `POST /api/notes/{noteId}/rename|archive`, `GET /api/notebooks`, `GET|POST /api/notebooks/{notebookId}/notes`, `GET|POST /api/notebooks/{notebookId}/members` `POST /api/notebooks/{notebookId}/members/{userId}/remove` and the WebSocket `GET /api/notebooks/{notebookId}/live` (it needs the session cookie and a same-origin `Origin`, and answers refusals with a close code, 4001 or 4003, rather than an HTTP status). Every unsafe request needs the session cookie `keel_notes_session`, the `x-csrf-token` header from the public session and a same-origin `Origin` header; every note mutation also needs an `idempotency-key` header holding a UUID. Origins other than the Worker's own (for example the Vite dev server) are listed in `TRUSTED_ORIGINS`.
 
 ## Running the web client
 
@@ -45,7 +48,7 @@ npm run dev -w @keel-notes/worker    # http://127.0.0.1:8787
 npm run dev -w @keel-notes/web       # http://127.0.0.1:5173
 ```
 
-Open http://127.0.0.1:5173 and create an account on the sign-up page (name, email, a password of at least eight characters). Or run `npm run seed -w @keel-notes/worker` and sign in as `ada@example.com` with the password `keel-demo-1`. Vite forwards every `/api` request to the Worker. Set `NOTES_WORKER_PORT` if the Worker listens elsewhere (`wrangler dev --port 0` picks a free port and prints it). The browser still sends `Origin: http://127.0.0.1:5173`, so that origin must be in the Worker's `TRUSTED_ORIGINS`; the generated `.dev.vars` has it.
+Open http://127.0.0.1:5173 and create an account on the sign-up page (name, email, a password of at least eight characters). Or run `npm run seed -w @keel-notes/worker` and sign in as `ada@example.com` with the password `keel-demo-1`. Vite forwards every `/api` request, including the live WebSocket, to the Worker. Set `NOTES_WORKER_PORT` if the Worker listens elsewhere (`wrangler dev --port 0` picks a free port and prints it). The browser still sends `Origin: http://127.0.0.1:5173`, so that origin must be in the Worker's `TRUSTED_ORIGINS`; the generated `.dev.vars` has it.
 
 **At one origin, as deployed.** Build the client, then run only the Worker. It serves `apps/web/dist` and the API from the same origin, which is where the session cookie, the CSRF token and the Origin check behave as they do in production:
 
@@ -58,7 +61,7 @@ For an isolated run (fresh database, free port) use Wrangler's own flags from `a
 
 ## Driving the store without a browser
 
-`createAppStore` takes its `origin`, `fetch` and `router`, and nothing in its import graph needs a DOM or a bundler (the module styles are imported by `src/app.tsx`, not by the modules). So the same actions the UI dispatches can run in Node against a running Worker, with a `fetch` that keeps cookies, because Node's has no cookie jar:
+`createAppStore` takes its `origin`, `fetch`, `router` and, for live notebooks, a `live` client (it opens real WebSockets by default), and nothing in its import graph needs a DOM or a bundler (the module styles are imported by `src/app.tsx`, not by the modules). So the same actions the UI dispatches can run in Node against a running Worker, with a `fetch` that keeps cookies, because Node's has no cookie jar:
 
 ```ts
 const store = createAppStore({ origin, fetch: cookieJarFetch, router: createTestRouter() });

@@ -4,6 +4,10 @@ import { getPlatformProxy } from "wrangler";
 import type { Bindings } from "../env.ts";
 import type { Database } from "../modules/notes/public.ts";
 import { user } from "../modules/session/public.ts";
+import {
+  fakeNotebookNamespace,
+  type ObjectCall,
+} from "./notebook-namespace.ts";
 
 // Every migration, in file-name order. They are the same files Wrangler
 // applies to a real database.
@@ -40,6 +44,8 @@ export async function applyMigrations(
 
 export interface TestDatabase {
   env: Bindings;
+  /** What the notebook object double was told, in order. */
+  objectCalls: ObjectCall[];
   db: Database;
   dispose: () => Promise<void>;
 }
@@ -59,8 +65,19 @@ export async function createTestDatabase(
   });
   const d1 = proxy.env.DB;
   await applyMigrations(d1, options.only);
-  const env: Bindings = { ...proxy.env, ...TEST_SECRETS, TRUSTED_ORIGINS: "" };
-  return { env, db: drizzle(d1), dispose: () => proxy.dispose() };
+  const { namespace, calls } = fakeNotebookNamespace(d1);
+  const env: Bindings = {
+    ...proxy.env,
+    NOTEBOOK: namespace,
+    ...TEST_SECRETS,
+    TRUSTED_ORIGINS: "",
+  };
+  return {
+    env,
+    objectCalls: calls,
+    db: drizzle(d1),
+    dispose: () => proxy.dispose(),
+  };
 }
 
 /** Inserts a user row directly, for tests of operations that don't need a sign-in. */

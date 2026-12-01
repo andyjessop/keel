@@ -6,6 +6,7 @@ import { problem } from "../../problem.ts";
 import { type Auth, createAuth } from "./auth.ts";
 import { csrfTokenFor, isValidCsrfToken } from "./csrf.ts";
 import { allowedOrigins } from "./origin.ts";
+import type { Actor } from "./public.ts";
 
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 /** Sign-in and sign-up have no session yet, so there is no CSRF token to send. */
@@ -48,6 +49,23 @@ export const sameOriginGuard: MiddlewareHandler<AppEnv> = async (
   await next();
   return undefined;
 };
+
+/**
+ * The signed-in person for this request, or undefined. Unlike `requireSession`
+ * it answers nothing itself, so a caller that can't use a JSON 401 (a
+ * WebSocket upgrade, which must end with a close code the client understands)
+ * decides how to refuse.
+ */
+export async function sessionActor(
+  c: Context<AppEnv>,
+): Promise<Actor | undefined> {
+  const current = await authFor(c).api.getSession({
+    headers: c.req.raw.headers,
+  });
+  return current
+    ? { userId: current.user.id, name: current.user.name }
+    : undefined;
+}
 
 /**
  * Resolves the signed-in person from the session cookie. With `csrf: true`

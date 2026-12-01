@@ -8,6 +8,7 @@ import {
   notes,
   page,
   problem,
+  pushNotebook,
   receiptOf,
   session,
   shopping,
@@ -553,9 +554,8 @@ describe("writing a note", () => {
       .post("/api/notebooks/shared-1/notes", { title: "Ideas", body: "" })
       .matchHeader("x-csrf-token", "csrf-1")
       .reply(201, created);
-    app.http
-      .get("/api/notebooks/shared-1/notes")
-      .reply(200, page([apples, shopping]));
+    // A shared notebook's list arrives over its live connection, not HTTP.
+    pushNotebook(app.live, "shared-1", 9, [apples, shopping]);
     app.http.get("/api/notes/n3").reply(200, snapshotOf(savedNote, ""));
 
     app.dispatch(noteForm.actions.fieldChanged("title", "Ideas"));

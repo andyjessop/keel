@@ -212,6 +212,7 @@
       "includes": [
         "**/vitest.config.ts",
         "**/drizzle.config.ts",
+        "**/drizzle.object.config.ts",
         "**/vitest.config.mts",
         "**/vitest.store.config.ts",
         "**/vite.config.ts"

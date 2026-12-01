@@ -1,4 +1,5 @@
 import type { ReduxRecorder } from "@keel/devtools";
+import { createLiveClient, type LiveClient } from "@keel/live/client";
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
 
 import { api } from "./api.ts";
@@ -33,6 +34,8 @@ export interface AppStoreOptions {
   router?: AppRouter;
   origin?: string;
   fetch?: typeof globalThis.fetch;
+  /** The live socket client. Tests pass a fake; the app opens real WebSockets. */
+  live?: LiveClient;
   /** The test harness passes a recorder per test; the app uses its own otherwise. */
   recorder?: ReduxRecorder;
 }
@@ -62,6 +65,7 @@ export function createAppStore(options: AppStoreOptions = {}) {
     // No fallback: tests and scripts pass the origin, and the browser has a window.
     origin: options.origin ?? window.location.origin,
     fetch: options.fetch ?? globalThis.fetch.bind(globalThis),
+    live: options.live ?? createLiveClient(globalThis.WebSocket),
   };
   return configureStore({
     reducer: createRootReducer(instance),

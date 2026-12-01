@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { commandId, eventId } from "../notes/model.ts";
+import { notePage } from "../notes/operations.ts";
 import { userId } from "../session/public.ts";
 import {
   member,
@@ -41,6 +42,25 @@ export const memberList = z.strictObject({
   membersRevision: notebookRevision,
   members: z.array(member).max(MEMBERS_MAX),
 });
+
+/**
+ * What a live notebook connection sends every time the notebook changes: the
+ * notebook's watermark and the first page of its active notes, the same
+ * projection `GET /api/notebooks/{notebookId}/notes` returns without a
+ * cursor. It is a full snapshot, so a newer one replaces an older one whole.
+ * `revision` repeats the revision of the frame that carries it, so a client
+ * can show which revision it is looking at. Later pages are fetched over HTTP.
+ */
+export const liveNotebook = z.strictObject({
+  notebookId,
+  revision: notebookRevision,
+  notes: notePage,
+});
+
+/** Where a notebook's live connection upgrades. Only members are served. */
+export function liveNotebookPath(id: string): string {
+  return `/api/notebooks/${encodeURIComponent(id)}/live`;
+}
 
 /**
  * What a committed membership change says: its command, a fresh event id,
@@ -107,6 +127,7 @@ export type ListNotebooksInput = z.infer<typeof listNotebooksInput>;
 export type ListMembersInput = z.infer<typeof listMembersInput>;
 export type AddMemberInput = z.infer<typeof addMemberInput>;
 export type RemoveMemberInput = z.infer<typeof removeMemberInput>;
+export type LiveNotebook = z.infer<typeof liveNotebook>;
 export type NotebookList = z.infer<typeof notebookList>;
 export type MemberList = z.infer<typeof memberList>;
 export type MembershipReceipt = z.infer<typeof membershipReceipt>;

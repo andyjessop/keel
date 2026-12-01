@@ -20,11 +20,13 @@ import {
   renameOutcome,
   snapshot,
 } from "@keel-notes/contracts/notes";
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { Context } from "hono";
 
 import type { AppEnv } from "../../env.ts";
 import { declaredProblem } from "../../problem.ts";
+import { personalNotebookId, publishChange } from "../notebooks/public.ts";
 import { requireSession } from "../session/public.ts";
 import { archiveNote } from "./archive-note.ts";
 import { createNote } from "./create-note.ts";
@@ -32,8 +34,25 @@ import { type NotesDeps, systemDeps } from "./deps.ts";
 import { getNote } from "./get-note.ts";
 import { listNotes } from "./list-notes.ts";
 import { renameNote } from "./rename-note.ts";
+import { notes } from "./schema.ts";
 
 const deps = (c: Context<AppEnv>): NotesDeps => systemDeps(drizzle(c.env.DB));
+
+/**
+ * A note's change is a change to its notebook, so the notebook's live
+ * connections hear about it. The notebook is looked up after the response is
+ * decided, with the notification itself.
+ */
+function publishNoteChange(c: Context<AppEnv>, noteId: string): void {
+  publishChange(c, async () => {
+    const row = await drizzle(c.env.DB)
+      .select({ notebookId: notes.notebookId })
+      .from(notes)
+      .where(eq(notes.id, noteId))
+      .get();
+    return row?.notebookId;
+  });
+}
 
 /**
  * Maps a domain refusal to its public problem. `forbidden` would reveal that
@@ -130,9 +149,11 @@ export function registerNotes(app: OpenAPIHono<AppEnv>): void {
           createFromHttp(c.req.valid("header"), c.req.valid("json")),
         ),
       );
-      return outcome.ok
-        ? c.json(createReceipt.parse(outcome.receipt), 201)
-        : refusal(c, outcome.refusal.code);
+      if (!outcome.ok) {
+        return refusal(c, outcome.refusal.code);
+      }
+      publishChange(c, personalNotebookId(c.get("actor")));
+      return c.json(createReceipt.parse(outcome.receipt), 201);
     },
   );
 
@@ -150,9 +171,11 @@ export function registerNotes(app: OpenAPIHono<AppEnv>): void {
           ),
         ),
       );
-      return outcome.ok
-        ? c.json(createReceipt.parse(outcome.receipt), 201)
-        : refusal(c, outcome.refusal.code, "notebook");
+      if (!outcome.ok) {
+        return refusal(c, outcome.refusal.code, "notebook");
+      }
+      publishChange(c, c.req.valid("param").notebookId);
+      return c.json(createReceipt.parse(outcome.receipt), 201);
     },
   );
 
@@ -179,9 +202,11 @@ export function registerNotes(app: OpenAPIHono<AppEnv>): void {
           ),
         ),
       );
-      return outcome.ok
-        ? c.json(receipt.parse(outcome.receipt), 200)
-        : refusal(c, outcome.refusal.code);
+      if (!outcome.ok) {
+        return refusal(c, outcome.refusal.code);
+      }
+      publishNoteChange(c, c.req.valid("param").noteId);
+      return c.json(receipt.parse(outcome.receipt), 200);
     },
   );
 
@@ -199,9 +224,11 @@ export function registerNotes(app: OpenAPIHono<AppEnv>): void {
           ),
         ),
       );
-      return outcome.ok
-        ? c.json(receipt.parse(outcome.receipt), 200)
-        : refusal(c, outcome.refusal.code);
+      if (!outcome.ok) {
+        return refusal(c, outcome.refusal.code);
+      }
+      publishNoteChange(c, c.req.valid("param").noteId);
+      return c.json(receipt.parse(outcome.receipt), 200);
     },
   );
 }

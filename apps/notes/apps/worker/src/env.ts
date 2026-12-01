@@ -1,8 +1,11 @@
+import type { NotebookObjectBase } from "./modules/notebooks/object.ts";
 import type { Actor } from "./modules/session/public.ts";
 
 /** What Cloudflare binds to the Worker. Secrets come from `.dev.vars` locally. */
 export interface Bindings {
   DB: D1Database;
+  /** One object per notebook, named by the notebook's id. It holds the notebook's live connections. */
+  NOTEBOOK: DurableObjectNamespace<NotebookObjectBase>;
   /** Signs the Better Auth session cookie. */
   BETTER_AUTH_SECRET: string;
   /** Keys the HMAC that derives a session's CSRF token. */

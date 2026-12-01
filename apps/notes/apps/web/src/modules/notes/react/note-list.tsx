@@ -24,6 +24,7 @@ import {
   selectArchiveError,
   selectHasMoreNotes,
   selectIsLoadingMore,
+  selectLiveRevision,
   selectLoadMoreError,
   selectNoteIds,
   selectNotesLoadError,
@@ -132,6 +133,23 @@ const LoadMore: FC = () => {
   );
 };
 
+/**
+ * For a notebook that is watched live, the revision the list was read at. It
+ * rises with every committed change, so two people looking at the same
+ * notebook can see whether they are looking at the same state.
+ */
+const LiveRevision: FC = () => {
+  const revision = useAppSelector(selectLiveRevision);
+  if (revision === null) {
+    return null;
+  }
+  return (
+    <Typography variant="caption" className="notes-revision">
+      Live: notebook revision {revision}
+    </Typography>
+  );
+};
+
 const NotesTable: FC = () => {
   const ids = useAppSelector(selectNoteIds);
   return ids.length === 0 ? (
@@ -183,6 +201,7 @@ const NotesBody: FC = () => {
     <>
       <NotesTable />
       <LoadMore />
+      <LiveRevision />
     </>
   );
 };

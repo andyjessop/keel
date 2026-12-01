@@ -19,6 +19,9 @@ export default defineConfig({
     host: "127.0.0.1",
     port: 5173,
     strictPort: true,
-    proxy: { "/api": `http://127.0.0.1:${workerPort}` },
+    // `ws` lets a notebook's live WebSocket upgrade through the same proxy.
+    proxy: {
+      "/api": { target: `http://127.0.0.1:${workerPort}`, ws: true },
+    },
   },
 });

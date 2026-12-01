@@ -1,0 +1,362 @@
+import { execFileSync } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { unstable_startWorker } from "wrangler";
+
+import { TEST_SECRETS } from "./database.ts";
+
+const workerRoot = fileURLToPath(new URL("../..", import.meta.url).href);
+
+/**
+ * A real Worker in workerd, started by Wrangler's own programmatic API with
+ * the same entry point, D1 migrations and Durable Object class as
+ * `wrangler dev`. The state directory persists, so a test can stop the Worker
+ * and start it again on the same data.
+ *
+ * Wrangler.jsonc can't be used as it is: its assets directory is the web
+ * build, which a test run may not have yet. This writes the same bindings
+ * with an empty assets directory, and the secrets a test needs.
+ */
+export interface TestWorker {
+  /** `http://127.0.0.1:<port>`, the origin a browser would use. */
+  origin: string;
+  /** Where D1 and the objects keep their SQLite files. */
+  stateDir: string;
+  /** Stops the Worker. The state stays for a restart. */
+  stop(): Promise<void>;
+  /** Stops the Worker if it is running and deletes the state. */
+  dispose(): Promise<void>;
+}
+
+export interface StartOptions {
+  /** Reuse the state of an earlier run. Omit it for an empty one. */
+  stateDir?: string;
+}
+
+function writeConfig(dir: string): string {
+  mkdirSync(join(dir, "assets"), { recursive: true });
+  const config = {
+    name: "keel-notes-test",
+    main: join(workerRoot, "src/index.ts"),
+    compatibility_date: "2026-11-29",
+    assets: {
+      directory: join(dir, "assets"),
+      not_found_handling: "single-page-application",
+      run_worker_first: ["/api/*"],
+    },
+    d1_databases: [
+      {
+        binding: "DB",
+        database_name: "keel-notes",
+        database_id: "00000000-0000-0000-0000-000000000000",
+        migrations_dir: join(workerRoot, "migrations/d1/DB"),
+      },
+    ],
+    durable_objects: {
+      bindings: [{ name: "NOTEBOOK", class_name: "NotebookObject" }],
+    },
+    migrations: [{ tag: "v1", new_sqlite_classes: ["NotebookObject"] }],
+    vars: { ...TEST_SECRETS },
+  };
+  const path = join(dir, "wrangler.json");
+  writeFileSync(path, JSON.stringify(config));
+  return path;
+}
+
+export async function startTestWorker(
+  options: StartOptions = {},
+): Promise<TestWorker> {
+  const stateDir =
+    options.stateDir ?? mkdtempSync(join(tmpdir(), "keel-notes-worker-"));
+  const config = writeConfig(stateDir);
+  const persist = join(stateDir, "state");
+  if (options.stateDir === undefined) {
+    // The same migrations `npm run db:migrate` applies, to an empty D1.
+    const wrangler = join(
+      dirname(createRequire(import.meta.url).resolve("wrangler/package.json")),
+      "bin",
+      "wrangler.js",
+    );
+    execFileSync(
+      process.execPath,
+      [
+        wrangler,
+        "d1",
+        "migrations",
+        "apply",
+        "DB",
+        "--local",
+        "--config",
+        config,
+        "--persist-to",
+        persist,
+      ],
+      { cwd: workerRoot, stdio: "ignore" },
+    );
+  }
+  const worker = await unstable_startWorker({
+    config,
+    dev: {
+      server: { hostname: "127.0.0.1", port: 0 },
+      inspector: false,
+      persist,
+      logLevel: "error",
+    },
+  });
+  await worker.ready;
+  const url = await worker.url;
+  let running = true;
+  const stop = async (): Promise<void> => {
+    if (running) {
+      running = false;
+      await worker.dispose();
+    }
+  };
+  return {
+    origin: url.origin,
+    stateDir,
+    stop,
+    async dispose(): Promise<void> {
+      await stop();
+      rmSync(stateDir, { recursive: true, force: true });
+    },
+  };
+}
+
+/** The SQLite file of the database or object under `state/v3/<kind>`, other than Miniflare's metadata. */
+export function sqliteFiles(stateDir: string, kind: "d1" | "do"): string[] {
+  const root = join(stateDir, "state", "v3", kind);
+  const files: string[] = [];
+  for (const folder of readdirSync(root)) {
+    for (const file of readdirSync(join(root, folder))) {
+      if (file.endsWith(".sqlite") && file !== "metadata.sqlite") {
+        files.push(join(root, folder, file));
+      }
+    }
+  }
+  return files;
+}
+
+/** A person's browser: cookies and CSRF token, speaking to the Worker over real HTTP. */
+export class Person {
+  cookie = "";
+  csrf = "";
+  userId = "";
+
+  constructor(
+    readonly worker: TestWorker,
+    readonly name: string,
+  ) {}
+
+  get email(): string {
+    return `${this.name.toLowerCase()}@example.test`;
+  }
+
+  async signUp(): Promise<void> {
+    const reply = await this.send("POST", "/api/session/sign-up", {
+      name: this.name,
+      email: this.email,
+      password: "correct horse battery",
+    });
+    this.keepSession(reply);
+    const body = (await reply.json()) as {
+      csrfToken: string;
+      user: { id: string };
+    };
+    this.csrf = body.csrfToken;
+    this.userId = body.user.id;
+  }
+
+  async signIn(): Promise<void> {
+    const reply = await this.send("POST", "/api/session", {
+      email: this.email,
+      password: "correct horse battery",
+    });
+    this.keepSession(reply);
+    this.csrf = ((await reply.json()) as { csrfToken: string }).csrfToken;
+  }
+
+  private keepSession(reply: Response): void {
+    const cookies = reply.headers.getSetCookie();
+    this.cookie = cookies.map((cookie) => cookie.split(";")[0]).join("; ");
+  }
+
+  async send(method: string, path: string, json?: unknown): Promise<Response> {
+    const headers: Record<string, string> = { origin: this.worker.origin };
+    if (this.cookie) {
+      headers.cookie = this.cookie;
+    }
+    if (method !== "GET" && this.csrf) {
+      headers["x-csrf-token"] = this.csrf;
+    }
+    if (method !== "GET") {
+      headers["idempotency-key"] = crypto.randomUUID();
+    }
+    if (json !== undefined) {
+      headers["content-type"] = "application/json";
+    }
+    return fetch(new URL(path, this.worker.origin), {
+      method,
+      headers,
+      body: json === undefined ? undefined : JSON.stringify(json),
+    });
+  }
+
+  /** The id of this person's personal notebook. */
+  get notebookId(): string {
+    return `personal-${this.userId}`;
+  }
+
+  async createNote(title: string, notebookId = this.notebookId): Promise<void> {
+    const reply = await this.send(
+      "POST",
+      `/api/notebooks/${notebookId}/notes`,
+      { title, body: "" },
+    );
+    if (reply.status !== 201) {
+      throw new Error(`create note failed: ${reply.status}`);
+    }
+  }
+
+  async notebooks(): Promise<
+    { id: string; revision: number; personal: boolean }[]
+  > {
+    const reply = await this.send("GET", "/api/notebooks");
+    return ((await reply.json()) as { items: never[] }).items;
+  }
+
+  async membersRevision(notebookId: string): Promise<number> {
+    const reply = await this.send(
+      "GET",
+      `/api/notebooks/${notebookId}/members`,
+    );
+    return ((await reply.json()) as { membersRevision: number })
+      .membersRevision;
+  }
+
+  async share(notebookId: string, with_: Person): Promise<void> {
+    const reply = await this.send(
+      "POST",
+      `/api/notebooks/${notebookId}/members`,
+      {
+        email: with_.email,
+        expectedRevision: await this.membersRevision(notebookId),
+      },
+    );
+    if (reply.status !== 200) {
+      throw new Error(`share failed: ${reply.status}`);
+    }
+  }
+
+  /** Removes a member. Returns the committed receipt's revision, or the failing status. */
+  async remove(notebookId: string, who: Person): Promise<Response> {
+    return this.send(
+      "POST",
+      `/api/notebooks/${notebookId}/members/${who.userId}/remove`,
+      { expectedRevision: await this.membersRevision(notebookId) },
+    );
+  }
+
+  /** Opens the notebook's live socket as this person, as a browser would. */
+  openLive(notebookId: string, options: { origin?: string } = {}): LiveProbe {
+    return new LiveProbe(
+      new URL(`/api/notebooks/${notebookId}/live`, this.worker.origin),
+      { cookie: this.cookie, origin: options.origin ?? this.worker.origin },
+    );
+  }
+}
+
+/** One live socket, recording what arrived in order. */
+export class LiveProbe {
+  readonly frames: { revision: number; titles: string[] }[] = [];
+  closed: { code: number } | undefined;
+  private readonly socket: WebSocket;
+  private readonly opened: Promise<void>;
+  private waiters: (() => void)[] = [];
+
+  constructor(url: URL, headers: Record<string, string>) {
+    url.protocol = "ws:";
+    // Node's WebSocket takes headers as a second argument, which a browser's doesn't.
+    const Socket = WebSocket as unknown as new (
+      url: string,
+      options: { headers: Record<string, string> },
+    ) => WebSocket;
+    this.socket = new Socket(url.toString(), { headers });
+    this.opened = new Promise((resolve) => {
+      this.socket.addEventListener("open", () => resolve());
+      this.socket.addEventListener("error", () => {
+        // Node reports a refused handshake as an error with no close event. A browser says 1006.
+        this.closed ??= { code: 1006 };
+        this.wake();
+        resolve();
+      });
+    });
+    this.socket.addEventListener("message", (event) => {
+      const frame = JSON.parse(String(event.data)) as {
+        type: string;
+        revision: number;
+        data: { notes: { items: { title: string }[] } };
+      };
+      if (frame.type === "snapshot") {
+        this.frames.push({
+          revision: frame.revision,
+          titles: frame.data.notes.items.map((item) => item.title),
+        });
+      }
+      this.wake();
+    });
+    this.socket.addEventListener("close", (event) => {
+      this.closed = { code: event.code };
+      this.wake();
+    });
+  }
+
+  private wake(): void {
+    for (const waiter of this.waiters.splice(0)) {
+      waiter();
+    }
+  }
+
+  /** Sends the refresh request the client sends when it opens. */
+  async ask(): Promise<void> {
+    await this.opened;
+    if (this.socket.readyState === WebSocket.OPEN) {
+      this.socket.send(JSON.stringify({ type: "more", cursor: "*" }));
+    }
+  }
+
+  sendRaw(data: string | Uint8Array): void {
+    this.socket.send(data);
+  }
+
+  get last(): { revision: number; titles: string[] } | undefined {
+    return this.frames.at(-1);
+  }
+
+  /** Resolves once `condition` holds, checked after every frame and close. */
+  async until(condition: () => boolean, label: string): Promise<void> {
+    const deadline = Date.now() + 10_000;
+    while (!condition()) {
+      if (Date.now() > deadline) {
+        throw new Error(`Timed out waiting for ${label}`);
+      }
+      await new Promise<void>((resolve) => {
+        this.waiters.push(resolve);
+        setTimeout(resolve, 100);
+      });
+    }
+  }
+
+  close(): void {
+    this.socket.close();
+  }
+}

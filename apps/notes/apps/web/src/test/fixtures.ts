@@ -108,3 +108,36 @@ export const membershipReceiptOf = (
   revision,
   membersRevision,
 });
+
+/**
+ * What a notebook's live connection sends as `data` of each snapshot: the
+ * notebook's revision and the same first page the HTTP list returns.
+ */
+export const liveNotebookOf = (
+  notebookId: string,
+  revision: number,
+  items: readonly object[],
+  nextCursor: string | null = null,
+) => ({ notebookId, revision, notes: page(items, nextCursor) });
+
+/** Where a notebook's live connection opens. */
+export const livePath = (notebookId: string): string =>
+  `/api/notebooks/${notebookId}/live`;
+
+/**
+ * Sends a notebook snapshot as the server does: the frame's revision is the
+ * notebook's, and `data` repeats it with the first page.
+ */
+export function pushNotebook(
+  live: { push(path: string, data: unknown, revision?: number): void },
+  notebookId: string,
+  revision: number,
+  items: readonly object[],
+  nextCursor: string | null = null,
+): void {
+  live.push(
+    livePath(notebookId),
+    liveNotebookOf(notebookId, revision, items, nextCursor),
+    revision,
+  );
+}

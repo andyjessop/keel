@@ -8,9 +8,13 @@ apps/
   web/src/modules/notebooks/       Which notebooks I belong to, who is in one, and losing access
   worker/
     wrangler.jsonc                 Worker entry point, assets and bindings
-    src/index.ts                   Exports the Hono app
+    src/index.ts                   Exports the Hono app and the Durable Object class
     src/app.ts                     Composes the app: request id, origin check, feature routes, OpenAPI
     src/modules/notebooks/         Notebooks, members, their receipts; one file per operation
+      live.ts                      The WebSocket upgrade route, publishing a change, removing a member in order
+      object.ts                    The Durable Object: one per notebook, holds its sockets
+      coordinator.ts               The object's ordering rules, with no Cloudflare in it
+      object-schema.ts, migrations/ The object's own SQLite tables and their SQL history
     src/modules/notes/
       public.ts                    What other server modules may use
       create-note.ts               One operation per file, named for what the caller does
@@ -26,16 +30,17 @@ packages/
     model.ts                       Shared public identities and values
     operations.ts                  Semantic command, result and refusal
     api/notes-api.ts               HTTP binding
-    (events/, websocket/, mcp/)    Added when a feature needs them; Notes doesn't yet
+    (events/, websocket/, mcp/)    Added when a feature needs them; Notes has none yet. The live snapshot
+                                   shape (`liveNotebook`) sits in notebooks/operations.ts
 ```
 
 The Worker serves the built Keel assets and API at one origin, using the same public paths locally (`assets` and `run_worker_first` in `keel:apps/notes/apps/worker/wrangler.jsonc`). Give another Worker its own application workspace when its deployment or workload requires a separate lifetime.
 
-These are placement rules. The rows below that name entries Notes hasn't built (sockets, MCP, queues, Durable Objects, R2, events) say where such code goes when a feature needs it. Start a feature with the files its first operation uses. Use kebab-case filenames and name an operation after what the caller does. A small operation can live directly in `public.ts` until a separate file makes it easier to follow. As a file grows, `http.ts` can become `http/` inside the same feature. The feature keeps its public entry point.
+These are placement rules. The rows below that name entries Notes hasn't built (MCP, queues, R2, events) say where such code goes when a feature needs it. Start a feature with the files its first operation uses. Use kebab-case filenames and name an operation after what the caller does. A small operation can live directly in `public.ts` until a separate file makes it easier to follow. As a file grows, `http.ts` can become `http/` inside the same feature. The feature keeps its public entry point.
 
 | When the feature grows | Where the code goes |
 | --- | --- |
-| Another way to enter the app (not in Notes yet) | Put `mcp.ts`, `queue.ts` or `live.ts` beside the operation in the feature serving the tool, consuming the message or serving the subscription. Put a Durable Object class in the owning feature’s `object.ts`. Root registration wires these entries to the runtime. |
+| Another way to enter the app (not in Notes yet) | Put `mcp.ts`, `queue.ts` or `live.ts` beside the operation in the feature serving the tool, consuming the message or serving the subscription. Put a Durable Object class in the owning feature’s `object.ts`. Root registration wires these entries to the runtime. Notes has both a `live.ts` and an `object.ts` in `notebooks`. The object needs the first page of notes, which the notes module owns, and notes already imports notebooks, so `object.ts` defines an abstract base and `keel:apps/notes/apps/worker/src/index.ts` extends it with the notes module's `firstPageProjection`; that class is the one Wrangler registers. The object's pure ordering rules are in `coordinator.ts` so they can be tested in Node. |
 | Storage and migrations | Keep Drizzle tables and their constraints in the owning feature’s `schema.ts`. Put queries beside the operation, extracting `queries.ts` when several operations use them. A D1 migration can touch several features, so it belongs to its database’s ordered history. Keep SQLite migrations for a Durable Object class under its owning module’s `migrations/`. Wrangler’s class migration declarations belong in Worker configuration. If the feature owns files in R2, keep the metadata and the code that reads or writes the bytes with that owner. |
 | Events and asynchronous work (not in Notes yet) | The producer exports each CloudEvent contract from its feature in `packages/contracts`, for example `notes/events/note-saved.ts`. The operation that commits the change creates the event and writes its outbox record. A queue handler that updates a search index belongs to `modules/search/queue.ts`. If multiple features use the same outbox publisher, its delivery code can live in `apps/worker/src/delivery/`. A backend state machine belongs in the owning feature’s `machine.ts`. Put a durable workflow in its `workflow.ts`, and route a scheduled trigger from the Worker entry to the operation that owns the work. |
 | Reusable package code | Give an independently consumed capability a named workspace under `packages/<capability>/`. Start with `src/public.ts` and declare its public entry points in `package.json` `exports`, following Keel’s package pattern. Keep its implementation and tests together under `src/`. A feature used by one application can stay in that application. |

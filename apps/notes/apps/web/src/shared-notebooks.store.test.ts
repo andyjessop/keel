@@ -42,6 +42,7 @@ import {
   page,
   personalNotebook,
   problem,
+  pushNotebook,
   session,
   sharedNotebook,
   shopping,
@@ -72,7 +73,13 @@ async function onNotes(
   if (query.notebook === undefined) {
     app.http.get("/api/notes").reply(200, list);
   } else {
-    app.http.get(`/api/notebooks/${query.notebook}/notes`).reply(200, list);
+    // A shared notebook's first page arrives over its live connection.
+    pushNotebook(
+      app.live,
+      query.notebook,
+      9,
+      (list as { items: object[] }).items,
+    );
   }
   // Whichever notebook is open, its members load beside its notes.
   app.http
@@ -126,7 +133,7 @@ describe("choosing a notebook", () => {
   it("puts the chosen notebook in the URL and shows that notebook's notes", async () => {
     const app = await onNotes();
     const grace = { ...apples, id: "g1", title: "Grace's plan" };
-    app.http.get("/api/notebooks/shared-1/notes").reply(200, page([grace]));
+    pushNotebook(app.live, "shared-1", 9, [grace]);
 
     app.dispatch(router.patchQuery("notes", { notebook: "shared-1" }));
 
@@ -142,9 +149,7 @@ describe("choosing a notebook", () => {
 
   it("goes back to the personal notebook without asking for its notes again", async () => {
     const app = await onNotes();
-    app.http
-      .get("/api/notebooks/shared-1/notes")
-      .reply(200, page([{ ...apples, id: "g1" }]));
+    pushNotebook(app.live, "shared-1", 9, [{ ...apples, id: "g1" }]);
     app.dispatch(router.patchQuery("notes", { notebook: "shared-1" }));
     await app.expectState((state) =>
       expect(selectNoteIds(state)).toEqual(["g1"]),
@@ -197,7 +202,7 @@ describe("who belongs to a notebook", () => {
     app.http
       .get("/api/notebooks")
       .reply(200, notebooksOf(personalNotebook, sharedNotebook));
-    app.http.get("/api/notebooks/shared-1/notes").reply(200, notes);
+    pushNotebook(app.live, "shared-1", 9, notes.items);
     app.http
       .get("/api/notebooks/shared-1/members")
       .reply(200, membersOf("shared-1", 1, { ...ada, userId: "g" }, mel));
@@ -211,7 +216,7 @@ describe("who belongs to a notebook", () => {
 
   it("loads the members of the notebook that is chosen", async () => {
     const app = await ownersNotebook();
-    app.http.get("/api/notebooks/shared-1/notes").reply(200, notes);
+    pushNotebook(app.live, "shared-1", 9, notes.items);
     app.http
       .get("/api/notebooks/shared-1/members")
       .reply(200, membersOf("shared-1", 1, { ...ada, userId: "g" }));
@@ -511,9 +516,7 @@ describe("losing access to a notebook", () => {
     app.http
       .get("/api/notebooks")
       .reply(200, notebooksOf(personalNotebook, sharedNotebook));
-    app.http
-      .get("/api/notebooks/shared-1/notes")
-      .reply(200, page([apples, shopping]));
+    pushNotebook(app.live, "shared-1", 9, [apples, shopping]);
     app.http
       .get("/api/notebooks/shared-1/members")
       .reply(200, membersOf("shared-1", 1, mel));
@@ -545,17 +548,18 @@ describe("losing access to a notebook", () => {
     noteId: string,
   ) => notesApi.endpoints.getNote.select({ noteId })(app.getState()).data;
 
-  it("returns to my own notes with an announced message when its list answers 404", async () => {
+  it("returns to my own notes with an announced message when a later page of its list answers 404", async () => {
     const app = await inShared();
     expectFallbackRequests(app);
     app.http
       .get("/api/notebooks/shared-1/notes")
+      .query({ cursor: "older" })
       .reply(...problem(404, "not_found", "That notebook doesn't exist."));
 
-    // The next thing the person does: look at the notebook's notes again.
+    // The next thing the person does: ask for older notes.
     app.dispatch(
       notesApi.endpoints.listNotes.initiate(
-        { notebookId: "shared-1" },
+        { notebookId: "shared-1", cursor: "older" },
         { forceRefetch: true, subscribe: false },
       ),
     );
