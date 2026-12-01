@@ -8,6 +8,12 @@ import type { FC } from "react";
 
 import { useAppDispatch, useAppSelector } from "../../../hooks.ts";
 import { router } from "../../../router.ts";
+import {
+  NotebookNotice,
+  NotebookSwitcher,
+  SharePanel,
+  selectSelectedNotebookId,
+} from "../../notebooks/public.ts";
 import { SignOutButton, SignOutError } from "../../session/public.ts";
 import {
   archiveErrorDismissed,
@@ -181,6 +187,11 @@ const NotesBody: FC = () => {
   );
 };
 
+const NewNoteLink: FC = () => {
+  const notebook = useAppSelector(selectSelectedNotebookId);
+  return <a href={router.href("newNote", { query: { notebook } })}>New note</a>;
+};
+
 export const NoteList: FC = () => (
   <Stack className="notes-page">
     <Stack direction="row" className="notes-heading">
@@ -188,12 +199,15 @@ export const NoteList: FC = () => (
         Notes
       </Typography>
       <SortControl />
-      <a href={router.href("newNote")}>New note</a>
+      <NewNoteLink />
       <SignOutButton />
     </Stack>
+    <NotebookNotice />
+    <NotebookSwitcher />
     <SignOutError />
     <ArchiveError />
     <LoadMoreError />
     <NotesBody />
+    <SharePanel />
   </Stack>
 );

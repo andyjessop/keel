@@ -3,11 +3,13 @@ import {
   archiveFromHttp,
   archiveNoteRoute,
   createFromHttp,
+  createNotebookNoteRoute,
   createNoteRoute,
   createOutcome,
   createReceipt,
   getNoteRoute,
   listFromHttp,
+  listNotebookNotesRoute,
   listNotesRoute,
   listOutcome,
   notePage,
@@ -37,7 +39,11 @@ const deps = (c: Context<AppEnv>): NotesDeps => systemDeps(drizzle(c.env.DB));
  * Maps a domain refusal to its public problem. `forbidden` would reveal that
  * a note exists, so it is reported as `not_found` like a missing note.
  */
-function refusal(c: Context<AppEnv>, code: string): never {
+function refusal(
+  c: Context<AppEnv>,
+  code: string,
+  subject: "note" | "notebook" = "note",
+): never {
   switch (code) {
     case "revision_conflict":
       return declaredProblem(
@@ -63,7 +69,12 @@ function refusal(c: Context<AppEnv>, code: string): never {
     case "invalid_cursor":
       return declaredProblem(c, 400, code, "That page cursor is not valid.");
     default:
-      return declaredProblem(c, 404, "not_found", "That note doesn't exist.");
+      return declaredProblem(
+        c,
+        404,
+        "not_found",
+        `That ${subject} doesn't exist.`,
+      );
   }
 }
 
@@ -94,6 +105,22 @@ export function registerNotes(app: OpenAPIHono<AppEnv>): void {
   );
 
   app.openapi(
+    createRoute({ ...listNotebookNotesRoute, middleware: read }),
+    async (c) => {
+      const outcome = listOutcome.parse(
+        await listNotes(
+          deps(c),
+          c.get("actor"),
+          listFromHttp(c.req.valid("query"), c.req.valid("param")),
+        ),
+      );
+      return outcome.ok
+        ? c.json(notePage.parse(outcome.page), 200)
+        : refusal(c, outcome.refusal.code, "notebook");
+    },
+  );
+
+  app.openapi(
     createRoute({ ...createNoteRoute, middleware: write }),
     async (c) => {
       const outcome = createOutcome.parse(
@@ -106,6 +133,26 @@ export function registerNotes(app: OpenAPIHono<AppEnv>): void {
       return outcome.ok
         ? c.json(createReceipt.parse(outcome.receipt), 201)
         : refusal(c, outcome.refusal.code);
+    },
+  );
+
+  app.openapi(
+    createRoute({ ...createNotebookNoteRoute, middleware: write }),
+    async (c) => {
+      const outcome = createOutcome.parse(
+        await createNote(
+          deps(c),
+          c.get("actor"),
+          createFromHttp(
+            c.req.valid("header"),
+            c.req.valid("json"),
+            c.req.valid("param"),
+          ),
+        ),
+      );
+      return outcome.ok
+        ? c.json(createReceipt.parse(outcome.receipt), 201)
+        : refusal(c, outcome.refusal.code, "notebook");
     },
   );
 

@@ -182,6 +182,7 @@
       "includes": [
         "**/apps/worker/src/env.ts",
         "**/apps/worker/src/testing/database.ts",
+        "**/apps/worker/src/database.ts",
         "**/apps/worker/src/modules/notes/deps.ts"
       ],
       "linter": {

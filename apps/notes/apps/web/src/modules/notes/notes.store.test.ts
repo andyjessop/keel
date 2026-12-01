@@ -13,7 +13,10 @@ import {
   shopping,
   snapshotOf,
 } from "../../test/fixtures.ts";
-import { createAppTestHarness } from "../../test/harness.ts";
+import {
+  createAppTestHarness,
+  withPersonalNotebook,
+} from "../../test/harness.ts";
 import { signOut } from "../session/public.ts";
 import {
   archiveNote,
@@ -42,6 +45,7 @@ function signedIn() {
   const app = createAppTestHarness();
   onTestFinished(() => app.dispose());
   app.http.get("/api/session").reply(200, session);
+  withPersonalNotebook(app);
   return app;
 }
 
@@ -536,6 +540,31 @@ describe("writing a note", () => {
     await app.expectState((state) => {
       expect(noteFormTarget.selectors.value("title")(state)).toBe("");
       expect(state.noteSave).toEqual({ status: "idle" });
+    });
+  });
+
+  it("saves into the notebook the URL names, and opens the note there", async () => {
+    const app = signedIn();
+    await app.navigate("newNote", { query: { notebook: "shared-1" } });
+    await app.expectState((state) =>
+      expect(selectRouteResolution(state)).toEqual(ready),
+    );
+    app.http
+      .post("/api/notebooks/shared-1/notes", { title: "Ideas", body: "" })
+      .matchHeader("x-csrf-token", "csrf-1")
+      .reply(201, created);
+    app.http
+      .get("/api/notebooks/shared-1/notes")
+      .reply(200, page([apples, shopping]));
+    app.http.get("/api/notes/n3").reply(200, snapshotOf(savedNote, ""));
+
+    app.dispatch(noteForm.actions.fieldChanged("title", "Ideas"));
+    app.dispatch(noteForm.actions.submit());
+
+    await opened(app);
+    expect(app.getState().router.current?.query).toEqual({
+      sort: "updated",
+      notebook: "shared-1",
     });
   });
 

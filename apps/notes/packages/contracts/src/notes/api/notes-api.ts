@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { notebookId } from "../../notebooks/model.ts";
 import {
   commonProblems,
   failure,
@@ -80,6 +81,8 @@ export const listQuery = z.object({
   cursor: cursor.optional(),
 });
 export const createBody = createInput.pick({ title: true, body: true });
+/** The notebook in the path of the notebook-scoped note routes. */
+export const notebookParam = z.strictObject({ notebookId });
 export const renameBody = renameInput.pick({
   expectedRevision: true,
   title: true,
@@ -98,6 +101,25 @@ export const listNotesRoute = {
       notePage,
     ),
     ...common,
+  },
+} as const;
+
+export const listNotebookNotesRoute = {
+  method: "get",
+  path: "/api/notebooks/{notebookId}/notes",
+  operationId: "notebook_notes_list",
+  security: cookieOnly,
+  request: { params: notebookParam, query: listQuery },
+  responses: {
+    200: success(
+      "One page of the notebook's active notes, newest change first, without bodies",
+      notePage,
+    ),
+    ...common,
+    404: failure(
+      "No such notebook, or concealed because you are not a member",
+      problems[404],
+    ),
   },
 } as const;
 
@@ -121,6 +143,37 @@ export const createNoteRoute = {
     ...common,
     ...unsafe,
     404: missing,
+    409: failure(
+      "The command id was already used for different input",
+      problems[409],
+    ),
+  },
+} as const;
+
+export const createNotebookNoteRoute = {
+  method: "post",
+  path: "/api/notebooks/{notebookId}/notes",
+  operationId: "notebook_notes_create",
+  security: sessionAndCsrf,
+  request: {
+    params: notebookParam,
+    headers: commandHeaders,
+    body: {
+      required: true,
+      content: { "application/json": { schema: createBody } },
+    },
+  },
+  responses: {
+    201: success(
+      "Receipt for this command, naming the new note. A replay returns the same receipt.",
+      createReceipt,
+    ),
+    ...common,
+    ...unsafe,
+    404: failure(
+      "No such notebook, or concealed because you are not a member",
+      problems[404],
+    ),
     409: failure(
       "The command id was already used for different input",
       problems[409],
@@ -193,15 +246,25 @@ export const archiveNoteRoute = {
 
 type Headers = z.infer<typeof commandHeaders>;
 
+/** `path` is present on the notebook-scoped route and absent on `/api/notes`. */
 export function createFromHttp(
   headers: Headers,
   body: z.infer<typeof createBody>,
+  path?: z.infer<typeof notebookParam>,
 ): CreateInput {
-  return createInput.parse({ commandId: headers[IDEMPOTENCY_HEADER], ...body });
+  return createInput.parse({
+    commandId: headers[IDEMPOTENCY_HEADER],
+    notebookId: path?.notebookId,
+    ...body,
+  });
 }
 
-export function listFromHttp(query: z.infer<typeof listQuery>): ListInput {
+export function listFromHttp(
+  query: z.infer<typeof listQuery>,
+  path?: z.infer<typeof notebookParam>,
+): ListInput {
   return listInput.parse({
+    notebookId: path?.notebookId,
     limit: query.limit ?? PAGE_SIZE_DEFAULT,
     cursor: query.cursor,
   });

@@ -404,6 +404,10 @@ describe("the OpenAPI document", () => {
     const document = await load();
     expect(document.openapi).toBe("3.1.0");
     expect(Object.keys(document.paths).sort()).toEqual([
+      "/api/notebooks",
+      "/api/notebooks/{notebookId}/members",
+      "/api/notebooks/{notebookId}/members/{userId}/remove",
+      "/api/notebooks/{notebookId}/notes",
       "/api/notes",
       "/api/notes/{noteId}",
       "/api/notes/{noteId}/archive",
@@ -433,6 +437,9 @@ describe("the OpenAPI document", () => {
       ["/api/notes", "post"],
       ["/api/notes/{noteId}/rename", "post"],
       ["/api/notes/{noteId}/archive", "post"],
+      ["/api/notebooks/{notebookId}/notes", "post"],
+      ["/api/notebooks/{notebookId}/members", "post"],
+      ["/api/notebooks/{notebookId}/members/{userId}/remove", "post"],
     ] as const) {
       const operation = paths[path]?.[method];
       expect(operation?.security).toEqual([{ session: [], csrf: [] }]);

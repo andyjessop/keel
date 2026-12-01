@@ -1,7 +1,10 @@
 import { describe, expect, it, onTestFinished } from "vitest";
 import { selectRouteResolution } from "../../requirements.ts";
 import { notes, problem, session } from "../../test/fixtures.ts";
-import { createAppTestHarness } from "../../test/harness.ts";
+import {
+  createAppTestHarness,
+  withPersonalNotebook,
+} from "../../test/harness.ts";
 import {
   selectSignOutError,
   signInForm,
@@ -23,9 +26,13 @@ describe("signing in", () => {
     app.http
       .get("/api/session")
       .reply(...problem(401, "unauthenticated", "Sign in to continue."));
-    // The list starts loading at the same moment as the session check, and is refused too.
+    // The list and the notebooks start loading at the same moment as the session check, and are refused too.
     app.http
       .get("/api/notes")
+      .optionally()
+      .reply(...problem(401, "unauthenticated", "Sign in to continue."));
+    app.http
+      .get("/api/notebooks")
       .optionally()
       .reply(...problem(401, "unauthenticated", "Sign in to continue."));
 
@@ -57,9 +64,13 @@ describe("signing in", () => {
     app.http
       .get("/api/session")
       .reply(...problem(401, "unauthenticated", "Sign in to continue."));
-    // The list starts loading at the same moment as the session check, and is refused too.
+    // The list and the notebooks start loading at the same moment as the session check, and are refused too.
     app.http
       .get("/api/notes")
+      .optionally()
+      .reply(...problem(401, "unauthenticated", "Sign in to continue."));
+    app.http
+      .get("/api/notebooks")
       .optionally()
       .reply(...problem(401, "unauthenticated", "Sign in to continue."));
     await app.navigate("notes");
@@ -72,6 +83,7 @@ describe("signing in", () => {
       .reply(200, session);
     app.http.get("/api/session").reply(200, session);
     app.http.get("/api/notes").reply(200, notes);
+    withPersonalNotebook(app);
     app.dispatch(signInForm.actions.fieldChanged("email", "ada@example.com"));
     app.dispatch(signInForm.actions.fieldChanged("password", "pw"));
     app.dispatch(signInForm.actions.submit());
@@ -155,6 +167,7 @@ describe("creating an account", () => {
       .get("/api/session")
       .reply(200, { user: { id: "u2", name: "Grace" }, csrfToken: "csrf-2" });
     app.http.get("/api/notes").reply(200, { items: [], nextCursor: null });
+    withPersonalNotebook(app);
     app.dispatch(signUpForm.actions.submit());
 
     await app.expectState((state) => {
@@ -198,6 +211,7 @@ describe("signing out", () => {
     const app = harness();
     app.http.get("/api/session").reply(200, session);
     app.http.get("/api/notes").reply(200, notes);
+    withPersonalNotebook(app);
     await app.navigate("notes");
     await app.expectState((state) =>
       expect(selectRouteResolution(state)).toEqual({ status: "ready" }),

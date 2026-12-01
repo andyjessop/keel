@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
-import { runBatch, type Statement } from "./batch.ts";
+import { runBatch, type Statement } from "../../database.ts";
 import type { Database } from "./deps.ts";
 import { findReceipt, inActorsNotebook, type Operation } from "./receipts.ts";
 import { notes } from "./schema.ts";

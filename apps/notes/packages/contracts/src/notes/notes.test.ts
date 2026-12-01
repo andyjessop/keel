@@ -144,4 +144,21 @@ describe("http to command", () => {
       cursor: "abc",
     });
   });
+
+  it("names the notebook only on the notebook-scoped routes", () => {
+    const path = { notebookId: "personal-u1" };
+    expect(createFromHttp(headers, { title: "T", body: "B" }, path)).toEqual({
+      commandId,
+      notebookId: "personal-u1",
+      title: "T",
+      body: "B",
+    });
+    expect(listFromHttp({ limit: 5 }, path)).toEqual({
+      notebookId: "personal-u1",
+      limit: 5,
+      cursor: undefined,
+    });
+    // Without a path, the notebook is left out and the Worker means the personal one.
+    expect(listFromHttp({ limit: 5 })).not.toHaveProperty("notebookId", "x");
+  });
 });

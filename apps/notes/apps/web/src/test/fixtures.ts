@@ -67,3 +67,44 @@ export const problem = (
   problemBody(status, code, detail),
   { "content-type": "application/problem+json" },
 ];
+
+/** The signed-in person's own notebook, as GET /api/notebooks lists it. */
+export const personalNotebook = {
+  id: "personal-u1",
+  name: "Ada's notes",
+  role: "owner",
+  personal: true,
+  revision: 4,
+};
+/** A notebook another person shared with the signed-in one. */
+export const sharedNotebook = {
+  id: "shared-1",
+  name: "Grace's notes",
+  role: "member",
+  personal: false,
+  revision: 9,
+};
+
+/** What GET /api/notebooks answers. */
+export const notebooksOf = (...items: readonly object[]) => ({ items });
+
+export const ada = { userId: "u1", name: "Ada", role: "owner" };
+export const mel = { userId: "u2", name: "Mel", role: "member" };
+
+/** What GET /api/notebooks/{id}/members answers. */
+export const membersOf = (
+  notebookId: string,
+  membersRevision: number,
+  ...people: readonly object[]
+) => ({ notebookId, membersRevision, members: people });
+
+/** What a committed membership change answers. */
+export const membershipReceiptOf = (
+  revision: number,
+  membersRevision: number,
+) => ({
+  commandId: "6a1f4a66-7f6c-4a0e-9d57-0f6c2f5b1a20",
+  eventId: "6a1f4a66-7f6c-4a0e-9d57-0f6c2f5b1a21",
+  revision,
+  membersRevision,
+});

@@ -8,37 +8,8 @@ import {
   text,
 } from "drizzle-orm/sqlite-core";
 
+import { notebooks } from "../notebooks/public.ts";
 import { user } from "../session/public.ts";
-
-/**
- * A notebook is the unit of access. Today every person has one personal
- * notebook and is its only member. Sharing later means adding member rows;
- * no operation changes, because every access check asks "is the actor a
- * member of the notebook this note belongs to".
- */
-export const notebooks = sqliteTable("notebook", {
-  id: text("id").primaryKey(),
-  createdAt: integer("created_at").notNull(),
-});
-
-export const notebookMembers = sqliteTable(
-  "notebook_member",
-  {
-    notebookId: text("notebook_id")
-      .notNull()
-      .references(() => notebooks.id),
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
-    role: text("role").notNull(),
-    createdAt: integer("created_at").notNull(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.notebookId, table.userId] }),
-    index("notebook_member_user_idx").on(table.userId),
-    check("notebook_member_role", sql`${table.role} IN ('owner')`),
-  ],
-);
 
 export const notes = sqliteTable(
   "note",

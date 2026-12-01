@@ -1,26 +1,33 @@
 import type { CreateInput, CreateOutcome } from "@keel-notes/contracts/notes";
 import { sql } from "drizzle-orm";
 
+import {
+  actorIsMember,
+  ensurePersonalNotebook,
+  personalNotebookId,
+} from "../notebooks/public.ts";
 import type { Actor } from "../session/public.ts";
 import { commit } from "./commit.ts";
 import type { NotesDeps } from "./deps.ts";
-import { inputHash, noReceiptYet, receiptFromNote } from "./receipts.ts";
-import { notebookMembers, notebooks } from "./schema.ts";
+import {
+  bumpNotebook,
+  inputHash,
+  noReceiptYet,
+  receiptFromNote,
+} from "./receipts.ts";
 
 const OPERATION = "notes.create";
 
-/** Every person's one notebook, for now. Sharing adds members to notebooks like it. */
-export function personalNotebookId(actor: Actor): string {
-  return `personal-${actor.userId}`;
-}
-
 /**
- * Creates a note in the actor's personal notebook, once per command id.
+ * Creates a note in a notebook the actor belongs to, once per command id. The
+ * notebook is the one the input names, or the actor's personal notebook when
+ * it names none.
  *
  * One D1 batch holds everything, so it commits whole or not at all: make
- * sure the personal notebook and the actor's membership exist, insert the
- * note unless this command already committed, then record the receipt from
- * the note row that this very attempt inserted.
+ * sure the personal notebook and the actor's membership exist (only when
+ * that is the target), insert the note unless this command already committed
+ * or the actor is not a member right now, record the receipt from the note
+ * row that this very attempt inserted, and raise the notebook's revision.
  */
 export async function createNote(
   deps: NotesDeps,
@@ -31,7 +38,8 @@ export async function createNote(
   const now = deps.now();
   const noteId = deps.newNoteId();
   const eventId = deps.newEventId();
-  const notebookId = personalNotebookId(actor);
+  const personal = personalNotebookId(actor);
+  const notebookId = input.notebookId ?? personal;
   const hash = await inputHash(OPERATION, input);
   const guard = noReceiptYet(actor.userId, OPERATION, input.commandId);
 
@@ -41,28 +49,15 @@ export async function createNote(
     commandId: input.commandId,
     hash,
     statements: [
-      db
-        .insert(notebooks)
-        .values({ id: notebookId, createdAt: now })
-        .onConflictDoNothing(),
-      db
-        .insert(notebookMembers)
-        .values({
-          notebookId,
-          userId: actor.userId,
-          role: "owner",
-          createdAt: now,
-        })
-        .onConflictDoNothing(),
+      ...(notebookId === personal
+        ? ensurePersonalNotebook(db, actor, now)
+        : []),
       sql`
         INSERT INTO note
           (id, notebook_id, title, body, archived, revision, last_event_id, created_at, updated_at)
         SELECT ${noteId}, ${notebookId}, ${input.title}, ${input.body}, 0, 1, ${eventId}, ${now}, ${now}
         WHERE ${guard}
-          AND EXISTS (
-            SELECT 1 FROM ${notebookMembers}
-            WHERE ${notebookMembers.notebookId} = ${notebookId}
-              AND ${notebookMembers.userId} = ${actor.userId})`,
+          AND ${actorIsMember(notebookId, actor.userId)}`,
       receiptFromNote({
         actorId: actor.userId,
         operation: OPERATION,
@@ -72,10 +67,17 @@ export async function createNote(
         eventId,
         now,
       }),
+      bumpNotebook(noteId, eventId),
     ],
-    // Only an existing receipt can stop this insert, and `commit` has
-    // already looked for one. Reaching here is a bug, not a refusal.
-    diagnose: () => {
+    // `commit` has already looked for a receipt, so the only thing that can
+    // stop the insert now is that the actor is not a member of the notebook.
+    diagnose: async () => {
+      const [member] = await db.all<{ one: number }>(
+        sql`SELECT 1 AS one WHERE ${actorIsMember(notebookId, actor.userId)}`,
+      );
+      if (member === undefined) {
+        return "not_found";
+      }
       throw new Error(
         "The guarded note insert wrote nothing and left no receipt.",
       );

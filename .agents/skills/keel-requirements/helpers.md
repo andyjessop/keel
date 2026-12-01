@@ -7,12 +7,13 @@ All helpers come from `@keel/core/resolve`. Define requirements in the owning mo
 ```ts
 // src/requirements.ts
 import { createResolver, defineRequirements, type Resolver } from "@keel/core/resolve";
+import { notebooksLoaded } from "./modules/notebooks/public.ts";
 import { noteLoaded, notesLoaded } from "./modules/notes/public.ts";
 import { signedIn } from "./modules/session/public.ts";
 
 export const requirements = defineRequirements<AppRoutes, AppRootState>({
-  notes: [signedIn, notesLoaded], // notesLoaded is a prefetch: it never holds a route back
-  "notes.detail": [noteLoaded], // runs after signedIn and notesLoaded, inherited from "notes"
+  notes: [signedIn, notebooksLoaded, notesLoaded], // both are prefetches: they never hold a route back
+  "notes.detail": [noteLoaded], // runs after the three above, inherited from "notes"
   newNote: [signedIn],
 });
 
@@ -66,7 +67,10 @@ K-09: a complete authoritative list can settle existence, and nothing else can. 
 The notes example does the second, in `keel:apps/notes/apps/web/src/modules/notes/requirements.ts`. Its list is a `prefetch`, because a child route inherits its parent's requirements and a note's page must not wait on, or fail with, the list. The list page draws its own loading and failure from `selectNotesStatus` (with a "Try again" that loads the first page again), and the note's page needs only its own lookup:
 
 ```ts
-export const notesLoaded = prefetch(notesApi.endpoints.listNotes);
+export const notesLoaded = prefetch(notesApi.endpoints.listNotes, {
+  // The notebook the URL names, or the person's own when it names none.
+  arg: (route) => ({ notebookId: typeof route.query.notebook === "string" ? route.query.notebook : undefined }),
+});
 
 export const noteLoaded = query(notesApi.endpoints.getNote, {
   arg: (route) => ({ noteId: route.params.noteId ?? "" }),

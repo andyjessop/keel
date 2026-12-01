@@ -5,10 +5,12 @@ Organise the application by feature within each runtime. Use the same feature na
 ```text
 apps/
   web/src/modules/notes/           Keel client module following Keel's layout
+  web/src/modules/notebooks/       Which notebooks I belong to, who is in one, and losing access
   worker/
     wrangler.jsonc                 Worker entry point, assets and bindings
     src/index.ts                   Exports the Hono app
     src/app.ts                     Composes the app: request id, origin check, feature routes, OpenAPI
+    src/modules/notebooks/         Notebooks, members, their receipts; one file per operation
     src/modules/notes/
       public.ts                    What other server modules may use
       create-note.ts               One operation per file, named for what the caller does
@@ -18,6 +20,7 @@ apps/
       notes.integration.test.ts    The operations against a real local D1
     migrations/d1/DB/              Ordered migration history for the DB binding
 packages/
+  contracts/src/notebooks/         Browser-safe Zod contracts owned by notebooks
   contracts/src/notes/             Browser-safe Zod contracts owned by notes
     public.ts                      Exported as the contracts package's ./notes entry
     model.ts                       Shared public identities and values

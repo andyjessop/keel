@@ -5,6 +5,7 @@ import type { FC } from "react";
 
 import { useAppSelector } from "../../../hooks.ts";
 import { router } from "../../../router.ts";
+import { selectSelectedNotebookId } from "../../notebooks/public.ts";
 import {
   selectOpenNoteArchived,
   selectOpenNoteBody,
@@ -37,9 +38,10 @@ export const NoteDetail: FC = () => {
       ? state.router.current.params.noteId
       : "",
   );
+  const notebook = useAppSelector(selectSelectedNotebookId);
   return (
     <Stack className="notes-page">
-      <a href={router.href("notes")}>All notes</a>
+      <a href={router.href("notes", { query: { notebook } })}>All notes</a>
       <ArchivedNotice id={id} />
       <NoteTitle id={id} />
       <NoteBody id={id} />

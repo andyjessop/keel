@@ -5,6 +5,7 @@ import type { Actor } from "../session/public.ts";
 import { type Committed, commit, type WriteRefusalCode } from "./commit.ts";
 import type { NotesDeps } from "./deps.ts";
 import {
+  bumpNotebook,
   inActorsNotebook,
   inputHash,
   noReceiptYet,
@@ -74,6 +75,7 @@ export async function changeNote(
         eventId,
         now,
       }),
+      bumpNotebook(change.noteId, eventId),
     ],
     diagnose: () => diagnose(deps, actor, change),
   });

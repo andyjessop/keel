@@ -18,6 +18,26 @@ export const TEST_SECRETS = {
   CSRF_SECRET: "test-only-csrf-secret-0123456789abcdef0123",
 };
 
+/**
+ * Applies the migration files, in file-name order, to a database. `only`
+ * picks which ones: a test of an upgrade applies the early ones, adds data
+ * the old schema allowed, then applies the rest.
+ */
+export async function applyMigrations(
+  d1: D1Database,
+  only: (file: string) => boolean = () => true,
+): Promise<void> {
+  for (const file of Object.keys(migrations).sort().filter(only)) {
+    for (const statement of (migrations[file] ?? "").split(
+      "--> statement-breakpoint",
+    )) {
+      if (statement.trim()) {
+        await d1.prepare(statement.trim()).run();
+      }
+    }
+  }
+}
+
 export interface TestDatabase {
   env: Bindings;
   db: Database;
@@ -30,21 +50,15 @@ export interface TestDatabase {
  * applied to it statement by statement, so a test starts from the schema the
  * migrations really produce on empty storage.
  */
-export async function createTestDatabase(): Promise<TestDatabase> {
+export async function createTestDatabase(
+  options: { only?: (file: string) => boolean } = {},
+): Promise<TestDatabase> {
   const proxy = await getPlatformProxy<Bindings>({
     configPath: new URL("../../wrangler.jsonc", import.meta.url).pathname,
     persist: false,
   });
   const d1 = proxy.env.DB;
-  for (const file of Object.keys(migrations).sort()) {
-    for (const statement of (migrations[file] ?? "").split(
-      "--> statement-breakpoint",
-    )) {
-      if (statement.trim()) {
-        await d1.prepare(statement.trim()).run();
-      }
-    }
-  }
+  await applyMigrations(d1, options.only);
   const env: Bindings = { ...proxy.env, ...TEST_SECRETS, TRUSTED_ORIGINS: "" };
   return { env, db: drizzle(d1), dispose: () => proxy.dispose() };
 }

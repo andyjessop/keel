@@ -2,6 +2,14 @@ import type { ReduxRecorder } from "@keel/devtools";
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
 
 import { api } from "./api.ts";
+import { notebookAccessReducer } from "./modules/notebooks/redux/access.ts";
+import {
+  createSharingMiddleware,
+  shareForm,
+  shareFormTarget,
+  sharingReducer,
+} from "./modules/notebooks/redux/sharing.ts";
+import { createNotebookAccessMiddleware } from "./modules/notes/redux/access.ts";
 import { notesUiReducer } from "./modules/notes/redux/catalogue.ts";
 import {
   createNotesMiddleware,
@@ -40,6 +48,9 @@ export function createRootReducer(instance: AppRouter) {
     notesUi: notesUiReducer,
     noteForm: noteForm.reducer,
     noteSave: noteSaveReducer,
+    shareForm: shareForm.reducer,
+    sharing: sharingReducer,
+    notebookAccess: notebookAccessReducer,
   });
 }
 
@@ -62,7 +73,10 @@ export function createAppStore(options: AppStoreOptions = {}) {
         signInFormTarget.middleware,
         signUpFormTarget.middleware,
         noteFormTarget.middleware,
+        shareFormTarget.middleware,
         createNotesMiddleware(),
+        createNotebookAccessMiddleware(),
+        createSharingMiddleware(),
         createSessionMiddleware(),
       ),
     enhancers: (getDefault) =>

@@ -20,7 +20,7 @@ A copied app is its own npm project. Copy this folder's contents to the new repo
 
 ## The Worker
 
-`apps/worker` is a real backend: Better Auth sessions (email and password) on D1, private notes with idempotent, revision-checked writes, and an OpenAPI document at `/api/openapi.json`. D1 is the authority for users, sessions, notes, notebook membership and write receipts, and `apps/worker/migrations/d1/DB/` is its one ordered migration history.
+`apps/worker` is a real backend: Better Auth sessions (email and password) on D1, notes in notebooks, with idempotent, revision-checked writes, and an OpenAPI document at `/api/openapi.json`. Everyone has a personal notebook, created the first time it is needed. Its owner can share it with another existing account by email, see who belongs to it and remove a member. Members read and write its notes but can't change who belongs. Removing a member takes effect on their very next request: every read and write answers 404, and the notebook leaves their list. D1 is the authority for users, sessions, notes, notebook membership and write receipts, and `apps/worker/migrations/d1/DB/` is its one ordered migration history.
 
 From the Keel repository root:
 
@@ -32,7 +32,7 @@ npm run db:generate -w @keel-notes/worker -- --name <change>   # after editing a
 
 Secrets come from `apps/worker/.dev.vars` (ignored by git; `.dev.vars.example` shows the names). `npm run dev` creates it with fresh random secrets if it is missing. For deployment use `wrangler secret put`.
 
-The routes are `GET|POST /api/session`, `POST /api/session/sign-up`, `DELETE /api/session`, and `GET|POST /api/notes`, `GET /api/notes/{noteId}`, `POST /api/notes/{noteId}/rename|archive`. Every unsafe request needs the session cookie `keel_notes_session`, the `x-csrf-token` header from the public session and a same-origin `Origin` header; every note mutation also needs an `idempotency-key` header holding a UUID. Origins other than the Worker's own (for example the Vite dev server) are listed in `TRUSTED_ORIGINS`.
+The routes are `GET|POST /api/session`, `POST /api/session/sign-up`, `DELETE /api/session`, `GET|POST /api/notes` (your personal notebook), `GET /api/notes/{noteId}`, `POST /api/notes/{noteId}/rename|archive`, `GET /api/notebooks`, `GET|POST /api/notebooks/{notebookId}/notes`, `GET|POST /api/notebooks/{notebookId}/members` and `POST /api/notebooks/{notebookId}/members/{userId}/remove`. Every unsafe request needs the session cookie `keel_notes_session`, the `x-csrf-token` header from the public session and a same-origin `Origin` header; every note mutation also needs an `idempotency-key` header holding a UUID. Origins other than the Worker's own (for example the Vite dev server) are listed in `TRUSTED_ORIGINS`.
 
 ## Running the web client
 

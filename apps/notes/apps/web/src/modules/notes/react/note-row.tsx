@@ -3,6 +3,7 @@ import { type FC, memo } from "react";
 
 import { useAppDispatch, useAppSelector } from "../../../hooks.ts";
 import { router } from "../../../router.ts";
+import { selectSelectedNotebookId } from "../../notebooks/public.ts";
 import {
   archiveNote,
   selectIsArchiving,
@@ -18,10 +19,16 @@ export const NoteRow: FC<{ id: string }> = memo(function noteRow({ id }) {
   const title = useAppSelector((state) => selectNoteTitle(state, id)) ?? "";
   const updatedAt = useAppSelector((state) => selectNoteUpdatedAt(state, id));
   const archiving = useAppSelector((state) => selectIsArchiving(state, id));
+  const notebook = useAppSelector(selectSelectedNotebookId);
   return (
     <tr>
       <td>
-        <a href={router.href("notes.detail", { params: { noteId: id } })}>
+        <a
+          href={router.href("notes.detail", {
+            params: { noteId: id },
+            query: { notebook },
+          })}
+        >
           {title}
         </a>
       </td>

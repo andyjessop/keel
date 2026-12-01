@@ -79,7 +79,9 @@ When whether the app asks depends on something the test doesn't control, mark th
 app.http.get("/api/notes").optionally().reply(200, { items: [], nextCursor: null });
 ```
 
-Use this rarely. A test that knows whether the request should happen should require it.
+Use this rarely. A test that knows whether the request should happen should require it. The one steady exception is a request that every test on a route triggers but only some are about. In Notes, opening the notes page also asks for the person's notebooks and their members, so `withPersonalNotebook(app)` in `keel:apps/notes/apps/web/src/test/harness.ts` answers both, optionally and repeatedly, and the tests about notebooks set up their own replies instead.
+
+A failed command still reloads what it may have changed: RTK Query invalidates tags when a mutation is rejected, not only when it succeeds. A test of a refused or lost add or remove therefore sets up the reload that follows it, and calls `settle()` before it ends (`expectMembersReload` in `keel:apps/notes/apps/web/src/shared-notebooks.store.test.ts`).
 
 ## Checking what was sent
 

@@ -5,6 +5,7 @@ import {
   insertUser,
   type TestDatabase,
 } from "../../testing/database.ts";
+import { notebookMembers } from "../notebooks/public.ts";
 import type { Actor } from "../session/public.ts";
 import type { Database } from "./deps.ts";
 import {
@@ -15,7 +16,7 @@ import {
   type NotesDeps,
   renameNote,
 } from "./public.ts";
-import { commandReceipts, notebookMembers, notes } from "./schema.ts";
+import { commandReceipts, notes } from "./schema.ts";
 
 let database: TestDatabase;
 let counter = 0;

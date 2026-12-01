@@ -1,6 +1,7 @@
 import type { ListInput, ListOutcome } from "@keel-notes/contracts/notes";
 import { and, desc, eq, lt, or } from "drizzle-orm";
 
+import { personalNotebookId, roleOf } from "../notebooks/public.ts";
 import type { Actor } from "../session/public.ts";
 import { decodeCursor, encodeCursor } from "./cursor.ts";
 import type { NotesDeps } from "./deps.ts";
@@ -8,8 +9,11 @@ import { inActorsNotebook } from "./receipts.ts";
 import { notes } from "./schema.ts";
 
 /**
- * One page of the actor's active notes, most recently changed first, with
- * ties on the timestamp broken by id so the order is total.
+ * One page of a notebook's active notes, most recently changed first, with
+ * ties on the timestamp broken by id so the order is total. The notebook is
+ * the one the input names, or the actor's personal notebook when it names
+ * none. A notebook the actor does not belong to is `not_found`, the same
+ * answer as for one that does not exist.
  *
  * It reads one row more than asked for: if that row exists there is another
  * page, and the cursor names the last row that is returned. The cursor is
@@ -27,6 +31,15 @@ export async function listNotes(
     return { ok: false, refusal: { code: "invalid_cursor" } };
   }
 
+  const notebookId = input.notebookId ?? personalNotebookId(actor);
+  if (
+    input.notebookId !== undefined &&
+    input.notebookId !== personalNotebookId(actor) &&
+    (await roleOf(deps.db, input.notebookId, actor.userId)) === undefined
+  ) {
+    return { ok: false, refusal: { code: "not_found" } };
+  }
+
   const rows = await deps.db
     .select({
       id: notes.id,
@@ -38,6 +51,7 @@ export async function listNotes(
     .from(notes)
     .where(
       and(
+        eq(notes.notebookId, notebookId),
         inActorsNotebook(actor.userId),
         eq(notes.archived, false),
         after

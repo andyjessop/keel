@@ -9,6 +9,11 @@ packages/contracts/src/
     model.ts                     user, session and CSRF token, sign-in and sign-up input
     api/session-api.ts           session cookie and CSRF header names, routes, problems
     public.ts                    explicit public exports
+  notebooks/
+    model.ts                     notebook id and summary, member (public id, name, role), email
+    operations.ts                list, add-member and remove-member inputs, receipt and refusals
+    api/notebooks-api.ts         the notebook and membership routes
+    public.ts                    explicit public exports
   notes/
     model.ts                     IDs, revision, safe public note
     operations.ts                inputs, receipt and public refusals
@@ -21,9 +26,11 @@ packages/contracts/src/
 
 The three files marked "later" are not in Notes yet. `keel:apps/notes/packages/contracts/README.md` describes the package, and `examples/` in this skill shows what those three could look like.
 
-Each feature folder has a `public.ts`, exported as a package subpath in `keel:apps/notes/packages/contracts/package.json`: `@keel-notes/contracts/notes`, `@keel-notes/contracts/session` and `@keel-notes/contracts/problem`. Neither runtime imports a file inside a feature folder, only its subpath. A shared type must have the same meaning and validation wherever it appears.
+Each feature folder has a `public.ts`, exported as a package subpath in `keel:apps/notes/packages/contracts/package.json`: `@keel-notes/contracts/notebooks`, `@keel-notes/contracts/notes`, `@keel-notes/contracts/session` and `@keel-notes/contracts/problem`. Neither runtime imports a file inside a feature folder, only its subpath. A shared type must have the same meaning and validation wherever it appears.
 
-Start with files used by the journey. Split per operation when two change independently. `keel-lint --runtime contracts` rejects imports of Hono, Drizzle, Wrangler and Cloudflare types, React, Redux, XState, Node built-ins, either app, or any file outside the package's `src`. Between features, import only another feature's `public.ts`, as `notes-api.ts` does with `problem` and `session`; the linter doesn't check that, so review does.
+Start with files used by the journey. Split per operation when two change independently. `keel-lint --runtime contracts` rejects imports of Hono, Drizzle, Wrangler and Cloudflare types, React, Redux, XState, Node built-ins, either app, or any file outside the package's `src`. Between features, import only another feature's `public.ts`, as `notes-api.ts` does with `problem` and `session`; the linter doesn't check that, so review does. Two features that each need a value from the other would form an import cycle through their `public.ts` files, so one direction imports the other's `model.ts` instead: `notes` takes `notebookId` from `notebooks/model.ts`, and `notebooks` takes the command id from `notes/model.ts`.
+- **Public identities and private data.** A person appears to other members as a public user id, a name and a role (`member` in `keel:apps/notes/packages/contracts/src/notebooks/model.ts`). Their email is something the owner typed to find them; it is never in a response, and a test checks that no member list contains an `@`.
+- **A revision that guards, and a revision that only counts.** A notebook has two. `members revision` is what a share or remove command names, so only membership changes make one stale. `revision` rises with every change to the notebook's notes or members and guards nothing: it is the watermark a live publisher will compare against.
 
 Decide these at the contract, as Notes does:
 

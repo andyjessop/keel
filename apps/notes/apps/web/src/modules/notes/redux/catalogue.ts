@@ -19,6 +19,7 @@ import {
 
 import { api } from "../../../api.ts";
 import type { AppRouterState } from "../../../router.ts";
+import { selectSelectedNotebookId } from "../../notebooks/public.ts";
 import { signedOut } from "../../session/public.ts";
 
 /** The notes the list has loaded so far, in the server's order, and where the next page starts. */
@@ -28,16 +29,34 @@ export interface NoteList {
   nextCursor: string | null;
 }
 
-/** The first page has no cursor. A later page names the cursor the previous page ended with. */
+/**
+ * Which notebook's notes, and where the page starts. A list with no notebook
+ * is the person's own personal notebook. The first page has no cursor. A later
+ * page names the cursor the previous page ended with.
+ */
 export interface ListNotesArg {
+  notebookId?: string;
   cursor?: string;
 }
+
+/**
+ * The cache key of a notebook's list. Every page of one notebook lands in one
+ * entry, and each notebook has its own, so switching notebooks never mixes
+ * their notes. Written once so the code that clears an entry uses the same key.
+ */
+export const listNotesKey = (notebookId: string | undefined): string =>
+  `listNotes:${notebookId ?? ""}`;
+/** The cache key of one note's detail. */
+export const noteKey = (noteId: string): string => `getNote:${noteId}`;
 
 export const notesApi = api.injectEndpoints({
   endpoints: (build) => ({
     listNotes: build.query<NoteList, ListNotesArg | undefined>({
       query: (arg) => ({
-        path: "/api/notes",
+        path:
+          arg?.notebookId === undefined
+            ? "/api/notes"
+            : `/api/notebooks/${encodeURIComponent(arg.notebookId)}/notes`,
         params: { cursor: arg?.cursor },
         schema: notePage,
       }),
@@ -46,8 +65,9 @@ export const notesApi = api.injectEndpoints({
         byId: Object.fromEntries(page.items.map((item) => [item.id, item])),
         nextCursor: page.nextCursor,
       }),
-      // Every page lands in one cache entry, so the list is a single value to select.
-      serializeQueryArgs: ({ endpointName }) => endpointName,
+      // Every page of a notebook lands in one cache entry, so its list is a single value to select.
+      serializeQueryArgs: ({ queryArgs }) =>
+        listNotesKey(queryArgs?.notebookId),
       forceRefetch: ({ currentArg, previousArg }) =>
         currentArg?.cursor !== previousArg?.cursor,
       merge: (current, incoming, { arg }) => {
@@ -73,35 +93,48 @@ export const notesApi = api.injectEndpoints({
         path: `/api/notes/${encodeURIComponent(noteId)}`,
         schema: snapshot,
       }),
+      serializeQueryArgs: ({ queryArgs }) => noteKey(queryArgs.noteId),
       providesTags: (_result, _error, { noteId }) => [
         { type: "Note", id: noteId },
       ],
     }),
     createNote: build.mutation<
       CreateReceipt,
-      { title: string; body: string; commandId: string }
+      {
+        title: string;
+        body: string;
+        commandId: string;
+        /** Left out, the note goes into the person's own notebook. */
+        notebookId?: string;
+      }
     >({
-      query: ({ commandId, ...body }) => ({
-        path: "/api/notes",
+      query: ({ commandId, notebookId, ...body }) => ({
+        path:
+          notebookId === undefined
+            ? "/api/notes"
+            : `/api/notebooks/${encodeURIComponent(notebookId)}/notes`,
         method: "POST",
         body,
         commandId,
         schema: createReceipt,
       }),
-      async onQueryStarted(_arg, { dispatch, getState, queryFulfilled }) {
+      async onQueryStarted(
+        { notebookId },
+        { dispatch, getState, queryFulfilled },
+      ) {
         try {
           await queryFulfilled;
         } catch {
           return;
         }
         // A list that is already loaded is now missing the new note, so load its first page again.
+        const arg = { notebookId };
         if (
-          notesApi.endpoints.listNotes.select(undefined)(
-            getState() as NotesState,
-          ).data !== undefined
+          notesApi.endpoints.listNotes.select(arg)(getState() as NotesState)
+            .data !== undefined
         ) {
           void dispatch(
-            notesApi.endpoints.listNotes.initiate(undefined, {
+            notesApi.endpoints.listNotes.initiate(arg, {
               forceRefetch: true,
               subscribe: false,
             }),
@@ -176,7 +209,22 @@ type NotesState = Parameters<
   router: AppRouterState;
 };
 
-const selectNoteList = notesApi.endpoints.listNotes.select(undefined);
+const listSelectors = new Map<
+  string,
+  ReturnType<typeof notesApi.endpoints.listNotes.select>
+>();
+
+/** The list of the notebook that is open: the one the URL names, or the person's own. */
+function selectNoteList(state: NotesState) {
+  const notebookId = selectSelectedNotebookId(state);
+  const key = listNotesKey(notebookId);
+  let selector = listSelectors.get(key);
+  if (selector === undefined) {
+    selector = notesApi.endpoints.listNotes.select({ notebookId });
+    listSelectors.set(key, selector);
+  }
+  return selector(state);
+}
 
 const ARCHIVE_FAILED = "The note could not be archived.";
 const ARCHIVE_UNCERTAIN =
@@ -203,6 +251,7 @@ export const archiveNote = createAsyncThunk<
 >(
   "notesUi/archive",
   async (id, thunkApi) => {
+    const notebookId = selectSelectedNotebookId(thunkApi.getState());
     const current = thunkApi.getState().notesUi.archive;
     if (current.status !== "running" || current.expectedRevision === null) {
       return thunkApi.rejectWithValue({
@@ -231,7 +280,7 @@ export const archiveNote = createAsyncThunk<
     }
     // Archived notes are left out of the list, so drop it from what is loaded.
     thunkApi.dispatch(
-      notesApi.util.updateQueryData("listNotes", undefined, (list) => {
+      notesApi.util.updateQueryData("listNotes", { notebookId }, (list) => {
         list.ids = list.ids.filter((noteId) => noteId !== id);
         delete list.byId[id];
       }),
@@ -269,11 +318,12 @@ export const loadMoreNotes = createAsyncThunk<
   if (cursor === null || cursor === undefined) {
     return;
   }
+  const notebookId = selectSelectedNotebookId(thunkApi.getState());
   try {
     await thunkApi
       .dispatch(
         notesApi.endpoints.listNotes.initiate(
-          { cursor },
+          { notebookId, cursor },
           { forceRefetch: true, subscribe: false },
         ),
       )
@@ -404,11 +454,18 @@ export const selectNotesLoadError = (state: NotesState): string | null => {
 };
 
 /** Asks for the first page again, for "Try again" after a failed load. */
-export const reloadNotes = () =>
-  notesApi.endpoints.listNotes.initiate(undefined, {
-    forceRefetch: true,
-    subscribe: false,
-  });
+export const reloadNotes = createAsyncThunk<void, void, { state: NotesState }>(
+  "notesUi/reload",
+  async (_arg, thunkApi) => {
+    // A failure shows in the list's own status, so the result is not unwrapped.
+    await thunkApi.dispatch(
+      notesApi.endpoints.listNotes.initiate(
+        { notebookId: selectSelectedNotebookId(thunkApi.getState()) },
+        { forceRefetch: true, subscribe: false },
+      ),
+    );
+  },
+);
 
 /** True when the server has more notes after the last page loaded. */
 export const selectHasMoreNotes = (state: NotesState): boolean =>
