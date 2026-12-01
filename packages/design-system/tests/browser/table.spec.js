@@ -1390,7 +1390,7 @@ virtualTest('TABLE-011 (VIRTUALIZER-104) a vertical arrow lands on the cell in t
 });
 
 virtualTest('TABLE-011 (VIRTUALIZER-105) a sticky body column keeps its place while the table scrolls sideways, and the header stays at the top', async () => {
-  // The header's sticky column is not asserted: its header row clips it (TableLayout gives header rows no allowOverflow).
+  // The header's sticky column is not asserted: the pinned source's header row clips it too (decision 48, a source-parity gap).
   await mountVirtual({ count: 100, sticky: ['name'] }, { viewportWidth: 300 });
   await ev(() => window.__vt.current.handle.scrollBy(150, 0));
   expect(await boxOf('r0', { index: 0 })).toMatchObject({ x: 0 });

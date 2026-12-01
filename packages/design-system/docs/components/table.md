@@ -108,7 +108,7 @@ Your `render` creates the header rows (`data-ui-part="header"`), the columns (`c
 - A range selection, a page move (PageUp and PageDown measure the visible height from the layout) and a move to the last row reach rows that are not mounted. The virtualizer mounts the row first.
 - The focused row and cell stay mounted while they scroll out of view, so focus is not lost.
 
-The table does not resize columns, reorder rows or show tree rows in a virtualised table yet. Column widths belong to the layout, and a resize request is refused. A sticky header column does not stick yet, because the shared virtualizer layout clips header rows (contract decision 48).
+The table does not resize columns, reorder rows or show tree rows in a virtualised table yet. Column widths belong to the layout, and a resize request is refused. A sticky header column does not stick: the pinned React Aria layout clips header rows the same way (contract decision 48).
 
 ## Not built yet
 

@@ -5,7 +5,7 @@
   "revision": 5,
   "pass": 3,
   "status": "partial",
-  "verifiedClaim": "Passes 1, 2 and 3 are built and pass in Chromium, Firefox and WebKit (76 cases, one worker each). Pass 3 composes the integrated virtualizer for a virtualised table (TABLE-011, 12 cases): a full row count and each mounted row's place, Control+End to an unmounted row, PageDown from layout extents, ArrowDown across unmounted rows, a range selected by key across unmounted rows, a focused row and cell kept mounted while scrolled out, a vertical move in the same column, a sticky body column, clipping at the viewport edge, estimated rows converging, a model replacement racing a measurement, and a same-page rerun. Its sticky header column is blocked: the shared TableLayout gives header rows no allowOverflow (contract decision 48). The TABLE-007 cancel case now records the captured pointer. Pass 2 is accepted. The family is not verified as a whole until the orchestrator decides the shared-file change.",
+  "verifiedClaim": "Passes 1, 2 and 3 are built and pass in Chromium, Firefox and WebKit (76 cases, one worker each). Pass 3 composes the integrated virtualizer for a virtualised table (TABLE-011, 12 cases): a full row count and each mounted row's place, Control+End to an unmounted row, PageDown from layout extents, ArrowDown across unmounted rows, a range selected by key across unmounted rows, a focused row and cell kept mounted while scrolled out, a vertical move in the same column, a sticky body column, clipping at the viewport edge, estimated rows converging, a model replacement racing a measurement, and a same-page rerun. Its sticky header column is a source-parity gap: the pinned React Aria layout also clips header rows (contract decision 48). The TABLE-007 cancel case now records the captured pointer. Pass 2 is accepted. The family is not verified as a whole until the orchestrator decides the shared-file change.",
   "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
   "paths": {
     "controller": "packages/design-system/src/behaviours/table/index.ts",
@@ -122,7 +122,7 @@
       "cases": [
         "TABLE-011 (VIRTUALIZER-105) a sticky body column keeps its place ..."
       ],
-      "gap": "the sticky header column is blocked (decision 48)"
+      "gap": "the sticky header column is a source-parity gap (decision 48)"
     },
     {
       "virtualizerRow": "012",
@@ -138,13 +138,14 @@
     }
   ],
   "decisionsForOrchestrator": [
-    "Blocked, shared file (decision 48): src/internal/virtual.ts TableLayout.build gives header rows no allowOverflow (line 1132), so a sticky header column is clipped and does not stick. Proposed one-line change: set rowInfo.allowOverflow = true on the header row, as the body row already does. Verified in Chromium with a temporary edit (the header column stayed at x = 0 while the next column moved to x = 50), then reverted. Not committed. Needs your approval.",
-    "Recorded (pass 3): the composition is behaviour-level, attachTable over a ui-virtualizer root with a source, as listbox and grid list do (virtualizer section 4.8). No <ui-table> element takes a source (decision 40).",
-    "Recorded (pass 3): TableSource gains refresh(), which the table calls after a reveal (virtualizer contract A-R2-4). It is a member of the table's own source type; the virtualizer handle already has refresh(). No new event, token or extension.",
-    "Recorded (pass 3): virtualised tables do not resize, drag, show tree rows or load more (decision 47). Those are outside the brief's pass 3 scope and need a decision if they are wanted in the virtualised case.",
-    "Not a shared-file change in the committed diff: no file under src/internal, src/elements/base.ts or tests/browser/support was edited."
+    "Resolved, no shared-file change (decision 48): the pinned TableLayout.ts creates header rows with no allowOverflow (line 261), LayoutInfo defaults it to false (LayoutInfo.ts:107) and VirtualizerItem clips with overflow hidden (VirtualizerItem.tsx:97). The source's sticky header column does not stick either, so it is a recorded source-parity evidence gap and virtual.ts is unchanged.",
+    "Decision needed: Keel sets allowOverflow where the pinned source does not: header columns (virtual.ts:1144), the header wrapper (:1157), body rows (:1181) and body cells (:1193). The TABLE-011 body sticky case passes because of :1181 and :1193. Keep or remove this divergence.",
+    "Accepted: TableSource.refresh() (contract decision 43), the composition member the table calls after a reveal.",
+    "Accepted as a recorded scope limit: virtualised tables do not resize, drag, show tree rows or load more (contract decision 47).",
+    "Recorded (pass 3): the composition is behaviour-level, attachTable over a ui-virtualizer root with a source, as listbox and grid list do (virtualizer section 4.8). No <ui-table> element takes a source (decision 40)."
   ],
   "evidenceGaps": [
+    "The sticky header column does not stick in the pinned source either (TableLayout.ts:261, LayoutInfo.ts:107, VirtualizerItem.tsx:97), so it is a source-parity evidence gap (decision 48). The body sticky case depends on a Keel divergence from the source (see decisionsForOrchestrator).",
     "The sticky header column is not proved (decision 48, shared file).",
     "A virtualised table's spans, tree rows, load more, links and row actions in unmounted rows are not proved. Sort, typeahead and PageUp in a virtualised table have no case.",
     "A tall cell is an inline image, so the row height includes the font's descent (4 px Chromium and WebKit, 6 px Firefox). Those cases assert a range against the image height, not an exact height.",
