@@ -61,8 +61,18 @@ async function helpers() {
       handles: [],
       keep: undefined,
       saved: undefined,
+      navigations: [],
+      // When set, the request is cancelled (element: preventDefault in the DOM listener; direct: callback returns false).
+      cancelNavigation: false,
+      // When set, the harness prevents the native navigation after the click has been recorded, so the page survives a
+      // cross-origin click that the controller must leave alone.
+      keepPage: false,
       onAction: (d) => L.actions.push({ id: d.id, pointerType: d.pointerType }),
       onPress: (d) => L.presses.push({ ...d }),
+      onNavigate: (d) => {
+        L.navigations.push({ href: d.href, target: d.target, reason: d.reason });
+        return !L.cancelNavigation;
+      },
       reset() {
         L.actions = [];
         L.presses = [];
@@ -70,6 +80,9 @@ async function helpers() {
         L.contexts = [];
         L.valueEvents = [];
         L.rows = [];
+        L.navigations = [];
+        L.cancelNavigation = false;
+        L.keepPage = false;
         L.saved = undefined;
         L.keep = undefined;
         // WebKit rate-limits replaceState, so only clear a fragment that is actually set.
@@ -77,12 +90,12 @@ async function helpers() {
       },
       async attach(selector, options = {}) {
         const { attachLink } = await import(behaviour);
-        const handle = attachLink(document.querySelector(selector), { onAction: L.onAction, onPressPhase: L.onPress, ...options });
+        const handle = attachLink(document.querySelector(selector), { onAction: L.onAction, onPressPhase: L.onPress, onNavigateRequest: L.onNavigate, ...options });
         L.handles.push(handle);
         return handle;
       },
       update(options, index = 0) {
-        L.handles[index].update({ onAction: L.onAction, onPressPhase: L.onPress, ...options });
+        L.handles[index].update({ onAction: L.onAction, onPressPhase: L.onPress, onNavigateRequest: L.onNavigate, ...options });
       },
       destroyAll() {
         for (const handle of L.handles.splice(0)) handle.destroy();
@@ -108,7 +121,14 @@ async function helpers() {
     for (const name of ["ui-value-request", "ui-value-change", "ui-input-request"]) {
       document.addEventListener(name, () => L.valueEvents.push(name));
     }
-    window.addEventListener("click", (e) => L.clicks.push({ prevented: e.defaultPrevented, id: e.target.id, ctrl: e.ctrlKey, shift: e.shiftKey, alt: e.altKey, meta: e.metaKey }));
+    document.addEventListener("ui-navigate-request", (e) => {
+      L.navigations.push({ href: e.detail.href, target: e.detail.target, reason: e.detail.reason });
+      if (L.cancelNavigation) e.preventDefault();
+    });
+    window.addEventListener("click", (e) => {
+      L.clicks.push({ prevented: e.defaultPrevented, id: e.target.id, ctrl: e.ctrlKey, shift: e.shiftKey, alt: e.altKey, meta: e.metaKey });
+      if (L.keepPage) e.preventDefault();
+    });
     window.addEventListener("contextmenu", (e) => L.contexts.push({ prevented: e.defaultPrevented }));
   }, BEHAVIOUR);
 }
@@ -152,7 +172,7 @@ function one(id, title, fn) {
 
 const anchor = () => page().locator("#l");
 const hash = () => page().evaluate(() => location.hash);
-const log = () => page().evaluate(() => ({ actions: window.__L.actions, presses: window.__L.presses, clicks: window.__L.clicks, contexts: window.__L.contexts, rows: window.__L.rows, valueEvents: window.__L.valueEvents }));
+const log = () => page().evaluate(() => ({ actions: window.__L.actions, presses: window.__L.presses, clicks: window.__L.clicks, contexts: window.__L.contexts, rows: window.__L.rows, valueEvents: window.__L.valueEvents, navigations: window.__L.navigations }));
 const tick = () =>
   page().evaluate(
     () =>
@@ -239,6 +259,27 @@ each("LINK-001", "Space keeps native anchor semantics: no click, no action, no p
   expect(await hash()).toBe("");
 });
 
+each("LINK-001", "a mouse click raises one navigation request and the anchor navigates", async (mode) => {
+  await scene(mode);
+  await clickAnchor();
+  await expect.poll(hash).toBe("#one");
+  expect((await log()).navigations).toEqual([{ href: "#one", target: null, reason: "press" }]);
+});
+
+each("LINK-001", "cancelling the navigation request prevents the native navigation and keeps the action", async (mode) => {
+  await scene(mode);
+  await page().evaluate(() => {
+    window.__L.cancelNavigation = true;
+  });
+  await clickAnchor();
+  await tick();
+  const seen = await log();
+  expect(seen.navigations).toEqual([{ href: "#one", target: null, reason: "press" }]);
+  expect(seen.actions).toEqual([{ id: "l", pointerType: "mouse" }]);
+  expect(seen.clicks).toEqual([expect.objectContaining({ prevented: true, id: "l" })]);
+  expect(await hash()).toBe("");
+});
+
 // ---------------------------------------------------------------------------
 // LINK-002: modified, new-tab, download and context-menu uses keep native meanings.
 // ---------------------------------------------------------------------------
@@ -293,6 +334,48 @@ each("LINK-002", "a context-menu press is not prevented and is not an activation
   expect(await hash()).toBe("");
 });
 
+each("LINK-002", "a modified click raises no navigation request and still counts as an activation", async (mode) => {
+  await scene(mode);
+  for (const modifier of MODIFIERS) await modifiedClick(modifier);
+  const seen = await log();
+  expect(seen.actions.length).toBeGreaterThanOrEqual(1);
+  expect(seen.navigations).toEqual([]);
+});
+
+each("LINK-002", "a target _blank link raises no navigation request and opens a new page", async (mode) => {
+  await scene(mode, { link: '<a id="l" data-ui-part="link" href="#blank" target="_blank">Open</a>' });
+  const opened = context().waitForEvent("page", { timeout: 5000 });
+  await clickAnchor();
+  const popup = await opened;
+  await popup.close();
+  const seen = await log();
+  expect(seen.actions).toEqual([{ id: "l", pointerType: "mouse" }]);
+  expect(seen.navigations).toEqual([]);
+});
+
+each("LINK-002", "a download link raises no navigation request and starts the download", async (mode) => {
+  await scene(mode, { link: '<a id="l" data-ui-part="link" href="data:text/plain,hello" download="hello.txt">Save</a>' });
+  const download = page().waitForEvent("download");
+  await clickAnchor();
+  expect((await download).suggestedFilename()).toBe("hello.txt");
+  const seen = await log();
+  expect(seen.actions).toEqual([{ id: "l", pointerType: "mouse" }]);
+  expect(seen.navigations).toEqual([]);
+});
+
+each("LINK-002", "a cross-origin href raises no navigation request and the click is not cancelled", async (mode) => {
+  await scene(mode, { link: '<a id="l" data-ui-part="link" href="http://127.0.0.1:1/external">Away</a>' });
+  await page().evaluate(() => {
+    window.__L.keepPage = true;
+  });
+  await clickAnchor();
+  await tick();
+  const seen = await log();
+  expect(seen.actions).toEqual([{ id: "l", pointerType: "mouse" }]);
+  expect(seen.navigations).toEqual([]);
+  expect(seen.clicks).toEqual([expect.objectContaining({ prevented: false, id: "l" })]);
+});
+
 // ---------------------------------------------------------------------------
 // LINK-003: a disabled link ignores every activation and keeps its href.
 // ---------------------------------------------------------------------------
@@ -324,6 +407,18 @@ each("LINK-003", "a disabled link ignores a middle-click and opens no new page",
   expect(await opened).toBeNull();
   await closePages();
   expect((await log()).actions).toEqual([]);
+  expect(await hash()).toBe("");
+});
+
+each("LINK-003", "a disabled link raises no navigation request on click or Enter", async (mode) => {
+  await scene(mode, { options: { disabled: true } });
+  await clickAnchor();
+  await anchor().focus();
+  await page().keyboard.press("Enter");
+  await tick();
+  const seen = await log();
+  expect(seen.navigations).toEqual([]);
+  expect(seen.actions).toEqual([]);
   expect(await hash()).toBe("");
 });
 

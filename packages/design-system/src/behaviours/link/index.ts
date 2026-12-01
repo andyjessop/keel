@@ -13,7 +13,7 @@
  *   ready     --REFRESH-->     ready    (observe href and aria-current)
  *   ready     --OBSERVED-->    ready    (destination or current changed: commit; else ignored)
  *   ready     --PHASE-->       ready    (pressed token, notify host)
- *   ready     --ACTIVATE-->    ready    (notify host)   [rejected when disabled]
+ *   ready     --ACTIVATE-->    ready    (notify host; request client navigation when the source would) [rejected when disabled]
  *   ready     --FOCUS-->       ready    (focus the link) [ignored when disabled]
  *   any       --DESTROY-->     stopped  (release everything)
  *
@@ -38,6 +38,18 @@ export interface LinkActionDetail {
     readonly originalEvent: MouseEvent;
 }
 
+/** A request for client-side navigation, the detail of `ui-navigate-request`. */
+export interface LinkNavigateRequest {
+    /** The link's `href` attribute, as written. */
+    readonly href: string;
+    /** The link's `target` attribute, or null when it has none. */
+    readonly target: string | null;
+    /** What caused the activation. A press (pointer or keyboard) is the only cause today. */
+    readonly reason: 'press';
+    /** The click that activated the link. */
+    readonly originalEvent: MouseEvent;
+}
+
 export interface LinkOptions {
     /** Prevent navigation and activation, remove the link from the tab order and mark it disabled. Default false. */
     disabled?: boolean;
@@ -51,6 +63,12 @@ export interface LinkOptions {
     onAction?: (detail: LinkActionDetail) => void;
     /** Press phases. Direct attachment only; the element dispatches `ui-press`. */
     onPressPhase?: (detail: PressDetail) => void;
+    /**
+     * Cancelable request to navigate client-side, raised when the source would hand an enabled activation to a router
+     * (see `navigationRequest`). Return false to cancel: the controller then prevents the native navigation. Direct
+     * attachment only; the element dispatches `ui-navigate-request`. Without a callback the native anchor navigates.
+     */
+    onNavigateRequest?: (detail: LinkNavigateRequest) => boolean | void;
 }
 
 export interface LinkHandle extends Controller<LinkOptions> {
@@ -64,6 +82,7 @@ interface Normalised {
     readonly preventFocusOnPress: boolean;
     readonly onAction: LinkOptions['onAction'];
     readonly onPressPhase: LinkOptions['onPressPhase'];
+    readonly onNavigateRequest: LinkOptions['onNavigateRequest'];
 }
 
 function flag(name: string, value: unknown): boolean {
@@ -85,6 +104,7 @@ function normalise(options: LinkOptions | undefined): Normalised {
         preventFocusOnPress: flag('preventFocusOnPress', o['preventFocusOnPress']),
         onAction: callback('onAction', o['onAction'] as LinkOptions['onAction']),
         onPressPhase: callback('onPressPhase', o['onPressPhase'] as LinkOptions['onPressPhase']),
+        onNavigateRequest: callback('onNavigateRequest', o['onNavigateRequest'] as LinkOptions['onNavigateRequest']),
     };
 }
 
@@ -102,6 +122,32 @@ export function hasDestination(link: HTMLElement): boolean {
 function isCurrent(link: HTMLElement): boolean {
     const value = link.getAttribute('aria-current');
     return value !== null && value !== 'false';
+}
+
+/**
+ * The request for an activation that the source hands to a router, or null when the browser's own
+ * navigation is left alone. This ports `shouldClientNavigate` (openLink.tsx:92-104) and the conditions
+ * in `handleLinkClick` around it (openLink.tsx:211-219):
+ *   - a native anchor (hasDestination); a link without one has no navigation to request;
+ *   - the click is not already prevented (openLink.tsx:216);
+ *   - the `href` is not empty (openLink.tsx:218 requires the href prop). An empty `href=""` still
+ *     navigates natively (contract decision 2), but it raises no request;
+ *   - no target other than `_self` (openLink.tsx:96, read with getAttribute, see line 93);
+ *   - same origin as the page (openLink.tsx:97);
+ *   - no download attribute (openLink.tsx:98);
+ *   - no Meta, Control, Alt or Shift key on the click (openLink.tsx:99-102).
+ */
+function navigationRequest(link: HTMLElement, event: MouseEvent): LinkNavigateRequest | null {
+    if (!hasDestination(link) || event.defaultPrevented) return null;
+    const anchor = link as HTMLAnchorElement;
+    const href = anchor.getAttribute('href') ?? '';
+    const target = anchor.getAttribute('target');
+    if (href === '') return null;
+    if (target && target !== '_self') return null;
+    if (anchor.origin !== location.origin) return null;
+    if (anchor.hasAttribute('download')) return null;
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return null;
+    return { href, target, reason: 'press', originalEvent: event };
 }
 
 /**
@@ -141,6 +187,7 @@ type Effect =
     | { type: 'focus'; options: FocusOptions | undefined }
     | { type: 'notifyPhase'; detail: PressDetail }
     | { type: 'notifyAction'; detail: ActivationDetail }
+    | { type: 'requestNavigation'; detail: ActivationDetail }
     | { type: 'release' };
 
 const linkMachine = defineMachine<State, Context, Event, Effect>({
@@ -169,7 +216,12 @@ const linkMachine = defineMachine<State, Context, Event, Effect>({
             ACTIVATE: (s, e) =>
                 s.context.options.disabled
                     ? reject(s, 'disabled')
-                    : accept('ready', s.context, { type: 'notifyAction', detail: e.detail }),
+                    : accept(
+                          'ready',
+                          s.context,
+                          { type: 'notifyAction', detail: e.detail },
+                          { type: 'requestNavigation', detail: e.detail },
+                      ),
             FOCUS: (s, e) =>
                 s.context.options.disabled
                     ? ignore(s, 'disabled')
@@ -246,6 +298,14 @@ export function attachLink(root: HTMLElement, initial: LinkOptions = {}): LinkHa
                             originalEvent: effect.detail.originalEvent,
                         });
                         return;
+                    case 'requestNavigation': {
+                        // The click is still being dispatched here, so a cancel can stop the native navigation.
+                        const request = navigationRequest(link, effect.detail.originalEvent);
+                        if (request === null) return;
+                        const proceed = options.onNavigateRequest ? options.onNavigateRequest(request) !== false : true;
+                        if (!proceed) effect.detail.originalEvent.preventDefault();
+                        return;
+                    }
                     case 'release':
                         open = false;
                         press?.destroy();
