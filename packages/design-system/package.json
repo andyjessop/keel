@@ -623,6 +623,16 @@
       "types": "./src/elements/autocomplete.ts",
       "@workspace/source": "./src/elements/autocomplete.ts",
       "default": "./src/elements/autocomplete.ts"
+    },
+    "./behaviours/token-field": {
+      "types": "./src/behaviours/token-field/index.ts",
+      "@workspace/source": "./src/behaviours/token-field/index.ts",
+      "default": "./src/behaviours/token-field/index.ts"
+    },
+    "./elements/token-field": {
+      "types": "./src/elements/token-field.ts",
+      "@workspace/source": "./src/elements/token-field.ts",
+      "default": "./src/elements/token-field.ts"
     }
   },
   "files": [

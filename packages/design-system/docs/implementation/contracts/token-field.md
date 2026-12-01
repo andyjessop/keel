@@ -192,3 +192,8 @@ Verification run for this pass (`KEEL_TEST_PORT=43250 npx playwright test -c pla
 - **Announcements** are asserted for one case only (a caret beside a token).
 - **Mutation check.** No deliberate mutation of the controller was run to confirm each new assertion can fail. The new cases were each checked against a failing first run (the drag case failed on its shadowed variable and on the native gesture; the scroll and suggestion cases passed first time), so the claim rests on those runs and not on mutation testing.
 - **Verification level.** Browser integration in three engines against the built entrypoints, with real keyboard and pointer input for editing, except the drag case, which is protocol. Not a deployed test, not assistive-technology output, and not OS-level IME.
+
+## Orchestrator review (revision 1)
+
+- Accepted: the pass 1 decisions (form payload, cancelable `ui-value-request` with refusal restoring the prior document, one composed edit per composition, live-caret deletion, paste fallback, Enter submits) and pass 2's decisions 25-29: `renderToken` (the source's token renderer), and `mentionTrigger`, `suggestions` and `onInputRequest` with the `mention`, `composition` and `suggestion` reasons on the registered events (brief TOKEN-FIELD-012; the source has no mention support). Enter commits the first item of a current answer instead of submitting.
+- Evidence gap: a held mouse press does not start a native drag on a token in the harness, so TOKEN-FIELD-007 (f) uses dispatched drag events; native move and deleteByDrag are unverified. The shared `pointerDrag` helper (FOUNDATION-052) now exists on the integration branch.
