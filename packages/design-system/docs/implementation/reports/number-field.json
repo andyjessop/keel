@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "familyId": "number-field",
+  "attemptId": "number-field-1",
+  "baseCommit": "a76006cc6aacac37c05d0db92b29a65d8633c63f",
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "status": "implemented; local browser integration verified; not verified in an app or deployed",
+  "contract": {
+    "path": "packages/design-system/docs/implementation/contracts/number-field.md",
+    "state": "draft (not frozen by the orchestrator)"
+  },
+  "commits": [],
+  "commands": [
+    {
+      "command": "npm run build:browser",
+      "exitStatus": 0
+    },
+    {
+      "command": "KEEL_TEST_PORT=43230 KEEL_TEST_OUTPUT=test-results/number-field npx playwright test -c playwright.config.js tests/browser/number-field.spec.js --workers=1 --project=chromium",
+      "exitStatus": 0,
+      "result": "43 passed"
+    },
+    {
+      "command": "same, --project=firefox",
+      "exitStatus": 0,
+      "result": "43 passed"
+    },
+    {
+      "command": "same, --project=webkit",
+      "exitStatus": 0,
+      "result": "43 passed"
+    },
+    {
+      "command": "npx tsc -p tsconfig.json --noEmit",
+      "exitStatus": 0
+    },
+    {
+      "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/number-field src/elements/number-field.ts tests/browser/number-field.spec.js",
+      "exitStatus": 0
+    }
+  ],
+  "engines": {
+    "chromium": {
+      "passed": 43,
+      "failed": 0
+    },
+    "firefox": {
+      "passed": 43,
+      "failed": 0
+    },
+    "webkit": {
+      "passed": 43,
+      "failed": 0
+    }
+  },
+  "matrix": {
+    "totalCases": 43,
+    "perRequirement": {
+      "NUMBER-FIELD-001": 4,
+      "NUMBER-FIELD-002": 5,
+      "NUMBER-FIELD-003": 3,
+      "NUMBER-FIELD-004": 4,
+      "NUMBER-FIELD-005": 3,
+      "NUMBER-FIELD-006": 3,
+      "NUMBER-FIELD-007": 2,
+      "NUMBER-FIELD-008": 3,
+      "NUMBER-FIELD-009": 3,
+      "NUMBER-FIELD-010": 2,
+      "NUMBER-FIELD-011": 2,
+      "NUMBER-FIELD-012": 2,
+      "NUMBER-FIELD-013": 2,
+      "NUMBER-FIELD-014": 2,
+      "NUMBER-FIELD-015": 3
+    }
+  },
+  "decisions": [
+    "N-01 form submits the edit text on the visible input (brief), not a numeric hidden input (source). Difference D-01/D-03.",
+    "N-02 optional status part is the assertive live region; the source uses a global announce.",
+    "N-03 no ui-value-commit: the source has no onChangeEnd for NumberField.",
+    "N-04 ui-input-request for edits (D-044); a cancelled edit reverts the text.",
+    "N-05 invalid edits are reverted after input, not blocked at beforeinput (text-field protocol). Difference D-02.",
+    "N-07 the group is a plain wrapper with owned role, aria-disabled and aria-invalid: attachGroup marks it a nested instance root and the field then owns no input.",
+    "N-08 the editor and the stepper repeat use explicit state handlers, not createOwner (conventions section 5 deviation)."
+  ],
+  "sharedChanges": [],
+  "evidenceGaps": [
+    "Announcements are not asserted by any case; the status part is optional and only wired.",
+    "Touch repeat timing (600 ms) and touch release are not exercised; the matrix uses mouse presses and keys.",
+    "IME composition (reason composition) is not exercised.",
+    "Host validate callback is not exposed (D-08); only native min, max and step validity is tested, through commitBehavior validate.",
+    "Native beforeinput prevention is not used (D-02), so caret position after a refused edit is not asserted.",
+    "Localised strings are generated from all 34 source locales but only en-US and de-DE labels are asserted.",
+    "No example-app or deployed journey has been run; the verification is local browser integration against the built elements only.",
+    "Form submission asserted through FormData on a local form, not a real server submission."
+  ],
+  "blockers": []
+}
