@@ -15,7 +15,7 @@
   "browserContractSha256": "f58627c7a064cddb5e73d2c8c163a416bdd227a42198a71206a4b0dfcd167149",
   "families": {
     "autocomplete": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "autocomplete-1",
       "contractSha256": null,
@@ -24,8 +24,11 @@
       "dependencies": [],
       "allowedPaths": [],
       "resultCommit": "04ae523",
-      "integrationCommit": null,
-      "evidence": []
+      "integrationCommit": "8d2c194",
+      "evidence": [
+        "verification.json run at 8d2c194"
+      ],
+      "phase": "verified"
     },
     "breadcrumbs": {
       "state": "verified",
@@ -192,7 +195,7 @@
       "phase": "verified"
     },
     "color-picker": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "color-picker-1",
       "contractSha256": null,
@@ -207,8 +210,11 @@
       ],
       "allowedPaths": [],
       "resultCommit": "bf18702",
-      "integrationCommit": null,
-      "evidence": []
+      "integrationCommit": "8d2c194",
+      "evidence": [
+        "verification.json run at 8d2c194"
+      ],
+      "phase": "verified"
     },
     "color-slider": {
       "state": "verified",
@@ -465,7 +471,7 @@
       "implementationBase": "7f0d246"
     },
     "file-trigger": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "file-trigger-1",
       "contractSha256": null,
@@ -476,8 +482,11 @@
       ],
       "allowedPaths": [],
       "resultCommit": "2ed2ac9",
-      "integrationCommit": null,
-      "evidence": []
+      "integrationCommit": "8d2c194",
+      "evidence": [
+        "verification.json run at 8d2c194"
+      ],
+      "phase": "verified"
     },
     "form": {
       "state": "verified",
@@ -734,7 +743,7 @@
       "implementationBase": "039dae5"
     },
     "preview-trigger": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "preview-trigger-1",
       "contractSha256": null,
@@ -745,11 +754,14 @@
       ],
       "allowedPaths": [],
       "resultCommit": "16037a0",
-      "integrationCommit": null,
-      "evidence": []
+      "integrationCommit": "8d2c194",
+      "evidence": [
+        "verification.json run at 8d2c194"
+      ],
+      "phase": "verified"
     },
     "progress-bar": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "progress-bar-1",
       "contractSha256": null,
@@ -758,8 +770,11 @@
       "dependencies": [],
       "allowedPaths": [],
       "resultCommit": "98dcd01",
-      "integrationCommit": null,
-      "evidence": []
+      "integrationCommit": "8d2c194",
+      "evidence": [
+        "verification.json run at 8d2c194"
+      ],
+      "phase": "verified"
     },
     "radio-group": {
       "state": "verified",
@@ -858,7 +873,7 @@
       "contractRevision": 2
     },
     "separator": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "separator-1",
       "contractSha256": null,
@@ -867,11 +882,14 @@
       "dependencies": [],
       "allowedPaths": [],
       "resultCommit": "7a8c0fe",
-      "integrationCommit": null,
-      "evidence": []
+      "integrationCommit": "8d2c194",
+      "evidence": [
+        "verification.json run at 8d2c194"
+      ],
+      "phase": "verified"
     },
     "sheet": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "sheet-1",
       "contractSha256": null,
@@ -882,8 +900,11 @@
       ],
       "allowedPaths": [],
       "resultCommit": "c598f89",
-      "integrationCommit": null,
-      "evidence": []
+      "integrationCommit": "8d2c194",
+      "evidence": [
+        "verification.json run at 8d2c194"
+      ],
+      "phase": "verified"
     },
     "slider": {
       "state": "verified",
@@ -968,7 +989,7 @@
       "contractRevision": 2
     },
     "tag-group": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "tag-group-1",
       "contractSha256": null,
@@ -977,8 +998,11 @@
       "dependencies": [],
       "allowedPaths": [],
       "resultCommit": "181f8a8",
-      "integrationCommit": null,
-      "evidence": []
+      "integrationCommit": "8d2c194",
+      "evidence": [
+        "verification.json run at 8d2c194"
+      ],
+      "phase": "verified"
     },
     "text-field": {
       "state": "verified",
@@ -1081,7 +1105,7 @@
       "phase": "verified"
     },
     "token-field": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "token-field-1",
       "contractSha256": null,
@@ -1090,11 +1114,14 @@
       "dependencies": [],
       "allowedPaths": [],
       "resultCommit": "12bebbf",
-      "integrationCommit": null,
-      "evidence": []
+      "integrationCommit": "8d2c194",
+      "evidence": [
+        "verification.json run at 8d2c194"
+      ],
+      "phase": "verified"
     },
     "toolbar": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "toolbar-1",
       "contractSha256": null,
@@ -1103,8 +1130,11 @@
       "dependencies": [],
       "allowedPaths": [],
       "resultCommit": "f80f38e",
-      "integrationCommit": null,
-      "evidence": []
+      "integrationCommit": "8d2c194",
+      "evidence": [
+        "verification.json run at 8d2c194"
+      ],
+      "phase": "verified"
     },
     "tooltip": {
       "state": "verified",

@@ -8,9 +8,25 @@
       "requirement": "An empty initial query exposes the configured initial collection, and a nonempty query applies the filter exactly once per accepted update.",
       "brief": "components/autocomplete.md",
       "testFile": "autocomplete.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "AUTOCOMPLETE-001 (a) an empty initial query exposes every item and filters once per item on attach",
+        "AUTOCOMPLETE-001 (b) typing \"a\" runs one filter pass per keystroke, each over every item",
+        "AUTOCOMPLETE-001 (b) typing \"ap\" runs one filter pass per keystroke, each over every item",
+        "AUTOCOMPLETE-001 (b) typing \"zz\" runs one filter pass per keystroke, each over every item",
+        "AUTOCOMPLETE-001 (c) without a filter, typing leaves every item visible and the filter never runs"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "AUTOCOMPLETE-002",
@@ -18,9 +34,23 @@
       "requirement": "Controlled query acceptance and refusal leave query text, collection and emitted request counts consistent.",
       "brief": "components/autocomplete.md",
       "testFile": "autocomplete.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "AUTOCOMPLETE-002 (a) a refused request leaves the text, the collection and the request count consistent",
+        "AUTOCOMPLETE-002 (b) an accepted request commits the query, and a host update replaces it without a request",
+        "AUTOCOMPLETE-002 (c) switching the control mode is refused and leaves the state unchanged"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "AUTOCOMPLETE-003",
@@ -28,9 +58,24 @@
       "requirement": "Input composition does not prematurely filter/select; composition completion produces the agreed single reconciliation.",
       "brief": "components/autocomplete.md",
       "testFile": "autocomplete.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "AUTOCOMPLETE-003 (a) (sim-ime) composition does not filter or request until it ends, then reconciles once",
+        "AUTOCOMPLETE-003 (b) (sim-ime) compositionend that repeats the accepted text makes no second request",
+        "AUTOCOMPLETE-003 (b2) (sim-ime) compositionend with text the input has not yet reported is one proposal",
+        "AUTOCOMPLETE-003 (c) (sim-ime) Enter during composition belongs to the composition and activates nothing"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "AUTOCOMPLETE-004",
@@ -38,9 +83,23 @@
       "requirement": "Default first-item focus and disableAutoFocusFirst produce different, explicitly asserted active keys.",
       "brief": "components/autocomplete.md",
       "testFile": "autocomplete.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "AUTOCOMPLETE-004 (a) by default, typing forward highlights the first visible item",
+        "AUTOCOMPLETE-004 (b) disableAutoFocusFirst leaves nothing highlighted after typing forward",
+        "AUTOCOMPLETE-004 (c) engine: typing reports insertText and Backspace reports deleteContentBackward"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "AUTOCOMPLETE-005",
@@ -48,9 +107,26 @@
       "requirement": "Virtual navigation keeps DOM focus on the input and references an existing eligible item; actual-focus mode provides a usable Tab route.",
       "brief": "components/autocomplete.md",
       "testFile": "autocomplete.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "AUTOCOMPLETE-005 (a) virtual navigation keeps DOM focus in the input and references an existing eligible item",
+        "AUTOCOMPLETE-005 (d) the input names its collection, asks for no browser assistance, and releases every attribute on destroy",
+        "AUTOCOMPLETE-005 (e) focus leaving and returning keeps the highlight, as the source restores it on refocus",
+        "AUTOCOMPLETE-005 (f) Left and Right move the caret and keep the highlight (source keeps the collection's focused key)",
+        "AUTOCOMPLETE-005 (b) actual focus mode makes the collection tabbable and never sets an active descendant",
+        "AUTOCOMPLETE-005 (c) a real pointer press on the input releases the highlight and keeps focus in the input"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "AUTOCOMPLETE-006",
@@ -58,9 +134,23 @@
       "requirement": "Removing, disabling or filtering out the active item removes its stale aria-activedescendant and chooses the documented successor.",
       "brief": "components/autocomplete.md",
       "testFile": "autocomplete.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "AUTOCOMPLETE-006 (a) removing the highlighted item moves the highlight to the next surviving item in order",
+        "AUTOCOMPLETE-006 (b) disabling the highlighted item removes the active descendant, because the collection has no successor for an inert item",
+        "AUTOCOMPLETE-006 (c) a filter change that hides the highlighted item moves the highlight to the next item in order"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "AUTOCOMPLETE-007",
@@ -68,9 +158,23 @@
       "requirement": "Custom filtering receives the actual item/node and textValue, including rich content, accented text and RTL input.",
       "brief": "components/autocomplete.md",
       "testFile": "autocomplete.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "AUTOCOMPLETE-007 (a) the filter receives the item element and its text, collapsing nested rich content",
+        "AUTOCOMPLETE-007 (b) accented text matches under the explicit locale policy, and the filter receives the composed text",
+        "AUTOCOMPLETE-007 (c) right-to-left input reaches the filter exactly as typed"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "AUTOCOMPLETE-008",
@@ -78,9 +182,23 @@
       "requirement": "A bound menu action and bound listbox selection retain their own semantics; neither receives duplicate activation.",
       "brief": "components/autocomplete.md",
       "testFile": "autocomplete.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "AUTOCOMPLETE-008 (a) Enter selects the highlighted item through the listbox and dispatches no action",
+        "AUTOCOMPLETE-008 (b) Enter on an item with actions dispatches one action and selects nothing",
+        "AUTOCOMPLETE-008 (c) Enter with nothing highlighted activates nothing"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "AUTOCOMPLETE-009",
@@ -88,9 +206,22 @@
       "requirement": "Out-of-order asynchronous host result snapshots cannot overwrite a newer accepted query; retain the ownership/generation evidence.",
       "brief": "components/autocomplete.md",
       "testFile": "autocomplete.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "AUTOCOMPLETE-009 (a) (host) a stale answer is discarded by the host's own request tag and the newer query stays in force",
+        "AUTOCOMPLETE-009 (b) (host) a stale answer rendered anyway cannot change the accepted query, which filters what is shown"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "AUTOCOMPLETE-010",
@@ -98,9 +229,22 @@
       "requirement": "Two independent bindings do not share query, active item, timer or announcement state.",
       "brief": "components/autocomplete.md",
       "testFile": "autocomplete.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "AUTOCOMPLETE-010 (a) two autocompletes keep their own query, highlight and visibility",
+        "AUTOCOMPLETE-010 (b) typing in the second binding leaves the first binding's query and highlight alone"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "AUTOCOMPLETE-011",
@@ -108,9 +252,24 @@
       "requirement": "For every scripted variant, property-before-upgrade, late required parts, complete options replacement and synchronous reconciliation meet the shared attachment contract without duplicate user requests.",
       "brief": "components/autocomplete.md",
       "testFile": "autocomplete.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "AUTOCOMPLETE-011 (a) options assigned before the element connects apply on its first attachment",
+        "AUTOCOMPLETE-011 (b) a collection part that arrives late makes the element ready and attaches the controller",
+        "AUTOCOMPLETE-011 (c) replacing the options snapshot reverts omitted fields to their defaults and keeps the uncontrolled query",
+        "AUTOCOMPLETE-011 (d) a controlled options assignment reconciles synchronously and raises no request"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "AUTOCOMPLETE-012",
@@ -118,9 +277,24 @@
       "requirement": "Fixture replacement, disconnect/reconnect, duplicate attachment and an obsolete handle preserve ownership; no listener/timer/observer/portal/stack effect from the removed instance affects the next case.",
       "brief": "components/autocomplete.md",
       "testFile": "autocomplete.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "AUTOCOMPLETE-012 (a) disconnect and reconnect keep the uncontrolled query and attach exactly one collection",
+        "AUTOCOMPLETE-012 (b) a second attachment to the same root is refused and the first keeps working",
+        "AUTOCOMPLETE-012 (c) an obsolete handle cannot change a replacement attachment on the same root",
+        "AUTOCOMPLETE-012 (d) replacing the fixture mid-case releases the old attachment and the new one starts from its own state"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "AUTOCOMPLETE-013",
@@ -128,9 +302,22 @@
       "requirement": "Two instances and a nested component remain isolated. Destroy restores only last-owned writes and preserves subsequent host changes.",
       "brief": "components/autocomplete.md",
       "testFile": "autocomplete.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "AUTOCOMPLETE-013 (a) a nested autocomplete keeps its own items and query out of the outer filter",
+        "AUTOCOMPLETE-013 (b) destroying the attachment restores the items it hid and leaves the host's own hidden item alone"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "AUTOCOMPLETE-014",
@@ -138,9 +325,21 @@
       "requirement": "Run independent cases twice on the same page and in a deterministic alternative order. After each innerHTML replacement, the shared reset/leak assertions return to their recorded baseline; do not hide contamination with navigation or a new page.",
       "brief": "components/autocomplete.md",
       "testFile": "autocomplete.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "AUTOCOMPLETE-014 runs three scenarios twice, forward then reversed, and returns to the released baseline each time"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "BREADCRUMBS-001",
@@ -2815,9 +3014,24 @@
       "requirement": "Compose area, slider, wheel, field and swatch picker in plain JavaScript. Editing each updates every other registered editor from one accepted colour.",
       "brief": "components/color-picker.md",
       "testFile": "color-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-PICKER-001 editing the area moves every other editor and the picker to one colour",
+        "COLOR-PICKER-001 editing the slider moves every other editor and the picker to one colour",
+        "COLOR-PICKER-001 editing the wheel moves every other editor and the picker to one colour",
+        "COLOR-PICKER-001 typing a colour in the field moves every other editor to it"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-PICKER-002",
@@ -2825,9 +3039,22 @@
       "requirement": "Count request and accepted snapshot notifications during cross-control updates; no feedback loop or duplicate change appears.",
       "brief": "components/color-picker.md",
       "testFile": "color-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-PICKER-002 one keystroke sends one request and one change, and no echo follows",
+        "COLOR-PICKER-002 a child's request is seen only as the picker's own request, never as the child's"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-PICKER-003",
@@ -2835,9 +3062,21 @@
       "requirement": "Reject a controlled child request and later accept another; all children retain or reconcile to the accepted colour consistently.",
       "brief": "components/color-picker.md",
       "testFile": "color-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-PICKER-003 a refused request keeps every editor on the accepted colour, then a later request is accepted only by the host"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-PICKER-004",
@@ -2845,9 +3084,21 @@
       "requirement": "Convert colour space in one editor while another holds an incomplete text buffer; apply the explicit buffer/revision policy without losing channels or alpha.",
       "brief": "components/color-picker.md",
       "testFile": "color-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-PICKER-004 an alpha colour keeps its alpha in every editor when one editor converts its space and changes"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-PICKER-005",
@@ -2855,9 +3106,23 @@
       "requirement": "Add/remove/reconnect editors during notification delivery; released subscriptions and old child identities cannot update the new composition.",
       "brief": "components/color-picker.md",
       "testFile": "color-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-PICKER-005 a removed editor keeps its last colour, and reinserting it brings it back into step",
+        "COLOR-PICKER-005 removing an editor during a change notification does not stop the other editors",
+        "COLOR-PICKER-005 an uncontrolled editor added after attachment is brought into step"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-PICKER-006",
@@ -2865,9 +3130,21 @@
       "requirement": "Compose an optional popup around the value owner. Open/close do not change colour unless an explicit draft/commit composition says so.",
       "brief": "components/color-picker.md",
       "testFile": "color-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-PICKER-006 opening and closing a surrounding dialog leaves the colour and the events unchanged"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-PICKER-007",
@@ -2875,9 +3152,21 @@
       "requirement": "Demonstrate the provider capability without requiring a fake root custom element or React context; document any optional custom element as a thin adapter.",
       "brief": "components/color-picker.md",
       "testFile": "color-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-PICKER-007 attachColorPicker on a plain element synchronises its editors and releases its marker"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-PICKER-008",
@@ -2885,9 +3174,21 @@
       "requirement": "Initialise the complete native/component markup by innerHTML; verify accessible names, native/ARIA relationships, owned state attributes and readiness without loading a stylesheet. Repeat with property values assigned before custom-element upgrade where a custom element is part of this family.",
       "brief": "components/color-picker.md",
       "testFile": "color-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-PICKER-008 complete markup is ready, keeps its names, and the picker adds no role"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-PICKER-009",
@@ -2895,9 +3196,22 @@
       "requirement": "Replace a complete options snapshot after attachment, then replace relevant child parts under the documented refresh lifecycle. Verify stale options disappear, nested component boundaries remain excluded and one user action produces one request or notification.",
       "brief": "components/color-picker.md",
       "testFile": "color-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-PICKER-009 replacing an uncontrolled snapshot keeps the accepted colour and emits nothing",
+        "COLOR-PICKER-009 a snapshot that switches a controlled picker to uncontrolled is refused and leaves it unchanged"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-PICKER-010",
@@ -2905,9 +3219,21 @@
       "requirement": "For every controlled value channel, reject one request, accept another synchronously, then supply an external replacement. Assert committed value, DOM semantics and submitted value agree; an options update emits no user request. Mark non-value families not applicable with the reason.",
       "brief": "components/color-picker.md",
       "testFile": "color-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-PICKER-010 the options channel rejects, accepts and then replaces a controlled value without a user request"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-PICKER-011",
@@ -2915,9 +3241,21 @@
       "requirement": "Disconnect during the family\u2019s active interaction, reconnect the same element, replace its fixture and exercise the previous target again. Verify no stale listeners, timers, observers, pointer capture, announcements or completion callbacks affect the new instance.",
       "brief": "components/color-picker.md",
       "testFile": "color-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-PICKER-011 after disconnect and reconnect, one edit sends exactly one request"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-PICKER-012",
@@ -2925,9 +3263,23 @@
       "requirement": "Run two simultaneous instances and a nested composition. Their values, IDs, part queries, focus ownership and events remain independent. Destroy restores only controller-owned attributes which still equal its last write; later host changes survive.",
       "brief": "components/color-picker.md",
       "testFile": "color-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-PICKER-012 two pickers keep their colours and events separate",
+        "COLOR-PICKER-012 an inner picker's editor does not move an outer picker's editor",
+        "COLOR-PICKER-012 removing a picker restores only the attribute it still owns"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-PICKER-013",
@@ -2935,9 +3287,22 @@
       "requirement": "Run the case sequence twice on the same page and in a deterministic alternative order. After each innerHTML replacement, the shared leak/reset assertions return to their recorded baseline. A failure must identify its requirement ID and cannot be hidden by a whole-page reload.",
       "brief": "components/color-picker.md",
       "testFile": "color-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-PICKER-013 the composition runs in both orders twice on one page without state from an earlier run",
+        "COLOR-PICKER-013 a second composition on the page starts from its own default colour"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-SLIDER-001",
@@ -7241,9 +7606,26 @@
       "requirement": "Keyboard and pointer activation invoke the real file chooser once.",
       "brief": "components/file-trigger.md",
       "testFile": "file-trigger.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FILE-TRIGGER-001 (a) pointer press opens the native chooser for its input once (ui-file-trigger)",
+        "FILE-TRIGGER-001 (a) pointer press opens the native chooser for its input once (attachFileTrigger)",
+        "FILE-TRIGGER-001 (b) Enter on the focused trigger opens the chooser once (ui-file-trigger)",
+        "FILE-TRIGGER-001 (b) Enter on the focused trigger opens the chooser once (attachFileTrigger)",
+        "FILE-TRIGGER-001 (c) Space on the focused trigger opens the chooser once (ui-file-trigger)",
+        "FILE-TRIGGER-001 (c) Space on the focused trigger opens the chooser once (attachFileTrigger)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FILE-TRIGGER-002",
@@ -7251,9 +7633,24 @@
       "requirement": "Single and multiple selection deliver the expected actual File objects.",
       "brief": "components/file-trigger.md",
       "testFile": "file-trigger.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FILE-TRIGGER-002 (a) a single selection delivers one File object (ui-file-trigger)",
+        "FILE-TRIGGER-002 (a) a single selection delivers one File object (attachFileTrigger)",
+        "FILE-TRIGGER-002 (b) a multiple selection delivers every file in chooser order (ui-file-trigger)",
+        "FILE-TRIGGER-002 (b) a multiple selection delivers every file in chooser order (attachFileTrigger)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FILE-TRIGGER-003",
@@ -7261,9 +7658,24 @@
       "requirement": "Choosing the same file twice produces the documented two deliveries.",
       "brief": "components/file-trigger.md",
       "testFile": "file-trigger.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FILE-TRIGGER-003 (a) choosing the same file again clears the input and delivers it again (ui-file-trigger)",
+        "FILE-TRIGGER-003 (a) choosing the same file again clears the input and delivers it again (attachFileTrigger)",
+        "FILE-TRIGGER-003 (b) a FileList delivered earlier keeps its file after the next activation (ui-file-trigger)",
+        "FILE-TRIGGER-003 (b) a FileList delivered earlier keeps its file after the next activation (attachFileTrigger)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FILE-TRIGGER-004",
@@ -7271,9 +7683,24 @@
       "requirement": "Cancel preserves the previous host selection and does not claim upload error.",
       "brief": "components/file-trigger.md",
       "testFile": "file-trigger.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FILE-TRIGGER-004 (a) a chooser that returns no files delivers nothing (ui-file-trigger)",
+        "FILE-TRIGGER-004 (a) a chooser that returns no files delivers nothing (attachFileTrigger)",
+        "FILE-TRIGGER-004 (b) simulated cancel event delivers nothing and leaves the trigger working (ui-file-trigger)",
+        "FILE-TRIGGER-004 (b) simulated cancel event delivers nothing and leaves the trigger working (attachFileTrigger)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FILE-TRIGGER-005",
@@ -7281,9 +7708,30 @@
       "requirement": "Accept, directory and camera configuration map to native input properties for supported browser capabilities.",
       "brief": "components/file-trigger.md",
       "testFile": "file-trigger.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FILE-TRIGGER-005 (a) absent options write no chooser attributes (ui-file-trigger)",
+        "FILE-TRIGGER-005 (a) absent options write no chooser attributes (attachFileTrigger)",
+        "FILE-TRIGGER-005 (b) accept, multiple and camera map to the input (ui-file-trigger)",
+        "FILE-TRIGGER-005 (b) accept, multiple and camera map to the input (attachFileTrigger)",
+        "FILE-TRIGGER-005 (c) acceptDirectory sets webkitdirectory on the input (ui-file-trigger)",
+        "FILE-TRIGGER-005 (c) acceptDirectory sets webkitdirectory on the input (attachFileTrigger)",
+        "FILE-TRIGGER-005 (d) a complete update removes attributes the previous snapshot wrote (ui-file-trigger)",
+        "FILE-TRIGGER-005 (d) a complete update removes attributes the previous snapshot wrote (attachFileTrigger)",
+        "FILE-TRIGGER-005 (e) element attributes map to the same options as the snapshot",
+        "FILE-TRIGGER-005 (e) attributes on a plain wrapper map to nothing (attachFileTrigger)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FILE-TRIGGER-006",
@@ -7291,9 +7739,28 @@
       "requirement": "Disabled trigger/input cannot open a chooser or deliver an accepted user selection.",
       "brief": "components/file-trigger.md",
       "testFile": "file-trigger.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FILE-TRIGGER-006 (a) disabled option disables the trigger and the input (ui-file-trigger)",
+        "FILE-TRIGGER-006 (a) disabled option disables the trigger and the input (attachFileTrigger)",
+        "FILE-TRIGGER-006 (b) a disabled input alone stops the trigger from opening it (ui-file-trigger)",
+        "FILE-TRIGGER-006 (b) a disabled input alone stops the trigger from opening it (attachFileTrigger)",
+        "FILE-TRIGGER-006 (c) simulated change while disabled delivers nothing (ui-file-trigger)",
+        "FILE-TRIGGER-006 (c) simulated change while disabled delivers nothing (attachFileTrigger)",
+        "FILE-TRIGGER-006 (d) clearing disabled restores both parts and activation (ui-file-trigger)",
+        "FILE-TRIGGER-006 (d) clearing disabled restores both parts and activation (attachFileTrigger)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FILE-TRIGGER-007",
@@ -7301,9 +7768,24 @@
       "requirement": "Disconnect while chooser selection is pending cannot invoke the obsolete attachment; reconnect does not duplicate listeners.",
       "brief": "components/file-trigger.md",
       "testFile": "file-trigger.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FILE-TRIGGER-007 (a) a selection after disconnect is not delivered (ui-file-trigger)",
+        "FILE-TRIGGER-007 (a) a selection after disconnect is not delivered (attachFileTrigger)",
+        "FILE-TRIGGER-007 (b) reconnecting delivers one selection, not two (ui-file-trigger)",
+        "FILE-TRIGGER-007 (b) reconnecting delivers one selection, not two (attachFileTrigger)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FILE-TRIGGER-008",
@@ -7311,9 +7793,28 @@
       "requirement": "Named native input contributes form data exactly once and honours reset/disabled behaviour.",
       "brief": "components/file-trigger.md",
       "testFile": "file-trigger.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FILE-TRIGGER-008 (a) a named input contributes its file exactly once (ui-file-trigger)",
+        "FILE-TRIGGER-008 (a) a named input contributes its file exactly once (attachFileTrigger)",
+        "FILE-TRIGGER-008 (b) form reset clears the named input without a delivery (ui-file-trigger)",
+        "FILE-TRIGGER-008 (b) form reset clears the named input without a delivery (attachFileTrigger)",
+        "FILE-TRIGGER-008 (c) a disabled input is left out of form data (ui-file-trigger)",
+        "FILE-TRIGGER-008 (c) a disabled input is left out of form data (attachFileTrigger)",
+        "FILE-TRIGGER-008 (d) a trigger without a type does not submit the form (ui-file-trigger)",
+        "FILE-TRIGGER-008 (d) a trigger without a type does not submit the form (attachFileTrigger)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FILE-TRIGGER-009",
@@ -7321,9 +7822,28 @@
       "requirement": "For every scripted variant, property-before-upgrade, late required parts, complete options replacement and synchronous reconciliation meet the shared attachment contract without duplicate user requests.",
       "brief": "components/file-trigger.md",
       "testFile": "file-trigger.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FILE-TRIGGER-009 (a) options assigned before upgrade are applied",
+        "FILE-TRIGGER-009 (b) the element waits for its trigger, and direct attachment rejects a missing trigger (ui-file-trigger)",
+        "FILE-TRIGGER-009 (b) the element waits for its trigger, and direct attachment rejects a missing trigger (attachFileTrigger)",
+        "FILE-TRIGGER-009 (c) a complete options snapshot reverts the fields it omits (ui-file-trigger)",
+        "FILE-TRIGGER-009 (c) a complete options snapshot reverts the fields it omits (attachFileTrigger)",
+        "FILE-TRIGGER-009 (d) repeated updates still yield one chooser and one delivery per selection (ui-file-trigger)",
+        "FILE-TRIGGER-009 (d) repeated updates still yield one chooser and one delivery per selection (attachFileTrigger)",
+        "FILE-TRIGGER-009 (a) a plain wrapper ignores element properties and attributes (attachFileTrigger)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FILE-TRIGGER-010",
@@ -7331,9 +7851,26 @@
       "requirement": "Fixture replacement, disconnect/reconnect, duplicate attachment and an obsolete handle preserve ownership; no listener/timer/observer/portal/stack effect from the removed instance affects the next case.",
       "brief": "components/file-trigger.md",
       "testFile": "file-trigger.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FILE-TRIGGER-010 (a) a duplicate attachment is refused and the first keeps working (ui-file-trigger)",
+        "FILE-TRIGGER-010 (a) a duplicate attachment is refused and the first keeps working (attachFileTrigger)",
+        "FILE-TRIGGER-010 (b) a stale handle or a removed element cannot change the attachment (ui-file-trigger)",
+        "FILE-TRIGGER-010 (b) a stale handle or a removed element cannot change the attachment (attachFileTrigger)",
+        "FILE-TRIGGER-010 (c) destroy or removal is idempotent and releases every resource (ui-file-trigger)",
+        "FILE-TRIGGER-010 (c) destroy or removal is idempotent and releases every resource (attachFileTrigger)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FILE-TRIGGER-011",
@@ -7341,9 +7878,26 @@
       "requirement": "Two instances and a nested component remain isolated. Destroy restores only last-owned writes and preserves subsequent host changes.",
       "brief": "components/file-trigger.md",
       "testFile": "file-trigger.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FILE-TRIGGER-011 (a) two instances deliver to their own callbacks only (ui-file-trigger)",
+        "FILE-TRIGGER-011 (a) two instances deliver to their own callbacks only (attachFileTrigger)",
+        "FILE-TRIGGER-011 (b) a nested file trigger keeps its own parts (ui-file-trigger)",
+        "FILE-TRIGGER-011 (b) a nested file trigger keeps its own parts (attachFileTrigger)",
+        "FILE-TRIGGER-011 (c) destroy restores only the attributes it still owns (ui-file-trigger)",
+        "FILE-TRIGGER-011 (c) destroy restores only the attributes it still owns (attachFileTrigger)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FILE-TRIGGER-012",
@@ -7351,9 +7905,24 @@
       "requirement": "Run independent cases twice on the same page and in a deterministic alternative order. After each innerHTML replacement, the shared reset/leak assertions return to their recorded baseline; do not hide contamination with navigation or a new page.",
       "brief": "components/file-trigger.md",
       "testFile": "file-trigger.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "FILE-TRIGGER-012 (a) mounts in forward then reverse order each return to the released baseline (ui-file-trigger)",
+        "FILE-TRIGGER-012 (a) mounts in forward then reverse order each return to the released baseline (attachFileTrigger)",
+        "FILE-TRIGGER-012 (b) the same scene mounted twice in a row delivers one selection per mount (ui-file-trigger)",
+        "FILE-TRIGGER-012 (b) the same scene mounted twice in a row delivers one selection per mount (attachFileTrigger)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "FORM-001",
@@ -12290,9 +12859,25 @@
       "requirement": "Hover and keyboard-visible focus use the warm-up delay; rapid Tab transit does not open a preview. Accepted long press opens immediately and places focus on the popup.",
       "brief": "components/preview-trigger.md",
       "testFile": "preview-trigger.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "PREVIEW-TRIGGER-001 (a) hover opens after the default 600 ms warm-up delay",
+        "PREVIEW-TRIGGER-001 (b) keyboard-visible focus opens after the same delay, not at once",
+        "PREVIEW-TRIGGER-001 (c) rapid Tab transit through the trigger never opens a preview",
+        "PREVIEW-TRIGGER-001 (d) a second preview opens at once while the document is warm",
+        "PREVIEW-TRIGGER-001 (e) a touch long press opens at once after 500 ms and moves focus into the popup"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "PREVIEW-TRIGGER-002",
@@ -12300,9 +12885,23 @@
       "requirement": "Pointer transfer into preview and between preview controls does not dismiss prematurely.",
       "brief": "components/preview-trigger.md",
       "testFile": "preview-trigger.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "PREVIEW-TRIGGER-002 (a) pointer travelling slowly from trigger to preview keeps it open",
+        "PREVIEW-TRIGGER-002 (b) pointer moving between two controls in the preview keeps it open",
+        "PREVIEW-TRIGGER-002 (c) the pointer leaving the trigger and preview closes it only after the 200 ms grace"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "PREVIEW-TRIGGER-003",
@@ -12310,9 +12909,25 @@
       "requirement": "Tab enters/exits interactive content and Escape restores only legitimately owned focus.",
       "brief": "components/preview-trigger.md",
       "testFile": "preview-trigger.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "PREVIEW-TRIGGER-003 (a) Tab from the trigger moves into the preview's first control",
+        "PREVIEW-TRIGGER-003 (b) Tab out of the preview closes it after the grace and leaves focus on the next control",
+        "PREVIEW-TRIGGER-003 (c) Escape in the preview closes it at once and returns focus to the trigger",
+        "PREVIEW-TRIGGER-003 (d) Escape on the trigger closes it and does not reopen while focus stays there",
+        "PREVIEW-TRIGGER-003 (e) focus returned by Escape from the preview never reopens it"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "PREVIEW-TRIGGER-004",
@@ -12320,9 +12935,26 @@
       "requirement": "Normal anchor activation, modified click and long-press cancellation remain distinct.",
       "brief": "components/preview-trigger.md",
       "testFile": "preview-trigger.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "PREVIEW-TRIGGER-004 (a) an ordinary click on the trigger link stays native: not prevented, and it navigates",
+        "PREVIEW-TRIGGER-004 (b) a modified click (Ctrl) is left to the browser and is not cancelled",
+        "PREVIEW-TRIGGER-004 (c) a touch long press that the pointer leaves before 500 ms never opens the preview",
+        "PREVIEW-TRIGGER-004 (d) a touch gesture cancelled by scrolling never opens the preview",
+        "PREVIEW-TRIGGER-004 (e) a long press with no click does not swallow the next keyboard activation",
+        "PREVIEW-TRIGGER-004 (f) control: keyboard activation navigates when no long press preceded it"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "PREVIEW-TRIGGER-005",
@@ -12330,9 +12962,25 @@
       "requirement": "Leaving both trigger/content closes after grace; reentry cancels that exact timer.",
       "brief": "components/preview-trigger.md",
       "testFile": "preview-trigger.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "PREVIEW-TRIGGER-005 (a) reentering the trigger within the grace cancels that close",
+        "PREVIEW-TRIGGER-005 (b) returning focus to the trigger within the grace cancels that close",
+        "PREVIEW-TRIGGER-005 (c) closeDelay 0 ms closes exactly at that boundary",
+        "PREVIEW-TRIGGER-005 (c) closeDelay 50 ms closes exactly at that boundary",
+        "PREVIEW-TRIGGER-005 (c) closeDelay 200 ms closes exactly at that boundary"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "PREVIEW-TRIGGER-006",
@@ -12340,9 +12988,24 @@
       "requirement": "Disabled and disconnected triggers invalidate pending opens and do not leave a popup visible.",
       "brief": "components/preview-trigger.md",
       "testFile": "preview-trigger.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "PREVIEW-TRIGGER-006 (a) a disabled trigger never opens on hover, focus or long press",
+        "PREVIEW-TRIGGER-006 (b) disabling a waiting trigger cancels its pending opening",
+        "PREVIEW-TRIGGER-006 (c) disabling an open preview closes it at once, without grace",
+        "PREVIEW-TRIGGER-006 (d) disconnecting the element closes its preview and reconnecting does not reopen it"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "PREVIEW-TRIGGER-007",
@@ -12350,9 +13013,22 @@
       "requirement": "Two previews warming/opening concurrently preserve coordinator ownership without duplicate global listeners.",
       "brief": "components/preview-trigger.md",
       "testFile": "preview-trigger.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "PREVIEW-TRIGGER-007 (a) a second trigger engaging during warm-up cancels the first pending opening",
+        "PREVIEW-TRIGGER-007 (b) a second preview engaging closes the open one at once, without grace"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "PREVIEW-TRIGGER-008",
@@ -12360,9 +13036,23 @@
       "requirement": "Controlled opening intent refusal and actual native dismissal remain correctly separated.",
       "brief": "components/preview-trigger.md",
       "testFile": "preview-trigger.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "PREVIEW-TRIGGER-008 (a) a controlled preview asks for opening but shows only when the host agrees",
+        "PREVIEW-TRIGGER-008 (b) cancelling a request leaves an uncontrolled preview closed and reports no change",
+        "PREVIEW-TRIGGER-008 (c) a native dismissal reports actual visibility and leaves the controlled intent alone"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "PREVIEW-TRIGGER-009",
@@ -12370,9 +13060,25 @@
       "requirement": "For every scripted variant, property-before-upgrade, late required parts, complete options replacement and synchronous reconciliation meet the shared attachment contract without duplicate user requests.",
       "brief": "components/preview-trigger.md",
       "testFile": "preview-trigger.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "PREVIEW-TRIGGER-009 (a) options set before upgrade are honoured on the first connection",
+        "PREVIEW-TRIGGER-009 (b) a missing popup part waits for the parts and is ready once they arrive",
+        "PREVIEW-TRIGGER-009 (c) a complete options replacement restores the defaults for omitted fields",
+        "PREVIEW-TRIGGER-009 (d) an attribute change reconciles at once, without a render or a wait",
+        "PREVIEW-TRIGGER-009 (e) default-open makes exactly one request on attachment"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "PREVIEW-TRIGGER-010",
@@ -12380,9 +13086,23 @@
       "requirement": "Fixture replacement, disconnect/reconnect, duplicate attachment and an obsolete handle preserve ownership; no listener/timer/observer/portal/stack effect from the removed instance affects the next case.",
       "brief": "components/preview-trigger.md",
       "testFile": "preview-trigger.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "PREVIEW-TRIGGER-010 (a) a replaced fixture leaves no listener, timer or warm-up state for the next case",
+        "PREVIEW-TRIGGER-010 (b) attaching a second controller to the same root throws, and the first keeps working",
+        "PREVIEW-TRIGGER-010 (c) a destroyed direct handle ignores later commands and updates without throwing"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "PREVIEW-TRIGGER-011",
@@ -12390,9 +13110,23 @@
       "requirement": "Two instances and a nested component remain isolated. Destroy restores only last-owned writes and preserves subsequent host changes.",
       "brief": "components/preview-trigger.md",
       "testFile": "preview-trigger.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "PREVIEW-TRIGGER-011 (a) two instances keep separate state, requests and popups",
+        "PREVIEW-TRIGGER-011 (b) a nested trigger inside a popup keeps its own parts and the outer parts stay with the outer",
+        "PREVIEW-TRIGGER-011 (c) destroy restores only the attributes the controller last wrote and keeps host writes"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "PREVIEW-TRIGGER-012",
@@ -12400,9 +13134,23 @@
       "requirement": "Run independent cases twice on the same page and in a deterministic alternative order. After each innerHTML replacement, the shared reset/leak assertions return to their recorded baseline; do not hide contamination with navigation or a new page.",
       "brief": "components/preview-trigger.md",
       "testFile": "preview-trigger.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "PREVIEW-TRIGGER-012 (forward) independent scenarios on one reused page reach the same baseline",
+        "PREVIEW-TRIGGER-012 (reverse) independent scenarios on one reused page reach the same baseline",
+        "PREVIEW-TRIGGER-012 (repeat) the hover scenario run twice on the same page"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "PROGRESS-BAR-001",
@@ -12410,9 +13158,27 @@
       "requirement": "Determinate values at min, max, intermediate and fractional positions expose correct accessible values.",
       "brief": "components/progress-bar.md",
       "testFile": "progress-bar.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "PROGRESS-BAR-001 default range exposes role progressbar, min 0, max 100 and value 0, named by aria-labelledby",
+        "PROGRESS-BAR-001 a determinate value at the minimum exposes its own aria-valuenow and text",
+        "PROGRESS-BAR-001 a determinate value at an intermediate value exposes its own aria-valuenow and text",
+        "PROGRESS-BAR-001 a determinate value at the maximum exposes its own aria-valuenow and text",
+        "PROGRESS-BAR-001 a determinate value at a fractional value in a unit range exposes its own aria-valuenow and text",
+        "PROGRESS-BAR-001 a determinate value at a custom range between 10 and 20 exposes its own aria-valuenow and text",
+        "PROGRESS-BAR-001 with no aria-label or aria-labelledby the indicator has no accessible name, because the source adds none"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "PROGRESS-BAR-002",
@@ -12420,9 +13186,23 @@
       "requirement": "Indeterminate state omits current value and switching back restores it.",
       "brief": "components/progress-bar.md",
       "testFile": "progress-bar.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "PROGRESS-BAR-002 an indeterminate attribute removes aria-valuenow, aria-valuetext and the percentage, and keeps the range",
+        "PROGRESS-BAR-002 removing the indeterminate attribute restores the held value, its text and its percentage",
+        "PROGRESS-BAR-002 a value change while indeterminate is held without being exposed, then shown when determinate again"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "PROGRESS-BAR-003",
@@ -12430,9 +13210,33 @@
       "requirement": "Custom ranges and zero/invalid/out-of-range input follow the exact frozen policy without NaN/Infinity.",
       "brief": "components/progress-bar.md",
       "testFile": "progress-bar.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "PROGRESS-BAR-003 below the minimum clamps to the minimum",
+        "PROGRESS-BAR-003 above the maximum clamps to the maximum",
+        "PROGRESS-BAR-003 an absent value reads as zero",
+        "PROGRESS-BAR-003 a non-numeric attribute reads as zero",
+        "PROGRESS-BAR-003 a NaN option reads as zero, not NaN",
+        "PROGRESS-BAR-003 +Infinity clamps to the maximum",
+        "PROGRESS-BAR-003 -Infinity clamps to the minimum",
+        "PROGRESS-BAR-003 a zero span shows 0 percent at the single value",
+        "PROGRESS-BAR-003 an inverted range collapses to a zero span at the minimum",
+        "PROGRESS-BAR-003 a NaN minimum falls back to zero",
+        "PROGRESS-BAR-003 an infinite maximum falls back to one hundred",
+        "PROGRESS-BAR-003 a span that overflows gives a finite percentage at the top",
+        "PROGRESS-BAR-003 a span that overflows gives a finite percentage in the middle"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "PROGRESS-BAR-004",
@@ -12440,9 +13244,26 @@
       "requirement": "Locale percent, non-percent and explicit valueLabel outputs preserve numerical semantics.",
       "brief": "components/progress-bar.md",
       "testFile": "progress-bar.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "PROGRESS-BAR-004 the default format is a percent of the range",
+        "PROGRESS-BAR-004 a non-percent format is applied to the value, and aria-valuenow keeps the raw number",
+        "PROGRESS-BAR-004 a locale attribute changes the percent text to that locale's number format",
+        "PROGRESS-BAR-004 a lang on the host sets the locale, and a later lang change refreshes the text",
+        "PROGRESS-BAR-004 the value-label attribute replaces the text and leaves the numerical value unchanged",
+        "PROGRESS-BAR-004 an empty value-label is no override, so the formatted text is used"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "PROGRESS-BAR-005",
@@ -12450,9 +13271,23 @@
       "requirement": "Indicator teardown does not cancel the host operation or fabricate success/error.",
       "brief": "components/progress-bar.md",
       "testFile": "progress-bar.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "PROGRESS-BAR-005 removing the host restores its owned role and values from the detached part and dispatches no event",
+        "PROGRESS-BAR-005 destroying the attachment does not cancel a host operation that is still running",
+        "PROGRESS-BAR-005 a host at 100 percent that is torn down projects no result, activity or state, so nothing is fabricated as success"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "PROGRESS-BAR-006",
@@ -12460,9 +13295,23 @@
       "requirement": "Named indicator updates do not cause duplicate live announcements; pending-button composition retains its required accessible progress.",
       "brief": "components/progress-bar.md",
       "testFile": "progress-bar.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "PROGRESS-BAR-006 a value attribute update dispatches no ui-* event and creates no live region",
+        "PROGRESS-BAR-006 an options replacement and a burst of updates stay silent and leave no live region behind",
+        "PROGRESS-BAR-006 beside a pending ui-button the indicator keeps its name and value, and its updates add no live region"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "PROGRESS-BAR-007",
@@ -12470,9 +13319,29 @@
       "requirement": "For every scripted variant, property-before-upgrade, late required parts, complete options replacement and synchronous reconciliation meet the shared attachment contract without duplicate user requests.",
       "brief": "components/progress-bar.md",
       "testFile": "progress-bar.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "PROGRESS-BAR-007 options set before attachment take effect on the first connection",
+        "PROGRESS-BAR-007 an indeterminate flag set as an option before attachment is applied on the first connection",
+        "PROGRESS-BAR-007 a host that arrives late with its part becomes ready once the part is present",
+        "PROGRESS-BAR-007 a complete options replacement reverts omitted fields to their defaults",
+        "PROGRESS-BAR-007 a later attribute overrides an earlier options field, and an options replacement overrides the attribute again",
+        "PROGRESS-BAR-007 an attribute change is reconciled synchronously, before any other task runs",
+        "PROGRESS-BAR-007 a wrong option type is refused and the last accepted snapshot stays in force",
+        "PROGRESS-BAR-007 a second progress-bar part is reported as invalid and leaves the host unready",
+        "PROGRESS-BAR-007 a native progress element as the part is reported as invalid and leaves the host unready"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "PROGRESS-BAR-008",
@@ -12480,9 +13349,24 @@
       "requirement": "Fixture replacement, disconnect/reconnect, duplicate attachment and an obsolete handle preserve ownership; no listener/timer/observer/portal/stack effect from the removed instance affects the next case.",
       "brief": "components/progress-bar.md",
       "testFile": "progress-bar.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "PROGRESS-BAR-008 replacing the fixture removes the old indicator's effects from the next one",
+        "PROGRESS-BAR-008 disconnect restores the owned writes, and reconnect attaches again from the current host values",
+        "PROGRESS-BAR-008 attaching a second controller to an attached indicator is refused and writes nothing",
+        "PROGRESS-BAR-008 an obsolete direct handle writes nothing after destroy, and destroy is idempotent"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "PROGRESS-BAR-009",
@@ -12490,9 +13374,23 @@
       "requirement": "Two instances and a nested component remain isolated. Destroy restores only last-owned writes and preserves subsequent host changes.",
       "brief": "components/progress-bar.md",
       "testFile": "progress-bar.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "PROGRESS-BAR-009 two indicators on one page each show their own value and percentage",
+        "PROGRESS-BAR-009 a nested indicator keeps its own part and value, and the outer indicator ignores it",
+        "PROGRESS-BAR-009 destroy restores only what the controller wrote and keeps a host change made while attached"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "PROGRESS-BAR-010",
@@ -12500,9 +13398,23 @@
       "requirement": "Run independent cases twice on the same page and in a deterministic alternative order. After each innerHTML replacement, the shared reset/leak assertions return to their recorded baseline; do not hide contamination with navigation or a new page.",
       "brief": "components/progress-bar.md",
       "testFile": "progress-bar.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "PROGRESS-BAR-010 four fixtures give the same results in forward and reverse order",
+        "PROGRESS-BAR-010 the same fixture repeated on one page returns to the released baseline every time",
+        "PROGRESS-BAR-010 a determinate fixture after an indeterminate one is not contaminated by its missing value"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "RADIO-GROUP-001",
@@ -14069,9 +14981,28 @@
       "requirement": "Horizontal/native and vertical/role variants expose the intended separator semantics.",
       "brief": "components/separator.md",
       "testFile": "separator.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "SEPARATOR-001 (a) a horizontal hr has no role or orientation attribute and is one separator",
+        "SEPARATOR-001 (b) a vertical separator (default element) is a div with role separator and aria-orientation vertical",
+        "SEPARATOR-001 (b) a vertical separator (hr element) is a div with role separator and aria-orientation vertical",
+        "SEPARATOR-001 (b) a vertical separator (div element) is a div with role separator and aria-orientation vertical",
+        "SEPARATOR-001 (c) a horizontal div has role separator and no aria-orientation, because horizontal is the default",
+        "SEPARATOR-001 (d) an omitted orientation renders exactly the same markup as an explicit horizontal one",
+        "SEPARATOR-001 (e) an aria-label on a horizontal hr becomes its accessible name",
+        "SEPARATOR-001 (f) labelling props pass through unchanged and nothing else is written"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "SEPARATOR-002",
@@ -14079,9 +15010,26 @@
       "requirement": "The separator does not become a Tab stop or receive activation behaviour.",
       "brief": "components/separator.md",
       "testFile": "separator.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "SEPARATOR-002 (a) Tab moves from the first button past a hr separator to the second button",
+        "SEPARATOR-002 (a) Tab moves from the first button past a div separator to the second button",
+        "SEPARATOR-002 (a) Tab moves from the first button past a vertical div separator to the second button",
+        "SEPARATOR-002 (b) pressing the separator does not give it focus; focus leaves the button that had it",
+        "SEPARATOR-002 (c) pressing the separator writes no data-ui attribute and dispatches no ui event",
+        "SEPARATOR-002 (d) calling focus() on the separator leaves it unfocused, because it is not focusable"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "SEPARATOR-003",
@@ -14089,9 +15037,25 @@
       "requirement": "Decorative separators are absent from the accessibility tree when declared decorative.",
       "brief": "components/separator.md",
       "testFile": "separator.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "SEPARATOR-003 (a) a decorative hr separator is absent from the accessibility tree and keeps role none",
+        "SEPARATOR-003 (a) a decorative vertical div separator is absent from the accessibility tree and keeps role none",
+        "SEPARATOR-003 (a) a decorative horizontal div separator is absent from the accessibility tree and keeps role none",
+        "SEPARATOR-003 (b) the same horizontal hr without decorative is exposed, so the zero count in (a) comes from the decorative option",
+        "SEPARATOR-003 (c) a decorative separator with a label is rejected, because a name on a removed role is contradictory"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "SEPARATOR-004",
@@ -14099,9 +15063,24 @@
       "requirement": "Embedding in menus, toolbars and document content preserves valid surrounding semantics.",
       "brief": "components/separator.md",
       "testFile": "separator.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "SEPARATOR-004 (a) a horizontal separator inside a menu keeps the menu's two menu items",
+        "SEPARATOR-004 (b) a vertical separator inside a toolbar keeps the buttons and is vertical",
+        "SEPARATOR-004 (c) a horizontal hr between paragraphs in an article is one separator inside that article",
+        "SEPARATOR-004 (d) a list keeps its items when a separator item is written as li role separator"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "SEPARATOR-005",
@@ -14109,9 +15088,23 @@
       "requirement": "Run independent cases twice on the same page and in a deterministic alternative order. After each innerHTML replacement, the shared reset/leak assertions return to their recorded baseline; do not hide contamination with navigation or a new page.",
       "brief": "components/separator.md",
       "testFile": "separator.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "SEPARATOR-005 (a) rendering the same variant twice on one page gives identical markup",
+        "SEPARATOR-005 (b) the variants rendered in reverse order match the same variants rendered forwards",
+        "SEPARATOR-005 (c) after the variant runs the fixture and the document hold no separator"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "SHEET-001",
@@ -14119,9 +15112,36 @@
       "requirement": "All physical/logical positions and swipe directions resolve correctly in LTR and RTL.",
       "brief": "components/sheet.md",
       "testFile": "sheet.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "SHEET-001 (a) bottom in ltr resolves placement, swipe direction and the physical edge",
+        "SHEET-001 (a) top in ltr resolves placement, swipe direction and the physical edge",
+        "SHEET-001 (a) left in ltr resolves placement, swipe direction and the physical edge",
+        "SHEET-001 (a) right in ltr resolves placement, swipe direction and the physical edge",
+        "SHEET-001 (a) start in ltr resolves placement, swipe direction and the physical edge",
+        "SHEET-001 (a) end in ltr resolves placement, swipe direction and the physical edge",
+        "SHEET-001 (a) center in ltr resolves placement, swipe direction and the physical edge",
+        "SHEET-001 (a) bottom in rtl resolves placement, swipe direction and the physical edge",
+        "SHEET-001 (a) top in rtl resolves placement, swipe direction and the physical edge",
+        "SHEET-001 (a) left in rtl resolves placement, swipe direction and the physical edge",
+        "SHEET-001 (a) right in rtl resolves placement, swipe direction and the physical edge",
+        "SHEET-001 (a) start in rtl resolves placement, swipe direction and the physical edge",
+        "SHEET-001 (a) end in rtl resolves placement, swipe direction and the physical edge",
+        "SHEET-001 (a) center in rtl resolves placement, swipe direction and the physical edge",
+        "SHEET-001 (b) swipe-direction start resolves to the edge of ltr direction",
+        "SHEET-001 (b) swipe-direction start resolves to the edge of rtl direction"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "SHEET-002",
@@ -14129,9 +15149,24 @@
       "requirement": "Pixel and percentage snap points use sheet-relative size; first point initialises and resize recomputes positions.",
       "brief": "components/sheet.md",
       "testFile": "sheet.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "SHEET-002 (a) a pixel snap leaves exactly that many pixels visible",
+        "SHEET-002 (b) a percentage snap leaves that share of the measured sheet visible",
+        "SHEET-002 (c) the first point is the initial rest when it is a pixel value",
+        "SHEET-002 (d) an empty snap list rests fully revealed and projects expanded"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "SHEET-003",
@@ -14139,9 +15174,24 @@
       "requirement": "Slow/fast drag release, cancellation and interrupted settling choose a valid snap without stale commits.",
       "brief": "components/sheet.md",
       "testFile": "sheet.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "SHEET-003 (a) a slow drag releases at the nearest snap",
+        "SHEET-003 (b) a fast flick up goes to the expanded rest",
+        "SHEET-003 (c) a release past the smallest snap with dismissal allowed emits the swipe request and closes",
+        "SHEET-003 (d) a cancelled drag settles to the nearest snap and never dismisses"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "SHEET-004",
@@ -14149,9 +15199,23 @@
       "requirement": "Scroll-versus-swipe arbitration preserves normal content scrolling and takes over only at the defined boundary.",
       "brief": "components/sheet.md",
       "testFile": "sheet.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "SHEET-004 (a) an expanded sheet leaves a drag that moves toward expansion to the content [D-4]",
+        "SHEET-004 (b) an expanded sheet with content at its top drags down when the drag moves toward hiding [D-4]",
+        "SHEET-004 (c) a partly revealed sheet is dragged by a movement over its content [D-4]"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "SHEET-005",
@@ -14159,9 +15223,25 @@
       "requirement": "preventDismissal blocks gesture/outside dismissal while preserving permitted snap movement and explicit close policy.",
       "brief": "components/sheet.md",
       "testFile": "sheet.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "SHEET-005 (a) a drag to dismiss clamps at the smallest snap and emits no request [D-4]",
+        "SHEET-005 (b) Escape is consumed and does not close a non-dismissable sheet",
+        "SHEET-005 (c) a backdrop press does not dismiss a non-dismissable sheet",
+        "SHEET-005 (d) the close part still closes a non-dismissable sheet with reason close-button",
+        "SHEET-005 (e) movement between snap points still works for a non-dismissable sheet [D-4]"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "SHEET-006",
@@ -14169,9 +15249,24 @@
       "requirement": "Nested sheets maintain stack indices, descendant state, modal focus containment and topmost Escape.",
       "brief": "components/sheet.md",
       "testFile": "sheet.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "SHEET-006 (a) a child sheet has stack index 1 and the parent reports descendants",
+        "SHEET-006 (b) Escape closes the topmost child and leaves the parent open",
+        "SHEET-006 (c) focus stays inside the child while it is open",
+        "SHEET-006 (d) closing the child clears the parent's descendants"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "SHEET-007",
@@ -14179,9 +15274,23 @@
       "requirement": "Removing or reconnecting a sheet during drag/settle releases capture and does not remove another owner's stack effects.",
       "brief": "components/sheet.md",
       "testFile": "sheet.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "SHEET-007 (a) removing a sheet during a drag releases its pointer capture [D-4]",
+        "SHEET-007 (b) removing the first of two open sheets keeps the second one's entry",
+        "SHEET-007 (c) removing the top of two open sheets leaves the first with no descendants"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "SHEET-008",
@@ -14189,9 +15298,22 @@
       "requirement": "Reduced motion and missing scroll-driven animation support retain complete functional behaviour.",
       "brief": "components/sheet.md",
       "testFile": "sheet.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "SHEET-008 (a) reduced motion: a flick dismisses and the sheet closes",
+        "SHEET-008 (b) no-preference: the same flick dismisses and the sheet closes"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "SHEET-009",
@@ -14199,9 +15321,22 @@
       "requirement": "Backdrop and content pointer sequences cannot accidentally dismiss after a drag begun inside.",
       "brief": "components/sheet.md",
       "testFile": "sheet.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "SHEET-009 (a) a drag begun inside and released over the backdrop does not dismiss [D-4]",
+        "SHEET-009 (b) a press that begins on the backdrop dismisses once"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "SHEET-010",
@@ -14209,9 +15344,23 @@
       "requirement": "Geometry and viewport-change cases execute real browser layout measurements under the shared test policy; unsupported evidence is not a pass.",
       "brief": "components/sheet.md",
       "testFile": "sheet.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "SHEET-010 (a) a percentage snap is recomputed when the content height changes",
+        "SHEET-010 (b) a viewport width change re-resolves a right-hand sheet against the new edge",
+        "SHEET-010 (c) an expanded bottom sheet's rendered box matches its measured height"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "SHEET-011",
@@ -14219,9 +15368,24 @@
       "requirement": "For every scripted variant, property-before-upgrade, late required parts, complete options replacement and synchronous reconciliation meet the shared attachment contract without duplicate user requests.",
       "brief": "components/sheet.md",
       "testFile": "sheet.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "SHEET-011 (a) options set before connection apply at attachment",
+        "SHEET-011 (b) a sheet part added after connection makes the element ready",
+        "SHEET-011 (c) a complete options replacement removes snapPoints at once",
+        "SHEET-011 (d) one trigger press makes one open request"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "SHEET-012",
@@ -14229,9 +15393,24 @@
       "requirement": "Fixture replacement, disconnect/reconnect, duplicate attachment and an obsolete handle preserve ownership; no listener/timer/observer/portal/stack effect from the removed instance affects the next case.",
       "brief": "components/sheet.md",
       "testFile": "sheet.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "SHEET-012 (a) replacing the fixture of an open sheet leaves no stack entry behind",
+        "SHEET-012 (b) disconnecting an open sheet restores its drag offset",
+        "SHEET-012 (c) a second attachment to the same sheet throws",
+        "SHEET-012 (d) show() on an obsolete handle does nothing"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "SHEET-013",
@@ -14239,9 +15418,23 @@
       "requirement": "Two instances and a nested component remain isolated. Destroy restores only last-owned writes and preserves subsequent host changes.",
       "brief": "components/sheet.md",
       "testFile": "sheet.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "SHEET-013 (a) two instances keep separate offsets",
+        "SHEET-013 (b) a nested dialog opened inside a sheet does not change the sheet's stack",
+        "SHEET-013 (c) destroy keeps a host value written after attachment"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "SHEET-014",
@@ -14249,9 +15442,23 @@
       "requirement": "Run independent cases twice on the same page and in a deterministic alternative order. After each innerHTML replacement, the shared reset/leak assertions return to their recorded baseline; do not hide contamination with navigation or a new page.",
       "brief": "components/sheet.md",
       "testFile": "sheet.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "SHEET-014 (a) the placement check repeats on the same page with the same result",
+        "SHEET-014 (b) snap and expanded cases in reverse order leave no state between them",
+        "SHEET-014 (c) every fixture replacement returns the document to baseline"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "SLIDER-001",
@@ -15915,9 +17122,26 @@
       "requirement": "Static tags do not acquire unnecessary interaction; enhanced groups expose correct names and item semantics.",
       "brief": "components/tag-group.md",
       "testFile": "tag-group.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TAG-GROUP-001 static tags are plain content: no role, no tab stop, and Tab leaves the fixture past them",
+        "TAG-GROUP-001 the list is a grid named by the group label, and its tags are rows",
+        "TAG-GROUP-001 a group with no tags is a named group and shows its empty part",
+        "TAG-GROUP-001 (none) tags expose aria-selected only when the group can select them",
+        "TAG-GROUP-001 (single) tags expose aria-selected only when the group can select them",
+        "TAG-GROUP-001 (multiple) tags expose aria-selected only when the group can select them"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TAG-GROUP-002",
@@ -15925,9 +17149,24 @@
       "requirement": "First, middle, last and only-tag removal recover focus to the documented surviving target.",
       "brief": "components/tag-group.md",
       "testFile": "tag-group.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TAG-GROUP-002 (first) removing the focused tag moves focus to bob",
+        "TAG-GROUP-002 (middle) removing the focused tag moves focus to carol",
+        "TAG-GROUP-002 (last) removing the focused tag moves focus to bob",
+        "TAG-GROUP-002 (only) removing the only tag moves focus to the list container"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TAG-GROUP-003",
@@ -15935,9 +17174,22 @@
       "requirement": "Multiple selected-tag removal emits one set request and repairs selection after host acceptance.",
       "brief": "components/tag-group.md",
       "testFile": "tag-group.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TAG-GROUP-003 deleting the focused selected tag requests every selected key once, in collection order",
+        "TAG-GROUP-003 deleting an unselected tag while others stay selected requests only that tag and keeps the selection"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TAG-GROUP-004",
@@ -15945,9 +17197,22 @@
       "requirement": "Refused and delayed removal preserve usable focus without optimistically deleting host nodes.",
       "brief": "components/tag-group.md",
       "testFile": "tag-group.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TAG-GROUP-004 a refused removal keeps the tag, its focus and the collection unchanged",
+        "TAG-GROUP-004 a delayed removal keeps the tag in the DOM until the host removes it, then focuses the surviving next tag"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TAG-GROUP-005",
@@ -15955,9 +17220,24 @@
       "requirement": "Keyboard Delete/Backspace and remove buttons produce equivalent single requests.",
       "brief": "components/tag-group.md",
       "testFile": "tag-group.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TAG-GROUP-005 (Delete) the key makes exactly one request for the focused tag",
+        "TAG-GROUP-005 (Backspace) the key makes exactly one request for the focused tag",
+        "TAG-GROUP-005 (remove button) a pointer press on the remove button makes exactly one request for that tag",
+        "TAG-GROUP-005 (remove button, keyboard) activating the remove button with Enter makes one keyboard request"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TAG-GROUP-006",
@@ -15965,9 +17245,24 @@
       "requirement": "Link activation and remove buttons remain independent, including modified click.",
       "brief": "components/tag-group.md",
       "testFile": "tag-group.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TAG-GROUP-006 the remove button of a linked tag removes it and does not navigate or select",
+        "TAG-GROUP-006 a plain click on a linked tag navigates once and does not select the tag",
+        "TAG-GROUP-006 a host that cancels ui-navigate-request keeps the browser on the same address",
+        "TAG-GROUP-006 a synthetic modified click on a linked tag leaves the native link to the browser and makes no request"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TAG-GROUP-007",
@@ -15975,9 +17270,23 @@
       "requirement": "Disabled tags and non-removable tags suppress only the correct operations.",
       "brief": "components/tag-group.md",
       "testFile": "tag-group.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TAG-GROUP-007 a disabled tag cannot be removed by key and its remove button is disabled",
+        "TAG-GROUP-007 disabled tags are skipped by arrow keys and cannot be selected",
+        "TAG-GROUP-007 without allows-removing, Delete and the remove button make no request but selection still works"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TAG-GROUP-008",
@@ -15985,9 +17294,22 @@
       "requirement": "Dynamic reorder/removal while a request is pending uses stable keys rather than stale node references.",
       "brief": "components/tag-group.md",
       "testFile": "tag-group.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TAG-GROUP-008 a reordered collection still recovers focus to the key chosen at request time",
+        "TAG-GROUP-008 a second request while one is pending supersedes the first and recovers focus from the newest request"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TAG-GROUP-009",
@@ -15995,9 +17317,22 @@
       "requirement": "Empty list content/announcements do not become a selectable tag or create duplicate live messages.",
       "brief": "components/tag-group.md",
       "testFile": "tag-group.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TAG-GROUP-009 the empty part is not a tag: no role, no tab stop, and it shows only while the group is empty",
+        "TAG-GROUP-009 the group adds exactly one live region, which is polite only while focus is inside"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TAG-GROUP-010",
@@ -16005,9 +17340,26 @@
       "requirement": "For every scripted variant, property-before-upgrade, late required parts, complete options replacement and synchronous reconciliation meet the shared attachment contract without duplicate user requests.",
       "brief": "components/tag-group.md",
       "testFile": "tag-group.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TAG-GROUP-010 options assigned before the first connection take effect on that connection",
+        "TAG-GROUP-010 a group whose list part arrives late becomes ready once the part is present",
+        "TAG-GROUP-010 a complete options replacement reverts omitted fields to their defaults",
+        "TAG-GROUP-010 refresh reconciles an added tag synchronously, before any other task",
+        "TAG-GROUP-010 duplicate keys are invalid input: the element reports the error and stays not ready",
+        "TAG-GROUP-010 a user request made after a late attachment is sent exactly once"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TAG-GROUP-011",
@@ -16015,9 +17367,24 @@
       "requirement": "Fixture replacement, disconnect/reconnect, duplicate attachment and an obsolete handle preserve ownership; no listener/timer/observer/portal/stack effect from the removed instance affects the next case.",
       "brief": "components/tag-group.md",
       "testFile": "tag-group.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TAG-GROUP-011 replacing the fixture leaves no owned markers from the removed group",
+        "TAG-GROUP-011 disconnecting and reconnecting keeps the uncontrolled selection and makes one request per key press",
+        "TAG-GROUP-011 attaching the behaviour twice to one root is refused",
+        "TAG-GROUP-011 an obsolete handle cannot move focus in a newer attachment"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TAG-GROUP-012",
@@ -16025,9 +17392,23 @@
       "requirement": "Two instances and a nested component remain isolated. Destroy restores only last-owned writes and preserves subsequent host changes.",
       "brief": "components/tag-group.md",
       "testFile": "tag-group.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TAG-GROUP-012 two groups keep separate selection and requests",
+        "TAG-GROUP-012 a nested group's tags do not belong to the outer group",
+        "TAG-GROUP-012 destroy restores only the attributes the controller last wrote and keeps a later host write"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TAG-GROUP-013",
@@ -16035,9 +17416,23 @@
       "requirement": "Run independent cases twice on the same page and in a deterministic alternative order. After each innerHTML replacement, the shared reset/leak assertions return to their recorded baseline; do not hide contamination with navigation or a new page.",
       "brief": "components/tag-group.md",
       "testFile": "tag-group.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TAG-GROUP-013 (run 1) the same removal gives the same single request after an earlier group was unmounted",
+        "TAG-GROUP-013 (run 2) the same removal gives the same single request after an earlier group was unmounted",
+        "TAG-GROUP-013 (reverse order) a Delete after a previous case's group was removed produces no stale request"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TEXT-FIELD-001",
@@ -17756,9 +19151,25 @@
       "requirement": "Empty, text-only, token-only and mixed documents round-trip with stable typed token values and selection ranges.",
       "brief": "components/token-field.md",
       "testFile": "token-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOKEN-FIELD-001 (a) empty document round-trips with its token values",
+        "TOKEN-FIELD-001 (a) text-only document round-trips with its token values",
+        "TOKEN-FIELD-001 (a) token-only document round-trips with its token values",
+        "TOKEN-FIELD-001 (a) mixed document round-trips with its token values",
+        "TOKEN-FIELD-001 (b) a supplied selected range is kept on the document"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOKEN-FIELD-002",
@@ -17766,9 +19177,23 @@
       "requirement": "Insertion/replacement at start/end and across mixed text/token ranges produces the correct document.",
       "brief": "components/token-field.md",
       "testFile": "token-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOKEN-FIELD-002 (a) typing at the end of a mixed document appends after the last token",
+        "TOKEN-FIELD-002 (b) typing at the start inserts before the first token",
+        "TOKEN-FIELD-002 (c) typing over a select-all of a mixed document replaces every segment"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOKEN-FIELD-003",
@@ -17776,9 +19201,24 @@
       "requirement": "Backward/forward grapheme and word deletion, token-boundary deletion and multi-token selection are atomic where required.",
       "brief": "components/token-field.md",
       "testFile": "token-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOKEN-FIELD-003 (a) Backspace removes one whole grapheme, not one code unit",
+        "TOKEN-FIELD-003 (b) Backspace directly after a token removes the whole token",
+        "TOKEN-FIELD-003 (c) Control+Backspace removes one word",
+        "TOKEN-FIELD-003 (d) a selection across two tokens is deleted in one step"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOKEN-FIELD-004",
@@ -17786,9 +19226,25 @@
       "requirement": "IME composition, dead keys, combining characters, emoji and bidirectional text preserve document and caret consistency.",
       "brief": "components/token-field.md",
       "testFile": "token-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOKEN-FIELD-004 (a) protocol: a composed kana commits once at compositionend",
+        "TOKEN-FIELD-004 (b) protocol: a composition that ends empty leaves the document and emits nothing",
+        "TOKEN-FIELD-004 (c) a combining sequence (e and an acute accent) deletes as one grapheme",
+        "TOKEN-FIELD-004 (d) a ZWJ emoji sequence deletes as one grapheme",
+        "TOKEN-FIELD-004 (e) right-to-left text is stored in logical order and keeps the caret at the end"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOKEN-FIELD-005",
@@ -17796,9 +19252,25 @@
       "requirement": "Controlled acceptance/refusal and external document replacement cannot duplicate edits or leave stale DOM selection.",
       "brief": "components/token-field.md",
       "testFile": "token-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOKEN-FIELD-005 (a) a refused edit restores the document and emits no change",
+        "TOKEN-FIELD-005 (b) an accepted uncontrolled edit commits once with its reason",
+        "TOKEN-FIELD-005 (c) a controlled field shows only what the host passes back",
+        "TOKEN-FIELD-005 (d) an external document replacement shows the new document and emits no request",
+        "TOKEN-FIELD-005 (e) an uncontrolled field ignores a later defaultValue"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOKEN-FIELD-006",
@@ -17806,9 +19278,23 @@
       "requirement": "Undo/redo and typing/delete coalescing restore both document and selection, including token edits.",
       "brief": "components/token-field.md",
       "testFile": "token-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOKEN-FIELD-006 (a) consecutive typing undoes as one step and redoes",
+        "TOKEN-FIELD-006 (b) a caret move breaks coalescing, so undo removes only the later edit",
+        "TOKEN-FIELD-006 (c) undo restores a deleted token"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOKEN-FIELD-007",
@@ -17816,9 +19302,26 @@
       "requirement": "Copy/cut/paste cover plain text and supported structured tokens; pasted HTML cannot execute scripts or forge privileged state.",
       "brief": "components/token-field.md",
       "testFile": "token-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOKEN-FIELD-007 (a) copy writes the plain text and the structured format of the selection",
+        "TOKEN-FIELD-007 (b) cut removes the selection and writes the same two formats",
+        "TOKEN-FIELD-007 (e) the operating-system clipboard round trip (Chromium grants clipboard access; other engines run the protocol cases above)",
+        "TOKEN-FIELD-007 (c) protocol: pasting structured data restores the token, not its text",
+        "TOKEN-FIELD-007 (d) protocol: pasted HTML is never executed and only its plain text is inserted",
+        "TOKEN-FIELD-007 (f) protocol: a dragged token carries its typed value, and a drop inserts it at the drop point"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOKEN-FIELD-008",
@@ -17826,9 +19329,23 @@
       "requirement": "Readonly and disabled configurations have the correct focus/selection/edit restrictions; readonly token inspection remains usable.",
       "brief": "components/token-field.md",
       "testFile": "token-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOKEN-FIELD-008 (a) a readonly field refuses typing and removal",
+        "TOKEN-FIELD-008 (b) a disabled field refuses typing and reports aria-disabled",
+        "TOKEN-FIELD-008 (c) readonly tokens keep their user-select rule so they can be inspected"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOKEN-FIELD-009",
@@ -17836,9 +19353,25 @@
       "requirement": "Single-line submit and multiline Enter are distinct; modifier-key submission follows the frozen contract.",
       "brief": "components/token-field.md",
       "testFile": "token-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOKEN-FIELD-009 (a) Enter submits and inserts no newline",
+        "TOKEN-FIELD-009 (b) Shift+Enter: Chromium and Firefox insert a newline; WebKit reports insertParagraph and submits",
+        "TOKEN-FIELD-009 (e) a direct attachment with no submit handler inserts a newline on Enter when newlines are allowed",
+        "TOKEN-FIELD-009 (c) Shift+Enter on a single-line field inserts nothing",
+        "TOKEN-FIELD-009 (d) Control+Enter is not a submit key"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOKEN-FIELD-010",
@@ -17846,9 +19379,25 @@
       "requirement": "Renderer updates, token removal and rapid focus changes restore selection only for the current generation.",
       "brief": "components/token-field.md",
       "testFile": "token-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOKEN-FIELD-010 (a) a host replacement during a pending request makes the late decision stale",
+        "TOKEN-FIELD-010 (b) removing a token by replacement clamps the selection inside the document",
+        "TOKEN-FIELD-010 (c) a host renderer supplies the token element and the typed value is kept",
+        "TOKEN-FIELD-010 (d) selecting a token marks the host's rendered token, and clearing the selection unmarks it",
+        "TOKEN-FIELD-010 (e) a document replacement renders the new tokens through the host renderer"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOKEN-FIELD-011",
@@ -17856,9 +19405,23 @@
       "requirement": "Named form submission/reset serialises the accepted document according to the explicit schema; contenteditable alone is not treated as a form control.",
       "brief": "components/token-field.md",
       "testFile": "token-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOKEN-FIELD-011 (a) the form submits a JSON document of segment kinds and text",
+        "TOKEN-FIELD-011 (b) the editing surface alone is not a form control",
+        "TOKEN-FIELD-011 (c) a form reset restores the default document"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOKEN-FIELD-012",
@@ -17866,9 +19429,24 @@
       "requirement": "Asynchronous mention suggestions do not commit obsolete query results or overwrite an active composition.",
       "brief": "components/token-field.md",
       "testFile": "token-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOKEN-FIELD-012 (a) a result for an older mention query is not committed",
+        "TOKEN-FIELD-012 (b) a result for the current query commits on Enter as a typed token, and is shown as a result",
+        "TOKEN-FIELD-012 (c) protocol: a result that arrives during a composition is not committed and does not change the composed text",
+        "TOKEN-FIELD-012 (d) a refused mention request leaves no query, so a later answer is ignored"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOKEN-FIELD-013",
@@ -17876,9 +19454,24 @@
       "requirement": "Real browser input/selection coverage is required; unsupported OS-level IME evidence is reported separately and not replaced by synthetic-event claims.",
       "brief": "components/token-field.md",
       "testFile": "token-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOKEN-FIELD-013 (a) real typing and a real pointer click place the caret where the model expects",
+        "TOKEN-FIELD-013 (c) a caret that lands beside a token is announced through the status part",
+        "TOKEN-FIELD-013 (b) a real keyboard selection of a token is reflected in the model",
+        "TOKEN-FIELD-013 (d) typing at the end of a long document scrolls the caret into view"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOKEN-FIELD-014",
@@ -17886,9 +19479,23 @@
       "requirement": "For every scripted variant, property-before-upgrade, late required parts, complete options replacement and synchronous reconciliation meet the shared attachment contract without duplicate user requests.",
       "brief": "components/token-field.md",
       "testFile": "token-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOKEN-FIELD-014 (a) options assigned before connection are used at attachment and emit nothing",
+        "TOKEN-FIELD-014 (b) a late input part attaches when it arrives",
+        "TOKEN-FIELD-014 (c) replacing the complete options restores defaults for fields left out"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOKEN-FIELD-015",
@@ -17896,9 +19503,22 @@
       "requirement": "Fixture replacement, disconnect/reconnect, duplicate attachment and an obsolete handle preserve ownership; no listener/timer/observer/portal/stack effect from the removed instance affects the next case.",
       "brief": "components/token-field.md",
       "testFile": "token-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOKEN-FIELD-015 (a) reconnecting keeps an uncontrolled document",
+        "TOKEN-FIELD-015 (b) an event on a disconnected surface is ignored"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOKEN-FIELD-016",
@@ -17906,9 +19526,22 @@
       "requirement": "Two instances and a nested component remain isolated. Destroy restores only last-owned writes and preserves subsequent host changes.",
       "brief": "components/token-field.md",
       "testFile": "token-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOKEN-FIELD-016 (a) typing in one field does not change another",
+        "TOKEN-FIELD-016 (b) removing one instance restores nothing on the other"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOKEN-FIELD-017",
@@ -17916,9 +19549,26 @@
       "requirement": "Run independent cases twice on the same page and in a deterministic alternative order. After each innerHTML replacement, the shared reset/leak assertions return to their recorded baseline; do not hide contamination with navigation or a new page.",
       "brief": "components/token-field.md",
       "testFile": "token-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOKEN-FIELD-017 (a) run 1: the same mixed document gives the same model and an empty baseline after removal",
+        "TOKEN-FIELD-017 (a) run 2: the same mixed document gives the same model and an empty baseline after removal",
+        "TOKEN-FIELD-017 (b) an edit made in an earlier case leaves no document behind in the next one",
+        "TOKEN-FIELD-017 (d) fixed order A, B, C, A on one page leaves no state from one sequence in the next",
+        "TOKEN-FIELD-017 (e) reverse order C, B, A, C on one page leaves no state from one sequence in the next",
+        "TOKEN-FIELD-017 (c) an edit that settles leaves a correct document; the shared release check runs at unmount"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOOLBAR-001",
@@ -17926,9 +19576,24 @@
       "requirement": "Horizontal/vertical and LTR/RTL arrow navigation uses the correct eligible order.",
       "brief": "components/toolbar.md",
       "testFile": "toolbar.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOOLBAR-001 horizontal LTR: ArrowRight and ArrowLeft walk the items in order and stop at each end",
+        "TOOLBAR-001 vertical: ArrowDown and ArrowUp move focus, and the horizontal arrows do nothing",
+        "TOOLBAR-001 RTL: horizontal arrows reverse, and vertical arrows do not",
+        "TOOLBAR-001 Home and End are not toolbar keys: focus stays on the current item"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOOLBAR-002",
@@ -17936,9 +19601,24 @@
       "requirement": "Tab/Shift+Tab enter and leave once through the documented route.",
       "brief": "components/toolbar.md",
       "testFile": "toolbar.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOOLBAR-002 Tab and Shift+Tab from the middle item leave the toolbar in the matching direction",
+        "TOOLBAR-002 Tab from the first item jumps to the last item and leaves on the same press",
+        "TOOLBAR-002 keyboard return restores the last focused item",
+        "TOOLBAR-002 engine fact: the native Tab sequence reaches a button in this engine"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOOLBAR-003",
@@ -17946,9 +19626,23 @@
       "requirement": "Disabled, hidden and removed controls are skipped or handled under their explicit focus policy.",
       "brief": "components/toolbar.md",
       "testFile": "toolbar.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOOLBAR-003 disabled and hidden controls are skipped by the arrow keys",
+        "TOOLBAR-003 an aria-disabled control stays in the navigation order, as in the source",
+        "TOOLBAR-003 a removed control is never reached"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOOLBAR-004",
@@ -17956,9 +19650,22 @@
       "requirement": "Nested toggle groups are one coherent registered boundary and preserve their own selection behaviour.",
       "brief": "components/toolbar.md",
       "testFile": "toolbar.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOOLBAR-004 a toggle group inside a toolbar gets role group, and the toolbar's arrows move through its buttons",
+        "TOOLBAR-004 a nested toggle group keeps its own selection when an item is pressed"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOOLBAR-005",
@@ -17966,9 +19673,23 @@
       "requirement": "Text inputs retain caret/editing keys while toolbar-owned navigation remains available.",
       "brief": "components/toolbar.md",
       "testFile": "toolbar.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOOLBAR-005 Left and Right in a text input move the caret and do not move focus",
+        "TOOLBAR-005 vertical: ArrowDown in a single-line input moves focus, and in a textarea it stays",
+        "TOOLBAR-005 typed characters and spaces are inserted and keep focus in the input"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOOLBAR-006",
@@ -17976,9 +19697,22 @@
       "requirement": "Removing the focused child recovers focus to a valid neighbour without changing control values.",
       "brief": "components/toolbar.md",
       "testFile": "toolbar.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOOLBAR-006 removing the focused middle control moves focus to the next control and leaves other values alone",
+        "TOOLBAR-006 removing the focused last control moves focus to the previous control"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOOLBAR-007",
@@ -17986,9 +19720,22 @@
       "requirement": "Several toolbars have distinct accessible names and no cross-instance navigation.",
       "brief": "components/toolbar.md",
       "testFile": "toolbar.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOOLBAR-007 two toolbars with different names are each found by their own name",
+        "TOOLBAR-007 arrow keys never carry focus from one toolbar into another"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOOLBAR-008",
@@ -17996,9 +19743,23 @@
       "requirement": "For every scripted variant, property-before-upgrade, late required parts, complete options replacement and synchronous reconciliation meet the shared attachment contract without duplicate user requests.",
       "brief": "components/toolbar.md",
       "testFile": "toolbar.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOOLBAR-008 an orientation set as a property before attachment is used from the first attach",
+        "TOOLBAR-008 a complete options snapshot is applied synchronously, and an omitted orientation returns to horizontal",
+        "TOOLBAR-008 an unknown orientation attribute falls back to the horizontal default"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOOLBAR-009",
@@ -18006,9 +19767,23 @@
       "requirement": "Fixture replacement, disconnect/reconnect, duplicate attachment and an obsolete handle preserve ownership; no listener/timer/observer/portal/stack effect from the removed instance affects the next case.",
       "brief": "components/toolbar.md",
       "testFile": "toolbar.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOOLBAR-009 after a disconnect and reconnect one key press moves one step, so no listener is duplicated",
+        "TOOLBAR-009 a duplicate attachment throws, and a handle used after destroy writes nothing",
+        "TOOLBAR-009 removing a toolbar that holds focus leaves focus on the page and starts no recovery"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOOLBAR-010",
@@ -18016,9 +19791,23 @@
       "requirement": "Two instances and a nested component remain isolated. Destroy restores only last-owned writes and preserves subsequent host changes.",
       "brief": "components/toolbar.md",
       "testFile": "toolbar.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOOLBAR-010 two sibling toolbars keep separate orientations",
+        "TOOLBAR-010 a toolbar nested in a toolbar has role group, and the outer toolbar owns its arrow keys",
+        "TOOLBAR-010 destroy restores the host's own role and orientation and keeps later host changes"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOOLBAR-011",
@@ -18026,9 +19815,22 @@
       "requirement": "Run independent cases twice on the same page and in a deterministic alternative order. After each innerHTML replacement, the shared reset/leak assertions return to their recorded baseline; do not hide contamination with navigation or a new page.",
       "brief": "components/toolbar.md",
       "testFile": "toolbar.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TOOLBAR-011 the same keyboard scenario repeated on one page gives the same result each time",
+        "TOOLBAR-011 vertical and horizontal scenarios in either order leave no residue"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOOLTIP-001",
@@ -30222,6 +32024,153 @@
       "evidence": [
         {
           "commit": "a1c6852",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "TAG-GROUP-101",
+      "familyId": "tag-group",
+      "requirement": "Contract requirement; see contracts/tag-group.md",
+      "brief": "packages/design-system/docs/implementation/contracts/tag-group.md",
+      "testFile": "tag-group.spec.js",
+      "caseIds": [
+        "TAG-GROUP-101 (Home) Home moves focus to the first enabled tag",
+        "TAG-GROUP-101 (End) End moves focus to the last enabled tag, skipping a disabled last tag",
+        "TAG-GROUP-101 (PageDown, PageUp) the page keys clamp to the last and first tag of a single row",
+        "TAG-GROUP-101 (right-to-left) in a dir=rtl group ArrowLeft moves forward and ArrowRight moves back",
+        "TAG-GROUP-101 (typeahead) a printable key moves focus to the next tag whose text starts with it",
+        "TAG-GROUP-101 (typeahead, wraps) a second key searches forward from the focused tag and wraps round"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "TAG-GROUP-102",
+      "familyId": "tag-group",
+      "requirement": "Contract requirement; see contracts/tag-group.md",
+      "brief": "packages/design-system/docs/implementation/contracts/tag-group.md",
+      "testFile": "tag-group.spec.js",
+      "caseIds": [
+        "TAG-GROUP-102 (select all) Ctrl+A selects every tag in a multiple group",
+        "TAG-GROUP-102 (select all, single) Ctrl+A does nothing in a single-selection group",
+        "TAG-GROUP-102 (escape) Escape clears the selection and reports one change with reason escape",
+        "TAG-GROUP-102 (escape none) with escape-key-behavior none, Escape keeps the selection"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "TAG-GROUP-103",
+      "familyId": "tag-group",
+      "requirement": "Contract requirement; see contracts/tag-group.md",
+      "brief": "packages/design-system/docs/implementation/contracts/tag-group.md",
+      "testFile": "tag-group.spec.js",
+      "caseIds": [
+        "TAG-GROUP-103 (keyboard) Enter on an action tag emits one ui-action with reason keyboard and selects nothing",
+        "TAG-GROUP-103 (pointer) a pointer click on an action tag emits ui-action with reason pointer",
+        "TAG-GROUP-103 (plain tag) Enter on a tag without an action selects it and emits no ui-action"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "TAG-GROUP-104",
+      "familyId": "tag-group",
+      "requirement": "Contract requirement; see contracts/tag-group.md",
+      "brief": "packages/design-system/docs/implementation/contracts/tag-group.md",
+      "testFile": "tag-group.spec.js",
+      "caseIds": [
+        "TAG-GROUP-104 (default) a pointer press selects on press start, before the button is released",
+        "TAG-GROUP-104 (select-on-press-up) a pointer press selects only on release, and one request is made"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "TAG-GROUP-105",
+      "familyId": "tag-group",
+      "requirement": "Contract requirement; see contracts/tag-group.md",
+      "brief": "packages/design-system/docs/implementation/contracts/tag-group.md",
+      "testFile": "tag-group.spec.js",
+      "caseIds": [
+        "TAG-GROUP-105 (described) a rendered error part is referenced after the description",
+        "TAG-GROUP-105 (hidden) a hidden error part is not referenced",
+        "TAG-GROUP-105 (generated id) an error part without an id receives one, and the list references it"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
+    },
+    {
+      "id": "AUTOCOMPLETE-101",
+      "familyId": "autocomplete",
+      "requirement": "Contract requirement; see contracts/autocomplete.md",
+      "brief": "packages/design-system/docs/implementation/contracts/autocomplete.md",
+      "testFile": "autocomplete.spec.js",
+      "caseIds": [
+        "AUTOCOMPLETE-101 (a) Escape clears a non-empty query, releases the highlight and reports the reason",
+        "AUTOCOMPLETE-101 (b) Escape with an empty query makes no request and is left undefaulted for an enclosing dialog",
+        "AUTOCOMPLETE-101 (c) a refused Escape keeps the controlled query in the input and the collection"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "8d2c194",
           "projects": {
             "chromium": "passed",
             "firefox": "passed",
