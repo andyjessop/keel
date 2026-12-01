@@ -442,6 +442,8 @@ export interface ModelInput {
     readonly shouldForceLeadingZeros?: boolean;
     readonly timeZone?: string;
     readonly createCalendar?: (identifier: CalendarIdentifier) => Calendar;
+    /** Composition option: `'hour'` drops the era, year, month and day segments (source useDateFieldState `maxGranularity`). */
+    readonly maxGranularity?: 'hour';
 }
 
 export interface FieldModel {
@@ -478,7 +480,7 @@ export function createModel(input: ModelInput): FieldModel {
     const hourCycle = (resolved.hourCycle ?? 'h23') as HourCycle;
     const formatOptions: FormatterOptions = {
         granularity,
-        maxGranularity: 'year',
+        maxGranularity: input.maxGranularity ?? 'year',
         timeZone: defaultTimeZone ?? input.timeZone,
         hideTimeZone: input.hideTimeZone,
         hourCycle: input.hourCycle,
@@ -490,7 +492,9 @@ export function createModel(input: ModelInput): FieldModel {
     const is12 = hourCycle === 'h11' || hourCycle === 'h12';
     const all: string[] = ['era', 'year', 'month', 'day', 'hour', ...(is12 ? ['dayPeriod'] : []), 'minute', 'second'];
     const maxIndex = all.indexOf(granularity === 'hour' && is12 ? 'dayPeriod' : granularity);
-    const displaySegments = all.slice(0, maxIndex + 1);
+    // With maxGranularity 'hour' the list starts at hour (source useDateFieldState displaySegments, L283 to L287).
+    const minIndex = input.maxGranularity ? all.indexOf(input.maxGranularity) : 0;
+    const displaySegments = all.slice(minIndex, maxIndex + 1);
     const valueKind: 'date' | 'dateTime' | 'zoned' = v == null ? (granularity === 'day' ? 'date' : 'dateTime') : 'timeZone' in v ? 'zoned' : 'minute' in v ? 'dateTime' : 'date';
     return {
         locale: input.locale,
