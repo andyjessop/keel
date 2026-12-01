@@ -404,6 +404,8 @@ test("COLOR-AREA-007 a cancelled drag commits once with reason cancel and no fur
     document.addEventListener("gotpointercapture", (event) => { window.__capture = { target: event.target, id: event.pointerId }; }, true);
   });
   await pointerPressAt(page(), b.x + b.width * 0.5, b.y + b.height * 0.5, { release: false });
+  // gotpointercapture is dispatched lazily, before the next pointer event, so move one pixel to flush it.
+  await page().mouse.move(b.x + b.width * 0.5 + 1, b.y + b.height * 0.5);
   await expect.poll(() => page().evaluate(() => window.__capture !== null)).toBe(true);
   await page().evaluate(() => {
     const { target, id } = window.__capture;
