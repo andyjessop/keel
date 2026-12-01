@@ -388,6 +388,8 @@ export function attachDatePicker(root: HTMLElement, initial: DatePickerOptions =
         if (!trigger.id) life.attr(trigger, 'id', generateId(doc, 'date-picker'));
         if (!dialog.id) life.attr(dialog, 'id', generateId(doc, 'date-picker'));
         if (!hostTriggerName) life.attr(trigger, 'aria-label', stringsFor(locale()).calendar);
+        // The source names the trigger a dialog opener (useDatePicker.ts 191). The popover writes no haspopup for dialogs (popover/index.ts 140-142).
+        life.attr(trigger, 'aria-haspopup', 'dialog');
         const labelIds = [label?.id];
         life.tokens(trigger, 'aria-labelledby', [trigger.id, ...labelIds]);
         life.tokens(dialog, 'aria-labelledby', [trigger.id, ...labelIds]);

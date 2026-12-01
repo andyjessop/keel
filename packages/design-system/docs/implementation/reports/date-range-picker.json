@@ -50,7 +50,7 @@
     "D-R4: new additive option calendarCommitBehavior, forwarded unchanged to the child range calendar",
     "CI-1: data-ui-trigger reports date-picker; a date-range-picker value needs a registry change",
     "SD-10: modal is not composed (as date-picker); the brief's dependency list still names modal",
-    "Popover writes no aria-haspopup for dialog popups; the picker writes dialog itself (source line 212); the date picker has the same gap",
+    "Popover writes no aria-haspopup for dialog popups; the picker writes dialog itself (source line 212); the date picker had the same gap and now writes dialog too (useDatePicker.ts line 191, its own amendment)",
     "Range strings are imported from ../date-picker/strings; moving the 34-locale table to a shared module is a proposal",
     "SD-R5 and SD-R8: minValue, maxValue, isDateUnavailable and required are passed to each date field"
   ],
