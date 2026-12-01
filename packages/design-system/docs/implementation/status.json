@@ -15,12 +15,12 @@
   "browserContractSha256": "f58627c7a064cddb5e73d2c8c163a416bdd227a42198a71206a4b0dfcd167149",
   "families": {
     "autocomplete": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "autocomplete-1",
       "contractSha256": null,
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [],
       "allowedPaths": [],
       "resultCommit": null,
