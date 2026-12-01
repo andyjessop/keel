@@ -1076,7 +1076,8 @@ const hashes = (root) => {
 };
 
 test.afterEach(async () => {
-  await suite.page.evaluate(() => { history.replaceState(null, "", location.pathname + location.search); });
+  // Reset only when a case left a hash: WebKit refuses more than 100 replaceState calls per 10 seconds.
+  await suite.page.evaluate(() => { if (location.hash) history.replaceState(null, "", location.pathname + location.search); });
 });
 
 /** Close any extra page a native link opened; the harness requires one page. */

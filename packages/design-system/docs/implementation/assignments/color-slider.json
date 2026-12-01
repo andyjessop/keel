@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "familyId": "color-slider",
+  "attemptId": "color-slider-1",
+  "baseCommit": "6d07129446f99b96108c9907bdbab9c89c47edd6",
+  "worktree": "/Users/andy/dev/keel/.worktrees/color-slider",
+  "branch": "comp/color-slider",
+  "contract": {
+    "path": "packages/design-system/docs/implementation/contracts/color-slider.md",
+    "sha256": null,
+    "state": "drafting"
+  },
+  "conventions": {
+    "path": "packages/design-system/docs/implementation/conventions.md",
+    "sha256": "87e11f8ff61ab3304fcd2e805399413e4bcfe5b2a83ff5ad3ee9cd3a1934f010"
+  },
+  "sharedRules": {
+    "path": "docs/component-kit/contracts/shared-rules.md",
+    "sha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851"
+  },
+  "browserContract": {
+    "path": "docs/component-kit/contracts/browser-tests.md",
+    "sha256": "f58627c7a064cddb5e73d2c8c163a416bdd227a42198a71206a4b0dfcd167149"
+  },
+  "brief": {
+    "path": "docs/component-kit/components/color-slider.md",
+    "sha256": "c0aa7b275a12ebd2dd8eb75a1b66e4bc63291afdbf71871c42fa05518885c6b7"
+  },
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "sourceSlice": "packages/design-system/docs/implementation/slices/color-slider.json",
+  "tag": "ui-color-slider",
+  "dependencies": [
+    "color-area",
+    "color-swatch",
+    "slider"
+  ],
+  "capabilities": [
+    "K07",
+    "K13",
+    "K19",
+    "K21",
+    "K29"
+  ],
+  "ownedParts": [
+    "ColorSlider"
+  ],
+  "requirementIds": [
+    "COLOR-SLIDER-001",
+    "COLOR-SLIDER-002",
+    "COLOR-SLIDER-003",
+    "COLOR-SLIDER-004",
+    "COLOR-SLIDER-005",
+    "COLOR-SLIDER-006",
+    "COLOR-SLIDER-007",
+    "COLOR-SLIDER-008",
+    "COLOR-SLIDER-009",
+    "COLOR-SLIDER-010",
+    "COLOR-SLIDER-011",
+    "COLOR-SLIDER-012",
+    "COLOR-SLIDER-013"
+  ],
+  "allowedPaths": [
+    "packages/design-system/src/behaviours/color-slider/",
+    "packages/design-system/src/elements/color-slider.ts",
+    "packages/design-system/tests/browser/color-slider.spec.js",
+    "packages/design-system/docs/components/color-slider.md",
+    "packages/design-system/docs/implementation/contracts/color-slider.md",
+    "packages/design-system/docs/implementation/reports/color-slider.json"
+  ],
+  "forbiddenSharedPaths": [
+    "package.json",
+    "package-lock.json",
+    "packages/design-system/package.json",
+    "packages/design-system/src/internal/",
+    "packages/design-system/src/elements/base.ts",
+    "packages/design-system/tests/browser/support/",
+    "packages/design-system/vite.browser.config.ts",
+    "packages/design-system/playwright.config.js",
+    "packages/design-system/biome.json",
+    "packages/design-system/src/index.ts",
+    "packages/design-system/docs/implementation/ (except your contract and report)"
+  ],
+  "browserTestFile": "packages/design-system/tests/browser/color-slider.spec.js",
+  "testPort": 43209,
+  "requiredProjects": [
+    "chromium",
+    "firefox",
+    "webkit"
+  ],
+  "reportPath": "packages/design-system/docs/implementation/reports/color-slider.json"
+}

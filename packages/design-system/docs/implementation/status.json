@@ -28,12 +28,12 @@
       "evidence": []
     },
     "breadcrumbs": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "breadcrumbs-1",
       "contractSha256": null,
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "link"
       ],
@@ -150,28 +150,28 @@
       "contractRevision": 2
     },
     "color-area": {
-      "state": "pending",
+      "state": "integrated",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "color-area-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "a76006cc6aacac37c05d0db92b29a65d8633c63f",
+      "owner": "haiku-high worker",
       "dependencies": [
         "color-swatch",
         "form"
       ],
       "allowedPaths": [],
-      "resultCommit": null,
-      "integrationCommit": null,
+      "resultCommit": "c18e0fe",
+      "integrationCommit": "2e1221c",
       "evidence": []
     },
     "color-field": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "color-field-1",
       "contractSha256": null,
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "color-swatch",
         "number-field",
@@ -202,12 +202,12 @@
       "evidence": []
     },
     "color-slider": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "color-slider-1",
       "contractSha256": null,
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "color-area",
         "color-swatch",
@@ -327,12 +327,12 @@
       "phase": "verified"
     },
     "date-picker": {
-      "state": "pending",
+      "state": "integrated",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "date-picker-1",
       "contractSha256": null,
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "calendar",
         "date-field",
@@ -340,8 +340,8 @@
         "popover"
       ],
       "allowedPaths": [],
-      "resultCommit": null,
-      "integrationCommit": null,
+      "resultCommit": "c4a584d",
+      "integrationCommit": "5816bce",
       "evidence": []
     },
     "date-range-picker": {
@@ -529,16 +529,16 @@
       "phase": "verified"
     },
     "link": {
-      "state": "pending",
+      "state": "integrated",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "link-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "a76006cc6aacac37c05d0db92b29a65d8633c63f",
+      "owner": "haiku-high worker",
       "dependencies": [],
       "allowedPaths": [],
-      "resultCommit": null,
-      "integrationCommit": null,
+      "resultCommit": "4591403",
+      "integrationCommit": "1f46d7c",
       "evidence": []
     },
     "listbox": {
@@ -655,20 +655,20 @@
       "evidence": []
     },
     "number-field": {
-      "state": "pending",
+      "state": "integrated",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "number-field-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "a76006cc6aacac37c05d0db92b29a65d8633c63f",
+      "owner": "haiku-high worker",
       "dependencies": [
         "button",
         "group",
         "text-field"
       ],
       "allowedPaths": [],
-      "resultCommit": null,
-      "integrationCommit": null,
+      "resultCommit": "aaf3625",
+      "integrationCommit": "57768da",
       "evidence": []
     },
     "popover": {
@@ -888,12 +888,12 @@
       "phase": "verified"
     },
     "table": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "table-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "a76006cc6aacac37c05d0db92b29a65d8633c63f",
+      "owner": "haiku-high worker",
       "dependencies": [
         "drop-zone",
         "virtualizer"
@@ -969,18 +969,18 @@
       "implementationBase": "35be224"
     },
     "time-field": {
-      "state": "pending",
+      "state": "integrated",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "time-field-1",
       "contractSha256": null,
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "date-field",
         "form"
       ],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "fd9c223",
       "integrationCommit": null,
       "evidence": []
     },
@@ -1091,12 +1091,12 @@
       "contractRevision": 2
     },
     "tree": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "tree-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "a76006cc6aacac37c05d0db92b29a65d8633c63f",
+      "owner": "haiku-high worker",
       "dependencies": [
         "drop-zone",
         "virtualizer"

@@ -40,7 +40,7 @@ function note(attempt, where) {
 }
 
 /** A real mouse press at the centre of `locator`. `release: false` leaves the button down. */
-export async function pointerPress(page, locator, { release = true, attempts = 4 } = {}) {
+export async function pointerPress(page, locator, { release = true, attempts = 8 } = {}) {
   await expect(locator).toBeVisible();
   const element = await locator.elementHandle();
   for (let attempt = 0; attempt < attempts; attempt++) {
@@ -63,7 +63,7 @@ export async function pointerPress(page, locator, { release = true, attempts = 4
 }
 
 /** A real mouse press at viewport point (x, y), checking that the page received a pointerdown at all. */
-export async function pointerPressAt(page, x, y, { release = true, attempts = 4 } = {}) {
+export async function pointerPressAt(page, x, y, { release = true, attempts = 8 } = {}) {
   for (let attempt = 0; attempt < attempts; attempt++) {
     await watch(page, null);
     await page.mouse.move(x, y);

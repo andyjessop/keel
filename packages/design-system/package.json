@@ -398,6 +398,56 @@
       "types": "./src/elements/virtualizer.ts",
       "@workspace/source": "./src/elements/virtualizer.ts",
       "default": "./src/elements/virtualizer.ts"
+    },
+    "./behaviours/color-area": {
+      "types": "./src/behaviours/color-area/index.ts",
+      "@workspace/source": "./src/behaviours/color-area/index.ts",
+      "default": "./src/behaviours/color-area/index.ts"
+    },
+    "./elements/color-area": {
+      "types": "./src/elements/color-area.ts",
+      "@workspace/source": "./src/elements/color-area.ts",
+      "default": "./src/elements/color-area.ts"
+    },
+    "./behaviours/number-field": {
+      "types": "./src/behaviours/number-field/index.ts",
+      "@workspace/source": "./src/behaviours/number-field/index.ts",
+      "default": "./src/behaviours/number-field/index.ts"
+    },
+    "./elements/number-field": {
+      "types": "./src/elements/number-field.ts",
+      "@workspace/source": "./src/elements/number-field.ts",
+      "default": "./src/elements/number-field.ts"
+    },
+    "./behaviours/link": {
+      "types": "./src/behaviours/link/index.ts",
+      "@workspace/source": "./src/behaviours/link/index.ts",
+      "default": "./src/behaviours/link/index.ts"
+    },
+    "./elements/link": {
+      "types": "./src/elements/link.ts",
+      "@workspace/source": "./src/elements/link.ts",
+      "default": "./src/elements/link.ts"
+    },
+    "./behaviours/time-field": {
+      "types": "./src/behaviours/time-field/index.ts",
+      "@workspace/source": "./src/behaviours/time-field/index.ts",
+      "default": "./src/behaviours/time-field/index.ts"
+    },
+    "./elements/time-field": {
+      "types": "./src/elements/time-field.ts",
+      "@workspace/source": "./src/elements/time-field.ts",
+      "default": "./src/elements/time-field.ts"
+    },
+    "./behaviours/date-picker": {
+      "types": "./src/behaviours/date-picker/index.ts",
+      "@workspace/source": "./src/behaviours/date-picker/index.ts",
+      "default": "./src/behaviours/date-picker/index.ts"
+    },
+    "./elements/date-picker": {
+      "types": "./src/elements/date-picker.ts",
+      "@workspace/source": "./src/elements/date-picker.ts",
+      "default": "./src/elements/date-picker.ts"
     }
   },
   "files": [

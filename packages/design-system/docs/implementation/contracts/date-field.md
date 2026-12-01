@@ -975,3 +975,13 @@ Recorded at integration of `3cccdd4` (matrix revision `128c1dc`).
 - **A-R2-2 (form field).** Segments render after attach, so the controller calls the field's `refresh()` after each render to re-read the group carrier and validation. The form family writes `touched` on the field root (`field.ts` line 295), not on the group surface; cases assert it there.
 - **A-R2-3 (behaviour settled in triage, each from the source).** Typed era selection; a BC date shows the era segment (`showEra`); a `ZonedDateTime` hour step adds an absolute hour across a fall-back; the first step of an unset segment sets the placeholder without stepping; blur constrains an impossible date (30 February to 28 February); removing the focused segment moves focus to the previous editable segment (else the next), only when focus was lost; deletion runs from `keydown`, as the source does, because WebKit skips `beforeinput` for it.
 - **A-R2-4 (evidence).** IME is real only in Chromium (CDP); Firefox and WebKit composition rows are labelled simulations. Fixtures set `lang` explicitly because the harness document is `en-GB`.
+
+## Amendment (time-field P-1)
+
+Approved by the coordinator for the time-field family. Additive and default-off: a date-field instance that sets neither option behaves exactly as before.
+
+- **Option `maxGranularity?: 'hour'`** on `DateFieldOptions`. Mirrors the source's `maxGranularity` prop (`useDateFieldState.ts` L177 and L283 to L287). It starts the displayed segment list at hour (`createModel` `displaySegments` and the `formatOptions` `maxGranularity`). The value summary formatter also takes it, so the summary text has no date. Any other value throws `TypeError`.
+- **Option `formatValue?: (value: DateValue | null) => string`** on `DateFieldOptions`. Writes the hidden carrier and the form source value. Default is `isoOf`, so the carrier, the dirty comparison and the form source are unchanged when it is absent. With the option set, the form validation reads the accepted value directly, because a composed carrier is not necessarily parseable as a date.
+- Behaviour when either option is set is covered by the `time-field` family's spec, not by this one.
+- Proof that the default is unchanged: `tests/browser/date-field.spec.js` passes unmodified, 138 of 138 in Chromium, Firefox and WebKit (one worker, port 43214), after this amendment.
+- The change is in `src/behaviours/date-field/index.ts` and `src/behaviours/date-field/model.ts`. The consumer doc is `docs/components/date-field.md`, section "Composition options".

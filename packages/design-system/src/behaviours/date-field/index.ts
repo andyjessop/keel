@@ -68,6 +68,18 @@ export interface DateFieldOptions {
     validationBehavior?: 'native' | 'aria';
     autoFocus?: boolean;
     generateParts?: boolean;
+    /**
+     * Composition option (time-field, source `useDateFieldState` `maxGranularity`, useTimeFieldState.ts L95).
+     * `'hour'` starts the segments at hour, so no era, year, month or day segment is shown.
+     * Default: undefined, so every date segment is shown and nothing changes for date-field users.
+     */
+    maxGranularity?: 'hour';
+    /**
+     * Composition option (time-field P-1). Writes the hidden carrier and the form value. The default
+     * is the ISO string (`toIso`). A composing family passes its own encoding, such as the time-only
+     * string that useTimeField writes (useDateField.ts L255).
+     */
+    formatValue?: (value: DateValue | null) => string;
     onValueRequest?: (request: ValueRequest) => boolean | void;
     onInputRequest?: (request: InputRequest) => boolean | void;
     onValueChange?: (change: ValueChange) => void;
@@ -143,6 +155,8 @@ interface Normalised {
     readonly validationBehavior: 'native' | 'aria' | undefined;
     readonly autoFocus: boolean;
     readonly generateParts: boolean;
+    readonly maxGranularity?: 'hour';
+    readonly formatValue?: DateFieldOptions['formatValue'];
     readonly onValueRequest?: DateFieldOptions['onValueRequest'];
     readonly onInputRequest?: DateFieldOptions['onInputRequest'];
     readonly onValueChange?: DateFieldOptions['onValueChange'];
@@ -178,6 +192,8 @@ function normalise(options: DateFieldOptions): Normalised {
     if (options.validationBehavior !== undefined && options.validationBehavior !== 'native' && options.validationBehavior !== 'aria')
         throw new TypeError('DateField option validationBehavior must be native or aria');
     if (options.locale !== undefined && typeof options.locale !== 'string') throw new TypeError('DateField option locale must be a string');
+    if (options.maxGranularity !== undefined && options.maxGranularity !== 'hour') throw new TypeError('DateField option maxGranularity must be hour');
+    if (options.formatValue !== undefined && typeof options.formatValue !== 'function') throw new TypeError('DateField option formatValue must be a function');
     if (options.timeZone !== undefined) {
         try {
             new Intl.DateTimeFormat('en-US', { timeZone: options.timeZone });
@@ -214,6 +230,8 @@ function normalise(options: DateFieldOptions): Normalised {
         validationBehavior: options.validationBehavior,
         autoFocus: flag('autoFocus', options.autoFocus),
         generateParts: flag('generateParts', options.generateParts),
+        maxGranularity: options.maxGranularity,
+        formatValue: callback('formatValue', options.formatValue),
         onValueRequest: callback('onValueRequest', options.onValueRequest),
         onInputRequest: callback('onInputRequest', options.onInputRequest),
         onValueChange: callback('onValueChange', options.onValueChange),
@@ -369,6 +387,7 @@ export function attachDateField(root: HTMLElement, initial: DateFieldOptions = {
             shouldForceLeadingZeros: next.forceZeros,
             timeZone: next.timeZone,
             createCalendar: next.createCalendar,
+            maxGranularity: next.maxGranularity,
         });
     }
 
@@ -384,6 +403,8 @@ export function attachDateField(root: HTMLElement, initial: DateFieldOptions = {
 
     /** The value the field shows and submits: the host's when controlled, else the accepted value. */
     const shownValue = (): DateValue | null => accepted();
+    /** The text the hidden carrier and the form value use: the composing family's encoding, else the ISO string. */
+    const carrierOf = (value: DateValue | null): string => (opts.formatValue ? opts.formatValue(value) : isoOf(value));
 
     function runEffect(effect: EditorEffect): void {
         if (stopped) return;
@@ -492,7 +513,7 @@ export function attachDateField(root: HTMLElement, initial: DateFieldOptions = {
         if (stopped) return;
         lastOrder = editable().map((segment) => segment.key);
         const value = shownValue();
-        const iso = isoOf(value);
+        const iso = carrierOf(value);
         if (carrier.value !== iso) carrier.value = iso;
         life.attr(carrier, 'disabled', opts.disabled ? '' : null);
         if (container.getAttribute('role') === null) life.attr(container, 'role', 'group');
@@ -531,7 +552,7 @@ export function attachDateField(root: HTMLElement, initial: DateFieldOptions = {
             const summary = valueSummary(value);
             if (parts.summary.textContent !== summary) parts.summary.textContent = summary;
         }
-        const dirty = iso !== isoOf(opts.defaultValue);
+        const dirty = iso !== carrierOf(opts.defaultValue);
         projectTokens(
             life,
             root,
@@ -547,7 +568,7 @@ export function attachDateField(root: HTMLElement, initial: DateFieldOptions = {
 
     function valueSummary(value: DateValue | null): string {
         if (value === null) return '';
-        const formatter = new DateFormatter(model.locale, getFormatOptions({ granularity: model.granularity, hourCycle: opts.hourCycle, timeZone: model.displayTimeZone, hideTimeZone: true }));
+        const formatter = new DateFormatter(model.locale, getFormatOptions({ granularity: model.granularity, hourCycle: opts.hourCycle, timeZone: model.displayTimeZone, hideTimeZone: true, maxGranularity: opts.maxGranularity }));
         const text = formatter.format(value.toDate(model.displayTimeZone ?? 'UTC'));
         const timed = model.granularity === 'hour' || model.granularity === 'minute' || model.granularity === 'second';
         return (timed ? dateString(model.locale, 'selectedTimeDescription') : dateString(model.locale, 'selectedDateDescription')).replace(/\{(date|time)\}/, text);
@@ -570,8 +591,10 @@ export function attachDateField(root: HTMLElement, initial: DateFieldOptions = {
     const nameOf = carrier.name ? [carrier.name] : [];
     const fieldOptions = (next: Normalised) => ({
         group: { surface: container, items: () => segmentInputs().filter((el) => !el.disabled) },
-        source: { value: () => isoOf(shownValue()), baseline: () => isoOf(opts.defaultValue) },
-        validate: (iso: string) => validationErrors(iso ? parseDateValue(iso) : null),
+        source: { value: () => carrierOf(shownValue()), baseline: () => carrierOf(opts.defaultValue) },
+        // The default carrier is an ISO string that parses back to the value. A composing family's carrier may not (time-only text),
+        // so with formatValue the validation reads the accepted value directly.
+        validate: (iso: string) => validationErrors(opts.formatValue ? shownValue() : iso ? parseDateValue(iso) : null),
         invalid: next.invalid,
         validationBehavior: next.validationBehavior,
         names: nameOf,
