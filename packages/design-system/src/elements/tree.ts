@@ -21,9 +21,10 @@ export class TreeElement extends UiElement<TreeOptions, TreeHandle> {
         'selection-behavior': { key: 'selectionBehavior', type: { enum: ['toggle', 'replace'] } },
         'disabled-behavior': { key: 'disabledBehavior', type: { enum: ['all', 'selection'] } },
         'disallow-empty-selection': { key: 'disallowEmptySelection', type: 'boolean' },
+        'keyboard-navigation-behavior': { key: 'keyboardNavigationBehavior', type: { enum: ['arrow', 'tab'] } },
         actions: { key: 'actions', type: 'boolean' },
     } as const;
-    static override observedSubtreeAttributes = ['data-ui-owner', 'data-ui-has-children', 'data-ui-disabled', 'aria-disabled', 'data-ui-text'];
+    static override observedSubtreeAttributes = ['data-ui-owner', 'data-ui-has-children', 'data-ui-disabled', 'data-ui-focus-mode', 'aria-disabled', 'data-ui-text'];
 
     protected readonly family = 'tree';
 

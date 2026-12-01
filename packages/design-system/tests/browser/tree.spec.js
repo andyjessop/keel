@@ -1,12 +1,13 @@
 // Tree, proved in real browsers against the contract
-// (docs/implementation/contracts/tree.md, revision 1).
+// (docs/implementation/contracts/tree.md, revision 2, pass 1).
 //
 // Evidence labels used in titles and comments:
 //   real        trusted Playwright input (keyboard, mouse) through the real element.
 //   unit        the behaviour module attached directly in the page (attachTree).
 //
-// Not covered here, deliberately: TREE-009 (drag reparenting), TREE-011 (virtualised
-// rendering) and the VIRTUALIZER 110, 111, 016 and 010 rows. They are not built.
+// Not covered here, deliberately: TREE-009 (drag reparenting, pass 2), TREE-011
+// (virtualised rendering, pass 3) and the VIRTUALIZER 110, 111, 016 and 010 rows.
+// They are not built, so no case claims them.
 import { expect, test } from '@playwright/test';
 import { componentFile } from './support/component-file.js';
 import { expectReleased } from './support/diagnostics.js';
@@ -85,6 +86,16 @@ const INNER = (o = {}) => `
   <div data-ui-part="item" data-ui-key="notes"${o.notes ?? ''}>Notes${o.notesInner ?? ''}</div>`;
 const tree = (attrs = '', o = {}) => `<ui-tree aria-label="Files" ${attrs}>${INNER(o)}</ui-tree>`;
 const LAZY = `<ui-tree aria-label="Lazy"><div data-ui-part="item" data-ui-key="remote" data-ui-has-children>Remote</div><div data-ui-part="item" data-ui-key="local">Local</div></ui-tree>`;
+const SECTIONED = `<ui-tree aria-label="Files">
+  <div data-ui-part="section" data-ui-key="pinned" aria-label="Pinned">
+    <div data-ui-part="header">Pinned files</div>
+    <div data-ui-part="item" data-ui-key="alpha">Alpha</div>
+    <div data-ui-part="item" data-ui-key="beta">Beta</div>
+  </div>
+  <div data-ui-part="item" data-ui-key="gamma">Gamma</div>
+</ui-tree>`;
+const TOGGLE_BUTTON = ' <button type="button" data-ui-part="toggle">+</button>';
+const BUTTON = (label) => ` <button type="button">${label}</button>`;
 
 /**
  * Mount `html`. `options` is assigned to the first tree before connection, `code` runs
@@ -110,7 +121,6 @@ const toggleOf = (key) => page().locator(`#fixture [data-ui-key="${key}"] [data-
 const press = (key) => page().keyboard.press(key);
 const log = (type, index = 0) => ev(([t, i]) => window.__kit.log(i).filter((entry) => !t || entry.type === t), [type, index]);
 const expansionRequests = async () => (await log('ui-expanded-request')).map((entry) => entry.detail);
-const expansionChanges = async () => (await log('ui-expanded-change')).map((entry) => entry.detail);
 const selectionRequests = async () => (await log('ui-value-request')).map((entry) => entry.detail);
 const selectionChanges = async () => (await log('ui-value-change')).map((entry) => entry.detail);
 const actions = async () => (await log('ui-action')).map((entry) => entry.detail);
@@ -130,6 +140,12 @@ const active = () => ev(() => {
     if (row === focused) return focused.getAttribute('data-ui-key');
     return focused.localName;
 });
+/** The text of the focused element, so an embedded control can be told apart from another. */
+const activeText = () => ev(() => document.activeElement?.textContent?.trim() ?? null);
+/** Apple platforms use Meta as the control modifier and Alt for non-contiguous selection (navigation.ts). */
+const isApple = () => ev(() => /mac|iphone|ipad|ipod/i.test(navigator.userAgentData?.platform ?? navigator.platform ?? ''));
+const controlKey = async () => ((await isApple()) ? 'Meta' : 'Control');
+const nonContiguousKey = async () => ((await isApple()) ? 'Alt' : 'Control');
 const focusItem = (key) => ev((k) => document.querySelector(`#fixture [data-ui-key="${k}"]`).focus(), key);
 const clickItem = (key) => pointerPress(page(), item(key));
 const refuse = (name) => ev((n) => window.__kit.box().addEventListener(n, (event) => event.preventDefault()), name);
@@ -176,8 +192,65 @@ test('TREE-001 an empty tree is a ready treegrid without rows', async () => {
     expect(await rowKeys()).toEqual([]);
 });
 
+test('TREE-001 a section is a rowgroup named by its header, and its items keep the section level', async () => {
+    await mount(SECTIONED);
+    const section = await ev(() => {
+        const el = window.__kit.box().querySelector('[data-ui-part="section"]');
+        const header = el.querySelector('[data-ui-part="header"]');
+        return { role: el.getAttribute('role'), labelledby: el.getAttribute('aria-labelledby'), id: el.id, header: header.id, headerRole: header.getAttribute('role') };
+    });
+    expect(section.role).toBe('rowgroup');
+    expect(section.headerRole).toBe('row');
+    // The section has its own aria-label, so the name is its label and its heading, as the source's labels combine.
+    expect(section.labelledby).toBe(`${section.id} ${section.header}`);
+    const rows = await ev(() => [...window.__kit.box().querySelectorAll('[data-ui-part="item"]')].map((el) => [el.getAttribute('data-ui-key'), el.getAttribute('aria-level'), el.getAttribute('aria-posinset'), el.getAttribute('aria-setsize')]));
+    expect(rows).toEqual([
+        ['alpha', '1', '1', '2'],
+        ['beta', '1', '2', '2'],
+        ['gamma', '1', '1', '1'],
+    ]);
+});
+
+test('TREE-001 aria-selected is written only on rows that can be selected', async () => {
+    await mount(tree('selection-mode="multiple"', { guide: ' data-ui-disabled' }), { options: { defaultExpandedKeys: ['docs'], defaultSelectedKeys: ['readme'] } });
+    const states = await ev(() => ['docs', 'readme', 'guide', 'src', 'notes'].map((key) => [key, document.querySelector(`[data-ui-key="${key}"]`).getAttribute('aria-selected')]));
+    expect(states).toEqual([
+        ['docs', 'false'],
+        ['readme', 'true'],
+        ['guide', null],
+        ['src', 'false'],
+        ['notes', 'false'],
+    ]);
+});
+
+test('TREE-001 the toggle is named Expand or Collapse in the locale, and labelled by its row', async () => {
+    await mount(tree('lang="en-US"', { docsInner: TOGGLE_BUTTON }));
+    const before = await ev(() => {
+        const toggle = document.querySelector('[data-ui-key="docs"] [data-ui-part="toggle"]');
+        const row = document.querySelector('[data-ui-key="docs"]');
+        return { label: toggle.getAttribute('aria-label'), labelledby: toggle.getAttribute('aria-labelledby'), toggleId: toggle.id, rowId: row.id };
+    });
+    expect(before.label).toBe('Expand');
+    expect(before.labelledby).toBe(`${before.toggleId} ${before.rowId}`);
+    await pointerPress(page(), toggleOf('docs'));
+    expect(await ev(() => document.querySelector('[data-ui-key="docs"] [data-ui-part="toggle"]').getAttribute('aria-label'))).toBe('Collapse');
+});
+
+test('TREE-001 the toggle name follows the tree language (de-DE)', async () => {
+    await mount(tree('lang="de-DE"', { docsInner: TOGGLE_BUTTON }));
+    expect(await ev(() => document.querySelector('[data-ui-key="docs"] [data-ui-part="toggle"]').getAttribute('aria-label'))).toBe('Erweitern');
+    await pointerPress(page(), toggleOf('docs'));
+    expect(await ev(() => document.querySelector('[data-ui-key="docs"] [data-ui-part="toggle"]').getAttribute('aria-label'))).toBe('Reduzieren');
+});
+
+test('TREE-001 a toggle with a host-given name keeps that name', async () => {
+    await mount(tree('lang="en-US"', { docsInner: ' <button type="button" data-ui-part="toggle" aria-label="Open the docs folder">+</button>' }));
+    expect(await ev(() => document.querySelector('[data-ui-key="docs"] [data-ui-part="toggle"]').getAttribute('aria-label'))).toBe('Open the docs folder');
+    expect(await ev(() => document.querySelector('[data-ui-key="docs"] [data-ui-part="toggle"]').getAttribute('aria-labelledby'))).toBeNull();
+});
+
 // ---------------------------------------------------------------------------
-// TREE-002 Visible-only navigation, Home and End, expand and collapse, RTL
+// TREE-002 Visible-only navigation, Home and End, arrow mode, tab stop, RTL, typeahead
 // ---------------------------------------------------------------------------
 test('TREE-002 Down and Up visit visible rows only, without wrapping', async () => {
     await mount(tree());
@@ -247,8 +320,58 @@ test('TREE-002 a printable key moves focus to the next visible row that starts w
     expect(await active()).toBe('notes');
 });
 
+test('TREE-002 an empty tree is itself a tab stop', async () => {
+    await mount('<ui-tree aria-label="Empty"></ui-tree>');
+    expect(await treeAttr('tabindex')).toBe('0');
+});
+
+test('TREE-002 with rows present, the tree yields its tab stop to the roving row', async () => {
+    await mount(tree());
+    expect(await treeAttr('tabindex')).toBe('-1');
+    await focusItem('src');
+    expect(await treeAttr('tabindex')).toBe('-1');
+    expect(await tabStops()).toEqual(['src']);
+});
+
+test('TREE-002 Up and Down from an embedded control move to the next row', async () => {
+    await mount(tree('', { docsInner: BUTTON('Open') }), { options: { defaultExpandedKeys: ['docs'] } });
+    await page().locator('#fixture [data-ui-key="docs"] button').focus();
+    await press('ArrowDown');
+    expect(await active()).toBe('readme');
+    await press('ArrowUp');
+    expect(await active()).toBe('docs');
+});
+
+test('TREE-002 Home and End from an embedded control move to the first and last rows', async () => {
+    await mount(tree('', { notesInner: BUTTON('Share') }));
+    await page().locator('#fixture [data-ui-key="notes"] button').focus();
+    await press('Home');
+    expect(await active()).toBe('docs');
+    await page().locator('#fixture [data-ui-key="docs"]').focus();
+    await press('End');
+    expect(await active()).toBe('notes');
+});
+
+test('TREE-002 tab mode leaves the keys of an embedded control to the control', async () => {
+    await mount(tree('keyboard-navigation-behavior="tab"', { docsInner: BUTTON('Open') }), { options: { defaultExpandedKeys: ['docs'] } });
+    await page().locator('#fixture [data-ui-key="docs"] button').focus();
+    await press('ArrowDown');
+    expect(await active()).toBe('button');
+    // The row's own keys still move between rows in tab mode.
+    await focusItem('src');
+    await press('ArrowDown');
+    expect(await active()).toBe('notes');
+});
+
+test('TREE-002 Right on an expanded branch enters its first child, not its toggle', async () => {
+    await mount(tree('', { docsInner: TOGGLE_BUTTON }), { options: { defaultExpandedKeys: ['docs'] } });
+    await focusItem('docs');
+    await press('ArrowRight');
+    expect(await active()).toBe('readme');
+});
+
 // ---------------------------------------------------------------------------
-// TREE-003 Selection modes, controlled refusal, and independence from expansion
+// TREE-003 Selection: modes, presses, Shift, Mod+A, Escape, replace on focus
 // ---------------------------------------------------------------------------
 for (const mode of ['single', 'multiple']) {
     test(`TREE-003 ${mode} selection selects and deselects by pointer`, async () => {
@@ -330,6 +453,93 @@ for (const [name, attrs, expected] of [
         expect(await selectedKeys()).toEqual(expected.length ? [] : ['notes']);
     });
 }
+
+test('TREE-003 Shift-click selects the range from the anchor in collection order', async () => {
+    await mount(tree('selection-mode="multiple"'), { options: { defaultExpandedKeys: ['docs', 'src', 'lib'] } });
+    await clickItem('readme');
+    await page().keyboard.down('Shift');
+    await clickItem('util');
+    await page().keyboard.up('Shift');
+    expect(await selectedKeys()).toEqual(['readme', 'guide', 'src', 'index', 'lib', 'util']);
+    expect((await selectionRequests()).at(-1)).toEqual({ value: ['readme', 'guide', 'src', 'index', 'lib', 'util'], reason: 'pointer' });
+});
+
+test('TREE-003 Shift and an arrow key extend the selection while focus moves', async () => {
+    await mount(tree('selection-mode="multiple"'), { options: { defaultExpandedKeys: ['docs'] } });
+    await clickItem('readme');
+    await page().keyboard.down('Shift');
+    await press('ArrowDown');
+    await press('ArrowDown');
+    await page().keyboard.up('Shift');
+    expect(await active()).toBe('src');
+    expect(await selectedKeys()).toEqual(['readme', 'guide', 'src']);
+});
+
+test('TREE-003 Mod+A selects every visible selectable row, and not a disabled or hidden row', async () => {
+    await mount(tree('selection-mode="multiple"', { guide: ' data-ui-disabled' }), { options: { defaultExpandedKeys: ['docs'] } });
+    await focusItem('readme');
+    await page().keyboard.press(`${await controlKey()}+a`);
+    expect(await selectedKeys()).toEqual(['docs', 'readme', 'src', 'notes']);
+    expect(await selectionRequests()).toEqual([{ value: ['docs', 'readme', 'src', 'notes'], reason: 'keyboard' }]);
+});
+
+for (const mode of ['none', 'single']) {
+    test(`TREE-003 Mod+A does nothing when selection mode is ${mode}`, async () => {
+        await mount(tree(`selection-mode="${mode}"`));
+        await focusItem('docs');
+        await page().keyboard.press(`${await controlKey()}+a`);
+        expect(await selectedKeys()).toEqual([]);
+        expect(await selectionRequests()).toEqual([]);
+    });
+}
+
+test('TREE-003 with replace behaviour, a keyboard move selects the row it lands on', async () => {
+    await mount(tree('selection-mode="multiple" selection-behavior="replace"'), { options: { defaultExpandedKeys: ['docs'] } });
+    await focusItem('docs');
+    await press('ArrowDown');
+    expect(await selectedKeys()).toEqual(['readme']);
+    expect(await selectionRequests()).toEqual([{ value: ['readme'], reason: 'keyboard' }]);
+    await press('ArrowDown');
+    expect(await selectedKeys()).toEqual(['guide']);
+});
+
+test('TREE-003 with replace behaviour, a move with the non-contiguous modifier keeps the selection', async () => {
+    await mount(tree('selection-mode="multiple" selection-behavior="replace"'), { options: { defaultExpandedKeys: ['docs'] } });
+    await focusItem('readme');
+    await press('ArrowDown');
+    expect(await selectedKeys()).toEqual(['guide']);
+    await page().keyboard.press(`${await nonContiguousKey()}+ArrowDown`);
+    expect(await active()).toBe('src');
+    expect(await selectedKeys()).toEqual(['guide']);
+});
+
+test('TREE-003 with replace behaviour, entering the tree from outside selects the row entered', async () => {
+    await mount(`<button id="before" type="button">Before</button>${tree('selection-mode="multiple" selection-behavior="replace"')}`, { options: { defaultSelectedKeys: ['notes'] } });
+    await ev(() => window.__kit.box().focusKey('src'));
+    await ev(() => document.getElementById('before').focus());
+    await page().keyboard.press('Tab');
+    expect(await active()).toBe('src');
+    expect(await selectedKeys()).toEqual(['src']);
+    expect(await selectionRequests()).toEqual([{ value: ['src'], reason: 'keyboard' }]);
+});
+
+test('TREE-003 Space selects and never performs the action, and Enter performs it', async () => {
+    await mount(tree('actions selection-mode="multiple"'));
+    await focusItem('notes');
+    await press('Enter');
+    expect(await actions()).toEqual([{ key: 'notes', reason: 'keyboard' }]);
+    expect(await selectedKeys()).toEqual([]);
+    await press(' ');
+    expect(await selectedKeys()).toEqual(['notes']);
+    expect(await actions()).toEqual([{ key: 'notes', reason: 'keyboard' }]);
+});
+
+test('TREE-003 a double click performs the secondary action in replace mode', async () => {
+    await mount(tree('actions selection-mode="multiple" selection-behavior="replace"'));
+    await item('notes').dblclick();
+    expect(await selectionRequests()).toEqual([{ value: ['notes'], reason: 'pointer' }]);
+    expect(await actions()).toEqual([{ key: 'notes', reason: 'double-click' }]);
+});
 
 // ---------------------------------------------------------------------------
 // TREE-004 Collapse with focus inside recovers focus; hidden selection is kept
@@ -429,8 +639,17 @@ test('TREE-006 a disabled branch neither selects nor expands under disabled-beha
     expect(await attr('src', 'aria-expanded')).toBe('false');
 });
 
+test('TREE-006 a disabled row has no tab stop and a press on it does not move focus', async () => {
+    await mount(tree('selection-mode="single"', { guide: ' data-ui-disabled' }), { options: { defaultExpandedKeys: ['docs'] } });
+    expect(await attr('guide', 'tabindex')).toBeNull();
+    await focusItem('readme');
+    await pointerPress(page(), item('guide'));
+    expect(await active()).toBe('readme');
+    expect(await selectionRequests()).toEqual([]);
+});
+
 // ---------------------------------------------------------------------------
-// TREE-007 Embedded controls and toggle parts do not double-activate
+// TREE-007 Embedded controls, child focus mode, the toggle part and actions
 // ---------------------------------------------------------------------------
 test('TREE-007 an embedded button keeps its clicks and keys and does not select its row', async () => {
     await mount(tree('selection-mode="single"', { notesInner: ' <button type="button" data-ui-part="share">Share</button>' }), {
@@ -444,6 +663,27 @@ test('TREE-007 an embedded button keeps its clicks and keys and does not select 
     expect(await active()).toBe('button');
 });
 
+test('TREE-007 Right and Left move across the embedded controls of a row, and return to the row', async () => {
+    await mount(tree('', { notesInner: BUTTON('Share') + BUTTON('Delete') }));
+    await focusItem('notes');
+    await press('ArrowRight');
+    expect(await activeText()).toBe('Share');
+    await press('ArrowRight');
+    expect(await activeText()).toBe('Delete');
+    await press('ArrowRight');
+    expect(await active()).toBe('notes');
+    // From the row, Left goes to the last control: the ring wraps at the start, as the source does.
+    await press('ArrowLeft');
+    expect(await activeText()).toBe('Delete');
+});
+
+test('TREE-007 a row in child focus mode focuses its first tabbable child', async () => {
+    await mount(tree('selection-mode="single"', { notes: ' data-ui-focus-mode="child"', notesInner: BUTTON('Share') }));
+    await focusItem('notes');
+    expect(await active()).toBe('button');
+    expect(await activeText()).toBe('Share');
+});
+
 test('TREE-007 the toggle part expands its branch without selecting it', async () => {
     await mount(tree('selection-mode="single"', { docsInner: ' <button type="button" data-ui-part="toggle">+</button>' }));
     await pointerPress(page(), toggleOf('docs'));
@@ -453,17 +693,42 @@ test('TREE-007 the toggle part expands its branch without selecting it', async (
     expect(await visibleKeys()).toContain('readme');
 });
 
-test('TREE-007 actions fire once per activation and selection still applies', async () => {
+test('TREE-007 a press on the toggle does not move focus', async () => {
+    await mount(tree('selection-mode="single"', { docsInner: TOGGLE_BUTTON }));
+    await focusItem('src');
+    await pointerPress(page(), toggleOf('docs'));
+    expect(await expansionRequests()).toEqual([{ value: ['docs'], key: 'docs', reason: 'pointer' }]);
+    expect(await active()).toBe('src');
+});
+
+test('TREE-007 Enter on the focused toggle expands its branch from the keyboard', async () => {
+    await mount(tree('', { docsInner: TOGGLE_BUTTON }));
+    await page().locator('#fixture [data-ui-key="docs"] [data-ui-part="toggle"]').focus();
+    await press('Enter');
+    expect(await expansionRequests()).toEqual([{ value: ['docs'], key: 'docs', reason: 'keyboard' }]);
+});
+
+test('TREE-007 a primary action fires on click while nothing is selected, and does not select', async () => {
     await mount(tree('actions selection-mode="single"'));
     await clickItem('notes');
     expect(await actions()).toEqual([{ key: 'notes', reason: 'pointer' }]);
+    expect(await selectionRequests()).toEqual([]);
+    expect(await selectedKeys()).toEqual([]);
+});
+
+test('TREE-007 once something is selected, a click selects and does not act', async () => {
+    await mount(tree('actions selection-mode="single"'), { options: { defaultSelectedKeys: ['docs'] } });
+    await clickItem('notes');
     expect(await selectedKeys()).toEqual(['notes']);
+    expect(await actions()).toEqual([]);
+});
+
+test('TREE-007 Enter performs the primary action on key release and selects nothing while the selection is empty', async () => {
+    await mount(tree('actions selection-mode="single"'));
     await focusItem('src');
     await press('Enter');
-    expect(await actions()).toEqual([
-        { key: 'notes', reason: 'pointer' },
-        { key: 'src', reason: 'keyboard' },
-    ]);
+    expect(await actions()).toEqual([{ key: 'src', reason: 'keyboard' }]);
+    expect(await selectedKeys()).toEqual([]);
 });
 
 // ---------------------------------------------------------------------------
@@ -534,6 +799,13 @@ test('TREE-010 removing the branch that holds focus repairs focus and keeps the 
     await focusItem('docs');
     await press('ArrowDown');
     expect(await active()).toBe('notes');
+});
+
+test('TREE-010 removing the focused row moves the roving stop to the first selected row when one is visible', async () => {
+    await mount(tree('selection-mode="multiple"'), { options: { defaultExpandedKeys: ['docs'], defaultSelectedKeys: ['notes'] } });
+    await focusItem('readme');
+    await ev(() => document.querySelector('#fixture [data-ui-key="readme"]').remove());
+    expect(await tabStops()).toEqual(['notes']);
 });
 
 // ---------------------------------------------------------------------------

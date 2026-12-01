@@ -4,57 +4,72 @@
   "attemptId": "tree-1",
   "baseCommit": "a76006cc6aacac37c05d0db92b29a65d8633c63f",
   "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
-  "status": "partial: interaction core implemented and proved in three engines; drag reparenting, virtualised rendering and section parts not built",
-  "contract": "packages/design-system/docs/implementation/contracts/tree.md (revision 1, worker draft)",
+  "status": "partial: pass 1 built and proved in three engines (70 cases); drag reparenting (TREE-009) and virtualised rendering (TREE-011) not started",
+  "contract": "packages/design-system/docs/implementation/contracts/tree.md (revision 2, pass 1 built)",
   "changedPaths": [
-    "packages/design-system/src/behaviours/tree/index.ts (rewritten on the shared services; legacy tree.spec.tsx removed)",
-    "packages/design-system/src/elements/tree.ts (rewritten on UiElement; no legacy imports)",
-    "packages/design-system/src/react/tree.tsx (bounded compatibility: data-ui-value to data-ui-key)",
-    "packages/design-system/tests/browser/tree.spec.js (new)",
-    "packages/design-system/docs/components/tree.md (new)",
-    "packages/design-system/docs/implementation/contracts/tree.md (new)",
-    "packages/design-system/docs/implementation/reports/tree.json (new)"
+    "packages/design-system/src/behaviours/tree/index.ts (rewritten as one defineMachine owner, grid-list pattern)",
+    "packages/design-system/src/behaviours/tree/model.ts (new: pure structure, visibility, focus rules and the shared-rule adapter)",
+    "packages/design-system/src/behaviours/tree/types.ts (new: public types, moved from index.ts; adds keyboardNavigationBehavior and the double-click action reason)",
+    "packages/design-system/src/behaviours/tree/strings.ts (new: expand and collapse names for the 34 locales of the pinned release)",
+    "packages/design-system/src/elements/tree.ts (adds keyboard-navigation-behavior and data-ui-focus-mode observation)",
+    "packages/design-system/tests/browser/tree.spec.js (70 cases: revision 2 press, selection, section, name and focus rules)",
+    "packages/design-system/docs/components/tree.md (rewritten for the built behaviour)",
+    "packages/design-system/docs/implementation/contracts/tree.md (revision 2, pass 1 built)",
+    "packages/design-system/docs/implementation/reports/tree.json (updated)"
+  ],
+  "unchangedPaths": [
+    "packages/design-system/src/react/tree.tsx (no edit: the exports it uses are unchanged)",
+    "packages/design-system/src/internal/* (no shared file changed)"
   ],
   "verification": {
     "typecheck": "npx tsc -p tsconfig.json --noEmit: exit 0",
-    "lint": "npx biome check --error-on-warnings --no-errors-on-unmatched on the four tree paths: exit 0",
+    "lint": "npx biome check --error-on-warnings --no-errors-on-unmatched on src/behaviours/tree/, src/elements/tree.ts, src/react/tree.tsx and tests/browser/tree.spec.js: exit 0",
     "build": "npm run build:browser: exit 0",
+    "registration": "npm run check:registration: exit 0",
+    "suite": "npm run check:suite: exit 1, because only the tree spec was run and other families' requirements report missing; no TREE line is reported",
     "browser": {
-      "chromium": "41 passed, 0 failed",
-      "firefox": "41 passed, 0 failed",
-      "webkit": "41 passed, 0 failed"
+      "chromium": "70 passed, 0 failed",
+      "firefox": "70 passed, 0 failed",
+      "webkit": "70 passed, 0 failed"
     },
-    "level": "local browser integration against the built element and behaviour in real engines with trusted Playwright keyboard and mouse input; no deployed environment",
-    "mocked": "none of the tree's own code; the host's lazy children are simulated by the spec inserting DOM"
+    "level": "local browser integration against the built element and behaviour in real engines, with trusted Playwright keyboard and mouse input; no deployed environment",
+    "mocked": "none of the tree's own code; the host's lazy children are simulated by the spec inserting DOM; no touch input is sent"
   },
   "requirements": [
-    { "id": "TREE-001", "status": "covered", "cases": 3 },
-    { "id": "TREE-002", "status": "covered", "cases": 6 },
-    { "id": "TREE-003", "status": "covered", "cases": 9 },
+    { "id": "TREE-001", "status": "covered", "cases": 8 },
+    { "id": "TREE-002", "status": "covered", "cases": 12 },
+    { "id": "TREE-003", "status": "covered", "cases": 19 },
     { "id": "TREE-004", "status": "covered", "cases": 2 },
     { "id": "TREE-005", "status": "covered", "cases": 3 },
-    { "id": "TREE-006", "status": "covered", "cases": 3 },
-    { "id": "TREE-007", "status": "covered", "cases": 3 },
+    { "id": "TREE-006", "status": "covered", "cases": 4 },
+    { "id": "TREE-007", "status": "covered", "cases": 9 },
     { "id": "TREE-008", "status": "covered", "cases": 2 },
-    { "id": "TREE-009", "status": "not built", "cases": 0, "reason": "drag reparenting needs drop-zone; orchestrator decision" },
-    { "id": "TREE-010", "status": "covered", "cases": 2 },
-    { "id": "TREE-011", "status": "not built", "cases": 0, "reason": "virtualised rendering needs virtualizer composition; orchestrator decision" },
+    { "id": "TREE-009", "status": "not built", "cases": 0, "reason": "drag reparenting needs drop-zone; pass 2, orchestrator decision" },
+    { "id": "TREE-010", "status": "covered", "cases": 3 },
+    { "id": "TREE-011", "status": "not built", "cases": 0, "reason": "virtualised rendering needs virtualizer composition; pass 3, orchestrator decision" },
     { "id": "TREE-012", "status": "covered", "cases": 3 },
     { "id": "TREE-013", "status": "covered", "cases": 2 },
     { "id": "TREE-014", "status": "covered", "cases": 2 },
     { "id": "TREE-015", "status": "covered", "cases": 1 }
   ],
-  "matrixTotal": 41,
+  "matrixTotal": 70,
   "virtualizerRowsCovered": [],
   "decisionsForOrchestrator": [
-    "Accept the deviation from defineMachine: the controller uses guarded functions (contract decision 25).",
-    "Decide the scope of TREE-009 (drag reparenting, needs drop-zone) and TREE-011 (virtualizer composition, covers VIRTUALIZER 110, 111, 016, 010).",
-    "Confirm the host markup attributes data-ui-has-children and data-ui-owner as input markup."
+    "Accept revision 2 pass 1 as built, with the recorded differences in contract section 8.",
+    "Decide decision 32 (the TreeLoadMoreItem loader row) and whether touch long press is needed in replace mode.",
+    "Confirm the toggle is left out of the arrow ring (decision 16) and the header shape (decision 30).",
+    "Decide the scope of TREE-009 (drag reparenting, needs drop-zone) and TREE-011 (virtualizer composition, covers VIRTUALIZER 110, 111, 016 and 010).",
+    "Confirm that data-ui-has-children, data-ui-owner and data-ui-focus-mode are input markup."
   ],
   "evidenceGaps": [
-    "Enter and Space selection follows grid-list decisions; the source press path (useSelectableItem.ts) was not read in full.",
-    "Localised expand and collapse names (intl/tree) are not ported.",
-    "Right on an expanded branch enters its first child: the brief overrides the pinned source, recorded as a difference.",
-    "No npm run check at the repository root has been run for this change; only the commands listed under verification were run."
+    "No touch, pen or virtual press is sent in any browser case, so the touch branch of the press rules is not proved in any engine.",
+    "Decision 20 cites useSelectableCollection.ts 476-507, which was not re-read in this pass; the entry rule follows the contract text, which differs from grid-list (grid-list applies replace only when the focused key is null).",
+    "Typeahead in replace mode moves focus without replacing the selection, as grid-list does; the source typeahead path was not checked for this.",
+    "useGridList.ts 1-59, useSelectableCollection.ts 1-59 and ListKeyboardDelegate were not read; Up, Down and Home/End rest on the useSelectableCollection call sites.",
+    "The header is one row element named by the section, not the source's row with an inner rowheader (recorded difference, decision 30).",
+    "Page keys (decision 14) are not built; they are pass 3."
+  ],
+  "commandsNotRun": [
+    "npm run check at the repository root was not run; only the package commands listed under verification were run."
   ]
 }
