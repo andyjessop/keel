@@ -132,3 +132,8 @@ Simulated evidence is labelled in titles: `(sim-ime)` for dispatched composition
 **Not implemented:** Escape beyond decision 22; touch pointer behaviour; the 500 ms typed-forward highlight delay (RA 197-199); announcements (decision 25); the `empty` state beyond the listbox's own; real input-method composition (only dispatched events); screen readers.
 
 **Observation (settled by probe):** a `ui-listbox` element selects on Enter (probe, Chromium); the element is not defective. Decision 20 explains why the autocomplete still pins `actions`.
+
+## Orchestrator review (revision 1)
+
+- Accepted: listbox binding with input-owned virtual focus; composition held until `compositionend` (brief AUTOCOMPLETE-003 governs; the source filters during composition, RA 295-323); Left and Right keep the highlight (exact-parity gap: RA 435-441 clears `aria-activedescendant`); the highlight kept on refocus (RA 498-527); the actions pin; Escape (AUTOCOMPLETE-101, the search field's clear); no announcements (the source makes none); controlled query commits on acceptance (Keel's controlled-value rule). The generation counter was removed (the host owns stale results).
+- The menu half of AUTOCOMPLETE-008 is not built: Keel's menu has no inline, non-overlay mode. Recorded in ORCHESTRATION.md follow-ups.

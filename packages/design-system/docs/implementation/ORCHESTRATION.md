@@ -38,6 +38,7 @@ Up to five workers run at once. Test ports come from `path-map.json`; engines ru
 
 ## Follow-ups not yet done
 
+- Menu inline mode: Keel's menu exists only as an overlay, so an autocomplete cannot bind to a menu (React Aria renders Menu inline under Autocomplete). AUTOCOMPLETE-008 covers the listbox only.
 - Update the Tree, Dialog and Toast sections of `docs/contracts.md` to the new families (the legacy modules they described are removed).
 - Virtualizer TableLayout parity: `src/internal/virtual.ts` sets `allowOverflow` on table header columns, the header wrapper, body rows and body cells, which the pinned TableLayout.ts does not (table contract pass 3 review). Decide whether to align with the source (sticky body columns would then clip, as in the source) or record the difference.
 - A full verification run of the 11 integrated families (and those merged after).

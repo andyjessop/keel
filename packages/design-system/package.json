@@ -613,6 +613,16 @@
       "types": "./src/elements/sheet.ts",
       "@workspace/source": "./src/elements/sheet.ts",
       "default": "./src/elements/sheet.ts"
+    },
+    "./behaviours/autocomplete": {
+      "types": "./src/behaviours/autocomplete/index.ts",
+      "@workspace/source": "./src/behaviours/autocomplete/index.ts",
+      "default": "./src/behaviours/autocomplete/index.ts"
+    },
+    "./elements/autocomplete": {
+      "types": "./src/elements/autocomplete.ts",
+      "@workspace/source": "./src/elements/autocomplete.ts",
+      "default": "./src/elements/autocomplete.ts"
     }
   },
   "files": [
