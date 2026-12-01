@@ -441,7 +441,7 @@
     {
       "id": "D-047",
       "title": "Trusted pointer input under load",
-      "decision": "Shared helpers tests/browser/support/input.js pointerPress/pointerPressAt send real mouse input and repeat a press only when the page received no pointerdown on the target (so a component never sees two presses for one call); each repetition is a test annotation (input-redelivered). The harness warms up input after creating the file page (bringToFront and a delivered press on the persistent sentinel) because WebKit under load dropped the first input to a fresh page. Pattern taken from the button spec.",
+      "decision": "Shared helpers tests/browser/support/input.js pointerPress/pointerPressAt send real mouse input and repeat a press only when the page received no pointerdown on the target (so a component never sees two presses for one call); each repetition is a test annotation (input-redelivered). The harness warms up input after creating the file page (bringToFront and a delivered press on the persistent sentinel) because WebKit under load dropped the first input to a fresh page. Pattern taken from the button spec. Amended 2026-12-01: the default number of redelivery attempts is 8 (was 4), because WebKit lost every attempt for a few presses under host load from other processes even with one worker; a press is still redelivered only when no pointerdown reached the target, so no component sees two presses for one call.",
       "authority": "orchestrator",
       "kind": "finding",
       "affects": [
@@ -716,6 +716,19 @@
         "link",
         "breadcrumbs",
         "navigation-tree"
+      ]
+    },
+    {
+      "id": "D-072",
+      "title": "Date-field composition options for time-only fields",
+      "decision": "DateFieldOptions gains two additive, default-off options: maxGranularity?: 'hour' (mirrors useDateFieldState's maxGranularity; hides date segments, useTimeFieldState.ts L95) and formatValue?: (value) => string for the carrier and form value (default ISO). Date-field behaviour is unchanged by default; its unmodified spec passed in three engines. Time-field contract P-1; date-field contract amendment.",
+      "authority": "orchestrator",
+      "kind": "shared-service",
+      "affects": [
+        "date-field",
+        "time-field",
+        "date-picker",
+        "date-range-picker"
       ]
     }
   ]

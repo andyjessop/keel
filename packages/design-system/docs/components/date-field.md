@@ -73,6 +73,13 @@ For an HTML-only page, set `generate-parts` (or the `generateParts` option) and 
 
 Arrow up and down step a segment and wrap at its limits. Page keys step by 5 years, 2 months, 7 days, 2 hours, or 15 minutes or seconds. Home and End go to the minimum and maximum. Typing digits fills the segment and moves on when it cannot take another digit. Backspace and Delete remove a digit. Tab and Shift+Tab move between segments. Enter does not submit the form from a segment.
 
+## Composition options
+
+Two options exist for families that build on this field. A plain `<ui-date-field>` never sets them, so its behaviour is unchanged.
+
+- `maxGranularity: 'hour'` starts the segment list at hour, so no era, year, month or day segment is shown. The value description reads as a time, and the value summary text has no date in it. The source's `useDateFieldState` takes the same option (`useTimeFieldState.ts` L95). Only `'hour'` is accepted; any other value throws a `TypeError`. `ui-time-field` sets it.
+- `formatValue(value)` writes the hidden input and the form value. Its default is the ISO string, which is what this field submits above. A composing family may pass its own encoding. `ui-time-field` passes the clock time only (`09:05:00`), as the source's `useTimeField` does (`useDateField.ts` L255). Validation reads the accepted value directly when this option is set, because a time-only string cannot be parsed back into a date.
+
 ## Migration notes
 
 - The segments are native text inputs with `role="spinbutton"`, not `contenteditable` spans. The source uses spans, so the DOM differs although the behaviour is the same.

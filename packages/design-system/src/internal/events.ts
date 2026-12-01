@@ -56,6 +56,13 @@ export const UI_EVENTS = {
     'ui-value-commit': { cancelable: false },
     /** Cancelable notice that Enter asked to submit. Cancelling means the host handled it, so the key is consumed and the native submit does not run. `{value, originalEvent}` */
     'ui-submit-request': { cancelable: true },
+    /**
+     * Cancelable request to navigate client-side after an enabled link activation that the native anchor would navigate
+     * (same origin, no target other than `_self`, no download, no modifier key). `{href, target, reason, originalEvent}`:
+     * `href` is the link's `href` attribute, `target` its `target` attribute or null, and `reason` is `'press'`.
+     * Cancelling prevents the native navigation, so the host navigates itself (in a Keel app, by dispatching a router action).
+     */
+    'ui-navigate-request': { cancelable: true },
 } as const satisfies Record<string, { cancelable: boolean }>;
 
 export type UiEventName = keyof typeof UI_EVENTS;
