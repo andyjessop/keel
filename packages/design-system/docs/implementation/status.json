@@ -607,12 +607,12 @@
       "implementationBase": "b2da0f8"
     },
     "meter": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "meter-1",
       "contractSha256": null,
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [],
       "allowedPaths": [],
       "resultCommit": null,
