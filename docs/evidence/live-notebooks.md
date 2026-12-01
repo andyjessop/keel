@@ -67,3 +67,16 @@ What changed, and a correction. The default view named no notebook, so it never 
 Checks: `npm run check` exit 0 at `82baeda`.
 
 Still not observed: a deployed environment, real Durable Object eviction, a lost notification, Firefox and WebKit. One rough edge seen while writing the tests and not fixed: when a first load is refused with a 403 close before the router has committed the route (instant in a Node test, not in a browser), the app does not re-check the notebook list.
+
+## Independent check by the orchestrating agent
+
+Run on 1 December 2026 at `497d3d0` against a fresh local Worker (`wrangler dev --local --port 0`, built client at one origin). The owner used the in-app browser on plain `/notes`; the member Mel used curl for HTTP and a Node `WebSocket` with her own session cookie for the live socket.
+
+| Step | Observed |
+| --- | --- |
+| Owner shares the personal notebook with Mel (HTTP) | `200`, `membersRevision` 1; owner's page showed "Live: notebook revision 1" and Mel in the member list |
+| Mel creates "From Mel" in the owner's notebook (HTTP) | Owner's rendered list showed "From Mel" and revision 2 with no reload (a page marker survived, URL still `/notes`) |
+| Mel's socket opens | One snapshot at r2 containing "From Mel" |
+| Owner clicks "Remove Mel" | Owner's page moved to r3 and Mel left the member list; Mel's socket closed `4003 access revoked` with no frame after r2 |
+| Owner creates "After removal" | Owner's page showed it live at r4; Mel received nothing |
+| Mel reconnects; reads the notebook and her own earlier note over HTTP | Socket closed `4003 no access` without a frame; both reads `404 not_found` |
