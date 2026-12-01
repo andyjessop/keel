@@ -327,12 +327,12 @@
       "phase": "verified"
     },
     "date-picker": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "date-picker-1",
       "contractSha256": null,
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "calendar",
         "date-field",
