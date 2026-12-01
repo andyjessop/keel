@@ -1,0 +1,66 @@
+# Autocomplete
+
+`ui-autocomplete` binds a text input to a collection that stays on the page. As the user types, the collection is filtered in place, and the highlight moves through the visible items while focus stays in the input. The input owns the query. The collection owns selection and actions, because it is a ListBox underneath. Nothing here fetches data or chooses a value for the host.
+
+The markup is an input and a collection, both marked with parts:
+
+```html
+<ui-autocomplete id="fruit">
+  <input data-ui-part="input" aria-label="Search fruit">
+  <div data-ui-part="collection" aria-label="Fruit">
+    <div data-ui-part="item" data-ui-key="apple">Apple</div>
+    <div data-ui-part="item" data-ui-key="apricot">Apricot</div>
+    <div data-ui-part="item" data-ui-key="banana">Banana</div>
+  </div>
+</ui-autocomplete>
+```
+
+The element has no root role. The collection gets `role="listbox"` from the ListBox behaviour, and the input gets `aria-autocomplete`, `aria-controls` and, while an item is highlighted, `aria-activedescendant`.
+
+## Setting it up
+
+Options are JavaScript properties. The attributes cover the scalar cases only.
+
+```js
+const el = document.querySelector('#fruit');
+el.options = {
+  defaultInputValue: '',
+  filter: (textValue, inputValue) => textValue.toLowerCase().includes(inputValue.toLowerCase()),
+  collection: { selectionMode: 'single' },
+};
+```
+
+| Option | Attribute | Meaning |
+| --- | --- | --- |
+| `defaultInputValue` | `default-input-value` | The starting query (uncontrolled). |
+| `inputValue` | none | The query, controlled by the host. Its presence fixes the mode for the attachment. |
+| `filter(textValue, inputValue, element)` | none | Keeps an item when it returns true. Without a filter nothing is hidden. |
+| `disableAutoFocusFirst` | `disable-auto-focus-first` | After typing forward, leave nothing highlighted. Default false. |
+| `disableVirtualFocus` | `disable-virtual-focus` | Stop moving the highlight through the input. The collection becomes directly tabbable. Default false. |
+| `collection` | none | Options for the ListBox: selection mode, actions, disabled keys and so on. |
+
+`containsFilter(locale)` is exported from `behaviours/autocomplete` for a filter that ignores case and accents. The caller passes the locale, so the collation rule is never implicit.
+
+## Keys and focus
+
+With virtual focus, typing and arrow keys stay in the input. Down and Up move the highlight, Home and End go to the first and last item, and Page Up and Page Down move by a page. Enter activates the highlighted item (the collection decides whether that is a selection or an action). With nothing highlighted, Enter is the field's own key. Left and right move the caret and release the highlight.
+
+Typing forward highlights the first visible item unless `disableAutoFocusFirst` is set. Deleting text, or undoing or redoing, releases the highlight. Focus leaving the input releases it too. Pressing the mouse on the input releases it without moving focus.
+
+With `disableVirtualFocus`, the input never sets `aria-activedescendant`. Tab moves into the collection, which then handles its own keys.
+
+## Composition
+
+While an input method is composing, the query does not change. Filtering, requests and highlight changes wait until composition ends. The end of composition is one request and one filter pass. A trailing `input` event that repeats the same text does nothing.
+
+## Events and state
+
+`ui-input-request` is cancelable. Its detail is `{value, reason, inputType, originalEvent?}`, where `reason` is `input` or `composition`. Calling `preventDefault()` refuses the change: the input goes back to the accepted query, and the collection stays as it was.
+
+Two read-only properties report the state. `inputValue` is the accepted query. `generation` increases each time the accepted query changes, so a host that fetches results can tag each request with the generation it was made under and discard any answer whose generation is no longer current. The autocomplete never takes the query from the results it is given.
+
+Actions and selections are the collection's own. A ListBox `ui-action` is dispatched on the item, as it is for a bare listbox, and only when actions are on. Actions are on when `collection.actions` is true, or when `collection.onAction` is supplied, as in the ListBox model.
+
+## Verification
+
+`tests/browser/autocomplete.spec.js` has 41 cases covering the 14 requirements. They pass in Chromium, Firefox and WebKit. Composition is simulated with dispatched events, so no real input method has run. Pointer presses on the input use the shared `pointerPress` helper.
