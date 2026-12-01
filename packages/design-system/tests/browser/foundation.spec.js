@@ -4,6 +4,7 @@
 // support (src/testing/foundation-probe.ts) and is not shipped.
 import { expect, test } from "@playwright/test";
 import { componentFile } from "./support/component-file.js";
+import { pointerPress } from "./support/input.js";
 import { expectReleased, lateCallbacks, readResources } from "./support/diagnostics.js";
 
 const PROBE = "/build/testing/foundation-probe.js";
@@ -1268,4 +1269,53 @@ test("FOUNDATION-050 the text-field view ignores typed keystrokes but keeps Tab 
     });
   }
   await expectReleased(page);
+});
+
+test("FOUNDATION-051 press: a keyboard activation after a long press is not suppressed, the click window closes 100 ms after release, and destroy cancels the timer", async () => {
+  await suite.mount(pressMarkup);
+  const page = suite.page;
+  await pressFixture(page);
+  await page.evaluate(() => {
+    window.__press.handle.update({
+      onPhase: (d) => window.__press.log.push(`${d.phase}:${d.pointerType}`),
+      onActivate: (d) => window.__press.log.push(`activate:${d.pointerType}`),
+      longPress: { threshold: 500, onLongPress: () => window.__press.log.push("long") },
+    });
+    document.getElementById("press-form").addEventListener("submit", (e) => e.preventDefault());
+  });
+  const button = page.getByRole("button", { name: "Press me" });
+  const timers = async () => (await readResources(page)).totals.timers;
+  const base = await timers();
+  const activations = async () => (await page.evaluate(() => window.__press.log)).filter((e) => e.startsWith("activate"));
+
+  // A long press, released: the click that the release produces is suppressed (source parity).
+  await pointerPress(page, button, { release: false });
+  await suite.advance(500);
+  await page.mouse.up();
+  expect(await activations()).toEqual([]);
+  expect(await page.evaluate(() => window.__press.log.filter((e) => e === "long").length)).toBe(1);
+  // The click window is one pending timer on the press scope.
+  expect(await timers()).toBe(base + 1);
+
+  // Within the window, a keyboard activation is not the long press's click: it activates.
+  await button.focus();
+  await page.keyboard.press("Enter");
+  expect(await activations()).toEqual(["activate:keyboard"]);
+
+  // A second long press; once 100 ms have passed since its release, a virtual activation is not suppressed.
+  await pointerPress(page, button, { release: false });
+  await suite.advance(500);
+  await page.mouse.up();
+  await suite.advance(100);
+  expect(await timers()).toBe(base);
+  await page.evaluate(() => document.getElementById("target").click());
+  expect(await activations()).toEqual(["activate:keyboard", "activate:virtual"]);
+
+  // A third long press, released, and the press is destroyed before the window closes: the timer is cancelled.
+  await pointerPress(page, button, { release: false });
+  await suite.advance(500);
+  await page.mouse.up();
+  expect(await timers()).toBe(base + 1);
+  await page.evaluate(() => document.getElementById("press-root").dispatchEvent(new Event("remove-press")));
+  expect(await timers()).toBe(base);
 });

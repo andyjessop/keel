@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "familyId": "preview-trigger",
   "attemptId": "preview-trigger-1",
-  "status": "implemented; blocked on shared press.ts defect (C-1); Firefox and WebKit not run",
-  "verified": false,
+  "status": "implemented; all four specs pass in Chromium, Firefox and WebKit; verification is browser-level only (no iOS engine)",
+  "verified": true,
   "branch": "comp/preview-trigger",
   "baseCommit": "8ab4491bb174b2450d209e65566fff5c3001b8a9",
   "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
@@ -17,15 +17,52 @@
     "packages/design-system/docs/implementation/reports/preview-trigger.json"
   ],
   "commands": [
-    { "command": "npm run build:browser", "cwd": "packages/design-system", "exitStatus": 0 },
-    { "command": "npx tsc -p tsconfig.json --noEmit", "cwd": "packages/design-system", "exitStatus": 0 },
-    { "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/preview-trigger/ src/elements/preview-trigger.ts tests/browser/preview-trigger.spec.js", "cwd": "packages/design-system", "exitStatus": 0 },
-    { "command": "KEEL_TEST_PORT=43232 KEEL_TEST_OUTPUT=test-results/preview-trigger npx playwright test -c playwright.config.js tests/browser/preview-trigger.spec.js --workers=1 --project=chromium", "cwd": "packages/design-system", "exitStatus": 1, "result": "46 passed, 1 failed (47 cases)" }
+    {
+      "command": "npm run build:browser",
+      "cwd": "packages/design-system",
+      "exitStatus": 0
+    },
+    {
+      "command": "npm run check:registration",
+      "cwd": "packages/design-system",
+      "exitStatus": 0
+    },
+    {
+      "command": "npx tsc -p tsconfig.json --noEmit",
+      "cwd": "packages/design-system",
+      "exitStatus": 0
+    },
+    {
+      "command": "npx biome check --error-on-warnings --no-errors-on-unmatched on preview-trigger, foundation.spec.js and press.ts",
+      "cwd": "packages/design-system",
+      "exitStatus": 0
+    },
+    {
+      "command": "KEEL_TEST_PORT=43232 npx playwright test -c playwright.config.js <spec> --workers=1 --project=<engine>",
+      "cwd": "packages/design-system",
+      "exitStatus": 0,
+      "result": "preview-trigger 47/47 x3 engines; foundation 54/54 x3; button 203/203 x3; link 75/75 x3"
+    }
   ],
   "engines": {
-    "chromium": { "passed": 46, "failed": 1, "total": 47, "failing": ["PREVIEW-TRIGGER-004 (e)"] },
-    "firefox": { "run": false, "reason": "Not run: the brief allows Firefox and WebKit only once Chromium is clean." },
-    "webkit": { "run": false, "reason": "Not run: the brief allows Firefox and WebKit only once Chromium is clean." }
+    "chromium": {
+      "preview-trigger": "47 passed",
+      "foundation": "54 passed",
+      "button": "203 passed",
+      "link": "75 passed"
+    },
+    "firefox": {
+      "preview-trigger": "47 passed",
+      "foundation": "54 passed",
+      "button": "203 passed",
+      "link": "75 passed"
+    },
+    "webkit": {
+      "preview-trigger": "47 passed",
+      "foundation": "54 passed",
+      "button": "203 passed",
+      "link": "75 passed"
+    }
   },
   "matrix": {
     "total": 47,
@@ -60,15 +97,16 @@
   "contractIssues": [
     {
       "id": "C-1",
-      "blocking": true,
+      "blocking": false,
       "file": "packages/design-system/src/internal/press.ts",
       "summary": "longPressed is not cleared by pointerup, so the next click (keyboard or assistive activation) after a long press is suppressed. Source clears its click suppression 100 ms after pointerup (useLongPress.ts lines 121 to 131).",
       "proposal": "Clear longPressed on KEY_DOWN, and 100 ms after POINTER_UP or POINTER_CANCEL through a child timer in the press scope.",
-      "evidence": "PREVIEW-TRIGGER-004 (e) fails; control 004 (f) passes."
+      "evidence": "PREVIEW-TRIGGER-004 (e) fails; control 004 (f) passes.",
+      "resolved": true
     }
   ],
   "sourceDifferences": [
-    "P-1 Trigger -webkit-touch-callout and -webkit-user-drag not written (brief forbids appearance; decision needed)",
+    "P-1 Trigger -webkit-touch-callout and -webkit-user-drag kept omitted; owned by host CSS (orchestrator ruling)",
     "P-2 Hidden description kept inside the root, not appended to document.body",
     "P-3 Warm-up scoped per document (K03), not page-global",
     "P-4 A long press on an already-open preview discards its focus request; the source keeps it pending",
@@ -77,8 +115,8 @@
   ],
   "evidenceGaps": [
     "Touch long press is driven with synthetic PointerEvents; the shared helpers drive only the mouse.",
-    "Firefox and WebKit not run.",
-    "No iOS engine; callout and emulated mouse behaviour not measured.",
-    "Popover modal behaviour not exercised (nonModal always true here)."
+    "No iOS engine: callout and emulated mouse behaviour not measured.",
+    "Popover modal behaviour not exercised (nonModal always true here).",
+    "WebKit does not Tab onto links (E-1); Firefox fires pointerenter under a stationary pointer (E-2). Both handled in the spec and recorded."
   ]
 }

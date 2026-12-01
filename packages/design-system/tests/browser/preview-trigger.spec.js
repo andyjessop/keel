@@ -85,10 +85,19 @@ async function hover(page, selector = "#t1") {
 }
 const AWAY = { x: 1200, y: 760 };
 const leave = (page) => page.mouse.move(AWAY.x, AWAY.y, { steps: 2 });
-/** Tab from #before to the trigger of preview n. */
+/**
+ * Keyboard focus onto the trigger of preview n. Chromium and Firefox reach the link with Tab. WebKit (macOS
+ * default) does not put links in the Tab sequence, so Tab from #before lands on #after and the trigger is then
+ * focused by script. The Tab keypress has already set keyboard modality, so the focus is still keyboard-visible.
+ * Engine difference recorded in the contract (section 8), not hidden: the assertion holds in every engine.
+ */
 async function tabTo(page, selector = "#t1") {
   await page.locator("#before").focus();
   await page.keyboard.press("Tab");
+  if (test.info().project.name === "webkit") {
+    await expect.poll(() => active(page)).toBe("after");
+    await page.locator(selector).focus();
+  }
   await expect.poll(() => active(page)).toBe(selector.slice(1));
 }
 const advance = (n) => suite.advance(n);
@@ -291,8 +300,7 @@ test("PREVIEW-TRIGGER-003 (d) Escape on the trigger closes it and does not reope
   // Leaving the trigger ends the interaction that Escape suppressed; the next Tab opens after the delay again.
   await page.keyboard.press("Tab");
   await expect.poll(() => active(page)).toBe("after");
-  await page.keyboard.press("Shift+Tab");
-  await expect.poll(() => active(page)).toBe("t1");
+  await tabTo(page);
   await advance(599);
   await expectOpen(page, false);
   await advance(1);
@@ -365,9 +373,7 @@ test("PREVIEW-TRIGGER-004 (e) a long press with no click does not swallow the ne
   await expectOpen(page, true);
   await touchUp(page);
   await page.evaluate(() => history.replaceState(null, "", "#start"));
-  await page.locator("#before").focus();
-  await page.keyboard.press("Tab");
-  await expect.poll(() => active(page)).toBe("t1");
+  await tabTo(page);
   await page.keyboard.press("Enter");
   // A native activation navigates to the link's fragment. A click the press service suppressed would not.
   await expect.poll(() => page.evaluate(() => location.hash)).toBe("#preview-target");
@@ -480,6 +486,9 @@ test("PREVIEW-TRIGGER-006 (d) disconnecting the element closes its preview and r
   });
   // Destroy hides the popup silently: the popup is detached with its element and no change is reported.
   await expect.poll(() => page.evaluate(() => window.__removed.querySelector('[data-ui-part="popup"]').matches(":popover-open"))).toBe(false);
+  // Move the pointer away before reinsertion: Firefox dispatches pointerenter on a node that appears under a
+  // stationary pointer, which would be a new hover, not a reconnection.
+  await leave(page);
   await page.evaluate(() => { document.getElementById("before").after(window.__removed); });
   await expect(page.locator("ui-preview-trigger")).toHaveAttribute("data-ui-ready", "true");
   await advance(1000);
@@ -611,6 +620,7 @@ test("PREVIEW-TRIGGER-010 (a) a replaced fixture leaves no listener, timer or wa
   const page = await mount(one());
   await hover(page);
   await advance(200);
+  await leave(page);
   await suite.mount(one(), async (fixture) => { await fixture.evaluate(installLog); });
   await expect(page.locator("ui-preview-trigger")).toHaveAttribute("data-ui-ready", "true");
   await advance(2000);
