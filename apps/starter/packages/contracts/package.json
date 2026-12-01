@@ -1,0 +1,25 @@
+{
+  "name": "@keel-starter/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser-safe Zod shapes that the starter web client and Worker share: public wire contracts only.",
+  "exports": {
+    "./problem": {
+      "types": "./src/problem/public.ts",
+      "default": "./src/problem/public.ts"
+    }
+  },
+  "scripts": {
+    "format": "biome format --write --no-errors-on-unmatched .",
+    "lint": "biome check --error-on-warnings --no-errors-on-unmatched . && keel-lint src",
+    "test": "npm run typecheck && vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@keel/lint": "*"
+  }
+}

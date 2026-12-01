@@ -1,0 +1,24 @@
+{
+  "name": "@keel-starter/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The starter Cloudflare Worker: Hono routes under /api and the built web client as static assets.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "build": "wrangler deploy --dry-run --outdir dist",
+    "format": "biome format --write --no-errors-on-unmatched .",
+    "lint": "biome check --error-on-warnings --no-errors-on-unmatched . && keel-lint src",
+    "test": "npm run typecheck && vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@keel-starter/contracts": "*",
+    "hono": "4.13.23"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261129.1",
+    "@keel/lint": "*",
+    "wrangler": "4.170.0"
+  }
+}

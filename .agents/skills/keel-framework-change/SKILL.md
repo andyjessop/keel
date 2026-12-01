@@ -7,7 +7,7 @@ description: Changes the Keel framework itself, in the Keel repository - one of 
 
 ## When to use this skill
 
-Use it when the change is to the Keel repository: a `@keel/*` package, `apps/starter`, `apps/notes`, `apps/ds-catalogue`, or the skills in `.agents/skills`. `apps/starter` and `apps/notes` are application roots, not workspaces: each holds `apps/web` (`@keel-starter/web`, `@keel-notes/web`), and the root `package.json` lists those folders explicitly. Install and run scripts from the repository root, with `-w <workspace name>`. The skills are Keel's documentation and live in the same repository, so a framework change isn't finished until the skills that describe the changed behaviour are updated in the same commit.
+Use it when the change is to the Keel repository: a `@keel/*` package, `apps/starter`, `apps/notes`, `apps/ds-catalogue`, or the skills in `.agents/skills`. `apps/starter` and `apps/notes` are application roots, not workspaces: each holds `apps/web`, `apps/worker` and `packages/contracts` (named `@keel-starter/*` and `@keel-notes/*`), and the root `package.json` lists those folders explicitly. Install and run scripts from the repository root, with `-w <workspace name>`. The skills are Keel's documentation and live in the same repository, so a framework change isn't finished until the skills that describe the changed behaviour are updated in the same commit.
 
 ## Steps
 

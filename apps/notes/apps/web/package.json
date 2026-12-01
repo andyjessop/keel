@@ -13,6 +13,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@keel-notes/contracts": "*",
     "@keel/core": "*",
     "@keel/devtools": "*",
     "@keel/ds": "*",

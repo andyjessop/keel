@@ -1,6 +1,6 @@
 # Folder structure of a Keel application
 
-A new app is a copy of `keel:apps/starter`, and `keel:apps/notes` is the same layout with two modules in it. Each is an application root, and its Keel client is the `apps/web` workspace. The folder layout below, and every `src/...` path in these skills, is relative to `apps/web`. Beside `apps/`, the application root holds `keel/` (the Keel repository as a git submodule, whose packages are npm workspaces) and `AGENTS.md`, the app's own agent instructions.
+A new app is a copy of `keel:apps/starter`, and `keel:apps/notes` is the same layout with two modules in it. Each is an application root with three workspaces: `apps/web` (the Keel client, laid out below), `apps/worker` (a Cloudflare Worker built with Hono, which serves the built client as static assets and answers `/api/*`, from one origin) and `packages/contracts` (browser-safe Zod shapes that both runtimes import, one package subpath per feature). The folder layout below, and every `src/...` path in these skills, is relative to `apps/web`. Beside `apps/` and `packages/`, the application root holds `keel/` (the Keel repository as a git submodule, whose packages are npm workspaces) and `AGENTS.md`, the app's own agent instructions.
 
 ```text
 <app>/apps/web/
