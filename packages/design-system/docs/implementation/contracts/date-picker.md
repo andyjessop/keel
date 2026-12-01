@@ -209,3 +209,8 @@ Dates and times are a bounded set of forms (calendar date, zoned date-time, date
 2. **Confirm SD-15** (`part` in the `ui-view-change` detail and `refresh({part})`). No registry change is needed.
 3. **Confirm the trigger name** (D-6, SD-1) and the descriptive text (SD-7, SD-8).
 4. **Confirm the composition shape** for `date-range-picker`: a `group` with one `field` per end, the same popover and calendar lifetime (D-12), and the same owner split (section 5).
+
+## Orchestrator review (revision 1)
+
+- Accepted: SD-10 (the source composes Popover and Dialog, not Modal; the source wins over the brief's dependency list), SD-15 (`part` in the `ui-view-change` detail and in `refresh`, a family-specific extension with no registry change), the anatomy changes in section 2, the source's "Calendar" trigger name (D-6, SD-1), SD-13 (focus returns to the trigger on an outside press, as RAC Popover's FocusScope does), SD-5 and SD-9.
+- Required before merge and done in c4a584d: controlled open state (D-19), all 34 source locales, the alternative-order run for DATE-PICKER-015, and real pointer input for the group press.

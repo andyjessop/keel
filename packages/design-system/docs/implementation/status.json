@@ -327,7 +327,7 @@
       "phase": "verified"
     },
     "date-picker": {
-      "state": "running",
+      "state": "integrated",
       "taskId": null,
       "attemptId": "date-picker-1",
       "contractSha256": null,
@@ -340,8 +340,8 @@
         "popover"
       ],
       "allowedPaths": [],
-      "resultCommit": null,
-      "integrationCommit": null,
+      "resultCommit": "c4a584d",
+      "integrationCommit": "5816bce",
       "evidence": []
     },
     "date-range-picker": {
