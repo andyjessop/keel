@@ -422,6 +422,21 @@ test("TOGGLE-BUTTON-GROUP-003 uncontrolled: refusal and throwing handlers, one c
   expect(await keysOf()).toEqual([]);
 });
 
+test("TOGGLE-BUTTON-GROUP-003 (A-R3-2) a selectionMode change made inside an item's own request waits for that item's release, then remounts every item in the new mode", async () => {
+  await mountGroupWith(ABC, { defaultSelectedKeys: ["a"], selectionMode: "single" });
+  await page().evaluate(() => {
+    const g = document.querySelector("#g");
+    g.addEventListener("ui-value-request", () => { g.options = { selectionMode: "multiple" }; });
+  });
+  await pointerPress(page(), item("b"));
+  expect(await keysOf()).toEqual(["b"]);
+  expect(await changes()).toEqual([expect.objectContaining({ value: ["b"], reason: "press" })]);
+  expect(await itemState("b")).toEqual(expect.objectContaining({ pressed: "true", checked: null, role: null, selected: true }));
+  expect(await itemState("a")).toEqual(expect.objectContaining({ pressed: "false", checked: null, role: null, selected: false }));
+  await pointerPress(page(), item("c"));
+  expect(await keysOf()).toEqual(["b", "c"]);
+});
+
 test("TOGGLE-BUTTON-GROUP-003 options: adoption of an uncontrolled group, controlled to uncontrolled refused, invalid selected keys refused, a Set copied at boundary, defaults ignored once controlled or attached, options updates emit nothing", async () => {
   await mountGroup(ABC);
   await page().evaluate(() => { document.querySelector("#g").options = { selectedKeys: ["b"] }; });

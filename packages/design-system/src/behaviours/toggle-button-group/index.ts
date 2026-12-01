@@ -17,7 +17,7 @@
 import { type CollectionItem, scanCollection, selectionDetail } from '../../internal/collection';
 import { type Controller, lifetime, type LifetimeControls, owned } from '../../internal/controller';
 import { accept, createOwner, defineMachine, ignore, type MachineOwner, reject } from '../../internal/machine';
-import { isNativeButton } from '../../internal/native-button';
+import { isClaimed, isNativeButton } from '../../internal/native-button';
 import { directionOf, type Move, moveForKey, moveIndex, projectRoving } from '../../internal/navigation';
 import { projectExtension, projectTokens } from '../../internal/state';
 import { attachToggleButton, type ToggleButtonHandle, type ToggleButtonOptions } from '../toggle-button';
@@ -284,9 +284,10 @@ type SelectionEvent =
     | { type: 'REFRESH'; nested: boolean }
     | { type: 'ITEM_REQUEST'; key: string; order: readonly string[]; originalEvent?: MouseEvent }
     | { type: 'REQUEST_RESULT'; id: number; cancelled: boolean }
+    | { type: 'REMOUNT' }
     | { type: 'DESTROY' };
 type SelectionEffect =
-    | { type: 'reconcile' }
+    | { type: 'reconcile'; retry?: boolean }
     | { type: 'dispatchRequest'; id: number; key: string; value: string[]; originalEvent?: MouseEvent }
     | { type: 'notifyChange'; value: string[] }
     | { type: 'release' };
@@ -312,6 +313,8 @@ const selectionMachine = defineMachine<SelectionState, SelectionContext, Selecti
                 return accept('ready', { ...s.context, options: o, controlled, accepted }, { type: 'reconcile' });
             },
             REFRESH: (s, e) => accept('ready', { ...s.context, nested: e.nested }, { type: 'reconcile' }),
+            // A remount that waited for a queued release. Anything still claimed now is a real conflict, so it is reported rather than retried.
+            REMOUNT: (s) => accept('ready', s.context, { type: 'reconcile', retry: true }),
             ITEM_REQUEST: (s, e) => {
                 if (s.context.proposal) return reject(s, 'request in progress');
                 if (s.context.options.disabled) return reject(s, 'disabled');
@@ -406,8 +409,13 @@ export function attachToggleButtonGroup(root: HTMLElement, initial: ToggleButton
         };
     }
 
-    /** Reconcile the item registry with the DOM and the accepted set. Runs as an effect, after a commit. */
-    function reconcile(context: SelectionContext): void {
+    /**
+     * Reconcile the item registry with the DOM and the accepted set. Runs as an effect, after a commit.
+     * Returns true when an item could not be attached yet because its native button is still claimed by
+     * a toggle whose release is queued (a mode change made inside that item's own request). That item is
+     * left out of the registry and the caller schedules a `REMOUNT`, which runs once the release is done.
+     */
+    function reconcile(context: SelectionContext, retry: boolean): boolean {
         const items = scanGroupItems(root);
         const wanted = new Map(items.map((item) => [item.element, item] as const));
         const mode = context.options.selectionMode;
@@ -418,9 +426,15 @@ export function attachToggleButtonGroup(root: HTMLElement, initial: ToggleButton
         order = items.map((item) => item.key);
         for (const item of items) syncGroupDisabled(item.element, context.options.disabled);
         const fresh = new Set<HTMLElement>();
+        let blocked = false;
         for (const item of items) {
             const element = item.element;
             if (registry.has(element)) continue;
+            if (isClaimed(element)) {
+                if (retry) throw new Error('toggle-button is still attached after its release');
+                blocked = true;
+                continue;
+            }
             const options = itemOptions(element, item.key, context.accepted.has(item.key));
             const handle = mode === 'single' ? attachToggleButtonItem(element, options) : attachToggleButton(element, options);
             registry.set(element, { key: item.key, mode, handle });
@@ -440,6 +454,7 @@ export function attachToggleButtonGroup(root: HTMLElement, initial: ToggleButton
             })),
             active: !context.nested,
         });
+        return blocked;
     }
 
     function releaseAll(): void {
@@ -454,7 +469,13 @@ export function attachToggleButtonGroup(root: HTMLElement, initial: ToggleButton
         const context = self.snapshot.context;
         switch (effect.type) {
             case 'reconcile':
-                reconcile(context);
+                // The remount is a microtask, not a synchronous call: the queued release it waits for runs only after
+                // the toggle's current drain returns, and a microtask runs after the activating event has finished.
+                if (reconcile(context, effect.retry === true)) {
+                    queueMicrotask(() => {
+                        if (self.alive) self.send({ type: 'REMOUNT' });
+                    });
+                }
                 return;
             case 'dispatchRequest': {
                 let cancelled = false;

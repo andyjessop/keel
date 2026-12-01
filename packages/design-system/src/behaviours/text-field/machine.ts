@@ -82,7 +82,7 @@ export type TextFieldEvent =
     | { type: 'REQUESTED'; id: number; cancelled: boolean }
     | { type: 'REFRESH'; dom: string; attr: ValidationBehavior | undefined }
     | { type: 'RESET'; value: string; cancelled: boolean; event: Event }
-    | { type: 'PROPOSE'; value: string; editable: boolean; reason: 'command' | 'clear' }
+    | { type: 'PROPOSE'; value: string; editable: boolean; reason: 'command' | 'clear'; dom: string }
     | { type: 'FORM_CONFIG'; behaviour: ValidationBehavior }
     | { type: 'DESTROY' };
 
@@ -276,8 +276,15 @@ export const textFieldMachine = defineMachine<TextFieldState, Ctx, TextFieldEven
             },
             PROPOSE: (s, e) => {
                 if (!e.editable) return ignored(s, 'not editable');
-                if (e.value === s.context.accepted) return ignored(s, 'no change');
-                return propose(s, e.reason, e.value, {});
+                // A native form reset changes an uncontrolled control at once, but this field observes it a task later.
+                // Until then the accepted value lags the control, so adopt the control's value before comparing or asking.
+                const adopt = !s.context.controlled && e.dom !== s.context.accepted;
+                const base: S = adopt ? { state: s.state, context: { ...s.context, accepted: e.dom } } : s;
+                if (e.value === base.context.accepted) {
+                    return adopt ? accept(s.state, base.context, { type: 'fieldRefresh' }) : ignored(s, 'no change');
+                }
+                const step = propose(base, e.reason, e.value, {});
+                return adopt ? { ...step, effects: [{ type: 'fieldRefresh' }, ...step.effects] } : step;
             },
         },
         composing: {

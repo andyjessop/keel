@@ -149,10 +149,7 @@ export function attachSearchField(root: HTMLElement, initial: SearchFieldOptions
                 if (submit(effect.event)) consume(effect.event);
                 return;
             case 'clear':
-                // A native form reset changes the control before the text field observes it (a message task later).
-                // Until then the accepted query is stale, so a clear would be judged against the wrong value.
-                // For an uncontrolled field, adopt the DOM value first; the deferred reset observation then finds nothing to do.
-                if (current.value === undefined && field && control.value !== field.value) field.refresh();
+                // The text field adopts a stale DOM value inside propose (A-R2-2 fix), so no refresh is needed here.
                 // propose is synchronous from this owner's resting state, so the request sees this clear's event.
                 pendingClearEvent = effect.originalEvent;
                 try {
