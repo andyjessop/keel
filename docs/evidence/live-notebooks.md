@@ -1,12 +1,14 @@
 # Evidence: share a notebook and recover a live connection
 
+Two sections: the first run (commit `eddfde8`) and a follow-up (commit `82baeda`) that made the owner's default view live and checked "Try again".
+
 Milestone 3 exit observation, run on 1 December 2026 against commit `eddfde8` on `keel/shared-notes`. Everything ran locally; nothing was deployed.
 
 ## Environment
 
 - Built client (`npm run build -w @keel-notes/web`) served with the API at one origin by `wrangler dev --local --ip 127.0.0.1 --port 0 --inspector-port 0 --persist-to <fresh dir>` (Wrangler 4.170.0), after `wrangler d1 migrations apply DB --local` applied both D1 migrations to empty storage. The Worker was `127.0.0.1:51135`, then restarted on the same state as `127.0.0.1:51224`.
 - Three Playwright 1.65.1 Chromium contexts, each signing up through the real sign-up page: the owner (Olive), Mel (stays a member) and Xena (is removed). A recorder script wraps `WebSocket` in each page to log every snapshot's revision and note titles and how each socket closed.
-- Real: workerd, local D1, the notebook's Durable Object with its own SQLite, Better Auth sessions, Hono routes, the Notes web client and real WebSockets. The owner opened the notebook by its id (`/notes?notebook=personal-…`), which is how a person's own notebook is watched live; the other two chose it in the switcher.
+- Real: workerd, local D1, the notebook's Durable Object with its own SQLite, Better Auth sessions, Hono routes, the Notes web client and real WebSockets. In this first run the owner opened the notebook by its id (`/notes?notebook=personal-…`) and the other two chose it in the switcher; the later section covers the owner's plain `/notes`.
 - "Offline" was Playwright's `context.setOffline`. A real drop was made with `routeWebSocket` in Mel's context, which closed the page's socket and refused every reconnect until released.
 - Not mocked: nothing in the path. Only the connection drop in (2b) is simulated.
 
@@ -46,7 +48,22 @@ A second pass of the same script through the Vite dev server (so that `keel.stat
 
 - A deployed environment, and a real Durable Object eviction. Local workerd did not evict an idle object in these runs, so the wake path that rechecks access from a socket's attachment was exercised only through a restart (which closes sockets) and through the injected cut-short revocation, not by an object hibernating with sockets attached.
 - A lost notification. If the Worker dies between a commit and telling the object, open sockets keep their last snapshot until the next change or a refresh. The outbox of the next milestone is meant to close that gap; nothing here does.
-- The owner's default view. A person's own notebook is read over HTTP unless it is selected by its id in the URL, so the owner's default `/notes` page does not update live. The owner observed here used the id URL.
-- After a first load that fails, "Try again" fetches the list but does not start live updates (RTK Query adds the cache lifecycle once per entry).
 - A real network drop. `setOffline` held frames instead of closing the socket, so the reconnect was exercised with Playwright closing the socket and refusing the retries, not by cutting the network.
 - Firefox and WebKit.
+
+## Follow-up: the default view, and Try again (commit `82baeda`)
+
+Two things this document first listed as not observed were product defects, so they were fixed and observed. Same setup: built client at one origin under `wrangler dev --local` on a fresh state directory, two Chromium contexts (the owner and Mel) driven by Playwright, real sign-up, real sockets. The owner's document carries a marker set after load, to show nothing reloaded.
+
+| Actor | Action | Expected | Observed |
+| --- | --- | --- | --- |
+| Owner | Open plain `/notes` (no notebook in the URL) | Live revision shown | `http://127.0.0.1:52768/notes` shows "Live: notebook revision 2", "Alpha". The first page came over HTTP and the socket took over |
+| Mel | Select the owner's notebook, create "From Mel" | Owner's list updates with no reload | Owner r3 "From Mel, Alpha", Mel r3 the same, owner's URL still `/notes`, marker intact |
+| Owner | First list load fails (a 500 on `GET /api/notes`, injected once); press Try again | List loads and goes live | "Something went wrong" with Try again; after it the list loads. Mel creates "After retry": owner r3 to r4, "After retry, From Mel, Alpha", marker intact, no reload |
+| Mel | Open the shared notebook while the browser refuses every socket (4 attempts); release; press Try again | List loads and goes live | Try again shown after 4 refused attempts; after it Mel r4. The owner creates "Owner late edit": Mel r4 to r5, "Owner late edit, After retry, From Mel, Alpha", no reload |
+
+What changed, and a correction. The default view named no notebook, so it never had a live path. Its first page stays on HTTP so it shows at once; the cache entry's lifecycle then asks the notebook list which notebook is mine and starts the socket. For Try again: the earlier version of this document and of the keel-live skill said a retry after a failed first load would not start live updates because RTK Query adds the cache lifecycle once per entry. That was wrong for a live first page: `cacheDataLoaded` stays pending through a failed load and resolves on the first success, so the socket starts when the retry lands. A package test (`packages/live/src/client.test.ts`) and a store test for the shared notebook passed against the unchanged code and now guard it. The case that really had no live updates was my own notebook's HTTP-first page, whose store test (`live-notebooks.store.test.ts`, "starts live updates for my own notebook once the retry succeeds") failed before the change and passes after it, together with the default-view tests.
+
+Checks: `npm run check` exit 0 at `82baeda`.
+
+Still not observed: a deployed environment, real Durable Object eviction, a lost notification, Firefox and WebKit. One rough edge seen while writing the tests and not fixed: when a first load is refused with a 403 close before the router has committed the route (instant in a Node test, not in a browser), the app does not re-check the notebook list.
