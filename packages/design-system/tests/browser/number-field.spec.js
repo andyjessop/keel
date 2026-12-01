@@ -36,8 +36,8 @@ const field = ({
   lang = "",
   label = "Quantity",
   steppers = true,
-  status = true,
   group = true,
+  status = true,
   inputAttrs = "",
 } = {}) => {
   const langAttr = lang ? `lang="${lang}"` : "";
@@ -50,6 +50,7 @@ const field = ({
         (steppers ? `<button type="button" id="${id}-inc" data-ui-part="increment">+</button>` : "") +
         `</div>`
       : `<input id="${id}" name="${id}" data-ui-part="input" ${inputAttrs}>`) +
+    (status ? `<span data-ui-part="status"></span>` : "") +
     `<span data-ui-part="error" hidden></span>`;
   const defaultAttr = initial === "" ? "" : `default-value="${initial}"`;
   return `<ui-number-field id="${id}-host" ${langAttr} ${defaultAttr} ${attrs}>${inner}</ui-number-field>`;
@@ -424,9 +425,22 @@ test("NUMBER-FIELD-009b the stepper names carry the field label", async () => {
 test("NUMBER-FIELD-009d a step announces the new value in the announcer region", async () => {
   await mount(field({ value: "1" }));
   await inc().click();
-  await expect(page().locator("#n-host [data-ui-generated=\"number-field-announcer\"]")).toHaveText("2");
+  await expect(page().locator("#n-host [data-ui-part=\"status\"]")).toHaveText("2");
   await inc().click();
-  await expect(page().locator("#n-host [data-ui-generated=\"number-field-announcer\"]")).toHaveText("3");
+  await expect(page().locator("#n-host [data-ui-part=\"status\"]")).toHaveText("3");
+});
+
+test("NUMBER-FIELD-009e without a status part nothing is announced and nothing is created", async () => {
+  await mount(field({ value: "1", status: false }));
+  const before = await host().evaluate((el) => el.querySelectorAll("*").length);
+  await inc().click();
+  await dec().click();
+  expect(await value()).toBe(1);
+  expect(await page().locator("#n-host [data-ui-part=\"status\"]").count()).toBe(0);
+  // The only generated element is the hidden submission input, which attachment creates for the name.
+  expect(await page().locator("#n-host [data-ui-generated]").getAttribute("type")).toBe("hidden");
+  expect(await page().locator("#n-host [data-ui-generated]").count()).toBe(1);
+  expect(await host().evaluate((el) => el.querySelectorAll("*").length)).toBe(before);
 });
 
 test("NUMBER-FIELD-009c one accepted increment gives one request and one change", async () => {

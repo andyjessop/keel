@@ -18,7 +18,7 @@
     {
       "command": "playwright tests/browser/number-field.spec.js --workers=1 --project=chromium|firefox|webkit (KEEL_TEST_PORT=43230)",
       "exitStatus": 0,
-      "result": "47 passed in each engine"
+      "result": "48 passed in each engine"
     },
     {
       "command": "npx tsc -p tsconfig.json --noEmit",
@@ -31,20 +31,20 @@
   ],
   "engines": {
     "chromium": {
-      "passed": 47,
+      "passed": 48,
       "failed": 0
     },
     "firefox": {
-      "passed": 47,
+      "passed": 48,
       "failed": 0
     },
     "webkit": {
-      "passed": 47,
+      "passed": 48,
       "failed": 0
     }
   },
   "matrix": {
-    "totalCases": 47,
+    "totalCases": 48,
     "perRequirement": {
       "NUMBER-FIELD-001": 5,
       "NUMBER-FIELD-002": 5,
@@ -54,7 +54,7 @@
       "NUMBER-FIELD-006": 3,
       "NUMBER-FIELD-007": 2,
       "NUMBER-FIELD-008": 4,
-      "NUMBER-FIELD-009": 4,
+      "NUMBER-FIELD-009": 5,
       "NUMBER-FIELD-010": 3,
       "NUMBER-FIELD-011": 2,
       "NUMBER-FIELD-012": 2,
@@ -65,7 +65,7 @@
   },
   "decisions": [
     "N-01 accepted: a controller-owned hidden input carries the host name and form and the parsed number (source NumberField.tsx 193-201, line 198). The visible input loses its name while attached and gets it back on destroy (P-1 approved).",
-    "N-02 changed: the shared createAnnouncer writes to a controller-owned assertive region inside the root. The brief names no status part, so none is required.",
+    "N-02 final: announcements go to the host's optional status part through createAnnouncer at the source's points (useNumberField.ts 142, useSpinButton.ts 153). With no status part nothing is announced and nothing is created (calendar 208-211).",
     "N-03 accepted: no ui-value-commit (the source has no onChangeEnd for NumberField).",
     "N-04 accepted: ui-input-request for edits; a cancelled edit reverts the text.",
     "N-05 accepted as D-02: invalid edits are reverted after the input event.",
@@ -74,7 +74,7 @@
   ],
   "sharedChanges": [],
   "evidenceGaps": [
-    "The announcer region is visible text until keel-styling hides it (no CSS is loaded in these fixtures).",
+    "Announcements need the host's status part; the fixture supplies one, so the styling layer is not exercised.",
     "IME composition is tested with synthetic composition events only (protocol evidence, not platform IME conformance).",
     "Touch repeat timing (600 ms) and the touch release path are not exercised; the matrix uses mouse presses and keys.",
     "Blur announcements are not asserted; step announcements are (009d).",

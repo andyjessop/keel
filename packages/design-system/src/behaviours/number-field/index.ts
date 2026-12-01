@@ -8,8 +8,10 @@
  * The visible input carries no `name`. The controller creates a hidden input
  * that carries the host's `name` and `form` and the numeric value, as the
  * source's hidden input does (`NumberField.tsx` 193-201). Both are restored on
- * destroy. The announcer is a controller-owned region inside the root
- * (`useNumberField.ts` 142 calls the shared announce; here the region is ours).
+ * destroy. Announcements go to the host's optional `status` part through the
+ * shared `createAnnouncer`, at the points where the source calls `announce`
+ * (`useNumberField.ts` 142, `useSpinButton.ts` 153). Without the part nothing is
+ * announced and nothing is created, as calendar does.
  *
  * The root carries `data-ui-root="number-field"`, written last. This module
  * has no top-level reference to `window`, `document` or `HTMLElement`, and
@@ -64,6 +66,7 @@ export function numberFieldStructure(root: HTMLElement): readonly unknown[] {
         owned(root, '[data-ui-part="increment"]').length,
         owned(root, '[data-ui-part="decrement"]').length,
         owned(root, '[data-ui-part="group"]')[0] ?? null,
+        owned(root, '[data-ui-part="status"]')[0] ?? null,
     ];
 }
 
@@ -98,11 +101,13 @@ export function attachNumberField(root: HTMLElement, initial: NumberFieldOptions
     let increment: HTMLElement | null;
     let decrement: HTMLElement | null;
     let group: HTMLElement | null;
+    let status: HTMLElement | null;
     try {
         input = part<HTMLInputElement>(root, 'input');
         increment = optionalPart(root, 'increment');
         decrement = optionalPart(root, 'decrement');
         group = optionalPart(root, 'group');
+        status = optionalPart(root, 'status');
     } catch (error: unknown) {
         life.destroy();
         throw error;
@@ -130,12 +135,9 @@ export function attachNumberField(root: HTMLElement, initial: NumberFieldOptions
         life.defer(() => hidden?.remove());
     }
 
-    // --- the announcer: a controller-owned assertive region inside the root (useNumberField.ts 142, useSpinButton.ts 153) -----
-    const region = doc.createElement('span');
-    region.setAttribute('data-ui-generated', 'number-field-announcer');
-    root.append(region);
-    life.defer(() => region.remove());
-    const announcer: Announcer = createAnnouncer(life, region, 'assertive');
+    // --- the announcer: the host's status part, assertive (useNumberField.ts 142, useSpinButton.ts 153).
+    // Absent means no announcement, as calendar does (calendar/index.ts 208-211).
+    const announcer: Announcer | undefined = status ? createAnnouncer(life, status, 'assertive') : undefined;
 
     const controlled = initial.value !== undefined;
     let current: NumberFieldOptions = initial;
@@ -333,7 +335,7 @@ export function attachNumberField(root: HTMLElement, initial: NumberFieldOptions
                 } catch (error: unknown) {
                     reportHostError(root, error);
                 }
-                if (root.contains(doc.activeElement)) announcer.announce(spokenText(effect.value));
+                if (announcer && root.contains(doc.activeElement)) announcer.announce(spokenText(effect.value));
                 return;
             case 'hidden':
                 syncHidden();
@@ -443,7 +445,7 @@ export function attachNumberField(root: HTMLElement, initial: NumberFieldOptions
     life.listen(input, 'blur', () => {
         const before = input.value;
         editor.send({ type: 'COMMIT', reason: 'commit', target: commitTarget(field?.value ?? '') });
-        if (input.value !== before) announcer.announce(input.value);
+        if (input.value !== before) announcer?.announce(input.value);
     });
     const stepFromKey = (direction: '+' | '-', key: KeyboardEvent): void => {
         editor.send({ type: 'STEP', reason: direction === '+' ? 'increment' : 'decrement', next: nextFromBuffer(direction), originalEvent: key });

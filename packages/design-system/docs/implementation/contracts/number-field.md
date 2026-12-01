@@ -7,7 +7,7 @@ Status: **DRAFT, revision 1, drafted by the `number-field` worker (attempt `numb
 | ID | Question | What I did | Section |
 | --- | --- | --- | --- |
 | N-01 | **Submitted value.** The source submits the parsed number from a hidden input (`NumberField.tsx` 193-201, value on line 198). The brief puts `name` on the visible input. | Follow the source (lesson 1, P-1 approved): the controller creates one `<input type="hidden">` carrying the host's `name` and `form`, whose value is the parsed number, or empty when NaN. The visible input loses its `name` while attached and gets it back on destroy. Combobox's hidden-input precedent. | 4, 5.3, 9 (008c, 008d) |
-| N-02 | **Announcements.** The source calls a global `announce` (`useNumberField.ts` 142; `useSpinButton.ts` 153). | Use the shared `createAnnouncer` (`internal/announce.ts`, as calendar and dnd do) at the same points. The brief names no status part, so the controller creates its own assertive region inside the root (`data-ui-generated="number-field-announcer"`). It is removed on destroy. Known issue: it is visible text until keel-styling hides it (no CSS here). | 2.1, 5.3 |
+| N-02 | **Announcements.** The source calls a global `announce` (`useNumberField.ts` 142 on blur; `useSpinButton.ts` 153 on a focused change). Keel injects no live region (`internal/announce.ts`). | The host supplies an optional, persistent, empty `status` part. The controller passes it to the shared `createAnnouncer(life, status, 'assertive')` at the source's two points. Without the part nothing is announced and nothing is created, as calendar does (`calendar/index.ts` 208-211). No generated region. | 2.1, 2.3, 5.3 |
 | N-03 | **`ui-value-commit`.** The brief asks for the slider's commit semantics (D-069). NumberField has no `onChangeEnd` in the source. | Not registered for this family. Every committed change already produces `ui-value-request` then `ui-value-change`. Please confirm. | 3.3 |
 | N-04 | **Edit requests.** D-044 reserves `ui-input-request` for an edit buffer separate from the committed value. | Use `ui-input-request` for each proposed edit (reasons `input`, `composition`). A cancelled edit reverts the text, as the source's `onChange` does. | 3.3 |
 | N-05 | **Edit prevention timing.** The source prevents invalid edits in `beforeinput` (`useFormattedTextField.ts` 44-106), so the caret stays put. Text-field reverts after the `input` event. | Accept the text-field protocol. Caret position after a refused edit can differ. Recorded as D-02. | 5.2 |
@@ -42,6 +42,7 @@ Inputs checked: assignment `assignments-number-field.json` (base `a76006c`, sour
 | Increment | native `<button type="button">` | `[data-ui-part="increment"]` | zero or one |
 | Decrement | native `<button type="button">` | `[data-ui-part="decrement"]` | zero or one |
 | Group | a plain element wrapping the input and buttons (not an `attachGroup` instance, N-07) | `[data-ui-part="group"]` | zero or one |
+| Status | any element, host-supplied, empty and persistent | `[data-ui-part="status"]` | zero or one (N-02) |
 | Label | native `<label for>` (form family) | `[data-ui-part="label"]` | zero or one |
 | Description, error | text containers (form family) | `[data-ui-part="description"]`, `[data-ui-part="error"]` | zero or one each |
 
@@ -55,6 +56,7 @@ Inputs checked: assignment `assignments-number-field.json` (base `a76006c`, sour
     <input id="quantity" data-ui-part="input" name="quantity" inputmode="decimal">
     <button type="button" data-ui-part="increment">+</button>
   </div>
+  <span data-ui-part="status"></span>
   <span data-ui-part="error" hidden></span>
 </ui-number-field>
 ```
@@ -94,7 +96,7 @@ The `locale` is not an option. It comes from K19 (`localeOf(root)`: the nearest 
 | zero `increment` or `decrement` | no stepper; keys and wheel still step (source: the hook still handles them) |
 | more than one `increment` (or `decrement`) | reported by `optionalPart`; unready |
 | a stepper that is not a native `<button>` | attachment fails with `TypeError`; the text field attachment is destroyed |
-| announcer region | created by the controller inside the root (N-02); not a host part |
+| `status` absent | no announcement and nothing created (N-02) |
 | a replaced input or stepper part | structure identity changes; the element reattaches |
 | `minValue` greater than `maxValue` | reported as invalid configuration in the element; the attachment still runs (the source does not check) |
 
@@ -179,7 +181,7 @@ All four names are already registered in `src/internal/events.ts`: `ui-input-req
 
 The controller writes `data-ui-root="number-field"` last, the `type="text"` default on the input (when absent), `inputmode`, `aria-roledescription` (`numberField`, except iOS, `useNumberField.ts` 338), `aria-invalid` on the group, the stepper `aria-label`, `aria-labelledby` and `tabindex="-1"`, native `disabled` on the steppers, and `id` on a stepper only when a label reference needs one. Every write is restored on destroy only if unchanged (`lifetime`).
 
-Also owned: one hidden `<input type="hidden" data-ui-generated="number-field">` appended to the root when the host gave a `name` (it carries `name`, `form` and the parsed number, and is disabled with the field). The visible input's `name` is removed while attached and restored on destroy. One assertive announcer region (`<span data-ui-generated="number-field-announcer">`, role and live attributes written by `createAnnouncer`) appended to the root and removed on destroy. The group part gets `role="group"`, `aria-disabled` and `aria-invalid` as in source `groupProps` (`useNumberField.ts` 416-422, N-07).
+Also owned: one hidden `<input type="hidden" data-ui-generated="number-field">` appended to the root when the host gave a `name` (it carries `name`, `form` and the parsed number, and is disabled with the field). The visible input's `name` is removed while attached and restored on destroy. The host's status part gets the role and live attributes that `createAnnouncer` writes; they are restored on destroy and no element is created. The group part gets `role="group"`, `aria-disabled` and `aria-invalid` as in source `groupProps` (`useNumberField.ts` 416-422, N-07).
 
 ### 5.4 Form
 
@@ -262,7 +264,7 @@ Every requirement has one to three cases. Variants (for example each stepper, ea
 | NUMBER-FIELD-014 | 014a: two instances keep their values and events independent. 014b: destroy restores only owned attributes | An attribute or value leaks between instances |
 | NUMBER-FIELD-015 | 015a: the case sequence runs twice on one page with the same results. 015b: the alternative order (reverse) passes | State carries over between cases |
 
-Total: 47 cases in the file, run in Chromium, Firefox and WebKit with one worker (47 passing in each engine). Added at review: 001d (IME composition), 008d (hidden input and its disabled state), 009d (announced text), 010c (group attributes). Each case title starts with its requirement ID. The parameterised loops (001a, 002a, 004a) are counted inside the 47. Variants of 005a and 009b are inside their cases.
+Total: 48 cases in the file, run in Chromium, Firefox and WebKit with one worker (48 passing in each engine). Added at review: 001d (IME composition), 008d (hidden input and its disabled state), 009d (announced text, with the host status part), 009e (no status part: nothing announced, nothing created), 010c (group attributes). Each case title starts with its requirement ID. The parameterised loops (001a, 002a, 004a) are counted inside the 47. Variants of 005a and 009b are inside their cases.
 
 ## 10. Assignment boundary
 
@@ -274,7 +276,7 @@ Allowed paths: `src/behaviours/number-field/`, `src/elements/number-field.ts`, `
 
 - **D-01** Built: the hidden submission input (`NumberField.tsx` 193-201) is created by the controller (N-01, P-1).
 - **D-02** Invalid edits are reverted after the `input` event by text-field, not prevented in `beforeinput` (N-05).
-- **D-04** The global `announce` is replaced by the shared `createAnnouncer` in a controller-owned region (N-02).
+- **D-04** The global `announce` is replaced by the shared `createAnnouncer` on the host's optional status part (N-02).
 - **D-05** No `ui-value-commit` (N-03).
 - **D-06** A cancelled committed-value request keeps the accepted number and reverts the text (source: the controlled number is never changed by the component itself, equivalent).
 - **D-07** The group is a plain wrapper with owned attributes, not an `attachGroup` instance (N-07).

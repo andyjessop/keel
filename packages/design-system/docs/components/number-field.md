@@ -14,11 +14,12 @@ The number field does not parse with `parseFloat`. Parsing and formatting use `@
     <input id="quantity" name="quantity" data-ui-part="input">
     <button type="button" data-ui-part="increment">+</button>
   </div>
+  <span data-ui-part="status"></span>
   <span data-ui-part="error" hidden></span>
 </ui-number-field>
 ```
 
-The input is a native `<input type="text">`. The controller writes `type` (only when it is missing), `inputmode`, `autocomplete="off"` and `aria-roledescription`, and removes them on destroy. The steppers are native buttons; the controller excludes them from the tab order and sets their native `disabled` state when a step is impossible. The stepper names come from the label, so a field labelled "Quantity" gives "Increase Quantity" and "Decrease Quantity", in the field's language. The controller also adds a small assertive region inside the field, so screen readers hear the new value after a step or a commit. That region is currently visible text until the styling layer hides it, which is a known issue.
+The input is a native `<input type="text">`. The controller writes `type` (only when it is missing), `inputmode`, `autocomplete="off"` and `aria-roledescription`, and removes them on destroy. The steppers are native buttons; the controller excludes them from the tab order and sets their native `disabled` state when a step is impossible. The stepper names come from the label, so a field labelled "Quantity" gives "Increase Quantity" and "Decrease Quantity", in the field's language. The `status` part is optional. Give it to the field and the controller announces the new value into it, assertively, after a step or a commit. It should be an empty, persistent element, and the styling layer should hide it visually. Without the part, nothing is announced and the controller creates nothing.
 
 The locale comes from the nearest `lang` attribute, then the document's, then the browser's. The locale is not an option.
 
