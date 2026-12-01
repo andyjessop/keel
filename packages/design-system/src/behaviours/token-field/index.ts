@@ -23,8 +23,8 @@ import { lifetime, optionalPart, part, setValue, type Controller, type Request }
 import { observeFormReset, projectFieldRelations } from '../../internal/field';
 import { accept, createOwner, defineMachine, ignore, type MachineOwner, type Snapshot, type Step } from '../../internal/machine';
 import { localeOf } from '../../internal/locale';
-import { projectTokens } from '../../internal/state';
-import { SelectedRange, TokenFieldValue, type Position, type TokenFieldSegment, Direction, sameSegments } from './model';
+import { projectActivity, projectTokens, type Activity, type Result } from '../../internal/state';
+import { SelectedRange, TokenFieldValue, type Position, type TokenFieldSegment, type TokenSegment, Direction, sameSegments } from './model';
 
 export { SelectedRange, TokenFieldValue, Direction, sameSegments } from './model';
 export type { Position, TextSegment, TokenFieldSegment, TokenSegment } from './model';
@@ -40,11 +40,33 @@ export type TokenValueReason =
     | 'undo'
     | 'redo'
     | 'composition'
-    | 'reset';
+    | 'reset'
+    | 'suggestion';
 
 export interface TokenFieldSubmitRequest<T = unknown> {
     value: TokenFieldValue<T>;
     originalEvent: Event;
+}
+
+/** One suggestion the host offers for a mention. Committing it puts a token with this text and value in the document. */
+export interface TokenSuggestion<T = unknown> {
+    text: string;
+    value?: T;
+}
+
+/** The host's answer for one mention query. Results for any other query are ignored. */
+export interface TokenSuggestions<T = unknown> {
+    query: string;
+    items: readonly TokenSuggestion<T>[];
+}
+
+/** Why the mention query changed: an edit or selection (`mention`), or the end of a composition (`composition`). */
+export type TokenMentionReason = 'mention' | 'composition';
+
+export interface TokenMentionRequest {
+    /** The text after the trigger, or null when no mention is under the caret. */
+    value: string | null;
+    reason: TokenMentionReason;
 }
 
 export interface TokenFieldOptions<T = unknown> {
@@ -66,6 +88,14 @@ export interface TokenFieldOptions<T = unknown> {
     onValueChange?: (change: { value: TokenFieldValue<T>; reason: TokenValueReason }) => void;
     /** Cancelable notice that Enter asked to submit. Returning false means the host consumed the key. */
     onSubmitRequest?: (request: TokenFieldSubmitRequest<T>) => boolean | void;
+    /** Opt-in mentions: the character that starts one, such as '@'. Absent means the field has no mention support. */
+    mentionTrigger?: string;
+    /** Cancelable notice that the mention query changed. Cancelling means the field offers no suggestions for it. */
+    onInputRequest?: (request: TokenMentionRequest) => boolean | void;
+    /** The host's suggestions for the current mention query. Set them again when a new query arrives. */
+    suggestions?: TokenSuggestions<T> | null;
+    /** Renders the element for one token. The returned element becomes the token part; null or a non-element falls back to default markup. */
+    renderToken?: (segment: TokenSegment<T>) => Element | null | undefined;
 }
 
 export interface TokenFieldHandle<T = unknown> extends Controller<TokenFieldOptions<T>> {
@@ -119,8 +149,56 @@ type EditorEvent<T> =
 type EditorEffect<T> =
     | { type: 'request'; pending: Pending<T> }
     | { type: 'changed'; pending: Pending<T> }
-    | { type: 'sync' }
+    /** `composed` is true when the landing ends a composition that changed nothing, so the mention query is reported again. */
+    | { type: 'sync'; composed?: boolean }
     | { type: 'announce'; range: SelectedRange };
+
+type SuggestionState = 'idle' | 'searching' | 'ready';
+
+interface SuggestionContext<T> {
+    /** The mention query the field reported and accepted, or null. */
+    readonly query: string | null;
+    /** The host's items for `query`, once they have arrived. */
+    readonly items: readonly TokenSuggestion<T>[];
+}
+
+type SuggestionEvent<T> =
+    | { type: 'QUERY'; query: string | null }
+    | { type: 'RESULT'; result: TokenSuggestions<T> }
+    /** The host no longer offers suggestions: a ready answer returns to searching for the same query. */
+    | { type: 'CLEAR' };
+
+/**
+ * The suggestions owner: a separate flat machine that holds the host's answer for the
+ * current mention query. It is idle without a query, searching while the host has not
+ * answered that query, and ready once an answer for it has arrived. An answer for any
+ * other query is ignored, so an obsolete result can never become a commit.
+ */
+function suggestionMachine<T>() {
+    return defineMachine<SuggestionState, SuggestionContext<T>, SuggestionEvent<T>, never>({
+        id: 'token-field-suggestions',
+        states: ['idle', 'searching', 'ready'],
+        on: {},
+        any: {
+            QUERY: (s, e) => {
+                if (e.query === null) {
+                    if (s.state === 'idle') return ignore(s, 'no mention query');
+                    return accept<SuggestionState, SuggestionContext<T>, never>('idle', { query: null, items: [] });
+                }
+                if (e.query === s.context.query) return ignore(s, 'the same mention query');
+                return accept<SuggestionState, SuggestionContext<T>, never>('searching', { query: e.query, items: [] });
+            },
+            RESULT: (s, e) => {
+                if (s.state === 'idle' || e.result.query !== s.context.query) return ignore(s, 'the result is for an obsolete query');
+                return accept<SuggestionState, SuggestionContext<T>, never>('ready', { query: s.context.query, items: [...e.result.items] });
+            },
+            CLEAR: (s) => {
+                if (s.state !== 'ready') return ignore(s, 'no answer to clear');
+                return accept<SuggestionState, SuggestionContext<T>, never>('searching', { query: s.context.query, items: [] });
+            },
+        },
+    });
+}
 
 /** Accept a document change only through the host's request. Refusal restores the prior document. */
 function editTo<T>(
@@ -186,7 +264,7 @@ function editorMachine<T>() {
                 const composed = provisional.slice(start, provisional.caretPosition);
                 const candidate = composition.base.replaceRangeWithSegments(start, end, composed.segments, false);
                 if (sameSegments(candidate, composition.base)) {
-                    return accept('idle', { ...s.context, doc: candidate.withSelectedRange(candidate.selectedRange), composition: null }, { type: 'sync' });
+                    return accept('idle', { ...s.context, doc: candidate.withSelectedRange(candidate.selectedRange), composition: null }, { type: 'sync', composed: true });
                 }
                 const generation = s.context.generation + 1;
                 const pending: Pending<T> = { generation, from: composition.base, doc: candidate, reason: 'composition' };
@@ -220,6 +298,31 @@ function isCompositionInput(inputType: string): boolean {
 
 function samePosition(a: Position, b: Position): boolean {
     return a.index === b.index && a.offset === b.offset;
+}
+
+/**
+ * The mention under a collapsed caret: the trigger and the query after it, both inside the caret's
+ * text segment. The trigger must start the segment or follow whitespace, and the query may not
+ * contain whitespace. Returns null when the caret is not in such a mention.
+ */
+function mentionAt<T>(doc: TokenFieldValue<T>, trigger: string): { start: Position; end: Position; query: string } | null {
+    const caret = doc.selectedRange;
+    if (!caret.isCollapsed) return null;
+    const segment = doc.segments[caret.current.index];
+    if (segment?.type !== 'text') return null;
+    const before = segment.text.slice(0, caret.current.offset);
+    const at = before.lastIndexOf(trigger);
+    if (at < 0) return null;
+    const query = before.slice(at + trigger.length);
+    if (/\s/.test(query)) return null;
+    if (at > 0 && !/\s/.test(before[at - 1])) return null;
+    return { start: { index: caret.current.index, offset: at }, end: caret.current, query };
+}
+
+/** The document with the mention replaced by a token for the suggestion. */
+function completeMention<T>(doc: TokenFieldValue<T>, mention: { start: Position; end: Position }, item: TokenSuggestion<T>): TokenFieldValue<T> {
+    const token: TokenSegment<T> = item.value === undefined ? { type: 'token', text: item.text } : { type: 'token', text: item.text, value: item.value };
+    return doc.replaceRangeWithSegments(mention.start, mention.end, [token], false);
 }
 
 /** Copy the segments, merging adjacent text and dropping empty text. The result is a document the model can use. */
@@ -397,11 +500,68 @@ export function attachTokenField<T = unknown>(root: HTMLElement, initial: TokenF
         selection.setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
     }
 
+    /**
+     * Scroll the caret into view after a keyboard-driven selection or edit (source useTokenField.ts 744-803).
+     * Preventing `beforeinput` also prevents the browser's own scroll to the caret, so the controller does it.
+     * Each scrollable ancestor moves the least it needs, and the caret rectangle moves with the scroll.
+     */
+    function scrollCaretIntoView(): void {
+        const selection = doc.getSelection();
+        if (!selection || selection.rangeCount === 0 || !selection.focusNode || !input.contains(selection.focusNode)) return;
+        let range = selection.getRangeAt(0).cloneRange();
+        let rect = range.getBoundingClientRect();
+        if (rect.top === 0 && rect.bottom === 0 && rect.left === 0 && rect.right === 0) {
+            // A collapsed range can have no rectangle (an empty line, or beside a token). Measure its neighbour instead.
+            const node: Node = range.endContainer;
+            if (node.nodeType === Node.TEXT_NODE && range.endOffset < (node.nodeValue?.length ?? 0)) {
+                range.setEnd(node, range.endOffset + 1);
+                rect = range.getBoundingClientRect();
+            } else if (input.firstChild === null) {
+                rect = input.getBoundingClientRect();
+            } else {
+                const next = node === input ? input.childNodes[range.endOffset] : node.nextSibling;
+                if (next?.nodeType === Node.ELEMENT_NODE) rect = (next as Element).getBoundingClientRect();
+            }
+        }
+        const view = doc.defaultView ?? globalThis;
+        for (let element: Element | null = input.parentElement; element; element = element.parentElement) {
+            const style = view.getComputedStyle(element);
+            const scrollable = /auto|scroll/.test(style.overflowY + style.overflowX);
+            if (!scrollable) continue;
+            rect = revealIn(element.getBoundingClientRect(), rect, element);
+        }
+        // Finally the window, whose visible box is the viewport.
+        revealIn({ top: 0, left: 0, bottom: view.innerHeight, right: view.innerWidth }, rect, null);
+    }
+
+    /** Scroll `element` (or the window, when null) by the least amount that shows `rect` inside `box`. Returns the rectangle after that scroll. */
+    function revealIn(box: { top: number; left: number; bottom: number; right: number }, rect: DOMRect, element: Element | null): DOMRect {
+        const dy = rect.top < box.top ? rect.top - box.top : rect.bottom > box.bottom ? rect.bottom - box.bottom : 0;
+        const dx = rect.left < box.left ? rect.left - box.left : rect.right > box.right ? rect.right - box.right : 0;
+        if (dy === 0 && dx === 0) return rect;
+        if (element) {
+            element.scrollTop += dy;
+            element.scrollLeft += dx;
+        } else {
+            (doc.defaultView ?? globalThis).scrollBy(dx, dy);
+        }
+        return new DOMRect(rect.x - dx, rect.y - dy, rect.width, rect.height);
+    }
+
     // --- rendering ---------------------------------------------------------------------------------------
 
-    function tokenNode(segment: TokenFieldSegment<T> & { type: 'token' }, selected: boolean): Node {
-        const wrapper = doc.createElement('span');
+    /** The host's element for a token, or the default markup. The controller marks whichever it gets as the token part. */
+    function tokenElement(segment: TokenSegment<T>): HTMLElement {
+        const supplied = options.renderToken?.(segment);
+        if (supplied && supplied.nodeType === Node.ELEMENT_NODE) return supplied as HTMLElement;
         const token = doc.createElement('span');
+        token.textContent = segment.text;
+        return token;
+    }
+
+    function tokenNode(segment: TokenSegment<T>, selected: boolean): Node {
+        const wrapper = doc.createElement('span');
+        const token = tokenElement(segment);
         token.setAttribute('data-ui-part', 'token');
         token.setAttribute('data-ui-generated', 'token');
         token.setAttribute('contenteditable', 'false');
@@ -409,9 +569,23 @@ export function attachTokenField<T = unknown>(root: HTMLElement, initial: TokenF
         token.style.setProperty('user-select', 'all');
         token.style.setProperty('-webkit-user-select', 'all');
         if (selected) token.setAttribute('data-ui-state', 'selected');
-        token.textContent = segment.text;
         wrapper.append(doc.createTextNode(ZERO_WIDTH_SPACE), token, doc.createTextNode(ZERO_WIDTH_SPACE));
         return wrapper;
+    }
+
+    /**
+     * Keep `data-ui-state="selected"` on each rendered token in step with the selection, without
+     * rebuilding the nodes. A selection-only change does not re-render, so this runs on every commit.
+     */
+    function projectSelectedTokens(current: TokenFieldValue<T>): void {
+        const selected = selectedTokenIndexes(current);
+        current.segments.forEach((segment, index) => {
+            if (segment.type !== 'token') return;
+            const token = input.childNodes[index]?.childNodes[1] as Element | undefined;
+            if (token?.nodeType !== Node.ELEMENT_NODE) return;
+            if (selected.has(index)) token.setAttribute('data-ui-state', 'selected');
+            else token.removeAttribute('data-ui-state');
+        });
     }
 
     function selectedTokenIndexes(value: TokenFieldValue<T>): Set<number> {
@@ -492,8 +666,13 @@ export function attachTokenField<T = unknown>(root: HTMLElement, initial: TokenF
                 const current = next.context.doc;
                 if (next.state === 'composing') return;
                 if (!rendered || !sameSegments(rendered, current)) renderDocument(current);
+                projectSelectedTokens(current);
                 projectState(current);
-                if (next.state === 'idle') syncSelection(current.selectedRange);
+                if (next.state === 'idle') {
+                    syncSelection(current.selectedRange);
+                    // Only keyboard input scrolls the caret, as the source does (its interaction modality check).
+                    if (keyboardModality && doc.activeElement === input) scrollCaretIntoView();
+                }
             },
             run: (effect) => {
                 if (effect.type === 'request') {
@@ -513,21 +692,82 @@ export function attachTokenField<T = unknown>(root: HTMLElement, initial: TokenF
                     }
                     // A controlled field shows the host's value: an accepted edit stays only if the host passed it back.
                     if (controlled && hostDocument !== pending.doc) owner.send({ type: 'HOST_VALUE', value: hostDocument });
+                    reportMention(pending.reason === 'composition' ? 'composition' : 'mention', pending.reason === 'composition', false);
                     return;
                 }
                 if (effect.type === 'sync') {
                     renderDocument(owner.snapshot.context.doc);
+                    projectSelectedTokens(owner.snapshot.context.doc);
                     projectState(owner.snapshot.context.doc);
                     syncSelection(owner.snapshot.context.doc.selectedRange);
+                    reportMention(effect.composed ? 'composition' : 'mention', !!effect.composed, false);
                     return;
                 }
                 if (effect.type === 'announce') {
                     announceAt(effect.range);
+                    reportMention('mention', false, false);
                 }
             },
         },
     );
     life.defer(() => owner.stop());
+
+    // --- mentions and suggestions ------------------------------------------------------------------------
+
+    /** The query last reported to the host (or known at attachment). Null when no mention is under the caret. */
+    let reportedQuery: string | null = mentionOf(initialDocument);
+    /** The last interaction was a keystroke. Pointer input does not scroll the caret. */
+    let keyboardModality = false;
+    let suggestionOwner!: MachineOwner<SuggestionState, SuggestionContext<T>, SuggestionEvent<T>>;
+
+    function mentionOf(current: TokenFieldValue<T>): string | null {
+        const trigger = options.mentionTrigger;
+        if (!trigger) return null;
+        return mentionAt(current, trigger)?.query ?? null;
+    }
+
+    /**
+     * Tell the host the mention query, once per change. The host can refuse it, and a refused
+     * query has no suggestions. `force` asks again even when the query is unchanged (after a composition).
+     * `silent` updates the owner without a request, as attachment and `update()` do.
+     */
+    function reportMention(reason: TokenMentionReason, force: boolean, silent: boolean): void {
+        const query = mentionOf(owner.snapshot.context.doc);
+        if (query === reportedQuery && !force) return;
+        reportedQuery = query;
+        let accepted = true;
+        if (!silent && options.mentionTrigger) {
+            accepted = options.onInputRequest?.({ value: query, reason }) !== false;
+        }
+        suggestionOwner.send({ type: 'QUERY', query: accepted ? query : null });
+    }
+
+    /** The suggestion the field may commit now: the host's answer for the current query, when one has arrived and the field is idle. */
+    function readySuggestion(): { query: string; mention: { start: Position; end: Position }; item: TokenSuggestion<T> } | null {
+        const current = suggestionOwner.snapshot;
+        if (current.state !== 'ready' || owner.snapshot.state !== 'idle') return null;
+        const trigger = options.mentionTrigger;
+        const mention = trigger ? mentionAt(owner.snapshot.context.doc, trigger) : null;
+        // The mention must still be the one the answer was for; otherwise the answer is obsolete.
+        if (!mention || mention.query !== current.context.query) return null;
+        const item = current.context.items[0];
+        return item ? { query: mention.query, mention, item } : null;
+    }
+
+    suggestionOwner = createOwner<SuggestionState, SuggestionContext<T>, SuggestionEvent<T>, never>(
+        suggestionMachine<T>(),
+        { state: 'idle', context: { query: null, items: [] } },
+        {
+            owner: 'token-field',
+            commit: (next) => {
+                if (!options.mentionTrigger) return;
+                const activity: Activity = next.state === 'searching' ? 'loading' : 'idle';
+                const result: Result = next.state === 'ready' ? 'success' : 'none';
+                projectActivity(life, root, activity, result);
+            },
+        },
+    );
+    life.defer(() => suggestionOwner.stop());
 
     // --- announcements (source useTokenField.ts 980-1001) ---------------------------------------------
 
@@ -619,6 +859,21 @@ export function attachTokenField<T = unknown>(root: HTMLElement, initial: TokenF
                 return;
             }
             case 'insertParagraph': {
+                // A ready suggestion takes Enter first: the mention becomes a token. Obsolete answers never reach here (readySuggestion).
+                const choice = readySuggestion();
+                if (choice) {
+                    const { item } = choice;
+                    sendEdit(
+                        (current) => {
+                            const now = options.mentionTrigger ? mentionAt(current, options.mentionTrigger) : null;
+                            if (!now || now.query !== choice.query) return current;
+                            return completeMention(current, now, item);
+                        },
+                        'suggestion',
+                        event,
+                    );
+                    return;
+                }
                 // Enter submits when the host handles submission (source useTokenField.ts 261-267).
                 if (options.onSubmitRequest) {
                     options.onSubmitRequest({ value: owner.snapshot.context.doc, originalEvent: event });
@@ -769,6 +1024,7 @@ export function attachTokenField<T = unknown>(root: HTMLElement, initial: TokenF
     };
 
     function onKeyDown(event: KeyboardEvent): void {
+        keyboardModality = true;
         if (!isEditable() || owner.snapshot.state === 'composing') return;
         const handler = shortcuts[chordOf(event)];
         if (!handler) return;
@@ -802,6 +1058,9 @@ export function attachTokenField<T = unknown>(root: HTMLElement, initial: TokenF
     life.listen(input, 'compositionstart', () => onCompositionStart());
     life.listen(input, 'compositionend', () => owner.send({ type: 'COMPOSITION_END' }));
     life.listen(input, 'keydown', (event) => onKeyDown(event as KeyboardEvent));
+    life.listen(input, 'pointerdown', () => {
+        keyboardModality = false;
+    });
     life.listen(input, 'copy', (event) => writeClipboard(event as ClipboardEvent));
     life.listen(input, 'cut', (event) => writeClipboard(event as ClipboardEvent));
     life.listen(input, 'dragstart', (event) => writeClipboard(event as DragEvent));
@@ -860,6 +1119,12 @@ export function attachTokenField<T = unknown>(root: HTMLElement, initial: TokenF
     renderDocument(initialDocument);
     projectState(initialDocument);
     syncSelection(initialDocument.selectedRange);
+    // Attachment reports nothing: the query under the caret is known, and any answer the host supplied is applied silently.
+    if (options.mentionTrigger) projectActivity(life, root, 'idle', 'none');
+    suggestionOwner.send({ type: 'QUERY', query: reportedQuery });
+    if (options.suggestions) suggestionOwner.send({ type: 'RESULT', result: options.suggestions });
+
+    let renderer = options.renderToken;
 
     const handle: TokenFieldHandle<T> = {
         get value() {
@@ -881,6 +1146,18 @@ export function attachTokenField<T = unknown>(root: HTMLElement, initial: TokenF
                     hostDocument = incoming;
                     owner.send({ type: 'HOST_VALUE', value: incoming });
                 }
+            }
+            // A new renderer changes the markup of every token, so the document is rendered again from the model.
+            // Only an idle field renders now; a pending edit or composition renders with the new renderer when it lands.
+            if (next.renderToken !== renderer) {
+                renderer = next.renderToken;
+                rendered = null;
+                if (owner.snapshot.state === 'idle') owner.send({ type: 'HOST_VALUE', value: owner.snapshot.context.doc });
+            }
+            // Silent: an options update emits no request. A composition in progress keeps its own document, so nothing here touches it.
+            if (owner.snapshot.state === 'idle') reportMention('mention', false, true);
+            if (owner.snapshot.state !== 'composing') {
+                suggestionOwner.send(next.suggestions ? { type: 'RESULT', result: next.suggestions } : { type: 'CLEAR' });
             }
         },
         refresh() {

@@ -9,6 +9,7 @@ import {
     type TokenFieldHandle,
     type TokenFieldOptions,
     type TokenFieldSubmitRequest,
+    type TokenMentionRequest,
     type TokenValueReason,
 } from '../behaviours/token-field';
 import { owned } from '../internal/controller';
@@ -49,6 +50,7 @@ export class UiTokenFieldElement extends UiElement<TokenFieldOptions, TokenField
                 emit(this, 'ui-value-change', change);
             },
             onSubmitRequest: (request: TokenFieldSubmitRequest) => emit(this, 'ui-submit-request', request),
+            onInputRequest: (request: TokenMentionRequest) => emit(this, 'ui-input-request', request),
         };
     }
     /** Uncontrolled documents survive a disconnect and reconnect, as the source's state does while mounted. */

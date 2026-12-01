@@ -1,6 +1,6 @@
 # TokenField family contract
 
-Status: **DRAFT, revision 1, drafted by the `token-field` worker (attempt `token-field-1`).** The orchestrator freezes the text. Items marked **Decision**, **Difference** or **Gap** are the worker's recorded choices and are open to review. This pass is partial against the brief: TOKEN-FIELD-012 (mention suggestions), the host token renderer and the alternate-order repeat in TOKEN-FIELD-017 are not implemented (section 8).
+Status: **DRAFT, revision 2, pass 2 of the `token-field` family (attempt `token-field-1`).** Pass 1 built the editor (decisions 1 to 24). Pass 2 closes the remaining brief items: mention suggestions (TOKEN-FIELD-012, decision 25), the host token renderer (decision 26), caret scrolling (decision 27), the drag and drop case (decision 28) and the alternate-order repeat in TOKEN-FIELD-017 (decision 29). The orchestrator freezes the text. Items marked **Decision**, **Difference** or **Gap** are the worker's recorded choices and are open to review. Every decision is built; section 8 lists what is not verified.
 
 ## 1. Identity
 
@@ -32,30 +32,36 @@ Rendered document, one child node per segment, so DOM child index equals segment
 
 ## 3. Decisions
 
-1. **Document model (Decision).** The model is a port of `TokenFieldValue.ts`: segments, `SelectedRange`, `replaceRange`, `replaceRangeWithSegments`, `delete`, `deleteLine`, `slice`, `findText`, `findLineBoundary`, `findBoundaryWithSegmenter`, undo and redo (`TokenFieldValue.ts` 35-438). The source's `tokenize` hook (171-173) is dropped: its base implementation returns the text unchanged. Token values are typed JavaScript properties; they are never attribute encodings.
-2. **Coalescing (source 238-245, 396-397).** Consecutive typing joins one history entry. A selection that moves by itself ends the run. Difference (D-2): before reconciling a non-composition `beforeinput`, the controller compares the live DOM selection with the model and sends a selection change if they differ, because `selectionchange` can arrive after the keystroke (measured as a race in Chromium).
-3. **Enter (source 261-267).** When submission is wired, Enter submits and never inserts a newline. The element always wires `ui-submit-request`, so in the element Enter never inserts a newline. Without a submit handler, Enter inserts a newline when `allowsNewlines` is set (the source's fall-through to 268-273). Shift+Enter is `insertLineBreak` in Chromium and Firefox, which inserts a newline when allowed. WebKit sends `insertParagraph` for Shift+Enter (measured), so the element submits there. This is the engine's native mapping and matches the source; it is not a Keel difference.
-4. **Submission (registry).** `ui-submit-request` is cancelable. Cancelling consumes the key. No implicit form submission on Enter (the source has none; lesson 5).
-5. **Value requests (Difference, D-5).** Each document edit emits a cancelable `ui-value-request` with `{value, reason, originalEvent}`. Refusal restores the prior document and selection and emits nothing else. The source has no refusal: its `onChange` only sets state. Reasons: `insert`, `paste`, `drop`, `newline`, `delete`, `cut`, `undo`, `redo`, `composition`, `reset`.
-6. **Controlled mode (Decision).** A controlled field (`value` option present) shows the document the host last passed in. An accepted edit is displayed only when the host passes it back through `update` or `options`. If the host does not, the controller reverts to its last host document after `ui-value-change`. Uncontrolled fields show their own accepted edits. The control mode is fixed at attachment; switching it throws, which the element reports as a rejected update.
-7. **Committed change (registry).** `ui-value-change` fires only when the segments change (kinds, text, or token values). Selection-only changes, refusals and `update()` never fire it.
-8. **Selection is not a request (Decision).** Caret and range moves update the model without a request, because the brief's value channel is the document. They announce through `status` when they land beside a token (source `announceToken` 980-1001).
-9. **Composition (Difference, D-7).** Source 142-194 keeps the model current through each composition step and re-renders at the end. This controller holds a provisional document during composition, does not re-render the DOM, and commits one composed edit at `compositionend`. The composed text is the provisional document's slice from the pinned start to the caret, applied to the accepted document. A composition that changes nothing emits nothing. Undo treats one composition as one step.
-10. **Composition range (source 151-168).** At `compositionstart` the controller writes the DOM selection out of any token, so the composition never lands inside a token.
-11. **Deletion from the caret (Difference, D-10).** Source 285-294 uses the browser's target range. Chromium can report a target range narrower than the grapheme (a combining mark alone), so deleting `e` plus U+0301 left `e`. The controller uses the live selection instead: a selection is deleted whole, and a caret is deleted by the model's grapheme, word or token boundary (`Intl.Segmenter`, `findBoundaryWithSegmenter`).
-12. **Keyboard table (source 486-568).** Ported verbatim: undo and redo (Control+Z and Control+Y, or Command+Z and Command+Shift+Z on macOS), arrow movement by `Selection.modify` with word and extend variants, Home and End to line boundaries, and the macOS Control shortcuts. The macOS choice comes from the engine's user agent, as the source's `isMac` does (`utils/platform`).
-13. **Clipboard (source 93, 344-390).** The MIME type `application/vnd.react-aria.tokens+json` is kept so copied tokens paste between the two libraries. The payload is `JSON.stringify(slice.segments)`, so a token's typed value travels with it (source 355). Plain text goes in `text/plain` (356). Cut deletes without coalescing (359). `text/html` is never read.
-14. **Untrusted transfer (source 873-893).** Structured payloads are validated segment by segment and ignored when malformed. Plain text is inserted as text, never as markup.
-15. **Paste text fallback (Decision, K23).** Some engines do not give `beforeinput` a `dataTransfer`. The controller keeps the paste event's `text/plain` and uses it when `beforeinput` supplies no transfer data (found in WebKit).
-16. **Multiline and single-line (source 242-246).** Single-line fields replace newline runs in pasted and dropped text with one space.
-17. **Triple click and blur (source 413-448).** A triple click selects whole lines so tokens are included. A trusted blur on a non-collapsed range leaves a caret at the range's far end (source `caretPosition`).
-18. **Form (Decision, D-15, brief TOKEN-FIELD-011).** With `name`, the controller creates `<input type="hidden" data-ui-generated="token-field">` inside the root. Its value is `{"version":1,"segments":[{"type","text"}]}`: kinds and text only. Typed token values are not in the payload; hosts read `.value`. The editing surface has no `name` and is not a form control. A form reset (`observeFormReset`) sends an EDIT with reason `reset` that restores `defaultValue`.
-19. **Default value (source `useTokenFieldState.ts` 42).** `defaultValue` applies at attachment. A later `defaultValue` is ignored by an attached uncontrolled field. Across disconnect and reconnect the current uncontrolled document is kept (`preserve`).
-20. **Roles and attributes (source 107-112, 604-611).** `role` defaults to `textbox` (`useTokenField.ts` 108). The surface gets `contenteditable` (`true` unless disabled or readonly), `aria-multiline`, `aria-readonly` and `aria-disabled` (written as `true` or `false`). Label and description references go through `life.tokens` (K12).
-21. **Label click (source 590-596).** Clicking the label focuses the surface unless disabled. Difference: the keyboard focus-ring modality (`setInteractionModality`) is not reproduced.
-22. **Readonly and disabled (source 165-174, 604-610).** Readonly and disabled both stop edits and keyboard shortcuts; the surface is not contenteditable. Tokens keep `user-select: all` so they can be inspected.
-23. **Token state (Difference, D-13).** `data-ui-state="selected"` is set on a token whose whole extent lies inside the model's range. The source uses DOM intersection (`useToken.ts` 39-51). The model is the authority here.
-24. **Element lifecycle.** Inherited from `UiElement` (`elements/base.ts`). Attributes: `allows-newlines`, `disabled`, `readonly`, `role`, `name`. Structured values (`value`, `defaultValue`, callbacks) are options only.
+1. **Document model (Decision).** The model is a port of `TokenFieldValue.ts`: segments, `SelectedRange`, `replaceRange`, `replaceRangeWithSegments`, `delete`, `deleteLine`, `slice`, `findText`, `findLineBoundary`, `findBoundaryWithSegmenter`, undo and redo (`TokenFieldValue.ts` 35-438). The source's `tokenize` hook (171-173) is dropped: its base implementation returns the text unchanged. Token values are typed JavaScript properties; they are never attribute encodings. *Status: built.*
+2. **Coalescing (source 238-245, 396-397).** Consecutive typing joins one history entry. A selection that moves by itself ends the run. Difference (D-2): before reconciling a non-composition `beforeinput`, the controller compares the live DOM selection with the model and sends a selection change if they differ, because `selectionchange` can arrive after the keystroke (measured as a race in Chromium). *Status: built.*
+3. **Enter (source 261-267).** When submission is wired, Enter submits and never inserts a newline. The element always wires `ui-submit-request`, so in the element Enter never inserts a newline. Without a submit handler, Enter inserts a newline when `allowsNewlines` is set (the source's fall-through to 268-273). Shift+Enter is `insertLineBreak` in Chromium and Firefox, which inserts a newline when allowed. WebKit sends `insertParagraph` for Shift+Enter (measured), so the element submits there. This is the engine's native mapping and matches the source; it is not a Keel difference. *Status: built.*
+4. **Submission (registry).** `ui-submit-request` is cancelable. Cancelling consumes the key. No implicit form submission on Enter (the source has none; lesson 5). *Status: built.*
+5. **Value requests (Difference, D-5).** Each document edit emits a cancelable `ui-value-request` with `{value, reason, originalEvent}`. Refusal restores the prior document and selection and emits nothing else. The source has no refusal: its `onChange` only sets state. Reasons: `insert`, `paste`, `drop`, `newline`, `delete`, `cut`, `undo`, `redo`, `composition`, `reset`. *Status: built.*
+6. **Controlled mode (Decision).** A controlled field (`value` option present) shows the document the host last passed in. An accepted edit is displayed only when the host passes it back through `update` or `options`. If the host does not, the controller reverts to its last host document after `ui-value-change`. Uncontrolled fields show their own accepted edits. The control mode is fixed at attachment; switching it throws, which the element reports as a rejected update. *Status: built.*
+7. **Committed change (registry).** `ui-value-change` fires only when the segments change (kinds, text, or token values). Selection-only changes, refusals and `update()` never fire it. *Status: built.*
+8. **Selection is not a request (Decision).** Caret and range moves update the model without a request, because the brief's value channel is the document. They announce through `status` when they land beside a token (source `announceToken` 980-1001). *Status: built.*
+9. **Composition (Difference, D-7).** Source 142-194 keeps the model current through each composition step and re-renders at the end. This controller holds a provisional document during composition, does not re-render the DOM, and commits one composed edit at `compositionend`. The composed text is the provisional document's slice from the pinned start to the caret, applied to the accepted document. A composition that changes nothing emits nothing. Undo treats one composition as one step. *Status: built.*
+10. **Composition range (source 151-168).** At `compositionstart` the controller writes the DOM selection out of any token, so the composition never lands inside a token. *Status: built.*
+11. **Deletion from the caret (Difference, D-10).** Source 285-294 uses the browser's target range. Chromium can report a target range narrower than the grapheme (a combining mark alone), so deleting `e` plus U+0301 left `e`. The controller uses the live selection instead: a selection is deleted whole, and a caret is deleted by the model's grapheme, word or token boundary (`Intl.Segmenter`, `findBoundaryWithSegmenter`). *Status: built.*
+12. **Keyboard table (source 486-568).** Ported verbatim: undo and redo (Control+Z and Control+Y, or Command+Z and Command+Shift+Z on macOS), arrow movement by `Selection.modify` with word and extend variants, Home and End to line boundaries, and the macOS Control shortcuts. The macOS choice comes from the engine's user agent, as the source's `isMac` does (`utils/platform`). *Status: built.*
+13. **Clipboard (source 93, 344-390).** The MIME type `application/vnd.react-aria.tokens+json` is kept so copied tokens paste between the two libraries. The payload is `JSON.stringify(slice.segments)`, so a token's typed value travels with it (source 355). Plain text goes in `text/plain` (356). Cut deletes without coalescing (359). `text/html` is never read. *Status: built.*
+14. **Untrusted transfer (source 873-893).** Structured payloads are validated segment by segment and ignored when malformed. Plain text is inserted as text, never as markup. *Status: built.*
+15. **Paste text fallback (Decision, K23).** Some engines do not give `beforeinput` a `dataTransfer`. The controller keeps the paste event's `text/plain` and uses it when `beforeinput` supplies no transfer data (found in WebKit). *Status: built.*
+16. **Multiline and single-line (source 242-246).** Single-line fields replace newline runs in pasted and dropped text with one space. *Status: built.*
+17. **Triple click and blur (source 413-448).** A triple click selects whole lines so tokens are included. A trusted blur on a non-collapsed range leaves a caret at the range's far end (source `caretPosition`). *Status: built.*
+18. **Form (Decision, D-15, brief TOKEN-FIELD-011).** With `name`, the controller creates `<input type="hidden" data-ui-generated="token-field">` inside the root. Its value is `{"version":1,"segments":[{"type","text"}]}`: kinds and text only. Typed token values are not in the payload; hosts read `.value`. The editing surface has no `name` and is not a form control. A form reset (`observeFormReset`) sends an EDIT with reason `reset` that restores `defaultValue`. *Status: built.*
+19. **Default value (source `useTokenFieldState.ts` 42).** `defaultValue` applies at attachment. A later `defaultValue` is ignored by an attached uncontrolled field. Across disconnect and reconnect the current uncontrolled document is kept (`preserve`). *Status: built.*
+20. **Roles and attributes (source 107-112, 604-611).** `role` defaults to `textbox` (`useTokenField.ts` 108). The surface gets `contenteditable` (`true` unless disabled or readonly), `aria-multiline`, `aria-readonly` and `aria-disabled` (written as `true` or `false`). Label and description references go through `life.tokens` (K12). *Status: built.*
+21. **Label click (source 590-596).** Clicking the label focuses the surface unless disabled. Difference: the keyboard focus-ring modality (`setInteractionModality`) is not reproduced. *Status: built.*
+22. **Readonly and disabled (source 165-174, 604-610).** Readonly and disabled both stop edits and keyboard shortcuts; the surface is not contenteditable. Tokens keep `user-select: all` so they can be inspected. *Status: built.*
+23. **Token state (Difference, D-13).** `data-ui-state="selected"` is set on a token whose whole extent lies inside the model's range. The source uses DOM intersection (`useToken.ts` 39-51). The model is the authority here. *Status: built.*
+24. **Element lifecycle.** Inherited from `UiElement` (`elements/base.ts`). Attributes: `allows-newlines`, `disabled`, `readonly`, `role`, `name`. Structured values (`value`, `defaultValue`, callbacks) are options only. *Status: built.*
+
+25. **Mention suggestions (Difference from the source, which has no mention support; brief TOKEN-FIELD-012).** Opt in with `mentionTrigger` (for example `'@'`). The mention under a collapsed caret is the trigger and the text after it, inside the caret's text segment: the trigger must start the segment or follow whitespace, and the query may not contain whitespace (`mentionAt`). Events used are registered only: `ui-input-request` (cancelable, detail `{value, reason, originalEvent?}` with `value` the query or `null` and `reason` `mention` or `composition`) and `ui-value-request` with the new reason `suggestion`. The host answers through the `suggestions` option, `{query, items: [{text, value?}]}`. The suggestions owner is a separate flat machine (`suggestionMachine`, states `idle`, `searching`, `ready`; events `QUERY`, `RESULT`, `CLEAR`). An answer whose `query` is not the reported query is ignored (source: none; obsolete answers never reach a commit). An answer that arrives during a composition is dropped and never held. Enter commits the first item of a `ready` answer when the mention is still the same query, replacing the mention with a token that carries the item's typed value; otherwise Enter submits as in decision 3. Refusing the query request leaves the owner without a query, so later answers are ignored. Projection uses the shared vocabulary: `projectActivity` writes `data-ui-activity` `loading` while searching and `data-ui-result` `success` when ready (CB-09 spelling). A stale token is not projected, because obsolete answers are dropped rather than shown.
+26. **Host token renderer (Difference from the source's render function; source `TokenField.tsx` 130-133 and 296-314).** Option `renderToken(segment)` returns the element for one token, which the controller takes as the token part (`data-ui-part="token"`, `contenteditable="false"`, user-select rule, and `data-ui-state="selected"` when selected). A null or non-element result falls back to default markup. The call is synchronous and the controller does not wait on it, so no `ui-view-change` is issued (lesson 7 covers asynchronous host rendering). A changed renderer identity re-renders the document when the field is idle. Selection changes are projected onto the rendered tokens in place (`projectSelectedTokens`, run on every commit), which also fixes a stale `data-ui-state` that pass 1 left after a selection-only change.
+27. **Scroll the caret into view (Difference in the modality check; source `useTokenField.ts` 744-803, called at 190).** After a keyboard-driven commit while the field has focus, the controller measures the caret (with the source's neighbour fallback for a collapsed range that has no rectangle), then scrolls each `overflow: auto|scroll` ancestor and finally the window by the least amount that shows it (`revealIn`). The source gates this on the global interaction modality (`getInteractionModality`). This field has no global modality (K04 is not used), so it tracks its own: a keydown sets keyboard input and a pointerdown on the surface clears it. Difference: another control's pointer input does not reset this field's modality.
+28. **Drag and drop (source `useTokenField.ts` 322-338 and 374-390; implemented in pass 1, first case in pass 2).** `dragstart` writes the structured payload and the plain text (`writeClipboard`), and `drop` records the drop point (`caretPositionFromPoint`) and the payload before the browser's `insertFromDrop`. A native pointer drag does not start in this harness: in Chromium, `mousedown` and then `mouseup` fire and `dragstart` never does, for a token and for selected text alike, with the button held through `pointerPress({release: false})` and page mouse moves. The case TOKEN-FIELD-007 (f) therefore dispatches the `dragstart`, `drop` and `insertFromDrop` events with a `DataTransfer` (protocol). It proves the payload format, the drop-point insertion and the typed value. The source-side `deleteByDrag` (which a native move uses to remove the origin) is not exercised.
+29. **Alternate-order repeat (TOKEN-FIELD-017 (d, e)).** Three independent sequences (A: a mixed document and a typed append; B: coalesced typing and undo and redo; C: a mention answered and committed) run in the fixed order A, B, C, A and in the reverse order C, B, A, C on one page. Each sequence removes its field before the next mounts, and each asserts its own result exactly. This is the same shape as DATE-PICKER-015.
 
 ## 4. API mapping
 
@@ -76,6 +82,9 @@ Rendered document, one child node per segment, so DOM child index equals segment
 | `Token` `isSelected`, `isDisabled` | `data-ui-state="selected"` on the token; the root carries `disabled`, `readonly`, `empty` |
 | `name` (form) | `name` option; attribute `name`; hidden input (decision 18) |
 | `useFocusRing` hover and focus | Native `:hover`, `:focus`, `:focus-visible` |
+| `TokenInput` `children(segment)` render function | `renderToken` option (decision 26); the returned element becomes the token part |
+| No source mention support | `mentionTrigger` option (opt-in); `suggestions` option; `ui-input-request` (cancelable, reasons `mention`, `composition`); `ui-value-request` reason `suggestion`; `onInputRequest` option (decision 25) |
+| `Token` drag source (`dragstart`, `drop`) | Native `dragstart`, `drop` and `insertFromDrop` on the surface (decision 28) |
 
 ## 5. State machine
 
@@ -99,6 +108,25 @@ One flat owner, `token-field-editor`, created with `defineMachine`/`createOwner`
 | composing | HOST_VALUE | always | idle | Discard the composition; adopt the host document |
 | any | DESTROY (detach) | always | stopped | Owner stopped by the lifetime; listeners removed; generated nodes restored or removed |
 
+### Suggestions owner (decision 25)
+
+A separate flat machine, `suggestionMachine`, created only with the field and projected only when `mentionTrigger` is set. The editor owner sends it `QUERY` at each idle landing, and the handle sends it `RESULT` or `CLEAR` on each options update that is not during a composition.
+
+| State | Event | Guard | Next | Effect |
+| --- | --- | --- | --- | --- |
+| idle | QUERY | query non-null | searching | Record the query, no items |
+| idle | QUERY | query null | idle | Ignored |
+| idle | RESULT | any | idle | Ignored (no query to answer) |
+| searching or ready | QUERY | query null | idle | Clear the query and items |
+| searching or ready | QUERY | same query | unchanged | Ignored |
+| searching or ready | QUERY | different query | searching | Clear the items, record the query |
+| searching or ready | RESULT | `result.query` equals the query | ready | Store the items |
+| searching or ready | RESULT | different query | unchanged | Ignored (obsolete answer) |
+| ready | CLEAR | always | searching | Drop the items, keep the query |
+| searching | CLEAR | always | searching | Ignored |
+
+The Enter path reads the owner only when it is `ready` and the editor is idle. It re-checks the mention in the document before the edit is applied, so an answer that no longer matches the caret is not committed.
+
 ## 6. Ownership
 
 | Target | What the controller writes | How it is restored |
@@ -108,11 +136,13 @@ One flat owner, `token-field-editor`, created with `defineMachine`/`createOwner`
 | Input part children | One node per segment; the host's original children are kept and reinstated | Generated nodes are removed; original nodes reinstated in a deferred cleanup |
 | Token elements (generated) | `data-ui-part="token"`, `data-ui-generated`, `contenteditable="false"`, `data-ui-state="selected"` when selected; style `user-select: all` and `-webkit-user-select: all` | Generated elements are removed with the children; no restoration needed |
 | Hidden input (form) | `name`, `value` (JSON form payload), `data-ui-generated` | Removed on destroy (deferred) |
-| Owner and listeners | Listeners on the surface, label and document `selectionchange`; the editor owner | Listeners go through the lifetime; `owner.stop()` is deferred |
+| Owner and listeners | Listeners on the surface, label and document `selectionchange`; the editor owner and the suggestions owner | Listeners go through the lifetime; both owners stop through a deferred cleanup |
+| Root, when `mentionTrigger` is set | `data-ui-activity` (`loading` or `idle`) and `data-ui-result` (`success` or `none`), from `projectActivity` | Written through `life.attr`, restored on destroy |
+| Token part, when `renderToken` is set | The host's element: `data-ui-part="token"`, `data-ui-generated`, `contenteditable`, user-select rule, `data-ui-state="selected"` | The element is removed with its wrapper on the next render; no restoration |
 
 ## 7. Acceptance matrix
 
-Cases run in Chromium, Firefox and WebKit, one file, one reused page per engine. Totals from `playwright --list`: **57 cases per engine**. Real keyboard and pointer input (`pointerPress`, `pointerPressAt`) drive the editing cases. Cases that dispatch the DOM event sequence an engine cannot produce are labelled protocol in the spec (synthetic composition, pasted and copied data, a disconnected surface).
+Cases run in Chromium, Firefox and WebKit, one file, one reused page per engine. Totals from the three runs of `token-field.spec.js`: **68 cases per engine** (57 from pass 1 and 11 added in pass 2). Real keyboard and pointer input drive the editing cases. Cases that dispatch the DOM event sequence an engine cannot produce are labelled protocol in the spec (synthetic composition, pasted and copied data, dragged data, a disconnected surface).
 
 | Requirement | Cases | Covers |
 | --- | --- | --- |
@@ -122,39 +152,43 @@ Cases run in Chromium, Firefox and WebKit, one file, one reused page per engine.
 | TOKEN-FIELD-004 | 5 | Protocol composition commits once; empty composition emits nothing; combining sequence; ZWJ emoji; RTL text and caret |
 | TOKEN-FIELD-005 | 5 | Refusal restores and emits no change; accepted edit emits once with its reason; controlled field shows only what is passed back; external replacement in controlled mode; uncontrolled ignores a later `defaultValue` |
 | TOKEN-FIELD-006 | 3 | Consecutive typing undoes as one step and redoes; a caret move breaks coalescing; undo restores a deleted token |
-| TOKEN-FIELD-007 | 5 | Copy and cut write `text/plain` and the structured format (read from the event); OS clipboard round trip (Chromium only, other engines assert the paste format); protocol paste restores a token; protocol pasted HTML is inert |
-| TOKEN-FIELD-008 | 3 | Readonly refuses insertion and removal (removal is a protocol deletion; see section 8); disabled refuses and reports `aria-disabled`; readonly tokens keep `user-select: all` |
-| TOKEN-FIELD-009 | 5 | Enter submits and inserts nothing; Shift+Enter (Chromium and Firefox insert a newline, WebKit submits, its measured native mapping); Shift+Enter with newlines off inserts nothing; Control+Enter does not submit; direct attachment without a submit handler inserts a newline on Enter |
-| TOKEN-FIELD-010 | 2 | A host replacement during a pending request makes the late decision stale; removing a token by replacement leaves a valid selection |
+| TOKEN-FIELD-007 | 6 | Copy and cut write `text/plain` and the structured format; OS clipboard round trip (Chromium only); protocol paste restores a token; protocol pasted HTML is inert; protocol drop of a dragged token carries its typed value and inserts at the drop point (f, pass 2) |
+| TOKEN-FIELD-008 | 3 | Readonly refuses insertion and removal (removal is a protocol deletion); disabled refuses and reports `aria-disabled`; readonly tokens keep `user-select: all` |
+| TOKEN-FIELD-009 | 5 | Enter submits and inserts nothing; Shift+Enter (Chromium and Firefox insert a newline, WebKit submits); Shift+Enter with newlines off inserts nothing; Control+Enter does not submit; direct attachment without a submit handler inserts a newline on Enter |
+| TOKEN-FIELD-010 | 5 | A host replacement during a pending request makes the late decision stale; removing a token by replacement clamps the selection; host renderer supplies the token element and keeps its typed value (c, pass 2); selecting a token marks the rendered token and clearing it unmarks it (d, pass 2); a document replacement renders through the host renderer (e, pass 2) |
 | TOKEN-FIELD-011 | 3 | The form payload is the JSON document; the editing surface alone is not a form control; reset restores the default document |
-| TOKEN-FIELD-012 | 0 | **Not implemented.** See section 8 |
-| TOKEN-FIELD-013 | 3 | Real typing and a real pointer press place the caret; a caret beside a token is announced through `status`; a real keyboard selection of a token is reflected in the model |
+| TOKEN-FIELD-012 | 4 | A result for an older mention query is not committed, and the query sequence is reported (a); a current result shows `loading` then `success`, and commits on Enter as a typed token (b); a result during a composition is not committed and the composition's end requests again (c, protocol); a refused mention request leaves no query, so a later answer is ignored (d) |
+| TOKEN-FIELD-013 | 4 | Real typing and a real pointer press place the caret; a caret beside a token is announced through `status`; a real keyboard selection of a token is reflected in the model; typing at the end of a long document scrolls the caret into view (d, pass 2) |
 | TOKEN-FIELD-014 | 3 | Options assigned before connection; a late input part attaches when it arrives; a complete options replacement restores omitted fields |
 | TOKEN-FIELD-015 | 2 | Reconnect keeps an uncontrolled document; an event on a disconnected surface is ignored |
 | TOKEN-FIELD-016 | 2 | Two instances are isolated; removing one leaves the other intact |
-| TOKEN-FIELD-017 | 4 | The same mixed document gives the same model on two runs; a later case starts clean; a settled edit leaves a correct document. The shared release check (`expectReleased`) runs after every case |
-| **Total** | **57** | Requirement 012 has no case |
+| TOKEN-FIELD-017 | 6 | The same mixed document gives the same model on two runs; a later case starts clean; a settled edit leaves a correct document (a, b, c; the shared release check runs after every case); fixed order A, B, C, A and reverse order C, B, A, C on one page (d, e, pass 2) |
+| **Total** | **68** | Every requirement has at least one case |
 
 Each case title begins with its requirement ID. No `skip`, `fixme`, `only`, `waitForTimeout` or `force: true`. The style boundary check (`styleOwnership`) passes in all three engines.
 
+Verification run for this pass (`KEEL_TEST_PORT=43250 npx playwright test -c playwright.config.js tests/browser/token-field.spec.js --workers=1`, after `npm run build:browser`): Chromium 68 passed; Firefox 68 passed; WebKit 68 passed. No case was retried.
+
 ## 8. Source differences and evidence gaps
 
-**Not implemented in this pass (the brief asks for them; the orchestrator must decide):**
+**Pass 2 closed these items** (decisions 25 to 29): mention suggestions (TOKEN-FIELD-012), the host token renderer (`renderToken`), caret scrolling, the drag and drop case, and the alternate-order repeat in TOKEN-FIELD-017. Two of them are not verified in the way a native user would exercise them, as the evidence gaps below state.
 
-- **TOKEN-FIELD-012, mention suggestions.** No suggestions owner exists in this family, and the brief lists no shared capability for one. A suggestions owner needs its own loading, stale and result projection, and a cancelable request for committing a suggestion. No case exists, so the suite gate will not pass this requirement.
-- **Host token renderer.** The brief's `TokenInput` render function is not implemented. Tokens use default markup. A renderer contract needs a view revision rule (calendar CA-01) and is a shared-contract decision.
-- **Alternate-order repeat (TOKEN-FIELD-017).** Repeats run in file order only. The deterministic reordering the brief asks for is not implemented.
-- **Scroll into view** (source 744-803) is not implemented. A long document does not scroll the caret into view.
-- **Drag and drop** (source 374-390, 322-338) is implemented but has no case. Drop position and drag-move removal are unproven.
+**Not implemented (still open):**
+
 - **`aria-details`** is not mapped.
 - **Form `form` attribute.** The hidden input follows the form ancestor only; a `form` attribute on the element is not copied.
+- **Stale suggestion projection.** An obsolete answer is dropped; no `stale` token is projected for it (decision 25).
+- **Suggestions beyond Enter.** Only the first item of a ready answer can be committed. Choosing another item, or a pointer choice, is not implemented.
 
 **Evidence gaps:**
 
+- **Native pointer drag does not start in this harness.** In Chromium, a press held through `pointerPress({release: false})` with page mouse moves produced `mousedown` and `mouseup` and never `dragstart`, for a token and for selected text. The drag case (TOKEN-FIELD-007 (f)) is therefore protocol. A native move, which runs `deleteByDrag` on the origin, is not verified in any engine. The shared `support/input.js` has no drag helper (`pointerDrag` does not exist), so the press is `pointerPress` and the moves are page mouse calls; a `pointerDrag` helper is a shared-file change for the orchestrator.
+- **Caret scrolling** is measured in Chromium, Firefox and WebKit with the window as the scroll container. Scrolling inside an element with its own overflow is implemented but not exercised: the fixtures carry no style, so the harness cannot make a scroll container.
+- **Suggestion timing** is driven by the test host, which posts answers synchronously. A real asynchronous host (a network round trip) is not tested, so the obsolete-answer case proves the ordering rule, not a race with a server.
 - **OS-level IME is not covered.** Composition cases dispatch the event sequence (protocol). A real IME (Japanese, Korean, dead keys) is needed for TOKEN-FIELD-013 and TOKEN-FIELD-004.
 - **Clipboard** is real only in Chromium (007e). Firefox and WebKit verify the format through `DataTransfer` after dispatch, which is protocol evidence.
-- **WebKit Backspace in readonly.** A real Backspace on a non-editable page makes WebKit navigate back (a native browser behaviour, measured). TOKEN-FIELD-008(a) therefore uses a protocol deletion for removal. The source behaves the same way, so this is a test-harness choice, not a Keel difference.
+- **WebKit Backspace in readonly.** A real Backspace on a non-editable page makes WebKit navigate back (a native browser behaviour, measured). TOKEN-FIELD-008(a) therefore uses a protocol deletion for removal.
 - **Shift+Enter on WebKit** submits, not newline (decision 3). The source behaves the same way, but this is a platform mapping and not a Keel decision.
-- **Announcements** are asserted for one case only (a caret beside a token). Adjacent-token and selected-token announcements are not covered.
-- **Mutation check.** No deliberate mutation of the controller was run to confirm each assertion can fail. The matrix claims only what the cases observe.
-- **Verification level.** Browser integration in three engines against the built entrypoints, with real keyboard and pointer input for editing. Not a deployed test, not assistive-technology output, and not OS-level IME.
+- **Announcements** are asserted for one case only (a caret beside a token).
+- **Mutation check.** No deliberate mutation of the controller was run to confirm each new assertion can fail. The new cases were each checked against a failing first run (the drag case failed on its shadowed variable and on the native gesture; the scroll and suggestion cases passed first time), so the claim rests on those runs and not on mutation testing.
+- **Verification level.** Browser integration in three engines against the built entrypoints, with real keyboard and pointer input for editing, except the drag case, which is protocol. Not a deployed test, not assistive-technology output, and not OS-level IME.
