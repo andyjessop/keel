@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "format": "biome format --write --no-errors-on-unmatched .",
-    "lint": "biome check --error-on-warnings --no-errors-on-unmatched . && keel-lint src",
+    "lint": "biome check --error-on-warnings --no-errors-on-unmatched . && keel-lint --runtime web src",
     "test": "npm run typecheck && vitest run && vitest run --config vitest.store.config.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },

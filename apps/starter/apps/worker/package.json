@@ -8,7 +8,7 @@
     "dev": "wrangler dev",
     "build": "wrangler deploy --dry-run --outdir dist",
     "format": "biome format --write --no-errors-on-unmatched .",
-    "lint": "biome check --error-on-warnings --no-errors-on-unmatched . && keel-lint src",
+    "lint": "biome check --error-on-warnings --no-errors-on-unmatched . && keel-lint --runtime worker src",
     "test": "npm run typecheck && vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
