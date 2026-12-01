@@ -149,3 +149,9 @@ Total: 31 cases. Per requirement: 001 has 3, 002 has 3, 003 has 3, 004 has 3, 00
 - **E-4 (open).** No React Aria time-field test files were read, so no source-test edge cases are in the matrix beyond the brief's.
 - **E-5 (open).** The matrix runs against the harness, not a deployed application. No assistive technology (screen reader) run was made.
 - **E-6 (open).** `ui-view-change` after a reconnect while a segment has a partial edit: the view getter briefly reports `null` in one earlier debug run. The case in the matrix does not assert it, and I did not reproduce it again.
+
+## Orchestrator review (revision 1)
+
+- P-1 approved and recorded as D-072 (additive, default-off date-field options).
+- Accepted: corrected D-T5, D-T9, D-T16 and D-T18 as cited; SD-T6 (validation runs only for a committed value, as date-field does) and SD-T7 (a controlled-mode switch is refused with a TypeError, consistent with D-038).
+- E-6 (a null view after reconnect with a typed digit, not reproduced) stays an evidence gap; the batch run will show whether it recurs.

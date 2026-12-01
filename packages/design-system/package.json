@@ -428,6 +428,16 @@
       "types": "./src/elements/link.ts",
       "@workspace/source": "./src/elements/link.ts",
       "default": "./src/elements/link.ts"
+    },
+    "./behaviours/time-field": {
+      "types": "./src/behaviours/time-field/index.ts",
+      "@workspace/source": "./src/behaviours/time-field/index.ts",
+      "default": "./src/behaviours/time-field/index.ts"
+    },
+    "./elements/time-field": {
+      "types": "./src/elements/time-field.ts",
+      "@workspace/source": "./src/elements/time-field.ts",
+      "default": "./src/elements/time-field.ts"
     }
   },
   "files": [

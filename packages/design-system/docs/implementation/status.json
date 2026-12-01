@@ -969,7 +969,7 @@
       "implementationBase": "35be224"
     },
     "time-field": {
-      "state": "running",
+      "state": "integrated",
       "taskId": null,
       "attemptId": "time-field-1",
       "contractSha256": null,
@@ -980,7 +980,7 @@
         "form"
       ],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "fd9c223",
       "integrationCommit": null,
       "evidence": []
     },
