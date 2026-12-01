@@ -871,12 +871,12 @@
       "evidence": []
     },
     "sheet": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "sheet-1",
       "contractSha256": null,
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "modal"
       ],
