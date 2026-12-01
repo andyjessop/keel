@@ -50,7 +50,7 @@ Each decision names what Keel does and the source line it follows. "Brief" means
 16. **Unfocused input.** The x input is focusable unless focus is on y; the y input has `tabindex="-1"` unless focus is on y. The unfocused input is `aria-hidden="true"` unless a key changed the value (`useColorArea.ts` 555-564 and 584-591, ported exactly).
 17. **Native input events.** A trusted `input` event on either range input becomes a request with reason `native` and no session, so no commit (`useColorArea.ts` 427-435).
 18. **Form reset.** A form reset proposes the default colour with reason `reset`, after the browser has restored the inputs (`useFormReset`, `useColorArea.ts` 104; `field.ts` `observeFormReset`).
-19. **Accessible names.** An input without its own label takes `Color picker`, or `{root aria-label}, Color picker` when the host labels the root (`en-US.json`; `useColorArea.ts` 477-505). The root's own name is the host's `aria-label`; the source's composed group label is not written (SD-D, which avoids writing a host attribute).
+19. **Accessible names.** When the host gives the root an `aria-label`, the controller writes the group name `{aria-label}, Color picker` (`en-US.json`; `useColorArea.ts` 499-505). Without a host label, nothing is written on desktop, as in the source. The root's `aria-label` is host input and controller output, as colour-swatch CI-4 approves. The controller keeps the host's value, and a value that differs from its last write is a new host value. Destroy restores the host's latest value (`life.restoreAttrs`; `projectGroupLabel` in `index.ts`). An input without its own label takes `Color picker`, or `{host label}, Color picker`, from the same host value (`useColorArea.ts` 477-497).
 20. **Value text.** `aria-valuetext` follows `useColorArea.ts` 440-463. Right after an input-driven change it names only that channel; otherwise it names the input's channel, the other edited channel and the fixed channel, then the colour name.
 21. **Roles.** The root gets `role="group"` when it has none. The thumb gets `role="presentation"` (`useColorArea.ts` 527-537).
 22. **Disabled.** Disabled ignores presses and keys, sets the native `disabled` on both inputs, and projects `disabled` on the root and thumb (`useColorArea.ts` 344-345, 381-382, 551, 580).
@@ -77,7 +77,8 @@ Each decision names what Keel does and the source line it follows. "Brief" means
 | `onChangeEnd(Color)` | `ui-value-commit`, with the release reason or `cancel`. |
 | `isDisabled` | option and attribute `disabled`; projected token `disabled`. |
 | `xName`, `yName`, `form` | options and attributes `x-name`, `y-name`, `form`; written only when defined. |
-| `aria-label`, `aria-describedby`, `aria-details` | host attributes, not written by the controller (`aria-describedby` and `aria-details` pass through to the root by the host). |
+| `aria-label` | host input and controller output: the composed group name (CI-4, decision 19). |
+| `aria-describedby`, `aria-details` | host attributes, not written by the controller. |
 | `locale`, `dir` | option and attribute `locale`; direction is read from the root. |
 | `ColorAreaState.getDisplayColor()` | the preview property (decision 26). |
 | `ColorThumb.isDragging`, `isHovered`, `isFocused`, `isFocusVisible` | `data-ui-dragging`; hover and focus stay native pseudo-classes. |
@@ -107,6 +108,7 @@ Pointer moves are not transitions. The tracker's callback runs only while the ow
 | --- | --- | --- | --- |
 | host | `data-ui-root` | attach | yes (lifetime) |
 | host | `role="group"` | only when absent | yes |
+| host | `aria-label` (composed `{label}, Color picker`) | only when the host gives a label (CI-4) | yes, to the host's latest value |
 | host | `data-ui-ready`, `data-ui-state="disabled"` | element lifecycle, projection | yes |
 | area | `position: relative`, `touch-action: none` | attach | yes (style) |
 | thumb | `position: absolute`, `left`, `top`, `transform: translate(-50%, -50%)`, `touch-action: none` | projection | yes (style) |
@@ -124,7 +126,7 @@ Style properties: `position`, `left`, `top`, `transform`, `touch-action` on the 
 
 ## 7. Acceptance matrix
 
-Total: 42 cases in `tests/browser/color-area.spec.js`. Every title starts with its requirement ID. The pinned counts were verified in Chromium, Firefox and WebKit, 42 of 42 in each engine.
+Total: 44 cases in `tests/browser/color-area.spec.js`. Every title starts with its requirement ID. Chromium, Firefox and WebKit each pass 44 of 44.
 
 | ID | Cases | Coverage |
 | --- | --- | --- |
@@ -137,7 +139,7 @@ Total: 42 cases in `tests/browser/color-area.spec.js`. Every title starts with i
 | COLOR-AREA-007 | 2 | A drag gives several changes and one `pointer` commit; a cancelled drag gives one `cancel` commit and no later commit. |
 | COLOR-AREA-008 | 4 | `x-name` and `y-name` submit through FormData; an external form via `form`; disabled submits nothing; reset restores the default in the submitted values. |
 | COLOR-AREA-009 | 2 | The thumb preview is opaque and not the value's alpha; `data-ui-dragging` is present only while pressed. |
-| COLOR-AREA-010 | 2 | Complete markup is ready with the source roles and default names; a value assigned before upgrade is recovered. |
+| COLOR-AREA-010 | 4 | Complete markup is ready with the source roles and composed names; a value assigned before upgrade is recovered; the composed group label, and no label on desktop without one; a host change to the label is recomposed and destroy restores the host's latest value. |
 | COLOR-AREA-011 | 2 | A complete options snapshot clears stale disabled state (after the attribute is removed); one key gives one request and one change. |
 | COLOR-AREA-012 | 1 | One request rejected, the next accepted by the host synchronously; the committed value, the DOM and the submitted values agree. |
 | COLOR-AREA-013 | 1 | Disconnect and reconnect during a drag: ready, no session, no commit from the old press. |
@@ -153,7 +155,6 @@ Differences (each approved or ruled by the orchestrator, or recorded for the orc
 - **SD-A.** Inputs sit beside the thumb, following the brief's markup, not inside the thumb.
 - **SD-B.** `ui-value-commit` carries the accepted colour, not the last proposed one, because requests can be rejected.
 - **SD-C.** A press in the area is cancelled with `preventDefault()`; the source hides its inputs.
-- **SD-D.** The root's composed group label is not written; the host supplies the root name.
 - **SD-E.** No gradient background (D-1, ruling a).
 - **SD-F.** No visually hidden styles on the inputs (D-3).
 - **SD-G.** No `forced-color-adjust`, and no `background-color` on the thumb (D-2).

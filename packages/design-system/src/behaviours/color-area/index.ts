@@ -166,8 +166,11 @@ export function attachColorArea(root: HTMLElement, initial: ColorAreaOptions = {
     let focusedAxis: Axis | null = null;
     let keyboardChanged = false;
     let inputChanged = false;
+    // The root's aria-label is host input and controller output (colour-swatch CI-4): the host's value is
+    // kept here, and `rootWritten` is what the controller last wrote, so a different value means the host changed it.
+    let hostLabel: string | null = root.getAttribute('aria-label');
+    let rootWritten: string | null = hostLabel;
     // Host labels are read once, before any write, so an input the host labelled keeps its label.
-    const rootLabel = root.getAttribute('aria-label');
     const hostLabelled = { x: inputLabelled(xInput), y: inputLabelled(yInput) };
 
     function inputLabelled(input: HTMLInputElement): boolean {
@@ -212,14 +215,33 @@ export function attachColorArea(root: HTMLElement, initial: ColorAreaOptions = {
         else life.restoreAttrs(input, ['name']);
         if (form !== undefined) life.attr(input, 'form', form);
         else life.restoreAttrs(input, ['form']);
-        if (!labelled) life.attr(input, 'aria-label', defaultInputLabel(rootLabel));
+        if (!labelled) life.attr(input, 'aria-label', defaultInputLabel(hostLabel));
         else life.restoreAttrs(input, ['aria-label']);
+    }
+
+    /**
+     * The group name: the source composes "{aria-label}, Color picker" when the host gives a label, and writes
+     * nothing otherwise on desktop (useColorArea.ts lines 499-505). A host value that differs from the last write
+     * is a new host value; it is recorded before the composed one is written, so destroy restores the host's value.
+     */
+    function projectGroupLabel(): void {
+        const now = root.getAttribute('aria-label');
+        if (now !== rootWritten) {
+            // Dropping the record without writing keeps the host's new value and makes it the one destroy restores.
+            life.restoreAttrs(root, ['aria-label']);
+            hostLabel = now;
+        }
+        const label = hostLabel?.trim() ?? '';
+        if (label !== '') life.attr(root, 'aria-label', `${label}, ${AREA_STRINGS.colorPicker}`);
+        else life.restoreAttrs(root, ['aria-label']);
+        rootWritten = root.getAttribute('aria-label');
     }
 
     function project(): void {
         if (!life.alive) return;
         const dir = direction();
         const disabled = disabledNow();
+        projectGroupLabel();
         const place = thumbPlacement(thumbFraction(accepted, axes), dir);
         life.style(area, 'position', 'relative');
         life.style(area, 'touch-action', 'none');

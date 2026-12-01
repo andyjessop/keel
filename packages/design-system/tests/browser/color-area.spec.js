@@ -476,6 +476,28 @@ test("COLOR-AREA-010 a value assigned before upgrade is recovered at connection"
   expect(state.xLabel).toBe("Color picker");
 });
 
+test("COLOR-AREA-010 a host label is composed onto the group; with no label the group gets none on desktop", async () => {
+  await suite.mount(areaMarkup({ label: "Choose colour", defaultValue: "#808080" }));
+  expect(await page().evaluate(() => document.getElementById("c").getAttribute("aria-label"))).toBe("Choose colour, Color picker");
+  await suite.unmount();
+  await suite.mount(areaMarkup({ label: "", defaultValue: "#808080" }));
+  expect(await page().evaluate(() => document.getElementById("c").getAttribute("aria-label"))).toBeNull();
+});
+
+test("COLOR-AREA-010 a host change to the label is recomposed, and destroy restores the host's latest value", async () => {
+  await suite.mount(areaMarkup({ label: "Choose colour", defaultValue: "#808080" }));
+  await page().evaluate(() => document.getElementById("c").setAttribute("aria-label", "Next"));
+  // The change reaches the controller through the subtree observer; poll until it has recomposed the group name.
+  await expect.poll(() => page().evaluate(() => document.getElementById("c").getAttribute("aria-label"))).toBe("Next, Color picker");
+  expect((await snapshot("c")).xLabel).toBe("Next, Color picker");
+  await page().evaluate(() => {
+    const el = document.getElementById("c");
+    window.__kept = el;
+    el.remove();
+  });
+  expect(await page().evaluate(() => window.__kept.getAttribute("aria-label"))).toBe("Next");
+});
+
 // --- COLOR-AREA-011: a complete options snapshot replaces stale fields; one action gives one request.
 test("COLOR-AREA-011 a complete options snapshot clears a stale disabled state", async () => {
   await suite.mount(areaMarkup({ host: "disabled", defaultValue: "#808080" }));
