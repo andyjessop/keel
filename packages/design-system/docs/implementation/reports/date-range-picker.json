@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "familyId": "date-range-picker",
+  "attemptId": "date-range-picker-1",
+  "status": "implemented, not frozen, not verified",
+  "baseCommit": "698c2d9b9bc630cbc9985fef1ba9ee2d3ba143e9",
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "contract": "packages/design-system/docs/implementation/contracts/date-range-picker.md",
+  "consumerDoc": "packages/design-system/docs/components/date-range-picker.md",
+  "tag": "ui-date-range-picker",
+  "closestFamily": "date-picker",
+  "dependencies": ["date-field", "popover", "range-calendar"],
+  "modalComposed": false,
+  "paths": {
+    "behaviour": "packages/design-system/src/behaviours/date-range-picker/",
+    "element": "packages/design-system/src/elements/date-range-picker.ts",
+    "spec": "packages/design-system/tests/browser/date-range-picker.spec.js"
+  },
+  "commands": [
+    { "command": "npm run build:browser", "exit": 0 },
+    { "command": "KEEL_TEST_PORT=43216 KEEL_TEST_OUTPUT=test-results/date-range-picker npx playwright test -c playwright.config.js tests/browser/date-range-picker.spec.js --workers=1 --project=chromium", "exit": 0, "passed": 44, "failed": 0, "note": "final run; earlier runs also 44 of 44 after the fixes recorded in the contract" },
+    { "command": "KEEL_TEST_PORT=43216 KEEL_TEST_OUTPUT=test-results/date-range-picker npx playwright test -c playwright.config.js tests/browser/date-range-picker.spec.js --workers=1 --project=firefox", "exit": 1, "passed": 0, "failed": 1, "note": "first attempt: page.goto NS_ERROR_CONNECTION_REFUSED on the harness page before any case ran; 43 cases did not run" },
+    { "command": "same as above, --project=firefox (rerun once after the connection failure)", "exit": 0, "passed": 44, "failed": 0 },
+    { "command": "KEEL_TEST_PORT=43216 KEEL_TEST_OUTPUT=test-results/date-range-picker npx playwright test -c playwright.config.js tests/browser/date-range-picker.spec.js --workers=1 --project=webkit", "exit": 0, "passed": 44, "failed": 0 },
+    { "command": "npx tsc -p tsconfig.json --noEmit", "exit": 0 },
+    { "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/date-range-picker src/elements/date-range-picker.ts tests/browser/date-range-picker.spec.js", "exit": 0 },
+    { "command": "npm run check (repository root)", "exit": null, "note": "not run; the brief forbids it for this worker" }
+  ],
+  "matrix": {
+    "total": 44,
+    "perRequirement": {
+      "DATE-RANGE-PICKER-001": 4,
+      "DATE-RANGE-PICKER-002": 5,
+      "DATE-RANGE-PICKER-003": 3,
+      "DATE-RANGE-PICKER-004": 3,
+      "DATE-RANGE-PICKER-005": 4,
+      "DATE-RANGE-PICKER-006": 2,
+      "DATE-RANGE-PICKER-007": 6,
+      "DATE-RANGE-PICKER-008": 3,
+      "DATE-RANGE-PICKER-009": 2,
+      "DATE-RANGE-PICKER-010": 3,
+      "DATE-RANGE-PICKER-011": 3,
+      "DATE-RANGE-PICKER-012": 1,
+      "DATE-RANGE-PICKER-013": 1,
+      "DATE-RANGE-PICKER-014": 2,
+      "DATE-RANGE-PICKER-015": 2
+    }
+  },
+  "decisionsForOrchestrator": [
+    "D-R4: new additive option calendarCommitBehavior, forwarded unchanged to the child range calendar",
+    "CI-1: data-ui-trigger reports date-picker; a date-range-picker value needs a registry change",
+    "SD-10: modal is not composed (as date-picker); the brief's dependency list still names modal",
+    "Popover writes no aria-haspopup for dialog popups; the picker writes dialog itself (source line 212); the date picker has the same gap",
+    "Range strings are imported from ../date-picker/strings; moving the 34-locale table to a shared module is a proposal",
+    "SD-R5 and SD-R8: minValue, maxValue, isDateUnavailable and required are passed to each date field"
+  ],
+  "evidenceGaps": [
+    "commitBehavior outside-release and blur are unreachable through the picker: a managed modal popover dismisses on outside press and on focus leaving the popup first; only the close path is tested",
+    "host-rendered calendar descriptors are not exercised; the calendar is generated in every case",
+    "nesting inside a popover or modal overlay and outside-press dismissal are not exercised; a native dialog is used",
+    "stale completions, nested-boundary exclusion under a replaced snapshot, anchor-dependent cell availability and the fixture-replacement variant of case 013 are not covered",
+    "case 015 runs two fixed orders, not every permutation",
+    "case 010 option-before-connection does not reproduce an upgrade (the bundle defines the element at load)",
+    "no assistive technology run; no right-to-left run; only de-DE asserted among 34 locales",
+    "zoned values, other calendar systems and the era segment are not run"
+  ],
+  "verificationLevel": "Browser integration in Chromium, Firefox and WebKit with real pointer and keyboard input, against the built bundle and the real date field, popover and range calendar. Not an authenticated deployed user flow; not verified as a family."
+}
