@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "familyId": "color-picker",
+  "attemptId": "color-picker-1",
+  "baseCommit": "67c979a7b8616c38d513396c21004a21682363a7",
+  "worktree": "/Users/andy/dev/keel/.worktrees/color-picker",
+  "branch": "comp/color-picker",
+  "contract": {
+    "path": "packages/design-system/docs/implementation/contracts/color-picker.md",
+    "sha256": null,
+    "state": "drafting"
+  },
+  "conventions": {
+    "path": "packages/design-system/docs/implementation/conventions.md",
+    "sha256": "87e11f8ff61ab3304fcd2e805399413e4bcfe5b2a83ff5ad3ee9cd3a1934f010"
+  },
+  "sharedRules": {
+    "path": "docs/component-kit/contracts/shared-rules.md",
+    "sha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851"
+  },
+  "browserContract": {
+    "path": "docs/component-kit/contracts/browser-tests.md",
+    "sha256": "f58627c7a064cddb5e73d2c8c163a416bdd227a42198a71206a4b0dfcd167149"
+  },
+  "brief": {
+    "path": "docs/component-kit/components/color-picker.md",
+    "sha256": "0b26471f25baaa0521b08485d378d945dcde17845bbe94d4eff7b70bfa48ae35"
+  },
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "sourceSlice": "packages/design-system/docs/implementation/slices/color-picker.json",
+  "tag": "ui-color-picker",
+  "dependencies": [
+    "color-area",
+    "color-field",
+    "color-slider",
+    "color-swatch-picker",
+    "color-wheel"
+  ],
+  "capabilities": [
+    "K07",
+    "K19",
+    "K28",
+    "K29"
+  ],
+  "ownedParts": [
+    "ColorPicker"
+  ],
+  "requirementIds": [
+    "COLOR-PICKER-001",
+    "COLOR-PICKER-002",
+    "COLOR-PICKER-003",
+    "COLOR-PICKER-004",
+    "COLOR-PICKER-005",
+    "COLOR-PICKER-006",
+    "COLOR-PICKER-007",
+    "COLOR-PICKER-008",
+    "COLOR-PICKER-009",
+    "COLOR-PICKER-010",
+    "COLOR-PICKER-011",
+    "COLOR-PICKER-012",
+    "COLOR-PICKER-013"
+  ],
+  "allowedPaths": [
+    "packages/design-system/src/behaviours/color-picker/",
+    "packages/design-system/src/elements/color-picker.ts",
+    "packages/design-system/tests/browser/color-picker.spec.js",
+    "packages/design-system/docs/components/color-picker.md",
+    "packages/design-system/docs/implementation/contracts/color-picker.md",
+    "packages/design-system/docs/implementation/reports/color-picker.json"
+  ],
+  "forbiddenSharedPaths": [
+    "package.json",
+    "package-lock.json",
+    "packages/design-system/package.json",
+    "packages/design-system/src/internal/",
+    "packages/design-system/src/elements/base.ts",
+    "packages/design-system/tests/browser/support/",
+    "packages/design-system/vite.browser.config.ts",
+    "packages/design-system/playwright.config.js",
+    "packages/design-system/biome.json",
+    "packages/design-system/src/index.ts",
+    "packages/design-system/docs/implementation/ (except your contract and report)"
+  ],
+  "browserTestFile": "packages/design-system/tests/browser/color-picker.spec.js",
+  "testPort": 43208,
+  "requiredProjects": [
+    "chromium",
+    "firefox",
+    "webkit"
+  ],
+  "reportPath": "packages/design-system/docs/implementation/reports/color-picker.json"
+}

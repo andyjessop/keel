@@ -192,12 +192,12 @@
       "phase": "verified"
     },
     "color-picker": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "color-picker-1",
       "contractSha256": null,
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "color-area",
         "color-field",
