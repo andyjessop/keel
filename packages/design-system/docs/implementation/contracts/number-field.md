@@ -6,14 +6,14 @@ Status: **DRAFT, revision 1, drafted by the `number-field` worker (attempt `numb
 
 | ID | Question | What I did | Section |
 | --- | --- | --- | --- |
-| N-01 | **Submitted value.** The source puts `name` on a hidden input whose value is the parsed number (`NumberField.tsx` 193-201). The brief puts `name` on the visible input. | Follow the brief: `name` and `form` stay on the visible input, so the host receives the edit text (for example `1,234.5`). The numeric hidden input is not built. Recorded as D-03. A numeric hidden input needs a new owned part and is a proposal (P-1). | 4, 9 |
-| N-02 | **Announcements need a live region.** The source calls a global `announce` (`useNumberField.ts` 142; `useSpinButton.ts` 153). Keel injects no live region (conventions K17). | Add an **optional** `status` part (`data-ui-part="status"`). The controller writes `role`/`aria-live` on it and announces into it. Without the part nothing is announced, which is recorded as an evidence gap. | 2.1 |
+| N-01 | **Submitted value.** The source submits the parsed number from a hidden input (`NumberField.tsx` 193-201, value on line 198). The brief puts `name` on the visible input. | Follow the source (lesson 1, P-1 approved): the controller creates one `<input type="hidden">` carrying the host's `name` and `form`, whose value is the parsed number, or empty when NaN. The visible input loses its `name` while attached and gets it back on destroy. Combobox's hidden-input precedent. | 4, 5.3, 9 (008c, 008d) |
+| N-02 | **Announcements.** The source calls a global `announce` (`useNumberField.ts` 142; `useSpinButton.ts` 153). | Use the shared `createAnnouncer` (`internal/announce.ts`, as calendar and dnd do) at the same points. The brief names no status part, so the controller creates its own assertive region inside the root (`data-ui-generated="number-field-announcer"`). It is removed on destroy. Known issue: it is visible text until keel-styling hides it (no CSS here). | 2.1, 5.3 |
 | N-03 | **`ui-value-commit`.** The brief asks for the slider's commit semantics (D-069). NumberField has no `onChangeEnd` in the source. | Not registered for this family. Every committed change already produces `ui-value-request` then `ui-value-change`. Please confirm. | 3.3 |
 | N-04 | **Edit requests.** D-044 reserves `ui-input-request` for an edit buffer separate from the committed value. | Use `ui-input-request` for each proposed edit (reasons `input`, `composition`). A cancelled edit reverts the text, as the source's `onChange` does. | 3.3 |
 | N-05 | **Edit prevention timing.** The source prevents invalid edits in `beforeinput` (`useFormattedTextField.ts` 44-106), so the caret stays put. Text-field reverts after the `input` event. | Accept the text-field protocol. Caret position after a refused edit can differ. Recorded as D-02. | 5.2 |
 | N-06 | **Text-field lag (A-R2-2).** Not hit. Text-field updates its accepted text on a native reset and reports it through `onValueChange` with reason `reset`; this family reads that report in a later task, so it never reads a stale DOM value in the same task. | No change to text-field. If a later case hits the lag, I stop and report. | 5.4 |
-| N-07 | **The group is not an `attachGroup` instance.** `attachGroup` writes `data-ui-root` on its element, which makes it a nested instance root. The input sits inside the group, so `owned()` drops it and the field finds no input part (found 0). | The group element is a plain wrapper. This family writes `role=group`, `aria-disabled` and `aria-invalid` on it as owned attributes, which is what the source's `groupProps` provides (`useNumberField.ts` 416-422). The group family's focus-within and state tokens are not reproduced. | 1, 2.1, 5.3 |
-| N-08 | **The editor is not on `createOwner`.** Conventions §5 requires `defineMachine`/`createOwner` for each lifecycle. The edit and the stepper repeat are implemented as event handlers with explicit state (accepted, text, timer generation) and the transition tables in section 6. | Accept the deviation for this family, or ask for a rebuild on `createOwner`. Each transition in section 6 maps to one handler in `index.ts`. | 6 |
+| N-07 | **The group is not an `attachGroup` instance.** `attachGroup` writes `data-ui-root` on its element, so the input inside it is not owned (found 0 input parts). | The group element is a plain wrapper with owned `role="group"`, `aria-disabled` and `aria-invalid`, matching the source's `groupProps` (`useNumberField.ts` 416-422): `aria-disabled` is written as the host gave it (`true`, or `false` when explicitly false, absent when undefined); `aria-invalid="true"` only when invalid, absent otherwise. Focus-within and the group state tokens are not reproduced. Accepted by the orchestrator as a recorded difference. | 1, 2.1, 5.3 |
+| N-08 | **Editor and repeat on machines.** Conventions §5 requires `defineMachine`/`createOwner`. | Done: `number-editor` and `stepper-repeat` are flat machines in `machine.ts` (section 6). Rejected deviation, now resolved. | 6 |
 
 Inputs checked: assignment `assignments-number-field.json` (base `a76006c`, source `aadf9e2`), conventions, brief, audit chapter C15, slice (type inventory only; its member lookup did not resolve, so the source files were read directly), `decisions.json` D-006, D-007, D-014, D-022, D-027, D-044, D-049, D-056, D-065, D-067, D-068, D-069, D-070, and the search-field contract (sections 1-2, freeze, corrections).
 
@@ -28,8 +28,8 @@ Inputs checked: assignment `assignments-number-field.json` (base `a76006c`, sour
 | Dependencies | `text-field` (`attachTextField`, revision 2, uncontrolled edit buffer), `button` (`attachButton` with `excludeFromTabOrder`, `preventFocusOnPress`, `onPressPhase`, `onAction`), `group` (not used as an instance, N-07: the group element is written directly), `form` (through text-field) |
 | Source | React Aria at `aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2`: `NumberField.tsx` (RAC), `useNumberFieldState.ts` (stately), `useNumberField.ts`, `useSpinButton.ts`, `useFormattedTextField.ts`, `useScrollWheel.ts`, `utils/number.ts`, `createKeyboardShortcutHandler.ts`, `useKeyboard.ts`, `useButton.ts`, `intl/numberfield/*.json`, `intl/spinbutton/*.json` |
 | Number library | `@internationalized/number` 3.6.9, already a dependency (D-007), used through `src/internal/locale.ts` (`numberFormatter`, `numberParser`, `localeOf`). No new npm dependency |
-| Shared services | `controller.ts` (`lifetime`, `part`, `optionalPart`, `owned`, `unmodified`, `generateId`, `setText`), `machine.ts` (`defineMachine`, `createOwner`, `accept`, `ignore`), `events.ts` (`emit`), `announce.ts` (`createAnnouncer`), `locale.ts` (`localeOf`, `numberFormatter`, `numberParser`), `form` (`observeFormValidation`) |
-| Implementation level | Level 3 enhancement. The visible input stays native `<input type="text">`. Two native buttons and an optional status part are used. One controller owns the number, the stepping and the repeat timer. It does not replace text-field's editing or validation |
+| Shared services | `controller.ts` (`lifetime`, `part`, `optionalPart`, `owned`, `unmodified`, `generateId`), `machine.ts` (`defineMachine`, `createOwner`, `accept`, `ignore`), `announce.ts` (`createAnnouncer`), `locale.ts` (`localeOf`, `numberFormatter`, `numberParser`), `form` (through text-field) |
+| Implementation level | Level 3 enhancement. The visible input stays native `<input type="text">`. The two native stepper buttons and a hidden input (N-01) are used. Two flat machines own the committed number and the stepper repeat. Text-field keeps editing and validation |
 
 ## 2. Public anatomy
 
@@ -44,7 +44,6 @@ Inputs checked: assignment `assignments-number-field.json` (base `a76006c`, sour
 | Group | a plain element wrapping the input and buttons (not an `attachGroup` instance, N-07) | `[data-ui-part="group"]` | zero or one |
 | Label | native `<label for>` (form family) | `[data-ui-part="label"]` | zero or one |
 | Description, error | text containers (form family) | `[data-ui-part="description"]`, `[data-ui-part="error"]` | zero or one each |
-| Status | any element, host-supplied (N-02) | `[data-ui-part="status"]` | zero or one |
 
 ### 2.2 Markup and initialisation
 
@@ -57,7 +56,6 @@ Inputs checked: assignment `assignments-number-field.json` (base `a76006c`, sour
     <button type="button" data-ui-part="increment">+</button>
   </div>
   <span data-ui-part="error" hidden></span>
-  <span data-ui-part="status" role="status" class="sr"></span>
 </ui-number-field>
 ```
 
@@ -96,7 +94,7 @@ The `locale` is not an option. It comes from K19 (`localeOf(root)`: the nearest 
 | zero `increment` or `decrement` | no stepper; keys and wheel still step (source: the hook still handles them) |
 | more than one `increment` (or `decrement`) | reported by `optionalPart`; unready |
 | a stepper that is not a native `<button>` | attachment fails with `TypeError`; the text field attachment is destroyed |
-| `status` absent | no announcements (N-02) |
+| announcer region | created by the controller inside the root (N-02); not a host part |
 | a replaced input or stepper part | structure identity changes; the element reattaches |
 | `minValue` greater than `maxValue` | reported as invalid configuration in the element; the attachment still runs (the source does not check) |
 
@@ -181,6 +179,8 @@ All four names are already registered in `src/internal/events.ts`: `ui-input-req
 
 The controller writes `data-ui-root="number-field"` last, the `type="text"` default on the input (when absent), `inputmode`, `aria-roledescription` (`numberField`, except iOS, `useNumberField.ts` 338), `aria-invalid` on the group, the stepper `aria-label`, `aria-labelledby` and `tabindex="-1"`, native `disabled` on the steppers, and `id` on a stepper only when a label reference needs one. Every write is restored on destroy only if unchanged (`lifetime`).
 
+Also owned: one hidden `<input type="hidden" data-ui-generated="number-field">` appended to the root when the host gave a `name` (it carries `name`, `form` and the parsed number, and is disabled with the field). The visible input's `name` is removed while attached and restored on destroy. One assertive announcer region (`<span data-ui-generated="number-field-announcer">`, role and live attributes written by `createAnnouncer`) appended to the root and removed on destroy. The group part gets `role="group"`, `aria-disabled` and `aria-invalid` as in source `groupProps` (`useNumberField.ts` 416-422, N-07).
+
 ### 5.4 Form
 
 Reset: the text-field observes the native reset (`reset` reason). The committed value becomes the default (`useFormReset`, 318). Validation: `required` is native (empty is `valueMissing`, never a zero). `commitBehavior: 'validate'` makes an out-of-range or off-step value invalid without changing it (source `useNativeValidation` 437-503), reported through the form's validation.
@@ -195,41 +195,37 @@ Reset: the text-field observes the native reset (`reset` reason). The committed 
 
 ## 6. State machines
 
-### 6.1 Owner `number-editor` (flat)
+Both machines live in `src/behaviours/number-field/machine.ts` and run on `defineMachine`/`createOwner` (conventions §5). Transitions are pure. The controller computes the facts a transition needs (the parsed text, the next step, whether a bound is reached) and passes them on the event. Effects do the DOM and host work, and report back by sending events.
 
-States: `resting`, `editing` (the buffer differs from the accepted text), `detached`. Context: `accepted` (number or NaN), `prevAccepted`, `text` (the buffer), `generation`, `options`.
+### 6.1 `number-editor` (states `resting`, `detached`)
 
-| From | Event | Guard | To | Effects |
-| --- | --- | --- | --- | --- |
-| resting | INPUT | the edit is valid (partial validator) and not refused | editing | `request-input` (cancelable). On accept: `text` updated |
-| resting | INPUT | invalid, or refused | resting | `revert-text` |
-| editing | INPUT | same as above | editing or resting | |
-| resting, editing | COMMIT | empty text | resting | `request-value(NaN, commit)` |
-| resting, editing | COMMIT | unparseable | resting | `revert-text` |
-| resting, editing | COMMIT | parsed, snapped value | resting | `request-value(value, commit)`; on accept `text` := format(value) |
-| resting, editing | INCREMENT / DECREMENT | `canStep` | resting | `request-value(next, increment/decrement)`; on accept `text` := format(next) |
-| resting, editing | INCREMENT_TO_MAX / DECREMENT_TO_MIN | bound exists | resting | `request-value(bound, …)` |
-| resting, editing | HOST_VALUE | the host changed the controlled value | resting | `text` := format(new) if the number changed; in-flight edits are dropped (`generation` bumped) |
-| any | OPTIONS | | same | re-derive `canStep`, the format; a value change behaves as HOST_VALUE |
-| any | RESET | the form reset | resting | `request-value(default, reset)` |
-| any | DETACH / DESTROY | | detached | stop timers; restore owned writes |
+Context: `controlled`, `committed` (the accepted number, or the host's value when controlled), `pending` (one request awaiting the host) and `nextId`.
 
-A commit that finds the value unchanged emits no request (`useControlledState`). An accepted `request-value` in uncontrolled mode updates `accepted` and emits `ui-value-change`. A cancelled one keeps `accepted` and reverts the text.
-
-### 6.2 Owner `stepper-repeat` (flat, per stepper)
-
-States: `idle`, `pressed` (waiting for the first repeat), `repeating`, `detached`. Context: `direction`, `timer`, `generation`.
-
-| From | Event | To | Effects |
+| Event | Effects | Guard or note | Next |
 | --- | --- | --- | --- |
-| idle | PRESS_START(mouse) | pressed | step once; `schedule(400)` |
-| idle | PRESS_START(touch, pen) | pressed | `schedule(600)`, no step |
-| pressed | TIMER | repeating | step if `canStep`; `schedule(60)` if the value can still move, else `stop` |
-| repeating | TIMER | repeating | same |
-| pressed, repeating | RELEASE (up, end, cancel) | idle | cancel timer; a touch release that did not spin steps once |
-| any | LIMIT, DISABLE, READONLY, DETACH | idle | cancel timer |
+| COMMIT(reason, target) | `text` when target is null (revert) or equal to committed; otherwise `request` | target null means the text did not parse (source 225-228) | resting |
+| STEP(reason, next) | `text` when equal to committed (source 273-276); otherwise `request` | next is snapped by the controller | resting |
+| REQUESTED(id, cancelled) | cancelled or controlled: `text`; accepted: `text`, `accepted`, `hidden` | a stale id is ignored | resting |
+| OPTIONS(controlled, committed, formatChanged) | controlled and changed: `text`, `hidden`; format changed: `text` | never a request | resting |
+| INPUT | `hidden` | | resting |
+| DESTROY | | | detached |
 
-The timer's callback carries the `generation`; a stale callback is dropped.
+Every `text` effect also syncs the hidden input (N-01), so a native form reset, which fires no input event, still leaves the submitted value right.
+
+### 6.2 `stepper-repeat` (states `idle`, `pressed`, `repeating`, `detached`)
+
+Context: `direction`, `spinning` (a timer is scheduled, source `isSpinning`), `touchUp` and `generation`.
+
+| From | Event | Effects | Next |
+| --- | --- | --- | --- |
+| idle | PRESS(direction, touch) | mouse or keyboard: `step`, `schedule` 400 ms (source 220-228); touch: `schedule` 600 ms, no step | pressed |
+| pressed, repeating | TICK(generation, movable) | a stale generation is ignored; not movable: stop; movable: `step`, `schedule` 60 ms | repeating, or idle |
+| pressed, repeating | RELEASE(touch) | `cancel`; touch remembers the release | idle |
+| pressed, repeating | END(touch) | `cancel`; a touch that never spun steps once (source 278-287) | idle |
+| pressed, repeating | CANCEL | `cancel` (pointer cancel, source 157-160) | idle |
+| any | DESTROY | `cancel` | detached |
+
+The controller sends CANCEL when the field becomes disabled or read-only, and destroy stops both timers.
 
 ## 7. Public projections
 
@@ -266,7 +262,7 @@ Every requirement has one to three cases. Variants (for example each stepper, ea
 | NUMBER-FIELD-014 | 014a: two instances keep their values and events independent. 014b: destroy restores only owned attributes | An attribute or value leaks between instances |
 | NUMBER-FIELD-015 | 015a: the case sequence runs twice on one page with the same results. 015b: the alternative order (reverse) passes | State carries over between cases |
 
-Total: 43 cases in the file (Chromium, Firefox and WebKit each run all 43 with one worker). Each case title starts with its requirement ID. The parameterised loops (001a, 002a, 004a) are counted inside the 43. Variants of 005a and 009b are inside their cases.
+Total: 47 cases in the file, run in Chromium, Firefox and WebKit with one worker (47 passing in each engine). Added at review: 001d (IME composition), 008d (hidden input and its disabled state), 009d (announced text), 010c (group attributes). Each case title starts with its requirement ID. The parameterised loops (001a, 002a, 004a) are counted inside the 47. Variants of 005a and 009b are inside their cases.
 
 ## 10. Assignment boundary
 
@@ -276,10 +272,9 @@ Allowed paths: `src/behaviours/number-field/`, `src/elements/number-field.ts`, `
 
 ### 11.1 Source differences
 
-- **D-01** The source's hidden submission input (`NumberField.tsx` 193-201) is not built; `name` stays on the visible input (N-01).
+- **D-01** Built: the hidden submission input (`NumberField.tsx` 193-201) is created by the controller (N-01, P-1).
 - **D-02** Invalid edits are reverted after the `input` event by text-field, not prevented in `beforeinput` (N-05).
-- **D-03** Submitted text is the edit text, not the numeric serialisation (N-01).
-- **D-04** The source's global `announce` is replaced by the optional `status` part (N-02).
+- **D-04** The global `announce` is replaced by the shared `createAnnouncer` in a controller-owned region (N-02).
 - **D-05** No `ui-value-commit` (N-03).
 - **D-06** A cancelled committed-value request keeps the accepted number and reverts the text (source: the controlled number is never changed by the component itself, equivalent).
 - **D-07** The group is a plain wrapper with owned attributes, not an `attachGroup` instance (N-07).
@@ -287,12 +282,12 @@ Allowed paths: `src/behaviours/number-field/`, `src/elements/number-field.ts`, `
 
 ### 11.2 Proposals
 
-- **P-1** A numeric hidden input owned by the controller, to restore source submission (N-01).
+- **P-1** Approved and implemented: the controller-owned numeric hidden input (N-01).
 - None. The earlier draft listed P-2 for registering `ui-input-request`; that name is already registered.
 
 ### 11.3 Evidence gaps
 
-- Announcements are asserted only when a `status` part is present.
+- Announcements are asserted for steps (009d) only; blur announcements are not asserted.
 - The locale strings are ported for every locale in the source's `intl/numberfield` and `intl/spinbutton` directories; a locale without a file uses `en-US`.
 - The source's `Empty` announcement word is ported with the spin-button strings.
 - Touch-only behaviour (touch repeat timing) is covered by emulated touch.

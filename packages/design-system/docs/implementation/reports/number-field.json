@@ -16,19 +16,9 @@
       "exitStatus": 0
     },
     {
-      "command": "KEEL_TEST_PORT=43230 KEEL_TEST_OUTPUT=test-results/number-field npx playwright test -c playwright.config.js tests/browser/number-field.spec.js --workers=1 --project=chromium",
+      "command": "playwright tests/browser/number-field.spec.js --workers=1 --project=chromium|firefox|webkit (KEEL_TEST_PORT=43230)",
       "exitStatus": 0,
-      "result": "43 passed"
-    },
-    {
-      "command": "same, --project=firefox",
-      "exitStatus": 0,
-      "result": "43 passed"
-    },
-    {
-      "command": "same, --project=webkit",
-      "exitStatus": 0,
-      "result": "43 passed"
+      "result": "47 passed in each engine"
     },
     {
       "command": "npx tsc -p tsconfig.json --noEmit",
@@ -41,31 +31,31 @@
   ],
   "engines": {
     "chromium": {
-      "passed": 43,
+      "passed": 47,
       "failed": 0
     },
     "firefox": {
-      "passed": 43,
+      "passed": 47,
       "failed": 0
     },
     "webkit": {
-      "passed": 43,
+      "passed": 47,
       "failed": 0
     }
   },
   "matrix": {
-    "totalCases": 43,
+    "totalCases": 47,
     "perRequirement": {
-      "NUMBER-FIELD-001": 4,
+      "NUMBER-FIELD-001": 5,
       "NUMBER-FIELD-002": 5,
       "NUMBER-FIELD-003": 3,
       "NUMBER-FIELD-004": 4,
       "NUMBER-FIELD-005": 3,
       "NUMBER-FIELD-006": 3,
       "NUMBER-FIELD-007": 2,
-      "NUMBER-FIELD-008": 3,
-      "NUMBER-FIELD-009": 3,
-      "NUMBER-FIELD-010": 2,
+      "NUMBER-FIELD-008": 4,
+      "NUMBER-FIELD-009": 4,
+      "NUMBER-FIELD-010": 3,
       "NUMBER-FIELD-011": 2,
       "NUMBER-FIELD-012": 2,
       "NUMBER-FIELD-013": 2,
@@ -74,24 +64,23 @@
     }
   },
   "decisions": [
-    "N-01 form submits the edit text on the visible input (brief), not a numeric hidden input (source). Difference D-01/D-03.",
-    "N-02 optional status part is the assertive live region; the source uses a global announce.",
-    "N-03 no ui-value-commit: the source has no onChangeEnd for NumberField.",
-    "N-04 ui-input-request for edits (D-044); a cancelled edit reverts the text.",
-    "N-05 invalid edits are reverted after input, not blocked at beforeinput (text-field protocol). Difference D-02.",
-    "N-07 the group is a plain wrapper with owned role, aria-disabled and aria-invalid: attachGroup marks it a nested instance root and the field then owns no input.",
-    "N-08 the editor and the stepper repeat use explicit state handlers, not createOwner (conventions section 5 deviation)."
+    "N-01 accepted: a controller-owned hidden input carries the host name and form and the parsed number (source NumberField.tsx 193-201, line 198). The visible input loses its name while attached and gets it back on destroy (P-1 approved).",
+    "N-02 changed: the shared createAnnouncer writes to a controller-owned assertive region inside the root. The brief names no status part, so none is required.",
+    "N-03 accepted: no ui-value-commit (the source has no onChangeEnd for NumberField).",
+    "N-04 accepted: ui-input-request for edits; a cancelled edit reverts the text.",
+    "N-05 accepted as D-02: invalid edits are reverted after the input event.",
+    "N-07 accepted: the group is a plain wrapper with owned role, aria-disabled and aria-invalid, matching useNumberField.ts 416-422.",
+    "N-08 resolved: the editor and the stepper repeat run on defineMachine/createOwner in machine.ts."
   ],
   "sharedChanges": [],
   "evidenceGaps": [
-    "Announcements are not asserted by any case; the status part is optional and only wired.",
-    "Touch repeat timing (600 ms) and touch release are not exercised; the matrix uses mouse presses and keys.",
-    "IME composition (reason composition) is not exercised.",
-    "Host validate callback is not exposed (D-08); only native min, max and step validity is tested, through commitBehavior validate.",
-    "Native beforeinput prevention is not used (D-02), so caret position after a refused edit is not asserted.",
-    "Localised strings are generated from all 34 source locales but only en-US and de-DE labels are asserted.",
-    "No example-app or deployed journey has been run; the verification is local browser integration against the built elements only.",
-    "Form submission asserted through FormData on a local form, not a real server submission."
+    "The announcer region is visible text until keel-styling hides it (no CSS is loaded in these fixtures).",
+    "IME composition is tested with synthetic composition events only (protocol evidence, not platform IME conformance).",
+    "Touch repeat timing (600 ms) and the touch release path are not exercised; the matrix uses mouse presses and keys.",
+    "Blur announcements are not asserted; step announcements are (009d).",
+    "Host validate callback is not exposed (D-08).",
+    "Only en-US, de-DE and ar-EG parsing is asserted; the other locales are ported but unasserted.",
+    "No example-app or deployed journey has been run; verification is local browser integration against the built elements only."
   ],
   "blockers": []
 }

@@ -14,12 +14,11 @@ The number field does not parse with `parseFloat`. Parsing and formatting use `@
     <input id="quantity" name="quantity" data-ui-part="input">
     <button type="button" data-ui-part="increment">+</button>
   </div>
-  <span data-ui-part="status"></span>
   <span data-ui-part="error" hidden></span>
 </ui-number-field>
 ```
 
-The input is a native `<input type="text">`. The controller writes `type` (only when it is missing), `inputmode`, `autocomplete="off"` and `aria-roledescription`, and removes them on destroy. The steppers are native buttons; the controller excludes them from the tab order and sets their native `disabled` state when a step is impossible. The stepper names come from the label, so a field labelled "Quantity" gives "Increase Quantity" and "Decrease Quantity", in the field's language. The `status` part is optional. The controller uses it as an assertive live region, so screen readers hear the new value after a step or commit. Without it, nothing is announced.
+The input is a native `<input type="text">`. The controller writes `type` (only when it is missing), `inputmode`, `autocomplete="off"` and `aria-roledescription`, and removes them on destroy. The steppers are native buttons; the controller excludes them from the tab order and sets their native `disabled` state when a step is impossible. The stepper names come from the label, so a field labelled "Quantity" gives "Increase Quantity" and "Decrease Quantity", in the field's language. The controller also adds a small assertive region inside the field, so screen readers hear the new value after a step or a commit. That region is currently visible text until the styling layer hides it, which is a known issue.
 
 The locale comes from the nearest `lang` attribute, then the document's, then the browser's. The locale is not an option.
 
@@ -70,7 +69,7 @@ A held stepper repeats: after 400 ms for a mouse, 600 ms for a touch, then every
 
 ## Form
 
-`name` and `form` stay on the input, so the form receives the edit text (`1,234.5`), not the number. An empty field submits an empty string and never `0`. `required` uses the browser's own "value is missing" check. A form reset puts back the default value. This differs from React Aria, which submits the number from a hidden input. The contract records this as a difference (N-01).
+The host's `name` and `form` move to a hidden input that the controller creates. That input carries the number, as React Aria's hidden input does, so the form receives `1234.5`, not `1,234.5`. An empty field submits an empty string, never `0`. The visible input has no `name` while the field is attached, and it gets its name back on destroy. `required` uses the browser's own "value is missing" check. A form reset puts back the default value and the hidden input follows it.
 
 ## Events
 
@@ -88,4 +87,4 @@ The input is a `textbox`. It has no `spinbutton` role and no `aria-valuenow`, be
 
 ## Known differences from React Aria
 
-The contract lists them in full. In short: the form submits the edit text, not a number (N-01); an invalid edit is reverted after the input event, not blocked before it, so the caret can move (N-05); the group is a plain wrapper, not a group component (N-07); the editor is not yet built on the shared `createOwner` machine (N-08); and the host's `validate` callback is not exposed (D-08).
+The contract lists them in full. In short: an invalid edit is reverted after the input event, not blocked before it, so the caret can move (N-05); the group is a plain wrapper, not a group component (N-07); and the host's `validate` callback is not exposed (D-08).

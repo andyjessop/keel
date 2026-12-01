@@ -50,7 +50,6 @@ const field = ({
         (steppers ? `<button type="button" id="${id}-inc" data-ui-part="increment">+</button>` : "") +
         `</div>`
       : `<input id="${id}" name="${id}" data-ui-part="input" ${inputAttrs}>`) +
-    (status ? `<span data-ui-part="status"></span>` : "") +
     `<span data-ui-part="error" hidden></span>`;
   const defaultAttr = initial === "" ? "" : `default-value="${initial}"`;
   return `<ui-number-field id="${id}-host" ${langAttr} ${defaultAttr} ${attrs}>${inner}</ui-number-field>`;
@@ -124,6 +123,24 @@ test("NUMBER-FIELD-001b a letter is refused and the text reverts to the last acc
   await input().press("End");
   await page().keyboard.type("a");
   await expect(input()).toHaveValue("12");
+});
+
+// Synthetic composition, as text-field's spec does (protocol evidence only, not IME conformance).
+const composeIn = (el, text) => {
+  el.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true, composed: true }));
+  el.value = text;
+  el.dispatchEvent(new InputEvent("input", { bubbles: true, composed: true, inputType: "insertCompositionText", data: text, isComposing: true }));
+  el.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, composed: true, data: text }));
+};
+
+test("NUMBER-FIELD-001d an IME composition that is not a valid number is refused, and a valid one is kept", async () => {
+  await mount(field({ value: "12" }));
+  await input().click();
+  await input().press("End");
+  await input().evaluate(composeIn, "12a");
+  await expect(input()).toHaveValue("12");
+  await input().evaluate(composeIn, "123");
+  await expect(input()).toHaveValue("123");
 });
 
 test("NUMBER-FIELD-001c a valid number is accepted and formatted on blur", async () => {
@@ -353,14 +370,33 @@ test("NUMBER-FIELD-008b required reports valueMissing for an empty field", async
   expect(await input().evaluate((el) => el.validity.valueMissing)).toBe(true);
 });
 
-test("NUMBER-FIELD-008c the submitted text is the edit text, not zero", async () => {
+test("NUMBER-FIELD-008c the form receives the number, and an empty field submits an empty value", async () => {
   await mount(`<form id="f">${field({ value: "1234" })}</form>`);
   await typeAndBlur("n", "1234");
   const submitted = await page().evaluate(() => new FormData(document.getElementById("f")).get("n"));
-  expect(submitted).toBe("1,234");
+  expect(submitted).toBe("1234");
   await input().fill("");
   const emptySubmitted = await page().evaluate(() => new FormData(document.getElementById("f")).get("n"));
   expect(emptySubmitted).toBe("");
+});
+
+test("NUMBER-FIELD-008d the name moves to a controller-owned hidden input, follows disabled, and returns on destroy", async () => {
+  await mount(`<form id="f">${field({ value: "2" })}</form>`);
+  expect(await input().getAttribute("name")).toBeNull();
+  const hidden = page().locator('#n-host input[type="hidden"][data-ui-generated="number-field"]');
+  await expect(hidden).toHaveAttribute("name", "n");
+  await expect(hidden).toHaveValue("2");
+  await host().evaluate((el) => {
+    el.options = { ...el.options, disabled: true };
+  });
+  await expect(hidden).toBeDisabled();
+  const restored = await page().evaluate(() => {
+    const el = document.getElementById("n-host");
+    const visible = document.getElementById("n");
+    el.remove();
+    return visible.getAttribute("name");
+  });
+  expect(restored).toBe("n");
 });
 
 // ---------------------------------------------------------------------------
@@ -374,12 +410,23 @@ test("NUMBER-FIELD-009a a form reset restores the default value", async () => {
   expect(await value()).toBe(5);
   await page().evaluate(() => document.getElementById("f").reset());
   await expect.poll(() => value()).toBe(3);
+  await expect(page().locator('#n-host input[type="hidden"]')).toHaveValue("3");
+  const submitted = await page().evaluate(() => new FormData(document.getElementById("f")).get("n"));
+  expect(submitted).toBe("3");
 });
 
 test("NUMBER-FIELD-009b the stepper names carry the field label", async () => {
   await mount(field({ label: "Quantity" }));
   await expect(inc()).toHaveAttribute("aria-label", "Increase Quantity");
   await expect(dec()).toHaveAttribute("aria-label", "Decrease Quantity");
+});
+
+test("NUMBER-FIELD-009d a step announces the new value in the announcer region", async () => {
+  await mount(field({ value: "1" }));
+  await inc().click();
+  await expect(page().locator("#n-host [data-ui-generated=\"number-field-announcer\"]")).toHaveText("2");
+  await inc().click();
+  await expect(page().locator("#n-host [data-ui-generated=\"number-field-announcer\"]")).toHaveText("3");
 });
 
 test("NUMBER-FIELD-009c one accepted increment gives one request and one change", async () => {
@@ -399,6 +446,18 @@ test("NUMBER-FIELD-010a markup initialisation is ready with names and owned stat
   await expect(input()).toHaveAttribute("type", "text");
   await expect(input()).toHaveAttribute("inputmode", "numeric");
   await expect(input()).toHaveAttribute("aria-roledescription", "Number field");
+});
+
+test("NUMBER-FIELD-010c the group has role group, aria-disabled as given, and aria-invalid only when invalid", async () => {
+  await mount(field({}), { options: { disabled: true } });
+  const group = page().locator("#n-host [data-ui-part=\"group\"]");
+  await expect(group).toHaveAttribute("role", "group");
+  await expect(group).toHaveAttribute("aria-disabled", "true");
+  await expect(group).not.toHaveAttribute("aria-invalid");
+  await host().evaluate((el) => {
+    el.options = { ...el.options, disabled: false };
+  });
+  await expect(group).toHaveAttribute("aria-disabled", "false");
 });
 
 test("NUMBER-FIELD-010b a property assigned before the element is attached is applied", async () => {
