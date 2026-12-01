@@ -47,7 +47,7 @@ A second pass of the same script through the Vite dev server (so that `keel.stat
 ## Not observed
 
 - A deployed environment, and a real Durable Object eviction. Local workerd did not evict an idle object in these runs, so the wake path that rechecks access from a socket's attachment was exercised only through a restart (which closes sockets) and through the injected cut-short revocation, not by an object hibernating with sockets attached.
-- A lost notification. If the Worker dies between a commit and telling the object, open sockets keep their last snapshot until the next change or a refresh. The outbox of the next milestone is meant to close that gap; nothing here does.
+- A lost notification. If the Worker dies between a commit and telling the object, open sockets keep their last snapshot until the next change or a refresh. The outbox of the next milestone is meant to close that gap; nothing here does. (It does now: see `docs/evidence/note-events.md`.)
 - A real network drop. `setOffline` held frames instead of closing the socket, so the reconnect was exercised with Playwright closing the socket and refusing the retries, not by cutting the network.
 - Firefox and WebKit.
 
