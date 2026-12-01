@@ -57,11 +57,13 @@ Keyboard use: arrows move between cells and rows. Home and End move within a row
 - `ui-value-request` (cancelable): a selection is about to change. Cancelling it refuses the change. Detail: `{value, reason}`, where `value` is `'all'` or the keys in order.
 - `ui-value-change`: an uncontrolled selection changed.
 - `ui-sort-request` (cancelable): a sort is requested. Detail: `{value: {column, direction}, reason}`. Cancelling it refuses the change. The host reorders its own rows.
-- `ui-column-resize`: `{phase: 'start' | 'resize' | 'end', widths}`. `widths` is a `Map` of every column's width in pixels.
+- `ui-column-resize`: `{phase: 'start' | 'resize' | 'end', widths, key, reason}`. `widths` is a `Map` of every column's width in pixels.
+- `ui-value-request` (cancelable), dispatched on the column's resizer: `{value, key, reason}`, the width about to apply. Preventing it refuses the width.
+- `ui-value-commit`, dispatched on the resizer when an adjustment ends: `{value, key, reason}`.
 
 Keyboard resizing emits `start`, `resize` and `end` for each step. Pointer resizing emits `start`, one `resize` per accepted move, then `end`.
 
-A width refusal cannot be made from a DOM listener yet. Use the `onColumnResizeRequest` option, which returns `false` to refuse a change, when a host has to control widths. Adding a cancelable event for this is a proposal awaiting approval.
+The resizer is a value part, as in the source: a width request is the cancelable `ui-value-request`, and the end of an adjustment is `ui-value-commit`. For controlled widths, supply `columnWidths`. The table does not show a width until the host supplies it.
 
 ## Focus after a reorder
 
@@ -74,4 +76,5 @@ When the host reorders or removes rows while focus is inside the grid, the compo
 - Drag and drop, including reorder and reparenting.
 - Virtualised rows through the virtualizer.
 - Row actions and links.
-- Typeahead, column spans and grouped headers.
+- Column spans and grouped headers.
+- Proportional, fractional and percentage widths (today only pixel widths).

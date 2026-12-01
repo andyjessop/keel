@@ -44,6 +44,9 @@ export interface ColumnResizeRequest {
 export interface ColumnResizeDetail {
     phase: 'start' | 'resize' | 'end';
     widths: Map<string, number>;
+    /** The column being resized. Set on every phase so the element can address its resizer. */
+    key?: string;
+    reason?: ResizeReason;
 }
 
 export interface TableOptions {

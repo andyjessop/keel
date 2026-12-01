@@ -30,11 +30,12 @@ import {
     toSelection,
 } from '../../internal/collection';
 import { boundaryOf, lifetime, optionalPart, owned, part } from '../../internal/controller';
-import { directionOf, moveForKey, moveIndex } from '../../internal/navigation';
+import { directionOf, moveForKey, moveIndex, textLabel } from '../../internal/navigation';
 import { attachPress, type PressHandle, type PressOptions } from '../../internal/press';
 import type { Scope } from '../../internal/scope';
 import { projectExtension, projectTokens } from '../../internal/state';
 import type {
+    ColumnResizeDetail,
     PressReason,
     ResizeReason,
     SelectionReason,
@@ -321,13 +322,12 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
     function widthOf(column: HTMLElement): number {
         return effectiveWidths().get(column.getAttribute('data-ui-key') ?? '') ?? column.getBoundingClientRect().width;
     }
-    function resizeDetail(phase: 'start' | 'resize' | 'end', rows: GridRow[]): { phase: 'start' | 'resize' | 'end'; widths: Map<string, number> } {
+    function resizeDetail(phase: 'start' | 'resize' | 'end', rows: GridRow[], key?: string, reason?: ResizeReason): ColumnResizeDetail {
         const widths = new Map<string, number>();
         for (const column of columnsOf(rows)) {
-            const key = column.getAttribute('data-ui-key') ?? '';
-            widths.set(key, widthOf(column));
+            widths.set(column.getAttribute('data-ui-key') ?? '', widthOf(column));
         }
-        return { phase, widths };
+        return { phase, widths, key, reason };
     }
     /**
      * Ask for one width. A refused request writes nothing. An accepted one is
@@ -357,9 +357,10 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
         const grow = moveForKey(key, 'horizontal', directionOf(root)) === 'next';
         const next = clamp(start + (grow ? RESIZE_STEP : -RESIZE_STEP), min, max);
         if (next === start) return;
-        options.onColumnResize?.(resizeDetail('start', rows));
-        if (requestWidth(column, next, 'keyboard')) options.onColumnResize?.(resizeDetail('resize', rows));
-        options.onColumnResize?.(resizeDetail('end', rows));
+        const columnKey = column.getAttribute('data-ui-key') ?? '';
+        options.onColumnResize?.(resizeDetail('start', rows, columnKey, 'keyboard'));
+        if (requestWidth(column, next, 'keyboard')) options.onColumnResize?.(resizeDetail('resize', rows, columnKey, 'keyboard'));
+        options.onColumnResize?.(resizeDetail('end', rows, columnKey, 'keyboard'));
     }
     function endDrag(cancel: boolean): void {
         const finished = drag;
@@ -370,7 +371,33 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
             applyWidths();
         }
         projectExtension(life, finished.column, 'data-ui-resizing', null);
-        options.onColumnResize?.(resizeDetail('end', gridRows()));
+        options.onColumnResize?.(resizeDetail('end', gridRows(), finished.key, 'pointer'));
+    }
+
+    /** Typeahead: printable keys within one second form a search. Matches the first cell text of a body row (TableKeyboardDelegate.getKeyForSearch, lines 157-211). */
+    let search = '';
+    let cancelSearch: (() => void) | null = null;
+    function typeahead(target: HTMLElement, key: string, rows: GridRow[]): boolean {
+        cancelSearch?.();
+        search += key.toLowerCase();
+        cancelSearch = life.timeout(() => {
+            search = '';
+            cancelSearch = null;
+        }, 1000);
+        const pos = positionOf(target, rows);
+        const fromRow = pos?.r ?? 0;
+        // One repeated character moves to the next match; a longer search starts at the current row.
+        const offset = search.length === 1 ? 1 : 0;
+        for (let step = 0; step < rows.length; step++) {
+            const row = rows[(fromRow + offset + step) % rows.length];
+            const headerCell = row?.cells[0];
+            if (!row || row.key === null || !row.focusable || !headerCell) continue;
+            if (!textLabel(headerCell).toLowerCase().startsWith(search)) continue;
+            const destination = row.cells[Math.min(pos?.c ?? 0, row.cells.length - 1)];
+            destination?.focus();
+            return destination !== undefined;
+        }
+        return false;
     }
 
     /** Apply one keyboard command on a focused body cell or header. Returns true when the key was used. */
@@ -409,6 +436,7 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
             return false;
         }
         if (navigationTab()) return false;
+        if (key.length === 1 && key !== ' ' && !event.ctrlKey && !event.metaKey) return typeahead(target, key, rows);
         return moveFocus(target, key, event, rows);
     }
 
@@ -529,7 +557,8 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
                     if (cell.matches(COLUMN)) {
                         const key = cell.getAttribute('data-ui-key') ?? '';
                         life.attr(cell, 'role', 'columnheader');
-                        life.attr(cell, 'aria-sort', sort?.column === key ? sort.direction : null);
+                        // A sortable column that is not the sorted one reports aria-sort none (useTableColumnHeader.ts:93-95).
+                life.attr(cell, 'aria-sort', sortable(cell) ? (sort?.column === key ? sort.direction : 'none') : null);
                         projectExtension(life, cell, 'data-ui-resizing', drag?.column === cell ? 'true' : null);
                     } else {
                         life.attr(cell, 'role', 'separator');
@@ -609,7 +638,7 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
         };
         life.capture(resizer, pointer.pointerId);
         projectExtension(life, column, 'data-ui-resizing', 'true');
-        options.onColumnResize?.(resizeDetail('start', rows));
+        options.onColumnResize?.(resizeDetail('start', rows, drag.key, 'pointer'));
     });
     life.listen(root, 'pointermove', (event) => {
         const pointer = event as PointerEvent;
@@ -620,7 +649,7 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
         if (next === drag.width) return;
         if (!requestWidth(drag.column, next, 'pointer')) return;
         drag.width = next;
-        options.onColumnResize?.(resizeDetail('resize', gridRows()));
+        options.onColumnResize?.(resizeDetail('resize', gridRows(), drag.key, 'pointer'));
     });
     life.listen(root, 'pointerup', (event) => {
         if (drag && (event as PointerEvent).pointerId === drag.pointerId) endDrag(false);

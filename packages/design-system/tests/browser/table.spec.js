@@ -81,7 +81,7 @@ async function mount(html, options = null) {
         if (entry instanceof Set) return [...entry];
         return entry;
       }));
-      for (const type of ['ui-value-request', 'ui-value-change', 'ui-sort-request', 'ui-column-resize']) {
+      for (const type of ['ui-value-request', 'ui-value-change', 'ui-sort-request', 'ui-column-resize', 'ui-value-commit']) {
         root.addEventListener(type, (event) => root.__log.push({ type, detail: summarise(event.detail), cancelled: event.defaultPrevented }));
       }
       if (opts) root.options = opts;
@@ -101,7 +101,7 @@ async function mountWith(html, source) {
         if (entry instanceof Set) return [...entry];
         return entry;
       }));
-      for (const type of ['ui-value-request', 'ui-value-change', 'ui-sort-request', 'ui-column-resize']) {
+      for (const type of ['ui-value-request', 'ui-value-change', 'ui-sort-request', 'ui-column-resize', 'ui-value-commit']) {
         root.addEventListener(type, (event) => root.__log.push({ type, detail: summarise(event.detail), cancelled: event.defaultPrevented }));
       }
       root.options = new Function(`return (${src});`)();
@@ -371,7 +371,8 @@ test('TABLE-005 a sortable header press requests ascending, then descending, and
   await click(page().locator('#fixture th[data-ui-key="name"]').first());
   expect((await sorts()).at(-1).value).toEqual({ column: 'name', direction: 'descending' });
   expect(await headerAttr('name', 'aria-sort')).toBe('descending');
-  expect(await headerAttr('size', 'aria-sort')).toBeNull();
+  // A sortable column that is not the sorted one reports aria-sort none (useTableColumnHeader.ts:93-95).
+  expect(await headerAttr('size', 'aria-sort')).toBe('none');
 });
 
 test('TABLE-005 a refused sort request leaves the sort and aria-sort unchanged', async () => {
@@ -381,7 +382,7 @@ test('TABLE-005 a refused sort request leaves the sort and aria-sort unchanged',
   });
   await click(page().locator('#fixture th[data-ui-key="name"]').first());
   expect((await sorts()).length).toBe(1);
-  expect(await headerAttr('name', 'aria-sort')).toBeNull();
+  expect(await headerAttr('name', 'aria-sort')).toBe('none');
 });
 
 test('TABLE-005 focus stays on the same row key after the host reorders the rows', async () => {
@@ -410,11 +411,16 @@ test('TABLE-006 a pointer drag clamps to the maximum bound', async () => {
   expect(await widthPx('name')).toBe(300);
 });
 
-test('TABLE-006 a controlled width refusal writes nothing and commits no width', async () => {
-  await mountWith(tableMarkup({ attrs: 'selection-mode="none"' }), `({ defaultColumnWidths: new Map([["name", 100]]), onColumnResizeRequest: () => false })`);
-  await focusCell('header', 0);
-  await suite.page.evaluate(() => document.querySelector('#fixture th[data-ui-key="name"] [data-ui-part="column-resizer"]').focus());
+test('TABLE-006 controlled widths: an accepted step is not shown until the host supplies the new width', async () => {
+  await mount(tableMarkup({ attrs: 'selection-mode="none"' }), { columnWidths: [['name', 100]] });
+  await ev(() => {
+    const resizer = document.querySelector('#fixture th[data-ui-key="name"] [data-ui-part="column-resizer"]');
+    window.__requests = [];
+    resizer.addEventListener('ui-value-request', (event) => window.__requests.push(event.detail.value));
+    resizer.focus();
+  });
   await press('ArrowRight');
+  expect(await ev(() => window.__requests)).toEqual([110]);
   expect(await widthPx('name')).toBe(100);
 });
 
@@ -562,3 +568,92 @@ test('TABLE-015 two instances keep separate selection, and removing one leaves t
   await ev(() => document.querySelector('#fixture ui-table').remove());
   expect(await ev(() => document.querySelectorAll('#fixture ui-table').length)).toBe(1);
 });
+
+// ---------------------------------------------------------------------------
+// TABLE-004 typeahead: printable keys match the first cell of a row.
+// ---------------------------------------------------------------------------
+test('TABLE-004 a single letter moves to the next row whose first cell starts with it', async () => {
+  await mount(tableMarkup({ attrs: 'selection-mode="none"' }));
+  await focusCell('header', 0);
+  await press('g');
+  expect(await focusedCell()).toBe('gamma:0');
+});
+
+test('TABLE-004 a run of letters within one second searches from the current row', async () => {
+  await mount(tableMarkup({ attrs: 'selection-mode="none"' }));
+  await focusCell('header', 0);
+  await press('b');
+  await press('e');
+  expect(await focusedCell()).toBe('beta:0');
+});
+
+// ---------------------------------------------------------------------------
+// TABLE-006 and TABLE-007: the resizer is a value part (ui-value-request, ui-value-commit).
+// ---------------------------------------------------------------------------
+test('TABLE-006 a ui-value-request prevented on the resizer refuses the width without writing it', async () => {
+  await mount(tableMarkup({ attrs: 'selection-mode="none"' }), { defaultColumnWidths: [['name', 100]] });
+  await ev(() => {
+    const resizer = document.querySelector('#fixture th[data-ui-key="name"] [data-ui-part="column-resizer"]');
+    window.__requests = [];
+    resizer.addEventListener('ui-value-request', (event) => {
+      window.__requests.push(event.detail.value);
+      event.preventDefault();
+    });
+    resizer.focus();
+  });
+  await press('ArrowRight');
+  expect(await ev(() => window.__requests)).toEqual([110]);
+  expect(await widthPx('name')).toBe(100);
+});
+
+test('TABLE-007 a keyboard step commits the accepted width once, on the resizer, at the end', async () => {
+  await mount(tableMarkup({ attrs: 'selection-mode="none"' }), { defaultColumnWidths: [['name', 100]] });
+  await ev(() => document.querySelector('#fixture th[data-ui-key="name"] [data-ui-part="column-resizer"]').focus());
+  await press('ArrowRight');
+  const commits = (await log('ui-value-commit')).map((e) => ({ key: e.detail.key, value: e.detail.value, reason: e.detail.reason }));
+  expect(commits).toEqual([{ key: 'name', value: 110, reason: 'keyboard' }]);
+});
+
+// ---------------------------------------------------------------------------
+// TABLE-016: scenarios run twice on the same page (fresh markup each run) give identical results.
+// ---------------------------------------------------------------------------
+const SCENARIOS_016 = {
+  sort: async () => {
+    await mount(tableMarkup({ attrs: 'selection-mode="none"' }));
+    await click(page().locator('#fixture th[data-ui-key="name"]').first());
+    await click(page().locator('#fixture th[data-ui-key="name"]').first());
+    return { aria: await headerAttr('name', 'aria-sort'), requests: (await sorts()).map((r) => r.value.direction) };
+  },
+  selection: async () => {
+    await mount(tableMarkup({ attrs: 'selection-mode="multiple"' }));
+    await click(rowCell('alpha', 1));
+    await click(rowCell('gamma', 1));
+    return { selected: await selectedKeys() };
+  },
+  resize: async () => {
+    await mount(tableMarkup({ attrs: 'selection-mode="none"' }), { defaultColumnWidths: [['name', 100]] });
+    await ev(() => document.querySelector('#fixture th[data-ui-key="name"] [data-ui-part="column-resizer"]').focus());
+    await press('ArrowRight');
+    return { width: await widthPx('name'), commits: (await log('ui-value-commit')).map((e) => e.detail.value) };
+  },
+  typeahead: async () => {
+    await mount(tableMarkup({ attrs: 'selection-mode="none"' }));
+    await focusCell('header', 0);
+    await press('g');
+    return { focus: await focusedCell() };
+  },
+};
+const EXPECTED_016 = {
+  sort: { aria: 'descending', requests: ['ascending', 'descending'] },
+  selection: { selected: ['alpha', 'gamma'] },
+  resize: { width: 110, commits: [110] },
+  typeahead: { focus: 'gamma:0' },
+};
+for (const name of Object.keys(SCENARIOS_016)) {
+  test('TABLE-016 ' + name + ' scenario gives the same result when run again on the same page', async () => {
+    const first = await SCENARIOS_016[name]();
+    const second = await SCENARIOS_016[name]();
+    expect(second).toEqual(first);
+    expect(first).toEqual(EXPECTED_016[name]);
+  });
+}

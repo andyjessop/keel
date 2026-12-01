@@ -1,161 +1,120 @@
-# Table implementation contract (phase A)
+# Table implementation contract (revision 2, partial)
 
-Family `table`. Tag `ui-table`. Browser file `tests/browser/table.spec.js`. Source commit `aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2`.
+Family `table`. Tag `ui-table`. Browser file `tests/browser/table.spec.js`. Source commit `aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2`. Citations are to the pinned files: `Table.tsx` (react-aria-components/src), `packages/react-aria/src/table/*`, `packages/react-stately/src/table/*`, `packages/@react-types/table/src/index.d.ts`.
 
-**Status: partial.** This phase implements the interactive grid: navigation, selection, sort requests, column resizing and projections. Hierarchy (TABLE-008), load more (TABLE-009), drag and drop (TABLE-010) and virtualisation (TABLE-011) are not implemented. No virtualizer row is covered. The contract records them as gaps rather than claiming them.
+**Status: partial.** Built and passing in Chromium, Firefox and WebKit: navigation, typeahead, selection, sort requests, column resizing as a value part, and projections. Not built and therefore zero cases: hierarchy (TABLE-008), load more (TABLE-009), drag and drop composed with `dnd.ts` and `drop-zone` (TABLE-010), virtualisation composed with `virtual.ts` (TABLE-011). Also not built: spans and grouped columns (TABLE-002), row actions and links (TABLE-003), proportional, fractional and percentage widths (TABLE-006). Lesson 10 (defineMachine) is not yet met: the controller is plain guarded functions, and converting it is the first task of the next revision.
 
 ## 1. Identity
 
-- **Parts owned:** `table` (the native `<table>`, required), `header` (header `tr`), `column` (header `th`), `column-resizer` (inside a column), `row` (body `tr`), `cell` (body `td` or `th`). `TableFooter`, `TableBody` and `TableLoadMoreItem` are structural, not yet built. `ResizableTableContainer` and `ColumnResizer` are reduced to the `column-resizer` part.
-- **Closest integrated family:** `grid-list` (contract revision 1). I follow its focus model (one tab stop, roving `tabindex`), its press handling through `press.ts` with `accepts` (decision D-063), and its selection through the shared `collection.ts` functions (D-045).
-- **Dependencies:** `drop-zone` and `virtualizer` are not composed in this phase. Both are needed for TABLE-010 and TABLE-011.
-- **Files:** `src/behaviours/table/index.ts` (controller), `src/behaviours/table/types.ts` (public types), `src/elements/table.ts` (adapter), `tests/browser/table.spec.js`, `docs/components/table.md`, `docs/implementation/reports/table.json`.
+- Parts: `table`, `header`, `column`, `column-resizer`, `row`, `cell`. `TableBody`, `TableFooter` and `TableLoadMoreItem` are not built.
+- Closest integrated family: `grid-list` (its focus model, press handling with `accepts` (D-063), and collection selection (D-045)).
+- Dependencies: `drop-zone` and `virtualizer` are not composed yet.
 
 ## 2. Anatomy
 
-A static table needs no JavaScript and no element. It is a plain `<table>` with `scope` on its headers. Only the interactive grid uses the element:
-
-```html
-<ui-table selection-mode="multiple">
-  <table data-ui-part="table" aria-label="Files">
-    <thead><tr data-ui-part="header">
-      <th scope="col" data-ui-part="column" data-ui-key="name" data-ui-sortable data-min-width="40" data-max-width="300">Name<span data-ui-part="column-resizer"></span></th>
-    </tr></thead>
-    <tbody>
-      <tr data-ui-part="row" data-ui-key="alpha"><th scope="row" data-ui-part="cell">Alpha</th></tr>
-    </tbody>
-  </table>
-</ui-table>
-```
-
-Plain initialisation: `attachTable(root, options)` from `behaviours/table`, with callbacks in the options object.
+A static table needs no element: a plain `<table>` with `scope` headers is native. `ui-table` wraps the native `<table data-ui-part="table">` for the interactive grid.
 
 ## 3. Decisions
 
-1. **Static path is native.** No controller runs without the element, so the static table writes nothing. The spec proves this (TABLE-001 second case).
-2. **Grid roles.** The controller writes `role="grid"` on the `<table>`, `row` on rows and header rows, `columnheader` on header columns, `rowheader` for `th scope="row"` cells, `gridcell` for other cells, and `separator` with `aria-orientation="vertical"` on resizers. `aria-multiselectable="true"` appears only in a selection mode other than `none`. Source: `Table.tsx` describes these parts but the roles come from the pinned `@react-aria/table` (not read in this phase; see section 8).
-3. **Selection default `toggle`.** `selectionBehavior` defaults to `'toggle'` (`Table.tsx` lines 606-607, the `@default` annotation on `TableProps.selectionBehavior`). A plain press toggles a row. Ctrl or Meta toggles, and Shift extends a range in multiple mode. With `replace`, a plain press replaces the selection.
-4. **`disabledBehavior` default `all`.** `Table.tsx` lines 611-613 (`@default 'all'`). With `all`, a disabled row refuses selection and is skipped by arrow and page moves. With `selection`, it stays focusable but refuses selection.
-5. **Keyboard selection keys are Enter and Space.** These match the press service (`src/internal/press.ts` line 146, `pressKey`). A press on a focused body cell toggles its row with reason `keyboard`.
-6. **Escape clears selection by default.** `escapeKeyBehavior` defaults to `'clearSelection'` (brief annotation). The pinned `Table.tsx` does not hold this default, so it is taken from the brief (see section 8).
-7. **Navigation.** Arrows move by cell and by row. Home and End move within the row. Ctrl (Meta on Apple) with Home or End moves to the grid corners. PageUp and PageDown move ten rows. RTL flips horizontal arrows (`moveForKey`, `navigation.ts`). Vertical moves keep the column ordinal, so a resizer maps to its column.
-8. **Resizers are native tab stops, outside the arrow path.** A horizontal arrow on a focused resizer resizes; any other key navigates from its column. This avoids a trap where an arrow could never leave a resizer.
-9. **`keyboardNavigationBehavior: 'tab'`.** Arrows are left to the browser and every enabled cell is a tab stop. Default `arrow`.
-10. **Editing keys belong to the control.** The grid handles a key only when the event target is the focusable cell or resizer itself. A key pressed in an input, button or link inside a cell goes to that control (TABLE-004 input case).
-11. **Embedded controls keep their own press.** `acceptsPress` refuses presses that start in an interactive descendant or a resizer, so a button in a row does not select the row.
-12. **Sort request.** A press or Enter/Space on a `data-ui-sortable` column emits a request. The first request is `ascending`. A second request on the same column is `descending`. Sorting does not reorder the DOM; the host supplies the new order.
-13. **Focus identity across reorder.** The focus position is stored by row key and cell index. When a host reorder removes the focused cell while focus was in the grid, a `MutationObserver` reconcile restores focus to the same row key (TABLE-005 case). Focus ends its session only on a move outside the grid or a pointer press outside it.
-14. **Resizing bounds.** Each column reads `data-min-width` and `data-max-width` in CSS pixels. Without them the bounds are 0 and unbounded. The 0 and unbounded defaults are a Keel choice, not checked against the source (section 8).
-15. **Keyboard resize step is 10 px.** Each step emits `start`, `resize` (if accepted) and `end`. A step at a bound emits nothing.
-16. **Pointer resize.** Pointer capture is taken on the resizer for the drag only (`life.capture`). Each accepted move emits `resize`. A cancelled drag restores the starting width and emits `end`. Disconnect releases the capture through the lifetime.
-17. **Width ownership.** The controller writes `width` on column headers and nothing else. A refused request writes nothing.
-18. **Controlled width refusal.** Refusal is by the direct option `onColumnResizeRequest` returning `false`. The DOM event path cannot refuse a width (see section 8, proposal P-1).
-19. **Uncontrolled values survive reconnect.** `preserve()` keeps the selection as `defaultSelectedKeys` (grid-list element pattern).
-20. **Property before upgrade.** Options assigned before the element is defined are applied on connection (base element recovery; TABLE-013).
+1. **Static path is native.** Without the element nothing is written (TABLE-001).
+2. **Roles.** `role="grid"` on the table, `row`, `columnheader`, `rowheader` for a column flagged row-header (`useTableCell.ts:71-73`), `gridcell` otherwise. `aria-multiselectable="true"` in a selection mode other than `none`. The source's `treegrid` role (`useTable.ts:120-123`) follows when hierarchy is built.
+3. **Selection default `toggle`.** `Table.tsx:606-607`. Ctrl or Meta toggles, Shift extends in multiple mode, and `replace` makes a plain press replace.
+4. **`disabledBehavior`: documented default `all`, runtime fallback `selection`. Conflict recorded.** `Table.tsx:611-613` annotates `@default 'all'`. The state hook then falls back with `props.disabledBehavior || 'selection'` (`useTableState.ts:147`), and the table keyboard delegate receives `selectionManager.disabledBehavior` (`useTable.ts:75`). Keel follows the annotated default, `all`, because the brief names it and the public type documents it. The runtime difference (what a host gets when the prop is omitted) needs an orchestrator decision (P-2, section 8).
+5. **Enter and Space select.** `press.ts:146` (`pressKey`) defines these keys. A press on a focused body cell toggles its row with reason `keyboard`.
+6. **`escapeKeyBehavior` default `clearSelection`.** `useTableState.ts:39-47`, annotated `@default 'clearSelection'`. Verified against the source this revision.
+7. **`keyboardNavigationBehavior` default `arrow`.** `useTableState.ts:53-57`. `tab` leaves arrows to the browser and makes every enabled cell a tab stop.
+8. **Navigation across columns and rows.** Column moves wrap (`TableKeyboardDelegate.ts:87-123`) and RTL flips them (`:133-151`). From a column, Down goes to the child column or to the cell at the same column index in the first row (`:29-48`). From a cell, Up goes to the header column with that index (`:77-81`). Home, End and Page keys use the same row and column indices. Arrows and Page keys skip unavailable rows.
+9. **Resizers are native tab stops, outside the arrow path.** A horizontal arrow on a focused resizer resizes; any other key navigates from its column. The source puts the resizer in a range input (`useTableColumnResize.ts:244-252`), so it is a separate focus target. Keel keeps it outside the arrow path to avoid a trap.
+10. **Editing keys belong to the control.** The grid acts only when the target is the focusable cell or resizer. Keys in an input, button or link inside a cell go to that control (TABLE-004).
+11. **Embedded controls keep their press.** Presses that start in an interactive descendant or a resizer are refused by `accepts` (D-063).
+12. **Sort request.** A press or Enter/Space on a sortable column emits `ui-sort-request`. The first request is `ascending`. A repeat is the opposite direction (`useTableState.ts:164-172`). The host reorders its rows.
+13. **`aria-sort`.** The sorted column gets its direction. Any other sortable column gets `none` (`useTableColumnHeader.ts:93-95`). A column that is not sortable gets no `aria-sort`.
+14. **Focus identity across reorder.** Focus is stored by row key and cell index. If a host reorder takes focus from a cell inside the grid, the reconcile restores focus to the same row key (TABLE-005).
+15. **Column width resolution (source).** A column with a `width` prop is controlled (`useTableColumnResizeState.ts:45`). Otherwise its width is `defaultWidth`, then `getDefaultWidth`, then `'1fr'` (`TableColumnLayout.ts:79`, default at `:32`). A `ColumnSize` is a number, a `%` string or an `fr` string (`Column.ts:19-27`). Static sizes are numbers and percentages. `fr` and unitless values are dynamic (`TableUtils.ts:16-19`).
+16. **Minimum and maximum (source).** The default minimum is 75 px (`TableColumnLayout.ts:33`). `minWidth` resolves with `getMinWidth` (`TableUtils.ts:58-60`), so a percentage resolves against the table width. The default maximum is `Number.MAX_SAFE_INTEGER` (`TableUtils.ts:50-55`). `minWidth` and `maxWidth` accept only static sizes (`Column.ts:41-43`). Resized widths are floored and clamped (`TableColumnLayout.ts:106-109`), and columns to the left freeze to their pixel values (`:115-117`).
+17. **Keyboard resize step is 10 px.** `useTableColumnResize.ts:285-294`. Each step emits `ui-column-resize` start, resize (if accepted) and end. A step at a bound emits nothing. The source also ends an adjustment on Escape, Enter, Space and Tab (`:160-179`). This table completes each keyboard step within the key press, so the start, resize and end notices come together.
+18. **Pointer resize.** Pointer capture is taken on the resizer for the drag (`life.capture`). Each accepted move emits a resize. A cancelled drag restores the starting width. Disconnect releases the capture through the lifetime. Drag movement uses `useMove` (`useTableColumnResize.ts:182-215`); RTL flips the delta (`:192-194`).
+19. **P-1 (accepted in revision 2, replaces the proposed event).** The resizer is a value part. Each width request is a cancelable `ui-value-request` dispatched on the column's resizer, with `detail {value: width, key, reason}`. Preventing it refuses that width. The end of an adjustment is a `ui-value-commit` on the resizer, with `detail {value, key, reason}` (registry D-069). The existing `ui-column-resize` keeps its start, resize and end phases. No new event name is added (lesson 3). Source basis: the resizer is a range input whose value is the column width (`useTableColumnResize.ts:244-252`), and `onResize` and `onResizeEnd` are the request and commit points (`:121-150`).
+20. **Controlled widths.** A width the host controls is not written until the host supplies it (`columnWidths`). The next reconcile writes whatever the host holds.
+21. **Typeahead.** Printable keys within one second search the first cell of each body row, case-insensitively, from the current row (`TableKeyboardDelegate.ts:157-211`). A repeated single letter moves to the next match.
+22. **Uncontrolled values survive reconnect.** `preserve()` keeps the selection as `defaultSelectedKeys` (grid-list element pattern).
+23. **Property before upgrade.** Options assigned before definition are applied on connection (TABLE-013).
 
 ## 4. API mapping
 
-| Source member (`Table.tsx` or `@react-types`) | Keel option or handle | Attribute | Event | Notes |
-| --- | --- | --- | --- | --- |
-| `selectionMode` | `selectionMode` | `selection-mode` | | `none`, `single`, `multiple` |
-| `selectedKeys` / `defaultSelectedKeys` | `selectedKeys`, `defaultSelectedKeys` | | `ui-value-request`, `ui-value-change` | `'all'` supported |
-| `disallowEmptySelection` | `disallowEmptySelection` | `disallow-empty-selection` | | |
-| `selectionBehavior` | `selectionBehavior` | `selection-behavior` | | default `toggle` (decision 3) |
-| `disabledKeys` / `disabledBehavior` | `disabledKeys`, `disabledBehavior` | | | default `all` (decision 4) |
-| `escapeKeyBehavior` | `escapeKeyBehavior` | `escape-key-behavior` | | default `clearSelection` (decision 6) |
-| `keyboardNavigationBehavior` | `keyboardNavigationBehavior` | `keyboard-navigation-behavior` | | default `arrow` |
-| `sortDescriptor` / `defaultSortDescriptor` | `sortDescriptor`, `defaultSortDescriptor` | | `ui-sort-request` | `null` is controlled-unsorted |
-| `onSortChange` | `onSortRequest` (return false refuses) | | `ui-sort-request` (cancelable) | |
-| `Column` `allowsSorting` | `data-ui-sortable` on the column | | | markup, not an option |
-| `Column` `minWidth` / `maxWidth` | `data-min-width` / `data-max-width` | | | markup, pixels |
-| `columnWidths` / `defaultColumnWidths` | `columnWidths`, `defaultColumnWidths` | | | `Map` or entry array |
-| `onResizeStart/Change/End` (`Map<Key, ColumnSize>`) | `onColumnResize({phase, widths})` | | `ui-column-resize` | `widths` is a `Map` |
-| width refusal (no source member) | `onColumnResizeRequest` (return false refuses) | | none | proposal P-1 |
-| `onRowAction`, `dragAndDropHooks`, `onLoadMore`, `expandedKeys`, `treeColumn`, `hasChildItems` | not implemented | | | gaps, section 7 |
-| `ResizableTableContainer`, `ColumnResizer` | `column-resizer` part | | | reduced |
-| `TableLoadMoreItem` `direction`, `scrollOffset` | not implemented | | | gap |
+| Source member | Keel | Attribute | Event |
+| --- | --- | --- | --- |
+| `selectionMode` | `selectionMode` | `selection-mode` | |
+| `selectedKeys` / `defaultSelectedKeys` | same | | `ui-value-request`, `ui-value-change` |
+| `disallowEmptySelection` | same | `disallow-empty-selection` | |
+| `selectionBehavior` | same | `selection-behavior` | |
+| `disabledKeys`, `disabledBehavior` | same | `disabled-behavior` | decision 4 |
+| `escapeKeyBehavior` | same | `escape-key-behavior` | decision 6 |
+| `keyboardNavigationBehavior` | same | `keyboard-navigation-behavior` | decision 7 |
+| `sortDescriptor`, `onSortChange` | `sortDescriptor`, `onSortRequest` | | `ui-sort-request` |
+| `Column` `allowsSorting` | `data-ui-sortable` | | |
+| `Column` `width`, `defaultWidth`, `minWidth`, `maxWidth` | not built as options; pixel widths only | `data-min-width`, `data-max-width` | |
+| `onResizeStart`, `onResize`, `onResizeEnd` | `ui-column-resize` phases and `ui-value-request` per step, `ui-value-commit` at end | | decision 19 |
+| `Column` `isRowHeader` | `th scope="row"` in the body | | decision 2 |
+| `Row` `UNSTABLE_childItems`, `hasChildRows`, `treeColumn`, `expandedKeys` | not built | | gap |
+| `onRowAction`, `Row` `href` | not built | | gap |
+| `TableLoadMoreItem` `direction`, `scrollOffset` | not built | | gap |
+| `dragAndDropHooks` | not built | | gap |
 
 ## 5. State machines
 
-**Focus (roving, one tab stop in arrow mode).**
+Not yet on `defineMachine` (lesson 10). The behaviour is the transition table below, to be converted.
 
-| State | Event | Guard | Next | Effect |
-| --- | --- | --- | --- | --- |
-| `outside` | focusin on an owned cell or resizer | | `inside` | Record the row key and cell index; roving `tabindex` moves to it |
-| `inside` | arrow, Home, End, Page key | target is available | `inside` | Move DOM focus; focusin records the new position |
-| `inside` | arrow, Home, End, Page key | no available target | `inside` | Nothing moves; the key is not consumed |
-| `inside` | focusout to an element outside | | `outside` | Session ends |
-| `inside` | host reorder or removal (MutationObserver) | focus was in the grid and is now on `body` | `inside` | Focus the same row key, or the header column when the row is gone |
-| any | pointerdown outside | | `outside` | Session ends |
+Focus (arrow mode): `outside` moves to `inside` on focusin to a cell or resizer. Arrow, Home, End and Page keys in `inside` move focus to an available target; with no target the key is not consumed. Focusout to an element outside, or a pointerdown outside, ends `inside`. A reorder that takes focus restores it to the same row key.
 
-**Column resize.**
-
-| State | Event | Guard | Next | Effect |
-| --- | --- | --- | --- | --- |
-| `idle` | pointerdown on a resizer | button 0, no drag running | `dragging` | Capture the pointer; mark `data-ui-resizing`; emit `start` |
-| `dragging` | pointermove | the clamped width changed | `dragging` | Ask `onColumnResizeRequest`; on accept write `width` and emit `resize` |
-| `dragging` | pointermove | refused or unchanged | `dragging` | Write nothing |
-| `dragging` | pointerup | pointer matches | `idle` | Remove `data-ui-resizing`; emit `end` |
-| `dragging` | pointercancel | pointer matches | `idle` | Restore the starting width (uncontrolled); emit `end` |
-| `idle` | ArrowLeft or ArrowRight on a resizer | not at a bound | `idle` | Emit `start`, `resize` (if accepted), `end` |
-| any | disconnect | | `detached` | Lifetime releases capture and restores owned writes |
-
-**Selection** has no separate machine. Each gesture calls `applySelection` or `extendSelection`, and each accepted change emits `ui-value-request` then `ui-value-change` (uncontrolled only).
+Column resize: `idle` moves to `dragging` on pointerdown on a resizer (button 0, no drag running). Accepted moves emit resize. `pointerup` returns to `idle` with end. `pointercancel` restores the starting width and returns to `idle`. A keyboard step is `idle` to `idle`: start, resize, end.
 
 ## 6. Ownership
 
-| Target | Writes | Restored on destroy |
-| --- | --- | --- |
-| `ui-table` root | `data-ui-root` (lifetime) | yes |
-| `<table>` | `role`, `aria-multiselectable` | yes (`life.attr`) |
-| header `tr`, body `tr` | `role`, `aria-selected` (selection modes only) | yes |
-| body row | `data-ui-state` tokens `selected`, `disabled` | yes (`projectTokens`, merged with host tokens) |
-| column `th` | `role`, `aria-sort` (the sorted column only), `tabindex`, `data-ui-resizing` (while dragging) | yes |
-| column `th` | `style.width` (owned, from widths) | yes (`life.style`, conditional) |
-| cell and resizer | `role`, `tabindex` | yes |
-| focus restoration | `focus()` on the same row key | not a write |
-
-Presses are child scopes of the lifetime, one per row and per sortable column. A press for a removed element is destroyed in the same reconcile.
+- `<table>`: `role`, `aria-multiselectable`.
+- Header and body rows: `role`, `aria-selected` (selection modes only).
+- Body rows: `data-ui-state` tokens `selected` and `disabled` (`projectTokens`, merged with host tokens).
+- Column headers: `role`, `aria-sort`, `tabindex`, `data-ui-resizing` while dragging.
+- Column headers: `style.width`, owned through `life.style` and restored on destroy.
+- Cells and resizers: `role`, `tabindex`.
+- Presses are child scopes of the lifetime, one per row and per sortable column.
 
 ## 7. Acceptance matrix
 
-Cases are individual titles in `tests/browser/table.spec.js`. Each title starts with its requirement ID. The matrix has 32 cases, and all pass in Chromium, Firefox and WebKit (one worker each).
+Each case is one title in `tests/browser/table.spec.js`, and each title starts with its requirement ID. Passing in Chromium, Firefox and WebKit, one worker each: **40 cases**.
 
-| Requirement | Cases | What is proved | Status |
+| Requirement | Cases | Proved | Status |
 | --- | --- | --- | --- |
-| TABLE-001 | 2 | Grid roles and the table name; static table writes nothing | covered |
-| TABLE-002 | 2 | Row header is a navigable `rowheader`; a removed column leaves the path | partial: spans and grouped columns not built |
+| TABLE-001 | 2 | Grid roles and name; static table writes nothing | covered |
+| TABLE-002 | 2 | Row header is a navigable `rowheader`; removed column leaves the path | partial: spans, grouped columns not built |
 | TABLE-003 | 6 | `none`; single toggle and replace; multiple control-click; `disabledBehavior` `all` and `selection`; embedded button keeps its press | partial: row actions and links not built |
-| TABLE-004 | 6 | Arrows; Home, End, Ctrl+Home, Ctrl+End; PageUp and PageDown; RTL; input keeps its keys; `tab` mode | partial: typeahead not built |
-| TABLE-005 | 3 | Sort request cycle and `aria-sort`; refused sort; focus identity after host reorder | covered for the phase-A surface |
-| TABLE-006 | 3 | Keyboard minimum bound; pointer maximum bound; controlled refusal writes nothing | partial: proportional and absolute sizes not built |
-| TABLE-007 | 4 | Keyboard event phases; pointer phases; cancel restores width (synthetic `pointercancel`, labelled sim); disconnect releases the capture | covered; cancel is simulated |
+| TABLE-004 | 8 | Arrows; Home and End; Ctrl+Home and Ctrl+End; PageUp and PageDown; RTL; input keeps its keys; `tab` mode; typeahead (two cases) | covered for the arrow mode |
+| TABLE-005 | 3 | Sort cycle, `aria-sort` (`none` for other sortable columns); refused sort; focus identity after reorder | covered for the sort surface |
+| TABLE-006 | 4 | Keyboard minimum bound; pointer maximum bound; DOM refusal on the resizer; controlled width not shown until the host supplies it | partial: proportional, fractional and percentage widths not built |
+| TABLE-007 | 5 | Keyboard phases; pointer phases; cancel restores width (synthetic `pointercancel`, labelled sim); disconnect releases capture; keyboard commit once on the resizer | covered; cancel simulated |
 | TABLE-008 | 0 | not built | gap |
 | TABLE-009 | 0 | not built | gap |
 | TABLE-010 | 0 | not built | gap |
 | TABLE-011 | 0 | not built | gap |
-| TABLE-012 | 2 | Selected and disabled tokens on the row, none on the table root; `aria-sort` and `data-ui-resizing` on the column | partial: cell and resizer projections not all asserted |
-| TABLE-013 | 2 | Options before upgrade; complete replacement drops omitted fields | partial: late required parts and duplicate requests not tested |
-| TABLE-014 | 1 | Uncontrolled selection survives a reconnect | partial: obsolete handle case not tested |
-| TABLE-015 | 1 | Two instances keep separate selection; removing one leaves the other | partial: nested component not tested |
-| TABLE-016 | 0 | not run | gap: full same-page rerun |
+| TABLE-012 | 2 | Selected and disabled tokens on rows; none on the root; `aria-sort` and `data-ui-resizing` on the column | partial |
+| TABLE-013 | 2 | Options before upgrade; complete replacement | partial |
+| TABLE-014 | 1 | Uncontrolled selection survives reconnect | partial |
+| TABLE-015 | 1 | Two instances keep separate selection | partial |
+| TABLE-016 | 4 | Four scenarios (sort, selection, resize, typeahead), each run twice on the same page with fresh markup, identical results | covered for these four; the alternative-order run is not built |
 
-**Total: 32 cases.** Forbidden APIs (`skip`, `fixme`, `only`, `waitForTimeout`, `force: true`) do not occur.
+**Total: 40 cases.** Forbidden APIs do not occur.
 
-**Virtualizer rows covered: none.** The rows 110, 111, 010, 016, 104, 105, 012 and 002 that revision A-R2-1 assigned to table are not implemented.
+**Virtualizer rows covered: none** (110, 111, 010, 016, 104, 105, 012 and 002 are not composed yet). TABLE-011 maps to them and is at zero.
 
-## 8. Source differences and evidence gaps
+## 8. Source differences and open decisions
 
-- **Source defaults not verified.** `Table.tsx` annotates `selectionBehavior` and `disabledBehavior`, which I checked (decisions 3 and 4). `escapeKeyBehavior`, `keyboardNavigationBehavior` and the `TableLoadMoreItem` defaults (`direction` `'end'`, `scrollOffset` `1`) live in other pinned files I have not read. Those defaults come from the brief and are unverified.
-- **Column resize bounds.** The default minimum (0) and maximum (unbounded) are Keel choices. I did not check `@react-aria/table`'s column-resize defaults.
-- **Behaviour in `@react-aria/table`** (`useTable`, `useTableCell`, `useTableColumnResize`) was not read. Roles, focus and resize behaviour are Keel decisions cross-checked only against `Table.tsx` and the grid-list family.
-- **Pointer resize in a controlled table.** The drag does not write a provisional width, because a controlled width the host refuses must not become visible. The width moves only after the host supplies it.
-- **Proposal P-1 (needs orchestrator).** A DOM-level refusal for a column width has no registered cancelable event. The registry has `ui-column-resize` (non-cancelable). I propose adding `ui-column-resize-request` (cancelable, detail `{key, width, reason}`) to `src/internal/events.ts`. Until then, refusal is by the direct option only.
-- **Shift extension** uses `extendSelection` from `collection.ts`, which the grid-list family already uses. Its behaviour in a table is not separately verified.
-- **Evidence:** keyboard and pointer input are real Playwright input, except the `pointercancel` in the cancel case, which is a labelled synthetic event (`sim`).
+- **P-2 (orchestrator decision needed): `disabledBehavior` default.** The annotated default is `all` (`Table.tsx:611-613`). The runtime fallback is `selection` (`useTableState.ts:147`). Keel uses `all`. If the orchestrator prefers the runtime behaviour, change decision 4.
+- **Column minimum (`TableColumnLayout.ts:33`) and maximum (`TableUtils.ts:50-55`)** are now taken from source, not Keel choices. Keel currently uses 0 and unbounded in the code, which is a difference to fix when the width algorithm is ported (section 7, TABLE-006).
+- **`@react-aria/table` behaviour beyond the files read here** (`useTableRowGroup`, `useTableHeaderRow`, selection checkbox, `useTreeGridState`, `GridKeyboardDelegate`) is not verified.
+- **Pointer resize in a controlled table** writes no provisional width (decision 20).
+- **Simulations:** TABLE-007 cancel dispatches a synthetic `pointercancel` (labelled sim). No assistive technology check has been run.
 
-## 9. Requested decisions
+## 9. Requested decisions for the orchestrator
 
-1. **P-1:** approve or decline `ui-column-resize-request` in `events.ts`.
-2. **Scope of TABLE-010 and TABLE-011.** Both need composition with `dnd.ts` and `virtual.ts`. Building them here means consuming two shared modules. I recommend a follow-up phase after this one is accepted, and I have not started it.
-3. **Defaults:** confirm `escapeKeyBehavior`, `keyboardNavigationBehavior` and the `TableLoadMoreItem` defaults, or allow me to read the pinned `@react-aria/table` and `@react-types/table` files for them.
+1. P-2: confirm `disabledBehavior` default `all` (or `selection`).
+2. Scope: TABLE-008 (hierarchy), TABLE-009 (load more), TABLE-010 (drag and drop) and TABLE-011 (virtualisation) are not built, and the coordinator asked for them to be part of this family. They need about the same work as this whole pass again. Confirm whether to split them into a follow-up phase or keep them here.

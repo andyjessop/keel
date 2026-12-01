@@ -41,10 +41,28 @@ export class TableElement extends UiElement<TableOptions, TableHandle> {
                 emit(this, 'ui-value-change', change);
             },
             onSortRequest: (request) => emit(this, 'ui-sort-request', request),
+            // The resizer is a value part (useTableColumnResize: a range input whose value is the width).
+            // Its width request is cancelable on the resizer; a commit notice ends the adjustment.
+            onColumnResizeRequest: (request) =>
+                emit(this.resizerFor(request.key), 'ui-value-request', { value: request.width, key: request.key, reason: request.reason }),
             onColumnResize: (detail) => {
                 emit(this, 'ui-column-resize', detail);
+                if (detail.phase === 'end' && detail.key !== undefined) {
+                    emit(this.resizerFor(detail.key), 'ui-value-commit', {
+                        value: detail.widths.get(detail.key) ?? null,
+                        key: detail.key,
+                        reason: detail.reason,
+                    });
+                }
             },
         };
+    }
+    /** The resizer of the column with this key. The controller owns the element; events are dispatched on it. */
+    private resizerFor(key: string | undefined): HTMLElement {
+        const resizer = this.querySelector<HTMLElement>(
+            `[data-ui-part="column"][data-ui-key="${key ?? ''}"] [data-ui-part="column-resizer"]`,
+        );
+        return resizer ?? this;
     }
     /** Uncontrolled selection survives disconnect and reconnect. */
     protected override preserve(handle: TableHandle, options: TableOptions): Partial<TableOptions> {

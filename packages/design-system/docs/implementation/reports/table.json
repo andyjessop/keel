@@ -2,11 +2,9 @@
   "schemaVersion": 1,
   "familyId": "table",
   "attemptId": "table-1",
-  "phase": "A: interactive grid core (navigation, selection, sort request, column resize, projections)",
+  "revision": 2,
   "status": "partial",
-  "verifiedClaim": "Browser behaviour of the implemented surface passes in Chromium, Firefox and WebKit. The family is not verified as a whole.",
-  "baseCommit": "a76006cc6aacac37c05d0db92b29a65d8633c63f",
-  "branch": "comp/table",
+  "verifiedClaim": "The implemented table surface passes in Chromium, Firefox and WebKit (40 cases, one worker each). The family is not complete: TABLE-008, 009, 010 and 011 have zero cases.",
   "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
   "paths": {
     "controller": "packages/design-system/src/behaviours/table/index.ts",
@@ -18,117 +16,74 @@
     "report": "packages/design-system/docs/implementation/reports/table.json"
   },
   "commands": [
-    {
-      "command": "npm run build:browser (packages/design-system)",
-      "exit": 0
-    },
-    {
-      "command": "KEEL_TEST_PORT=43242 KEEL_TEST_OUTPUT=test-results/table npx playwright test -c playwright.config.js tests/browser/table.spec.js --workers=1 --project=chromium",
-      "exit": 0,
-      "result": "32 passed, 0 failed"
-    },
-    {
-      "command": "KEEL_TEST_PORT=43242 KEEL_TEST_OUTPUT=test-results/table npx playwright test -c playwright.config.js tests/browser/table.spec.js --workers=1 --project=firefox",
-      "exit": 0,
-      "result": "32 passed, 0 failed"
-    },
-    {
-      "command": "KEEL_TEST_PORT=43242 KEEL_TEST_OUTPUT=test-results/table npx playwright test -c playwright.config.js tests/browser/table.spec.js --workers=1 --project=webkit",
-      "exit": 0,
-      "result": "32 passed, 0 failed"
-    },
-    {
-      "command": "npx tsc -p tsconfig.json --noEmit",
-      "exit": 0
-    },
-    {
-      "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/table src/elements/table.ts tests/browser/table.spec.js",
-      "exit": 0
-    }
+    { "command": "npm run build:browser (packages/design-system)", "exit": 0 },
+    { "command": "npx playwright test -c playwright.config.js tests/browser/table.spec.js --workers=1 --project=chromium (KEEL_TEST_PORT=43242)", "exit": 0, "result": "40 passed, 0 failed" },
+    { "command": "same, --project=firefox", "exit": 0, "result": "40 passed, 0 failed" },
+    { "command": "same, --project=webkit", "exit": 0, "result": "40 passed, 0 failed" },
+    { "command": "npx tsc -p tsconfig.json --noEmit", "exit": 0 },
+    { "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/table src/elements/table.ts tests/browser/table.spec.js", "exit": 0 }
   ],
   "browserResults": {
-    "chromium": {
-      "total": 32,
-      "passed": 32,
-      "failed": 0
-    },
-    "firefox": {
-      "total": 32,
-      "passed": 32,
-      "failed": 0
-    },
-    "webkit": {
-      "total": 32,
-      "passed": 32,
-      "failed": 0
-    }
+    "chromium": { "total": 40, "passed": 40, "failed": 0 },
+    "firefox": { "total": 40, "passed": 40, "failed": 0 },
+    "webkit": { "total": 40, "passed": 40, "failed": 0 }
   },
   "matrix": {
-    "total": 32,
+    "total": 40,
     "perRequirement": {
-      "TABLE-001": 2,
-      "TABLE-002": 2,
-      "TABLE-003": 6,
-      "TABLE-004": 6,
-      "TABLE-005": 3,
-      "TABLE-006": 3,
-      "TABLE-007": 4,
-      "TABLE-008": 0,
-      "TABLE-009": 0,
-      "TABLE-010": 0,
-      "TABLE-011": 0,
-      "TABLE-012": 2,
-      "TABLE-013": 2,
-      "TABLE-014": 1,
-      "TABLE-015": 1,
-      "TABLE-016": 0
+      "TABLE-001": 2, "TABLE-002": 2, "TABLE-003": 6, "TABLE-004": 8, "TABLE-005": 3, "TABLE-006": 4,
+      "TABLE-007": 5, "TABLE-008": 0, "TABLE-009": 0, "TABLE-010": 0, "TABLE-011": 0, "TABLE-012": 2,
+      "TABLE-013": 2, "TABLE-014": 1, "TABLE-015": 1, "TABLE-016": 4
     }
   },
   "requirementStatus": {
     "TABLE-001": "covered",
-    "TABLE-002": "partial: row headers and removed columns; spans and grouped columns not built",
+    "TABLE-002": "partial: spans and grouped columns not built",
     "TABLE-003": "partial: row actions and links not built",
-    "TABLE-004": "partial: typeahead not built",
-    "TABLE-005": "covered for the phase-A surface; host reorder simulated by DOM move",
-    "TABLE-006": "partial: proportional and absolute sizes not built",
-    "TABLE-007": "covered; cancellation uses a synthetic pointercancel (sim)",
-    "TABLE-008": "gap: not built",
-    "TABLE-009": "gap: not built",
-    "TABLE-010": "gap: not built (needs dnd.ts)",
-    "TABLE-011": "gap: not built (needs virtual.ts)",
-    "TABLE-012": "partial: row and column projections asserted; cell and resizer projections not all",
-    "TABLE-013": "partial: options before upgrade and complete replacement; late parts and duplicate requests not tested",
-    "TABLE-014": "partial: reconnect only; obsolete handle not tested",
-    "TABLE-015": "partial: selection isolation only; nested component not tested",
-    "TABLE-016": "gap: full same-page rerun not run"
+    "TABLE-004": "covered for arrow mode; typeahead built",
+    "TABLE-005": "covered for the sort surface",
+    "TABLE-006": "partial: proportional, fractional and percentage widths not built",
+    "TABLE-007": "covered; cancel uses a labelled synthetic pointercancel",
+    "TABLE-008": "gap: zero cases; hierarchy not built",
+    "TABLE-009": "gap: zero cases; load more not built",
+    "TABLE-010": "gap: zero cases; drag and drop (dnd.ts, drop-zone) not composed",
+    "TABLE-011": "gap: zero cases; virtualisation (virtual.ts, virtualizer) not composed",
+    "TABLE-012": "partial",
+    "TABLE-013": "partial",
+    "TABLE-014": "partial",
+    "TABLE-015": "partial",
+    "TABLE-016": "covered for four scenarios; alternative-order run not built"
   },
+  "lesson10": "Not met. The controller is plain guarded functions, not defineMachine/createOwner. Conversion is the first task of the next revision.",
   "virtualizerRowsCovered": [],
-  "virtualizerRowsNotCovered": [
-    "110",
-    "111",
-    "010",
-    "016",
-    "104",
-    "105",
-    "012",
-    "002"
+  "virtualizerRowsNotCovered": ["110", "111", "010", "016", "104", "105", "012", "002"],
+  "sourceReadings": [
+    "TableColumnLayout.ts:32,33,79,106-109,115-117 (defaults 1fr, min 75, floored clamp, frozen left columns)",
+    "TableUtils.ts:16-19,50-60 (static vs dynamic sizes, max MAX_SAFE_INTEGER, min resolves percentages)",
+    "useTableColumnResizeState.ts:45,79,93-102,130-139 (controlled width via props.width, reset on column key change)",
+    "useTableColumnResize.ts:226-254,285-294,182-215 (range input value, 10 px step, useMove drag)",
+    "useTableColumnHeader.ts:78-95,128 (sort on press, aria-sort none, aria-colspan)",
+    "useTableCell.ts:71-73 (rowheader for row-header column)",
+    "useTableRow.ts:29-38,71-72,87-90,132-137 (expansion keys, hasChildRows, aria-level, posinset and setsize)",
+    "useTableState.ts:39-47,53-57,147,164-172 (escape default, keyboard default, disabledBehavior fallback, sort cycle)",
+    "TableKeyboardDelegate.ts:29-48,77-81,87-151,157-211 (column navigation, typeahead)",
+    "useTable.ts:75,115-123 (disabledBehavior to delegate, aria-rowcount, treegrid)",
+    "Row.ts:103-107,118,122-126 (cells before child rows; colSpan sums to column count)",
+    "Column.ts:19-27,41-43,64-99 (ColumnSize types, min and max are static, groups)",
+    "Table.tsx:606-613 (selectionBehavior toggle, disabledBehavior all)"
   ],
   "decisionsForOrchestrator": [
-    "P-1: add ui-column-resize-request (cancelable, detail {key, width, reason}) to src/internal/events.ts so a DOM listener can refuse a width. Until approved, refusal is by the onColumnResizeRequest option only.",
-    "Scope: TABLE-010 (drag and drop, dnd.ts) and TABLE-011 (virtualisation, virtual.ts) are not started. Recommend a follow-up phase after this one is accepted.",
-    "Defaults: escapeKeyBehavior, keyboardNavigationBehavior and TableLoadMoreItem direction and scrollOffset are taken from the brief. Pinned Table.tsx does not annotate them. Confirm or allow reading @react-aria/table and @react-types/table.",
-    "Column resize defaults (min 0, max unbounded) are Keel choices, not checked against @react-aria/table."
+    "P-1 accepted as directed: the resizer is a value part. ui-value-request and ui-value-commit carry key. No new event name.",
+    "P-2: disabledBehavior default. Annotated all (Table.tsx:611-613); runtime fallback selection (useTableState.ts:147). Keel uses all. Confirm.",
+    "Scope: TABLE-008, 009, 010 and 011 are not built. They are the bulk of the remaining work and need composition with dnd.ts, drop-zone, virtual.ts and the virtualizer."
   ],
   "simulations": [
-    "TABLE-007 cancellation dispatches a synthetic pointercancel with pointerId 1 on the resizer (labelled sim in the contract)."
+    "TABLE-007 cancellation dispatches a synthetic pointercancel with pointerId 1 on the resizer (sim)."
   ],
   "evidenceGaps": [
-    "No hierarchy, load-more, drag-and-drop or virtualisation cases exist, so those requirements have no passing evidence.",
-    "Typeahead, row actions, links, column spans, grouped headers and proportional or absolute widths are not built.",
-    "No manual assistive technology or physical device check has been run. The roles are asserted through the DOM only.",
-    "The browser build covers the element and behaviour only; the package exports for ./behaviours/table and ./elements/table are added by the orchestrator at integration."
-  ],
-  "worktreeNotes": [
-    "packages/design-system/node_modules is an untracked symlink to /Users/andy/dev/keel/node_modules, created for the build. It is not committed."
+    "No hierarchy, load-more, drag-and-drop or virtualisation cases (zero for TABLE-008 to TABLE-011).",
+    "No spans, grouped headers, row actions, links, or proportional, fractional or percentage widths.",
+    "No assistive technology check. Roles are asserted through the DOM only.",
+    "The source files for useTableRowGroup, useTableHeaderRow, useTableSelectionCheckbox, useTreeGridState and GridKeyboardDelegate were not read in full."
   ]
 }
