@@ -200,6 +200,28 @@
         "virtualizer"
       ],
       "gate": "check:suite passed"
+    },
+    {
+      "date": "2026-12-01",
+      "integrationCommit": "9c2c17c",
+      "command": "npm run test:browser (packages/design-system)",
+      "exit": 0,
+      "projects": [
+        "chromium",
+        "firefox",
+        "webkit"
+      ],
+      "passed": 6546,
+      "duration": "4.5m",
+      "families": [
+        "color-area",
+        "number-field",
+        "link",
+        "time-field",
+        "date-picker"
+      ],
+      "gate": "check:suite passed",
+      "note": "Chromium and Firefox with 2 workers, WebKit with 2 workers, engines one at a time (D-048); pointer presses through the D-073 reset-aim-press helpers. 6546 passed in each engine."
     }
   ]
 }

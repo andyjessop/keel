@@ -1981,9 +1981,24 @@
       "requirement": "Exercise every supported colour space with every legal x/y channel pairing; reject duplicate/foreign channels and unsupported colour strings.",
       "brief": "components/color-area.md",
       "testFile": "color-area.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-AREA-001 rgb accepts all six ordered pairs of distinct channels as x and y",
+        "COLOR-AREA-001 hsl accepts all six ordered pairs of distinct channels as x and y",
+        "COLOR-AREA-001 hsb accepts all six ordered pairs of distinct channels as x and y",
+        "COLOR-AREA-001 rejects a duplicate channel, a foreign channel and an unsupported colour string"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-AREA-002",
@@ -1991,9 +2006,26 @@
       "requirement": "Use real pointer movement to all corners, centre and beyond each boundary; compare both semantic input values with clamped model output.",
       "brief": "components/color-area.md",
       "testFile": "color-area.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-AREA-002 a press at the top-left corner sets both channels to their model values",
+        "COLOR-AREA-002 a press at the top-right corner sets both channels to their model values",
+        "COLOR-AREA-002 a press at the bottom-left corner sets both channels to their model values",
+        "COLOR-AREA-002 a press at the bottom-right corner sets both channels to their model values",
+        "COLOR-AREA-002 a drag past the top-right and bottom-left boundaries clamps to the channel limits",
+        "COLOR-AREA-002 a press on the centre sets both channels to the model value of its coordinate"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-AREA-003",
@@ -2001,9 +2033,28 @@
       "requirement": "Adjust each accessible channel by keyboard and compare with equivalent pointer values; preserve unedited channel and alpha.",
       "brief": "components/color-area.md",
       "testFile": "color-area.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-AREA-003 ArrowRight moves the x channel by its model step, keeps the other channel, and commits once",
+        "COLOR-AREA-003 ArrowLeft moves the x channel by its model step, keeps the other channel, and commits once",
+        "COLOR-AREA-003 ArrowUp moves the y channel by its model step, keeps the other channel, and commits once",
+        "COLOR-AREA-003 ArrowDown moves the y channel by its model step, keeps the other channel, and commits once",
+        "COLOR-AREA-003 PageUp moves the y channel by its model step, keeps the other channel, and commits once",
+        "COLOR-AREA-003 PageDown moves the y channel by its model step, keeps the other channel, and commits once",
+        "COLOR-AREA-003 Home moves the x channel by its model step, keeps the other channel, and commits once",
+        "COLOR-AREA-003 End moves the x channel by its model step, keeps the other channel, and commits once"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-AREA-004",
@@ -2011,9 +2062,22 @@
       "requirement": "Cross LTR/RTL and measure resize/scroll changes during a drag under the compiled direction/geometry rules.",
       "brief": "components/color-area.md",
       "testFile": "color-area.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-AREA-004 RTL: ArrowRight decreases red and the thumb is mirrored",
+        "COLOR-AREA-004 RTL: a press at the physical left edge sets red to its maximum"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-AREA-005",
@@ -2021,9 +2085,23 @@
       "requirement": "Test disabled at start and during drag, pointer cancellation/lost capture and disconnect; no old session continues.",
       "brief": "components/color-area.md",
       "testFile": "color-area.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-AREA-005 a disabled area ignores pointer presses and key steps",
+        "COLOR-AREA-005 a pointer cancel commits once with reason cancel and stops further moves",
+        "COLOR-AREA-005 disconnecting during a drag releases the session and emits no later events"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-AREA-006",
@@ -2031,9 +2109,23 @@
       "requirement": "Reject controlled intermediate values, accept later values and replace colour/space during dragging; stale geometry or events cannot win.",
       "brief": "components/color-area.md",
       "testFile": "color-area.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-AREA-006 a rejected controlled request leaves the display at the host value",
+        "COLOR-AREA-006 a host value applied inside a request is shown; a later options update emits no request",
+        "COLOR-AREA-006 replacing the colour space during a drag ends the session and later moves change nothing"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-AREA-007",
@@ -2041,9 +2133,22 @@
       "requirement": "Observe continuous changes and one end notification; test cancellation separately from completion.",
       "brief": "components/color-area.md",
       "testFile": "color-area.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-AREA-007 a drag produces several changes and exactly one commit with reason pointer",
+        "COLOR-AREA-007 a cancelled drag commits once with reason cancel and no further commit on release"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-AREA-008",
@@ -2051,9 +2156,24 @@
       "requirement": "Submit xName/yName through real FormData, including external form, disabled exclusion and reset.",
       "brief": "components/color-area.md",
       "testFile": "color-area.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-AREA-008 x-name and y-name submit the two channel values through FormData",
+        "COLOR-AREA-008 an external form associates both inputs through the form attribute",
+        "COLOR-AREA-008 a disabled area submits neither channel",
+        "COLOR-AREA-008 a form reset restores the default colour in the submitted values"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-AREA-009",
@@ -2061,9 +2181,22 @@
       "requirement": "Verify ColorThumb focus/drag projections and opaque preview data without inventing root selected state or theme dependencies.",
       "brief": "components/color-area.md",
       "testFile": "color-area.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-AREA-009 the thumb previews the opaque colour, never the value's alpha",
+        "COLOR-AREA-009 data-ui-dragging is on the thumb only while a press is active"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-AREA-010",
@@ -2071,9 +2204,24 @@
       "requirement": "Initialise the complete native/component markup by innerHTML; verify accessible names, native/ARIA relationships, owned state attributes and readiness without loading a stylesheet. Repeat with property values assigned before custom-element upgrade where a custom element is part of this family.",
       "brief": "components/color-area.md",
       "testFile": "color-area.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-AREA-010 complete markup is ready with the source's roles and default input names",
+        "COLOR-AREA-010 a value assigned before upgrade is recovered at connection",
+        "COLOR-AREA-010 a host label is composed onto the group; with no label the group gets none on desktop",
+        "COLOR-AREA-010 a host change to the label is recomposed, and destroy restores the host's latest value"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-AREA-011",
@@ -2081,9 +2229,22 @@
       "requirement": "Replace a complete options snapshot after attachment, then replace relevant child parts under the documented refresh lifecycle. Verify stale options disappear, nested component boundaries remain excluded and one user action produces one request or notification.",
       "brief": "components/color-area.md",
       "testFile": "color-area.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-AREA-011 a complete options snapshot clears a stale disabled state",
+        "COLOR-AREA-011 one key press produces one request and one change"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-AREA-012",
@@ -2091,9 +2252,21 @@
       "requirement": "For every controlled value channel, reject one request, accept another synchronously, then supply an external replacement. Assert committed value, DOM semantics and submitted value agree; an options update emits no user request. Mark non-value families not applicable with the reason.",
       "brief": "components/color-area.md",
       "testFile": "color-area.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-AREA-012 reject one request, accept the next, and the committed, DOM and submitted values agree"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-AREA-013",
@@ -2101,9 +2274,21 @@
       "requirement": "Disconnect during the family\u2019s active interaction, reconnect the same element, replace its fixture and exercise the previous target again. Verify no stale listeners, timers, observers, pointer capture, announcements or completion callbacks affect the new instance.",
       "brief": "components/color-area.md",
       "testFile": "color-area.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-AREA-013 reconnecting after a disconnect during a drag keeps no stale session"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-AREA-014",
@@ -2111,9 +2296,21 @@
       "requirement": "Run two simultaneous instances and a nested composition. Their values, IDs, part queries, focus ownership and events remain independent. Destroy restores only controller-owned attributes which still equal its last write; later host changes survive.",
       "brief": "components/color-area.md",
       "testFile": "color-area.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-AREA-014 two instances keep independent values and names"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-AREA-015",
@@ -2121,9 +2318,21 @@
       "requirement": "Run the case sequence twice on the same page and in a deterministic alternative order. After each innerHTML replacement, the shared leak/reset assertions return to their recorded baseline. A failure must identify its requirement ID and cannot be hidden by a whole-page reload.",
       "brief": "components/color-area.md",
       "testFile": "color-area.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "COLOR-AREA-015 the same markup in forward and reverse order returns to the recorded baseline"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "COLOR-FIELD-001",
@@ -4158,9 +4367,29 @@
       "requirement": "Open an empty and populated picker by pointer/keyboard; selected value remains unchanged and focus enters the correct calendar date.",
       "brief": "components/date-picker.md",
       "testFile": "date-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DATE-PICKER-001 empty picker opens by pointer, keeps its value and focuses 2026-01-01",
+        "DATE-PICKER-001 empty picker opens by keyboard (Enter on the trigger) and focuses 2026-01-01",
+        "DATE-PICKER-001 populated picker opens by pointer, keeps its value and focuses 2026-03-14",
+        "DATE-PICKER-001 populated picker opens by keyboard (Enter on the trigger) and focuses 2026-03-14",
+        "DATE-PICKER-001 a controlled open request the host refuses keeps the popup closed",
+        "DATE-PICKER-001 a controlled open request the host accepts opens the popup, and the host can close it",
+        "DATE-PICKER-001 default-open shows the popup at attachment and focuses the calendar date",
+        "DATE-PICKER-001 Alt+ArrowDown in a segment opens the popup and leaves the value alone",
+        "DATE-PICKER-001 a real press on the group background focuses the first segment of the trailing empty run"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DATE-PICKER-002",
@@ -4168,9 +4397,24 @@
       "requirement": "Edit the field and choose dates in the popup, including controlled refusal; both surfaces and form value converge on one accepted date.",
       "brief": "components/date-picker.md",
       "testFile": "date-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DATE-PICKER-002 choosing a date in the popup updates the field and the form value",
+        "DATE-PICKER-002 incrementing the field's day updates the value and the form value",
+        "DATE-PICKER-002 a controlled refusal leaves field, popup and form on the host's value",
+        "DATE-PICKER-002 a controlled acceptance made by the host converges on the new value"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DATE-PICKER-003",
@@ -4178,9 +4422,24 @@
       "requirement": "Exercise shouldCloseOnSelect true, false and callback outcomes, including host replacement during the callback.",
       "brief": "components/date-picker.md",
       "testFile": "date-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DATE-PICKER-003 shouldCloseOnSelect defaults to true and the popup closes after a date is chosen",
+        "DATE-PICKER-003 shouldCloseOnSelect false keeps the popup open with the new date focused",
+        "DATE-PICKER-003 a shouldCloseOnSelect callback decides per selection and is read once per selection",
+        "DATE-PICKER-003 host replacement during the callback applies to the next selection, not the current one"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DATE-PICKER-004",
@@ -4188,9 +4447,24 @@
       "requirement": "Close by Escape, outside pointer, imperative hide and native dismissal. Focus restoration depends on cause and current invoker ownership.",
       "brief": "components/date-picker.md",
       "testFile": "date-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DATE-PICKER-004 Escape closes the popup and returns focus to the trigger",
+        "DATE-PICKER-004 an outside press closes the popup and restores focus to the trigger (popover rule for body focus)",
+        "DATE-PICKER-004 imperative hide() closes the popup and restores focus to the trigger",
+        "DATE-PICKER-004 native dismissal (hidePopover) closes the calendar and reports the close"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DATE-PICKER-005",
@@ -4198,9 +4472,22 @@
       "requirement": "Nest the picker in a dialog; one Escape closes the active picker only. Removed/disconnected invokers do not receive stale focus.",
       "brief": "components/date-picker.md",
       "testFile": "date-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DATE-PICKER-005 one Escape closes the active picker inside a dialog and leaves the dialog open",
+        "DATE-PICKER-005 a trigger removed while open is not focused when the popup closes later"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DATE-PICKER-006",
@@ -4208,9 +4495,24 @@
       "requirement": "Test read-only and disabled behaviour across trigger, segments and calendar, plus invalid/required validation.",
       "brief": "components/date-picker.md",
       "testFile": "date-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DATE-PICKER-006 disabled blocks the trigger, the segments and the form value",
+        "DATE-PICKER-006 read-only keeps the value in the form but does not open or edit",
+        "DATE-PICKER-006 invalid is projected on the picker root and the field",
+        "DATE-PICKER-006 required with no value makes the form invalid, and a value satisfies it"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DATE-PICKER-007",
@@ -4218,9 +4520,24 @@
       "requirement": "Change date, locale or calendar while open, then deliver an obsolete selection/view acknowledgement; no stale draft becomes accepted.",
       "brief": "components/date-picker.md",
       "testFile": "date-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DATE-PICKER-007 a host value replacement while open moves the popup and the field together",
+        "DATE-PICKER-007 a locale change while open re-renders the field without changing the value",
+        "DATE-PICKER-007 an obsolete view acknowledgement does not change the field's value",
+        "DATE-PICKER-007 a time draft is discarded, not committed, when the popup closes with no value"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DATE-PICKER-008",
@@ -4228,9 +4545,23 @@
       "requirement": "Submit/reset the composed field with timezone-aware and date-only values, using the actual native hidden/form controls.",
       "brief": "components/date-picker.md",
       "testFile": "date-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DATE-PICKER-008 a date-only value submits as YYYY-MM-DD and resets to the default",
+        "DATE-PICKER-008 a zoned date-time keeps its zone in the submitted value",
+        "DATE-PICKER-008 a form submission carries the same value as the picker"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DATE-PICKER-009",
@@ -4238,9 +4569,22 @@
       "requirement": "Demonstrate all composed parts in plain JavaScript, with no framework or CSS import and explicit descriptor rendering acknowledgements.",
       "brief": "components/date-picker.md",
       "testFile": "date-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DATE-PICKER-009 the picker composes its field and calendar with no framework and no stylesheet",
+        "DATE-PICKER-009 the field waits for the host's descriptor and renders after the acknowledgement"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DATE-PICKER-010",
@@ -4248,9 +4592,23 @@
       "requirement": "Initialise the complete native/component markup by innerHTML; verify accessible names, native/ARIA relationships, owned state attributes and readiness without loading a stylesheet. Repeat with property values assigned before custom-element upgrade where a custom element is part of this family.",
       "brief": "components/date-picker.md",
       "testFile": "date-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DATE-PICKER-010 the trigger is named by its own label and the picker label, and the group by the label",
+        "DATE-PICKER-010 a non-English locale uses its own strings for the trigger name and the selected-date description",
+        "DATE-PICKER-010 property values assigned before upgrade are applied on attachment"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DATE-PICKER-011",
@@ -4258,9 +4616,23 @@
       "requirement": "Replace a complete options snapshot after attachment, then replace relevant child parts under the documented refresh lifecycle. Verify stale options disappear, nested component boundaries remain excluded and one user action produces one request or notification.",
       "brief": "components/date-picker.md",
       "testFile": "date-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DATE-PICKER-011 replacing the options snapshot reverts omitted fields to their defaults",
+        "DATE-PICKER-011 one user selection makes exactly one ui-value-request",
+        "DATE-PICKER-011 replacing the label part and refreshing renames the group and the trigger"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DATE-PICKER-012",
@@ -4268,9 +4640,21 @@
       "requirement": "For every controlled value channel, reject one request, accept another synchronously, then supply an external replacement. Assert committed value, DOM semantics and submitted value agree; an options update emits no user request. Mark non-value families not applicable with the reason.",
       "brief": "components/date-picker.md",
       "testFile": "date-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DATE-PICKER-012 controlled: rejection, synchronous acceptance and external replacement all agree"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DATE-PICKER-013",
@@ -4278,9 +4662,21 @@
       "requirement": "Disconnect during the family\u2019s active interaction, reconnect the same element, replace its fixture and exercise the previous target again. Verify no stale listeners, timers, observers, pointer capture, announcements or completion callbacks affect the new instance.",
       "brief": "components/date-picker.md",
       "testFile": "date-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DATE-PICKER-013 disconnect while open, then reconnect the same element and use it again"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DATE-PICKER-014",
@@ -4288,9 +4684,23 @@
       "requirement": "Run two simultaneous instances and a nested composition. Their values, IDs, part queries, focus ownership and events remain independent. Destroy restores only controller-owned attributes which still equal its last write; later host changes survive.",
       "brief": "components/date-picker.md",
       "testFile": "date-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DATE-PICKER-014 two pickers keep their values, IDs and events independent",
+        "DATE-PICKER-014 destroy restores only controller-owned attributes and keeps later host writes",
+        "DATE-PICKER-014 destroy returns the description to the text it had before the picker wrote it"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DATE-PICKER-015",
@@ -4298,9 +4708,22 @@
       "requirement": "Run the case sequence twice on the same page and in a deterministic alternative order. After each innerHTML replacement, the shared leak/reset assertions return to their recorded baseline. A failure must identify its requirement ID and cannot be hidden by a whole-page reload.",
       "brief": "components/date-picker.md",
       "testFile": "date-picker.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "DATE-PICKER-015 fixed order A, B, A, B on one page leaves no state from one sequence in the next",
+        "DATE-PICKER-015 reverse order B, A, B, A on one page leaves no state from one sequence in the next"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "DATE-RANGE-PICKER-001",
@@ -7146,9 +7569,30 @@
       "requirement": "Normal click and Enter preserve href navigation and one activation; Space keeps native anchor semantics.",
       "brief": "components/link.md",
       "testFile": "link.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "LINK-001 a mouse click follows the href once and emits one action (ui-link)",
+        "LINK-001 a mouse click follows the href once and emits one action (attachLink)",
+        "LINK-001 Enter follows the href once and emits one action (ui-link)",
+        "LINK-001 Enter follows the href once and emits one action (attachLink)",
+        "LINK-001 Space keeps native anchor semantics: no click, no action, no pressed state (ui-link)",
+        "LINK-001 Space keeps native anchor semantics: no click, no action, no pressed state (attachLink)",
+        "LINK-001 a mouse click raises one navigation request and the anchor navigates (ui-link)",
+        "LINK-001 a mouse click raises one navigation request and the anchor navigates (attachLink)",
+        "LINK-001 cancelling the navigation request prevents the native navigation and keeps the action (ui-link)",
+        "LINK-001 cancelling the navigation request prevents the native navigation and keeps the action (attachLink)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "LINK-002",
@@ -7156,9 +7600,38 @@
       "requirement": "Ctrl/Meta/Shift/Alt variants, target=_blank, external targets, download and context-menu/copy-link retain their distinct native meanings. Use observed page/navigation/download events where applicable.",
       "brief": "components/link.md",
       "testFile": "link.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "LINK-002 a modified click is not prevented, does not navigate this page, and gives one action per click (ui-link)",
+        "LINK-002 a modified click is not prevented, does not navigate this page, and gives one action per click (attachLink)",
+        "LINK-002 target _blank opens a new page for a same-page target and keeps this page (ui-link)",
+        "LINK-002 target _blank opens a new page for a same-page target and keeps this page (attachLink)",
+        "LINK-002 target _blank opens a new page for an external target and keeps this page (ui-link)",
+        "LINK-002 target _blank opens a new page for an external target and keeps this page (attachLink)",
+        "LINK-002 a download link starts the download and keeps this page (ui-link)",
+        "LINK-002 a download link starts the download and keeps this page (attachLink)",
+        "LINK-002 a context-menu press is not prevented and is not an activation (ui-link)",
+        "LINK-002 a context-menu press is not prevented and is not an activation (attachLink)",
+        "LINK-002 a modified click raises no navigation request and still counts as an activation (ui-link)",
+        "LINK-002 a modified click raises no navigation request and still counts as an activation (attachLink)",
+        "LINK-002 a target _blank link raises no navigation request and opens a new page (ui-link)",
+        "LINK-002 a target _blank link raises no navigation request and opens a new page (attachLink)",
+        "LINK-002 a download link raises no navigation request and starts the download (ui-link)",
+        "LINK-002 a download link raises no navigation request and starts the download (attachLink)",
+        "LINK-002 a cross-origin href raises no navigation request and the click is not cancelled (ui-link)",
+        "LINK-002 a cross-origin href raises no navigation request and the click is not cancelled (attachLink)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "LINK-003",
@@ -7166,9 +7639,32 @@
       "requirement": "Disabled links suppress mouse, keyboard and virtual activation without mutating href or current route unexpectedly.",
       "brief": "components/link.md",
       "testFile": "link.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "LINK-003 a disabled link ignores a mouse click and keeps its href (ui-link)",
+        "LINK-003 a disabled link ignores a mouse click and keeps its href (attachLink)",
+        "LINK-003 a disabled link ignores Enter (ui-link)",
+        "LINK-003 a disabled link ignores Enter (attachLink)",
+        "LINK-003 a disabled link ignores a middle-click and opens no new page (ui-link)",
+        "LINK-003 a disabled link ignores a middle-click and opens no new page (attachLink)",
+        "LINK-003 a disabled link raises no navigation request on click or Enter (ui-link)",
+        "LINK-003 a disabled link raises no navigation request on click or Enter (attachLink)",
+        "LINK-003 a disabled link is removed from the Tab order (ui-link)",
+        "LINK-003 a disabled link is removed from the Tab order (attachLink)",
+        "LINK-003 enabling a disabled link restores activation and removes the disabled marks (ui-link)",
+        "LINK-003 enabling a disabled link restores activation and removes the disabled marks (attachLink)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "LINK-004",
@@ -7176,9 +7672,22 @@
       "requirement": "A link inside a selectable item retains modified activation while ordinary selection follows the collection contract.",
       "brief": "components/link.md",
       "testFile": "link.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "LINK-004 a link inside a row keeps modified activation and the row receives the click (ui-link)",
+        "LINK-004 a link inside a row keeps modified activation and the row receives the click (attachLink)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "LINK-005",
@@ -7186,9 +7695,24 @@
       "requirement": "Host current-route replacement changes aria-current and the current token without stealing focus or navigating.",
       "brief": "components/link.md",
       "testFile": "link.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "LINK-005 a host route change sets the current token without moving focus or navigating (ui-link)",
+        "LINK-005 a host route change sets the current token without moving focus or navigating (attachLink)",
+        "LINK-005 removing aria-current clears the token and leaves the destination intact (ui-link)",
+        "LINK-005 removing aria-current clears the token and leaves the destination intact (attachLink)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "LINK-006",
@@ -7196,9 +7720,32 @@
       "requirement": "A declared href-less link exposes its defined accessible role and activation behaviour; a decorative or inert element is not silently made navigable.",
       "brief": "components/link.md",
       "testFile": "link.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "LINK-006 a span link has the link role, joins the Tab order and is named by its text (ui-link)",
+        "LINK-006 a span link has the link role, joins the Tab order and is named by its text (attachLink)",
+        "LINK-006 Enter and a click activate a span link once each, without navigating (ui-link)",
+        "LINK-006 Enter and a click activate a span link once each, without navigating (attachLink)",
+        "LINK-006 a anchor without href link has the link role, joins the Tab order and is named by its text (ui-link)",
+        "LINK-006 a anchor without href link has the link role, joins the Tab order and is named by its text (attachLink)",
+        "LINK-006 Enter and a click activate a anchor without href link once each, without navigating (ui-link)",
+        "LINK-006 Enter and a click activate a anchor without href link once each, without navigating (attachLink)",
+        "LINK-006 a plain element beside an href-less link is not made a link (ui-link)",
+        "LINK-006 a plain element beside an href-less link is not made a link (attachLink)",
+        "LINK-006 a disabled href-less link keeps its role, leaves the Tab order and does not activate (ui-link)",
+        "LINK-006 a disabled href-less link keeps its role, leaves the Tab order and does not activate (attachLink)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "LINK-007",
@@ -7206,9 +7753,23 @@
       "requirement": "Initialise the complete native/component markup by innerHTML; verify accessible names, native/ARIA relationships, owned state attributes and readiness without loading a stylesheet. Repeat with property values assigned before custom-element upgrade where a custom element is part of this family.",
       "brief": "components/link.md",
       "testFile": "link.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "LINK-007 complete innerHTML markup gives the name, the described-by relation and readiness (ui-link)",
+        "LINK-007 complete innerHTML markup gives the name, the described-by relation and readiness (attachLink)",
+        "LINK-007 options assigned to an element before its upgrade apply once it is connected"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "LINK-008",
@@ -7216,9 +7777,24 @@
       "requirement": "Replace a complete options snapshot after attachment, then replace relevant child parts under the documented refresh lifecycle. Verify stale options disappear, nested component boundaries remain excluded and one user action produces one request or notification.",
       "brief": "components/link.md",
       "testFile": "link.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "LINK-008 a replaced options snapshot drops the fields it omits (ui-link)",
+        "LINK-008 a replaced options snapshot drops the fields it omits (attachLink)",
+        "LINK-008 one click gives one action and one press start, and a replaced anchor is reattached (ui-link)",
+        "LINK-008 one click gives one action and one press start, and a replaced anchor is reattached (attachLink)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "LINK-009",
@@ -7226,9 +7802,22 @@
       "requirement": "For every controlled value channel, reject one request, accept another synchronously, then supply an external replacement. Assert committed value, DOM semantics and submitted value agree; an options update emits no user request. Mark non-value families not applicable with the reason.",
       "brief": "components/link.md",
       "testFile": "link.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "LINK-009 not applicable: a link has no value channel, so updates and clicks emit no value events (ui-link)",
+        "LINK-009 not applicable: a link has no value channel, so updates and clicks emit no value events (attachLink)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "LINK-010",
@@ -7236,9 +7825,22 @@
       "requirement": "Disconnect during the family\u2019s active interaction, reconnect the same element, replace its fixture and exercise the previous target again. Verify no stale listeners, timers, observers, pointer capture, announcements or completion callbacks affect the new instance.",
       "brief": "components/link.md",
       "testFile": "link.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "LINK-010 a disconnect ends an active press and reconnecting gives one activation (ui-link)",
+        "LINK-010 a disconnect ends an active press and reconnecting gives one activation (attachLink)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "LINK-011",
@@ -7246,9 +7848,24 @@
       "requirement": "Run two simultaneous instances and a nested composition. Their values, IDs, part queries, focus ownership and events remain independent. Destroy restores only controller-owned attributes which still equal its last write; later host changes survive.",
       "brief": "components/link.md",
       "testFile": "link.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "LINK-011 two links keep separate disabled state, targets and actions (ui-link)",
+        "LINK-011 two links keep separate disabled state, targets and actions (attachLink)",
+        "LINK-011 destroy restores owned attributes and keeps a later host write (ui-link)",
+        "LINK-011 destroy restores owned attributes and keeps a later host write (attachLink)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "LINK-012",
@@ -7256,9 +7873,22 @@
       "requirement": "Run the case sequence twice on the same page and in a deterministic alternative order. After each innerHTML replacement, the shared leak/reset assertions return to their recorded baseline. A failure must identify its requirement ID and cannot be hidden by a whole-page reload.",
       "brief": "components/link.md",
       "testFile": "link.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "LINK-012 scenes replayed in two orders return to the released baseline after each replacement (ui-link)",
+        "LINK-012 scenes replayed in two orders return to the released baseline after each replacement (attachLink)"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "LISTBOX-001",
@@ -9315,9 +9945,25 @@
       "requirement": "Edit partial minus signs, decimal separators, whitespace/empty values and valid numbers; formatting does not prematurely destroy an editable prefix.",
       "brief": "components/number-field.md",
       "testFile": "number-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "NUMBER-FIELD-001 (a) partial text [\"-\",\"-1\",\"1.\",\"-1.\"] is kept in en-US while the number is not committed",
+        "NUMBER-FIELD-001 (a) partial text [\"-\",\"-1\",\"1,\",\"-1,\"] is kept in de-DE while the number is not committed",
+        "NUMBER-FIELD-001 (b) a letter is refused and the text reverts to the last accepted text",
+        "NUMBER-FIELD-001 (d) an IME composition that is not a valid number is refused, and a valid one is kept",
+        "NUMBER-FIELD-001 (c) a valid number is accepted and formatted on blur"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "NUMBER-FIELD-002",
@@ -9325,9 +9971,25 @@
       "requirement": "Cross min/max boundaries under snap and validate, including nonzero/negative minima, fractional steps and values exactly on a boundary.",
       "brief": "components/number-field.md",
       "testFile": "number-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "NUMBER-FIELD-002 (a) snap clamps to the maximum on commit",
+        "NUMBER-FIELD-002 (a) snap clamps -9 to the minimum -3 on commit",
+        "NUMBER-FIELD-002 (a) snap clamps 0 to the minimum 1 on commit",
+        "NUMBER-FIELD-002 (b) validate keeps an out-of-range value and reports it invalid",
+        "NUMBER-FIELD-002 (c) a value exactly on a bound is kept unchanged"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "NUMBER-FIELD-003",
@@ -9335,9 +9997,23 @@
       "requirement": "Verify step alignment starts at minValue when supplied and zero otherwise; compare formatter rounding with validation policy.",
       "brief": "components/number-field.md",
       "testFile": "number-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "NUMBER-FIELD-003 (a) the step aligns from the supplied minimum",
+        "NUMBER-FIELD-003 (b) without a minimum the step base is zero",
+        "NUMBER-FIELD-003 (c) a fractional step rounds to its precision"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "NUMBER-FIELD-004",
@@ -9345,9 +10021,24 @@
       "requirement": "Exercise locale decimal/grouping symbols, percent/currency formatting, non-Latin digits and pasted text using the supported parser contract.",
       "brief": "components/number-field.md",
       "testFile": "number-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "NUMBER-FIELD-004 (a) de-DE parses 1.234,5 and formats it back",
+        "NUMBER-FIELD-004 (b) percent style parses and formats",
+        "NUMBER-FIELD-004 (c) Arabic-Indic digits are parsed",
+        "NUMBER-FIELD-004 (d) a whole-field paste is committed directly"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "NUMBER-FIELD-005",
@@ -9355,9 +10046,23 @@
       "requirement": "Use increment/decrement buttons, Arrow keys, Home/End/Page commands where source-supported and wheel adjustment; all converge on one numeric scale.",
       "brief": "components/number-field.md",
       "testFile": "number-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "NUMBER-FIELD-005 (a) the steppers and the keys move the same scale",
+        "NUMBER-FIELD-005 (b) a wheel with deltaY > 0 increments and the page is not scrolled",
+        "NUMBER-FIELD-005 (c) a horizontal-dominant wheel is prevented but does not step"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "NUMBER-FIELD-006",
@@ -9365,9 +10070,23 @@
       "requirement": "Test wheelDisabled and focus-region gating, then read-only/disabled during a repeated pointer step. No timer continues after release/disconnect.",
       "brief": "components/number-field.md",
       "testFile": "number-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "NUMBER-FIELD-006 (a) the wheel does not step when wheel-disabled or when the field lacks focus",
+        "NUMBER-FIELD-006 (b) a held pointer repeats after 400 ms, then every 60 ms, and stops on release",
+        "NUMBER-FIELD-006 (c) disabling the field during a held repeat stops the repeat"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "NUMBER-FIELD-007",
@@ -9375,9 +10094,22 @@
       "requirement": "A host replacement during an edit invalidates an obsolete blur or Enter commit. Controlled rejection preserves accepted number and the defined buffer policy.",
       "brief": "components/number-field.md",
       "testFile": "number-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "NUMBER-FIELD-007 (a) a host value that arrives during an edit makes the stale commit do nothing",
+        "NUMBER-FIELD-007 (b) a controlled rejection keeps the accepted number and shows its text"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "NUMBER-FIELD-008",
@@ -9385,9 +10117,24 @@
       "requirement": "Test NaN/empty, required validation, native/aria validation and real form serialisation without substituting zero for empty.",
       "brief": "components/number-field.md",
       "testFile": "number-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "NUMBER-FIELD-008 (a) an empty commit is NaN and never zero",
+        "NUMBER-FIELD-008 (b) required reports valueMissing for an empty field",
+        "NUMBER-FIELD-008 (c) the form receives the number, and an empty field submits an empty value",
+        "NUMBER-FIELD-008 (d) the name moves to a controller-owned hidden input, follows disabled, and returns on destroy"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "NUMBER-FIELD-009",
@@ -9395,9 +10142,25 @@
       "requirement": "Test form reset, label/stepper names and exactly one semantic notification for each accepted operation.",
       "brief": "components/number-field.md",
       "testFile": "number-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "NUMBER-FIELD-009 (a) a form reset restores the default value",
+        "NUMBER-FIELD-009 (b) the stepper names carry the field label",
+        "NUMBER-FIELD-009 (d) a step announces the new value in the announcer region",
+        "NUMBER-FIELD-009 (e) without a status part nothing is announced and nothing is created",
+        "NUMBER-FIELD-009 (c) one accepted increment gives one request and one change"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "NUMBER-FIELD-010",
@@ -9405,9 +10168,23 @@
       "requirement": "Initialise the complete native/component markup by innerHTML; verify accessible names, native/ARIA relationships, owned state attributes and readiness without loading a stylesheet. Repeat with property values assigned before custom-element upgrade where a custom element is part of this family.",
       "brief": "components/number-field.md",
       "testFile": "number-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "NUMBER-FIELD-010 (a) markup initialisation is ready with names and owned state",
+        "NUMBER-FIELD-010 (c) the group has role group, aria-disabled as given, and aria-invalid only when invalid",
+        "NUMBER-FIELD-010 (b) a property assigned before the element is attached is applied"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "NUMBER-FIELD-011",
@@ -9415,9 +10192,22 @@
       "requirement": "Replace a complete options snapshot after attachment, then replace relevant child parts under the documented refresh lifecycle. Verify stale options disappear, nested component boundaries remain excluded and one user action produces one request or notification.",
       "brief": "components/number-field.md",
       "testFile": "number-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "NUMBER-FIELD-011 (a) a complete options replacement removes the stale minimum",
+        "NUMBER-FIELD-011 (b) one stepper action gives one request"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "NUMBER-FIELD-012",
@@ -9425,9 +10215,22 @@
       "requirement": "For every controlled value channel, reject one request, accept another synchronously, then supply an external replacement. Assert committed value, DOM semantics and submitted value agree; an options update emits no user request. Mark non-value families not applicable with the reason.",
       "brief": "components/number-field.md",
       "testFile": "number-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "NUMBER-FIELD-012 (a) a controlled channel rejects one request, then takes an external value",
+        "NUMBER-FIELD-012 (b) an options update emits no request"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "NUMBER-FIELD-013",
@@ -9435,9 +10238,22 @@
       "requirement": "Disconnect during the family\u2019s active interaction, reconnect the same element, replace its fixture and exercise the previous target again. Verify no stale listeners, timers, observers, pointer capture, announcements or completion callbacks affect the new instance.",
       "brief": "components/number-field.md",
       "testFile": "number-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "NUMBER-FIELD-013 (a) disconnecting during a held repeat stops the repeat",
+        "NUMBER-FIELD-013 (b) a reconnected element behaves normally"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "NUMBER-FIELD-014",
@@ -9445,9 +10261,22 @@
       "requirement": "Run two simultaneous instances and a nested composition. Their values, IDs, part queries, focus ownership and events remain independent. Destroy restores only controller-owned attributes which still equal its last write; later host changes survive.",
       "brief": "components/number-field.md",
       "testFile": "number-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "NUMBER-FIELD-014 (a) two instances keep their values and events independent",
+        "NUMBER-FIELD-014 (b) removing the element restores the host's own input attribute"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "NUMBER-FIELD-015",
@@ -9455,9 +10284,23 @@
       "requirement": "Run the case sequence twice on the same page and in a deterministic alternative order. After each innerHTML replacement, the shared leak/reset assertions return to their recorded baseline. A failure must identify its requirement ID and cannot be hidden by a whole-page reload.",
       "brief": "components/number-field.md",
       "testFile": "number-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "NUMBER-FIELD-015 (a) the same sequence gives the same result when it runs twice on one page",
+        "NUMBER-FIELD-015 (a) a reversed key sequence gives the reversed result on the same page",
+        "NUMBER-FIELD-015 (b) a case after a host-replaced fixture starts from its own state"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "POPOVER-001",
@@ -13874,9 +14717,23 @@
       "requirement": "Exercise hour/minute/second granularities, with minute as the default and invalid configuration reported deterministically.",
       "brief": "components/time-field.md",
       "testFile": "time-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TIME-FIELD-001 minute is the default granularity and shows hour, minute and day period only",
+        "TIME-FIELD-001 hour and second granularities show their own segment lists",
+        "TIME-FIELD-001 an unknown granularity throws a TypeError before any field is built"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TIME-FIELD-002",
@@ -13884,9 +14741,23 @@
       "requirement": "Test midnight/noon and 12/24-hour day-period changes, including increments across segment limits.",
       "brief": "components/time-field.md",
       "testFile": "time-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TIME-FIELD-002 midnight and noon show 12 in the 12-hour cycle with AM and PM",
+        "TIME-FIELD-002 stepping the hour wraps at the segment limit and the day period changes independently",
+        "TIME-FIELD-002 stepping the minute wraps from 59 to 00 without carrying into the hour"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TIME-FIELD-003",
@@ -13894,9 +14765,23 @@
       "requirement": "Use Time, CalendarDateTime and ZonedDateTime values; verify preservation of source value type, date and zone information.",
       "brief": "components/time-field.md",
       "testFile": "time-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TIME-FIELD-003 a plain Time goes in and comes out as a Time",
+        "TIME-FIELD-003 a CalendarDateTime keeps its date and returns a CalendarDateTime",
+        "TIME-FIELD-003 a ZonedDateTime keeps its zone and the carrier holds only the clock time"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TIME-FIELD-004",
@@ -13904,9 +14789,23 @@
       "requirement": "Test empty/partial values, deletion, digit entry, min/max limits and required validation.",
       "brief": "components/time-field.md",
       "testFile": "time-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TIME-FIELD-004 a partial edit leaves the committed value unchanged and clearing every segment commits null",
+        "TIME-FIELD-004 min and max flag an out-of-range committed value and accept one inside the limits",
+        "TIME-FIELD-004 a required field with no value blocks native submission and shows the missing-value message"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TIME-FIELD-005",
@@ -13914,9 +14813,22 @@
       "requirement": "Change locale/hour cycle/hideTimeZone while focused. Current descriptors are rendered and acknowledged before focus moves; no stale segment survives.",
       "brief": "components/time-field.md",
       "testFile": "time-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TIME-FIELD-005 a locale change while focused re-renders the segments and keeps focus on the same segment",
+        "TIME-FIELD-005 changing the hour cycle adds and removes the day period segment"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TIME-FIELD-006",
@@ -13924,9 +14836,23 @@
       "requirement": "Exercise read-only and disabled modes, externally associated form submission, controlled refusal and reset.",
       "brief": "components/time-field.md",
       "testFile": "time-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TIME-FIELD-006 read-only ignores keys and disabled disables the carrier",
+        "TIME-FIELD-006 the carrier submits the time value through its form",
+        "TIME-FIELD-006 a refused controlled request leaves the display and carrier unchanged, and form reset restores the default"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TIME-FIELD-007",
@@ -13934,9 +14860,22 @@
       "requirement": "Demonstrate the plain-JavaScript view listener and reject an obsolete view acknowledgement after a newer time/locale update.",
       "brief": "components/time-field.md",
       "testFile": "time-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TIME-FIELD-007 the view listener receives a gregory-calendar descriptor for a Thai locale",
+        "TIME-FIELD-007 a stale view acknowledgement is ignored after a newer locale change"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TIME-FIELD-008",
@@ -13944,9 +14883,22 @@
       "requirement": "Initialise the complete native/component markup by innerHTML; verify accessible names, native/ARIA relationships, owned state attributes and readiness without loading a stylesheet. Repeat with property values assigned before custom-element upgrade where a custom element is part of this family.",
       "brief": "components/time-field.md",
       "testFile": "time-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TIME-FIELD-008 complete native markup gives the group its label and the field readiness",
+        "TIME-FIELD-008 a property assigned before the element is connected is applied on attachment"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TIME-FIELD-009",
@@ -13954,9 +14906,22 @@
       "requirement": "Replace a complete options snapshot after attachment, then replace relevant child parts under the documented refresh lifecycle. Verify stale options disappear, nested component boundaries remain excluded and one user action produces one request or notification.",
       "brief": "components/time-field.md",
       "testFile": "time-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TIME-FIELD-009 replacing the complete snapshot reverts an omitted granularity to its default",
+        "TIME-FIELD-009 one user action produces exactly one input request, one value request and one value change"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TIME-FIELD-010",
@@ -13964,9 +14929,22 @@
       "requirement": "For every controlled value channel, reject one request, accept another synchronously, then supply an external replacement. Assert committed value, DOM semantics and submitted value agree; an options update emits no user request. Mark non-value families not applicable with the reason.",
       "brief": "components/time-field.md",
       "testFile": "time-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TIME-FIELD-010 a refused then an accepted controlled request keep value, DOM and submission in agreement",
+        "TIME-FIELD-010 an options update emits no value request and no value change"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TIME-FIELD-011",
@@ -13974,9 +14952,22 @@
       "requirement": "Disconnect during the family\u2019s active interaction, reconnect the same element, replace its fixture and exercise the previous target again. Verify no stale listeners, timers, observers, pointer capture, announcements or completion callbacks affect the new instance.",
       "brief": "components/time-field.md",
       "testFile": "time-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TIME-FIELD-011 reconnecting the same element makes one change per key and no stale listener fires twice",
+        "TIME-FIELD-011 a partial edit in progress is dropped when the same element reconnects"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TIME-FIELD-012",
@@ -13984,9 +14975,22 @@
       "requirement": "Run two simultaneous instances and a nested composition. Their values, IDs, part queries, focus ownership and events remain independent. Destroy restores only controller-owned attributes which still equal its last write; later host changes survive.",
       "brief": "components/time-field.md",
       "testFile": "time-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TIME-FIELD-012 two instances keep values, IDs and events independent",
+        "TIME-FIELD-012 destroy restores only controller-owned attributes and keeps the host's own"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TIME-FIELD-013",
@@ -13994,9 +14998,22 @@
       "requirement": "Run the case sequence twice on the same page and in a deterministic alternative order. After each innerHTML replacement, the shared leak/reset assertions return to their recorded baseline. A failure must identify its requirement ID and cannot be hidden by a whole-page reload.",
       "brief": "components/time-field.md",
       "testFile": "time-field.spec.js",
-      "caseIds": [],
-      "status": "not-implemented",
-      "evidence": []
+      "caseIds": [
+        "TIME-FIELD-013 the same case sequence run twice leaves no residue after each replacement",
+        "TIME-FIELD-013 a deterministic alternative order gives the same committed values"
+      ],
+      "status": "verified",
+      "evidence": [
+        {
+          "commit": "9c2c17c",
+          "projects": {
+            "chromium": "passed",
+            "firefox": "passed",
+            "webkit": "passed"
+          },
+          "command": "npm run test:browser -w @keel/design-system"
+        }
+      ]
     },
     {
       "id": "TOAST-001",

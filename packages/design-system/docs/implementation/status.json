@@ -150,7 +150,7 @@
       "contractRevision": 2
     },
     "color-area": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "color-area-1",
       "contractSha256": null,
@@ -162,8 +162,11 @@
       ],
       "allowedPaths": [],
       "resultCommit": "c18e0fe",
-      "integrationCommit": "2e1221c",
-      "evidence": []
+      "integrationCommit": "9c2c17c",
+      "evidence": [
+        "verification.json run at 9c2c17c"
+      ],
+      "phase": "verified"
     },
     "color-field": {
       "state": "running",
@@ -327,7 +330,7 @@
       "phase": "verified"
     },
     "date-picker": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "date-picker-1",
       "contractSha256": null,
@@ -341,8 +344,11 @@
       ],
       "allowedPaths": [],
       "resultCommit": "c4a584d",
-      "integrationCommit": "5816bce",
-      "evidence": []
+      "integrationCommit": "9c2c17c",
+      "evidence": [
+        "verification.json run at 9c2c17c"
+      ],
+      "phase": "verified"
     },
     "date-range-picker": {
       "state": "pending",
@@ -529,7 +535,7 @@
       "phase": "verified"
     },
     "link": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "link-1",
       "contractSha256": null,
@@ -538,8 +544,11 @@
       "dependencies": [],
       "allowedPaths": [],
       "resultCommit": "4591403",
-      "integrationCommit": "1f46d7c",
-      "evidence": []
+      "integrationCommit": "9c2c17c",
+      "evidence": [
+        "verification.json run at 9c2c17c"
+      ],
+      "phase": "verified"
     },
     "listbox": {
       "state": "verified",
@@ -655,7 +664,7 @@
       "evidence": []
     },
     "number-field": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "number-field-1",
       "contractSha256": null,
@@ -668,8 +677,11 @@
       ],
       "allowedPaths": [],
       "resultCommit": "aaf3625",
-      "integrationCommit": "57768da",
-      "evidence": []
+      "integrationCommit": "9c2c17c",
+      "evidence": [
+        "verification.json run at 9c2c17c"
+      ],
+      "phase": "verified"
     },
     "popover": {
       "state": "verified",
@@ -969,7 +981,7 @@
       "implementationBase": "35be224"
     },
     "time-field": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "time-field-1",
       "contractSha256": null,
@@ -981,8 +993,11 @@
       ],
       "allowedPaths": [],
       "resultCommit": "fd9c223",
-      "integrationCommit": null,
-      "evidence": []
+      "integrationCommit": "9c2c17c",
+      "evidence": [
+        "verification.json run at 9c2c17c"
+      ],
+      "phase": "verified"
     },
     "toast": {
       "state": "pending",
