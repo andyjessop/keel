@@ -28,12 +28,12 @@
       "evidence": []
     },
     "breadcrumbs": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "breadcrumbs-1",
       "contractSha256": null,
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "link"
       ],
@@ -166,12 +166,12 @@
       "evidence": []
     },
     "color-field": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "color-field-1",
       "contractSha256": null,
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "color-swatch",
         "number-field",
@@ -202,12 +202,12 @@
       "evidence": []
     },
     "color-slider": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "color-slider-1",
       "contractSha256": null,
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "color-area",
         "color-swatch",
