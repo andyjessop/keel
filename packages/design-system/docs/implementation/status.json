@@ -655,7 +655,7 @@
       "evidence": []
     },
     "number-field": {
-      "state": "running",
+      "state": "integrated",
       "taskId": null,
       "attemptId": "number-field-1",
       "contractSha256": null,
@@ -667,8 +667,8 @@
         "text-field"
       ],
       "allowedPaths": [],
-      "resultCommit": null,
-      "integrationCommit": null,
+      "resultCommit": "aaf3625",
+      "integrationCommit": "57768da",
       "evidence": []
     },
     "popover": {

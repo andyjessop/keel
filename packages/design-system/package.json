@@ -408,6 +408,16 @@
       "types": "./src/elements/color-area.ts",
       "@workspace/source": "./src/elements/color-area.ts",
       "default": "./src/elements/color-area.ts"
+    },
+    "./behaviours/number-field": {
+      "types": "./src/behaviours/number-field/index.ts",
+      "@workspace/source": "./src/behaviours/number-field/index.ts",
+      "default": "./src/behaviours/number-field/index.ts"
+    },
+    "./elements/number-field": {
+      "types": "./src/elements/number-field.ts",
+      "@workspace/source": "./src/elements/number-field.ts",
+      "default": "./src/elements/number-field.ts"
     }
   },
   "files": [

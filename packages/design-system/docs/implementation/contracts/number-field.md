@@ -294,3 +294,10 @@ Allowed paths: `src/behaviours/number-field/`, `src/elements/number-field.ts`, `
 - The source's `Empty` announcement word is ported with the spin-button strings.
 - Touch-only behaviour (touch repeat timing) is covered by emulated touch.
 - Native `beforeinput` prevention in Firefox and WebKit is not measured; the spec asserts the accepted value only.
+
+## Orchestrator review (revision 2)
+
+- N-08 rejected: the editor and stepper repeat run on `defineMachine`/`createOwner` (conventions, machines).
+- N-01 rejected and P-1 approved: the numeric form value comes from a controller-owned `<input type="hidden">`, following the source (NumberField.tsx 193-201) and the combobox precedent.
+- N-02: announcements go through `createAnnouncer` on an optional host `status` part (announce.ts: Keel never injects a live region); with no part, nothing is announced, as in calendar.
+- N-03, N-04, N-05 and N-07 accepted as recorded differences.
