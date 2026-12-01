@@ -8,7 +8,7 @@ The design system declares it in `theme.css`:
 @layer ui.reset, ui.tokens, ui.base, ui.components, ui.utilities, app, themes, ui.preferences;
 ```
 
-Later layers win. Product CSS goes in `@layer app`, so it overrides the design system's components and utilities. Themes go in `@layer themes`, so they override product CSS. `ui.preferences` comes last, so reduced motion and increased contrast always win. Import `@keel/ds/styles.css` once, in `src/app.tsx`, before the app's own CSS, as `keel:apps/starter/apps/web/src/app.tsx` does. The package only paints the page font, text colour and canvas inside a `.ui-theme` boundary, so the app's `<body>` carries that class in `index.html` (`keel:apps/starter/apps/web/index.html`).
+Later layers win. Product CSS goes in `@layer app`, so it overrides the design system's components and utilities. Themes go in `@layer themes`, so they override product CSS. `ui.preferences` comes last, so reduced motion and increased contrast always win. Import `@keel/ds/styles.css` once, in `src/app.tsx`, before the app's own CSS, and import each module's stylesheet there too (the modules themselves import no CSS, so the store graph loads in Node without a bundler), as `keel:apps/starter/apps/web/src/app.tsx` does. The package only paints the page font, text colour and canvas inside a `.ui-theme` boundary, so the app's `<body>` carries that class in `index.html` (`keel:apps/starter/apps/web/index.html`).
 
 ## Using tokens
 

@@ -51,7 +51,7 @@ Other Keel skills cite these by number. The numbers never change.
 - **K-06** Thunks and listener middleware live in the module that owns the state. `store.ts` and the other root files only compose.
 - **K-07** There is one router, `@keel/router`. Navigation is a dispatched action, the route tree is data, each route has one page in `pages.ts`, and app code never touches `window.location`. Leaving the app with a full document load (to an external or app-scheme URL, a download, or a fresh copy of the app) is `router.leave`.
 - **K-08** What a route needs before its page renders is declared in `requirements.ts`, and the app renders from the resolver's `select`. Router guards are used only for decisions that need no data, such as confirming unsaved changes.
-- **K-09** Whether a resource exists is judged from the list that contains it, not from its detail request. A 404 means not found, never a load error.
+- **K-09** A complete authoritative list can settle whether a resource exists. For a partial, paginated or filtered list, use the authorised lookup, whose 404 means missing or deliberately concealed. A network failure never establishes absence: it is a load failure the user can retry, never "not found".
 - **K-10** Each endpoint is injected by the module that owns it and parses its response with a Zod schema. Data from outside the app is never cast to a type.
 - **K-11** Forms use `@keel/form`, and each field component selects its own state.
 - **K-12** Error text shown to users goes through `appFailure` or `userFacingDetail` with a fallback specific to the journey. Internal codes never reach the UI, and tests assert the text a user sees.

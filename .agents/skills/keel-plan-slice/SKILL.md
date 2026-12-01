@@ -20,7 +20,7 @@ Write the plan in the conversation. If the work will span more than one session,
 1. **Journey.** What the user does and sees, as numbered steps, followed by each way it can fail from the user's side: not signed in, the thing doesn't exist, the server refuses, the server is down, the input is invalid.
 2. **Owner.** The module that owns the feature, and whether it exists. Create a new module only when the feature is a new business area, not just because the code is new (K-04).
 3. **Routes.** New or changed routes with their params and query values. Shareable view state such as sorting, filters, tabs and pages goes in the route query, not a slice.
-4. **Requirements.** What each route needs before its page shows, using `query`, `exists` and `prefetch`. Existence is judged from a list where one exists (K-09).
+4. **Requirements.** What each route needs before its page shows, using `query`, `exists` and `prefetch`. Existence is judged from a list only when it is complete; otherwise from the authorised lookup (K-09).
 5. **State.** New slices or fields. Collections are normalised by id with an ordered id list. Nothing that can be derived is stored.
 6. **Server.** Endpoints with the shape of their request and response, and whether any needs to be live. Prefer ordinary HTTP unless seeing updates without a reload is worth the server work.
 7. **Forms.** Any forms, their fields and their validation rules.

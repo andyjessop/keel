@@ -29,7 +29,7 @@ Use it to create a new app on Keel. The result has no modules: no sign-in, sessi
 6. **See the first test fail.** Break the router's `fallback` in `apps/web/src/router.ts`, run `npm run test` to watch `not-found.store.test.ts` fail, then restore it (`../keel-store-tests/SKILL.md`).
 7. **Add the app's theme** if it has its own look (`../keel-styling/themes.md`). Otherwise it uses the design system's default.
 8. **Point agents at Keel's skills.** The copied `AGENTS.md` already tells agents to load the `keel` skill from `keel/.agents/skills/keel/SKILL.md`; edit it to describe the app. Link `CLAUDE.md` to `AGENTS.md`, and link `.agents/skills` and `.claude/skills` to `../keel/.agents/skills`.
-9. **Verify** with `../keel-verify/SKILL.md`: every gate passes, and the dev server shows the not-found page in a browser.
+9. **Verify** with `../keel-verify/SKILL.md`: every gate passes, and the dev server shows the not-found page in a browser. The starter's `createAppStore` takes `origin`, `fetch` and `router`, so once the app has modules its store can also be driven from Node against the running Worker (`../keel-verify/SKILL.md`, "Drive the store without a browser").
 
 ## Done
 

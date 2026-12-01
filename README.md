@@ -50,19 +50,17 @@ The rules that can be checked by a machine are: `@keel/lint` fails the build whe
 
 All behaviour lives in the store, so the whole application runs in Node. A store test builds the app's production store with its real router, answers HTTP with Nock and live sockets with a fake client, navigates to a route, dispatches what the UI would dispatch, and waits for the state the user should see. There is no browser, no server and no mock store, and a test runs in milliseconds.
 
-That makes an integration test cheap enough to write on the fly. When an agent wants to know what happens if the session expires while a note is open, it doesn't have to reason through the code. It writes the scenario and runs it:
+That makes an integration test cheap enough to write on the fly. When an agent wants to know what happens if a note the user has open stops being readable, it doesn't have to reason through the code. It writes the scenario and runs it:
 
 ```ts
-it("what happens when the note vanishes while it is open?", async () => {
+it("what happens when the server says the note is gone?", async () => {
   const app = createAppTestHarness();
   onTestFinished(() => app.dispose());
   app.http.get("/api/session").reply(200, session);
-  app.live.push("/v1/live/notes", notes);
+  app.http.get("/api/notes").reply(200, notes);
+  app.http.get("/api/notes/n1").reply(...problem(404, "not_found", "That note doesn't exist."));
 
   await app.navigate("notes.detail", { params: { noteId: "n1" } });
-  await app.expectState((state) => expect(selectRouteResolution(state)).toEqual({ status: "ready" }));
-
-  app.live.push("/v1/live/notes", { items: [notes.items[1]] });
 
   await app.expectState((state) =>
     expect(selectRouteResolution(state)).toMatchObject({ status: "failed", reason: "not-found" }),
@@ -177,13 +175,14 @@ The skills are in `.agents/skills`, and `.claude/skills` links to them, so Claud
 ```sh
 npm install
 npm run check          # lint, typecheck, layer and state-machine checks, tests (including the design system's browser tests), build every package and app, and check the skills
-npm run dev -w @keel-notes/web       # the Notes web client with its development server, at http://localhost:5173
+npm run dev -w @keel-notes/worker    # the Notes Worker with a local D1 database, at http://127.0.0.1:8787
+npm run dev -w @keel-notes/web       # the Notes web client at http://127.0.0.1:5173, forwarding /api to the Worker
 npm run dev -w @keel/ds-catalogue    # the design-system catalogue, and the Service Desk pilot at /pilot/
 ```
 
 The design system's browser tests need the Playwright engines (`npx playwright install chromium firefox webkit`). `npm run check` runs them in Chromium. `npm run test:engines` repeats the Service Desk workflow and the state-conflict audit in Chromium, Firefox and WebKit. The catalogue's Playwright web server listens on `127.0.0.1:5186`; set `KEEL_PLAYWRIGHT_PORT` to use another port.
 
-In the Notes web client, sign in with any email and the password `keel`. Its Vite development server keeps everything in memory and speaks the live wire format, so the whole framework can be exercised in a browser. This fixture stays until the Notes Worker replaces it.
+The Notes web client talks to the real Notes Worker. Start the Worker first, then the client, and open http://127.0.0.1:5173. Create an account on the sign-up page, or run `npm run seed -w @keel-notes/worker` once (with the Worker running) and sign in as `ada@example.com` with the password `keel-demo-1`; the seed also creates two notes. Vite forwards `/api` to the Worker, whose port is `NOTES_WORKER_PORT` (default 8787), and the Worker must list the Vite origin in `TRUSTED_ORIGINS`, which its generated `.dev.vars` does. To check the real single-origin setup, run `npm run build -w @keel-notes/web` and then the Worker alone: `wrangler dev` serves the built client and the API from http://127.0.0.1:8787. The [Notes README](apps/notes/README.md) has the details.
 
 `apps/notes` and `apps/starter` are each an application root with its own `package.json`, but they are not npm workspaces themselves. The framework's root `package.json` lists their `apps/web`, `apps/worker` and `packages/contracts` folders explicitly, so one root `package-lock.json` covers everything. A copied app runs `npm install` and gets its own lockfile; see the app's README.
 

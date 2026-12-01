@@ -18,13 +18,17 @@ A live query needs a WebSocket endpoint on the server, which is real server work
 
 ## How it works
 
-The server sends a full snapshot of the resource when the socket opens and the client asks for it, and again whenever the resource changes. Each snapshot has a revision, and the client ignores any snapshot older than the last one it saw. The frame format is `keel:packages/live/src/wire.ts`, which the server uses too; `keel:apps/notes/apps/web/dev-server.ts` is a small server that speaks it.
+The server sends a full snapshot of the resource when the socket opens and the client asks for it, and again whenever the resource changes. Each snapshot has a revision, and the client ignores any snapshot older than the last one it saw. The frame format is `keel:packages/live/src/wire.ts`, which the server uses too (its encoders and `parseLiveWireFrame` are what a server calls).
 
 `liveQuery` from `@keel/live/client` builds an RTK Query endpoint definition. Its query opens the socket and resolves with the first snapshot, retrying dropped connections with backoff. Its cache lifecycle keeps the socket open while anything subscribes, writes each snapshot into the cache, reconnects after a drop, and closes the socket when the last subscriber leaves. When the server closes the resource for good (4001, 4003 or 4004), the endpoint refetches itself, so the failure lands in the query's error state as a `RequestError` with status 401, 403 or 404. The implementation and its tests are in `keel:packages/live/src/query.ts` and `client.test.ts`.
 
+## Where the working example is
+
+The Notes example reads over HTTP at the moment (its Worker has no socket route yet), so it has no live query. The code shape below is proved by the package's own tests, `keel:packages/live/src/client.test.ts` (an endpoint defined with `liveQuery`, a first snapshot, a later one, a terminal close and a reconnection) and `keel:packages/live/src/wire.test.ts`, with the fake live client. When Notes gets its socket back, the example moves into `apps/notes` and this skill points there again.
+
 ## Define one
 
-This is the notes list from `keel:apps/notes/apps/web/src/modules/notes/redux/catalogue.ts`:
+This is the endpoint from `client.test.ts`, written as a module's endpoint would be:
 
 ```ts
 import { liveQuery } from "@keel/live/client";
@@ -53,7 +57,7 @@ liveNote: build.query<Note, { id: string }>(
 
 A snapshot that doesn't match the schema fails the first load with code `INVALID_RESPONSE`. A later bad snapshot is ignored and the last good data stays.
 
-The store's `extra` must include `origin` and `live`. `createAppStore` passes `createLiveClient(globalThis.WebSocket)`, and the test harness passes the fake.
+The store's `extra` must include `origin` and `live`. The starter's `createAppStore` passes `createLiveClient(globalThis.WebSocket)`, and the test harness passes the fake. An app with no live query (the Notes client today) leaves `live` out, which also keeps its store free of `WebSocket` when it runs in Node.
 
 ## Keep it open
 
@@ -75,7 +79,7 @@ Because these surface as ordinary request errors, requirements and `appFailure` 
 
 ## Test it
 
-The harness uses a fake live client: `app.live.push(path, data)` sends a snapshot, `app.live.close(path, code)` closes it, and `app.live.isOpen(path)` says whether anything is connected. Push before navigating, and the first connection gets that snapshot. See `../keel-store-tests/server-responses.md`, "Live snapshots". Test at least the first snapshot, a later change, and a 4004 close.
+The harness uses a fake live client: `app.live.push(path, data)` sends a snapshot, `app.live.close(path, code)` closes it, and `app.live.isOpen(path)` says whether anything is connected. Push before navigating, and the first connection gets that snapshot. See `../keel-store-tests/server-responses.md`, "Live snapshots", and `keel:packages/test/src/harness.test.ts` for the fake in a harness. Test at least the first snapshot, a later change, and a 4004 close.
 
 ## Review checklist
 

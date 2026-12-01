@@ -9,7 +9,7 @@ src/modules/skills/
   public.ts       what other modules may import
 ```
 
-Add `requirements.ts` when the module offers requirements to routes, `skills.css` for its styles, and `*.store.test.ts` files beside the behaviour they prove. `keel:apps/notes/apps/web/src/modules/session/` is a module of this shape.
+Add `requirements.ts` when the module offers requirements to routes, `skills.css` for its styles (imported by `src/app.tsx`, not by the module, so the module imports cleanly in Node), and `*.store.test.ts` files beside the behaviour they prove. `keel:apps/notes/apps/web/src/modules/session/` is a module of this shape.
 
 ## Growing a module
 

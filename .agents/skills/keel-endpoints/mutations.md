@@ -37,9 +37,10 @@ signIn: build.mutation<Session, SignInInput>({
 
 Choose one approach per mutation:
 
-- **Let a live query deliver it.** When the data is live (`../keel-live/SKILL.md`), the server pushes the change, and the mutation needs nothing more. The notes example does this.
+- **Let a live query deliver it.** When the data is live (`../keel-live/SKILL.md`), the server pushes the change, and the mutation needs nothing more.
 - **Invalidate tags** when the server's response doesn't contain everything that changed. RTK Query refetches the queries that provided those tags.
-- **Update the cache directly** with `updateQueryData` in `onQueryStarted` when the response contains the new state and a refetch would be wasteful.
+- **Update the cache directly** with `updateQueryData` when the response contains the new state and a refetch would be wasteful. The notes example does this after an archive, removing the note from the loaded list (`archiveNote` in `keel:apps/notes/apps/web/src/modules/notes/redux/catalogue.ts`).
+- **Load again by hand** when the response says only that it worked. After a create, `createNote`'s `onQueryStarted` re-requests the first page of a list that is already loaded.
 - **Optimistic update** only when the user benefits from instant feedback and the failure case is clear. Apply the change in `onQueryStarted` and undo it with the patch's `undo()` when the request fails. Write a store test for the failure path.
 
 ## Dispatching a mutation

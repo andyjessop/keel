@@ -44,7 +44,7 @@ When the server returns a request id, it may be shown beside the message as a re
 
 ## Not found is not an error
 
-A 404, or a live close with 4004, means the resource is gone. Route resolution reports it as `not-found` with resource-specific copy ("This note could not be found."), never as a load error.
+A 404, or a live close with 4004, means the resource is gone or not yours to see. Route resolution reports it as `not-found`, never as a load error. A failure with no reply is the opposite: it says nothing about the resource, so it is a load failure the user can retry, and never "not found" (K-09).
 
 ## Testing
 

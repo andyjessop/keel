@@ -14,7 +14,7 @@ Keel has no admission function and no per-route loading code. Each route declare
 ## Rules
 
 - **K-08** Requirements are declared in `src/requirements.ts`, and the app renders from the resolver's `select`. Guards never load data or decide access.
-- **K-09** Existence is judged from the list that contains the resource. A 404 is not found, never a load error.
+- **K-09** A complete authoritative list can settle existence. A partial, paginated or filtered list can't, so use the authorised lookup, whose 404 means missing or deliberately concealed. A network failure is a retryable load failure, never "not found".
 - **K-12** Failure messages are user-facing copy specific to the journey.
 
 ## Tasks

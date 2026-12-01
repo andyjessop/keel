@@ -36,4 +36,35 @@ The routes are `GET|POST /api/session`, `POST /api/session/sign-up`, `DELETE /ap
 
 ## Running the web client
 
-From the Keel repository root, `npm run dev -w @keel-notes/web` starts Vite at http://localhost:5173 with the in-memory fixture server (`apps/web/dev-server.ts`). Sign in with any email and the password `keel`. The fixture stays until the web client is switched to the Worker.
+The client is a real client of that Worker. There is no in-memory server.
+
+**With Vite, for everyday work.** From the Keel repository root, start the Worker, then the client:
+
+```sh
+npm run dev -w @keel-notes/worker    # http://127.0.0.1:8787
+npm run dev -w @keel-notes/web       # http://127.0.0.1:5173
+```
+
+Open http://127.0.0.1:5173 and create an account on the sign-up page (name, email, a password of at least eight characters). Or run `npm run seed -w @keel-notes/worker` and sign in as `ada@example.com` with the password `keel-demo-1`. Vite forwards every `/api` request to the Worker. Set `NOTES_WORKER_PORT` if the Worker listens elsewhere (`wrangler dev --port 0` picks a free port and prints it). The browser still sends `Origin: http://127.0.0.1:5173`, so that origin must be in the Worker's `TRUSTED_ORIGINS`; the generated `.dev.vars` has it.
+
+**At one origin, as deployed.** Build the client, then run only the Worker. It serves `apps/web/dist` and the API from the same origin, which is where the session cookie, the CSRF token and the Origin check behave as they do in production:
+
+```sh
+npm run build -w @keel-notes/web
+npm run dev -w @keel-notes/worker    # http://127.0.0.1:8787
+```
+
+For an isolated run (fresh database, free port) use Wrangler's own flags from `apps/worker`: `wrangler d1 migrations apply DB --local --persist-to <dir>`, then `wrangler dev --local --port 0 --persist-to <dir>`, and read the address from its `Ready on` line.
+
+## Driving the store without a browser
+
+`createAppStore` takes its `origin`, `fetch` and `router`, and nothing in its import graph needs a DOM or a bundler (the module styles are imported by `src/app.tsx`, not by the modules). So the same actions the UI dispatches can run in Node against a running Worker, with a `fetch` that keeps cookies, because Node's has no cookie jar:
+
+```ts
+const store = createAppStore({ origin, fetch: cookieJarFetch, router: createTestRouter() });
+await store.dispatch(router.navigate("signUp"));
+store.dispatch(signUpForm.actions.fieldChanged("email", "ada@example.com"));
+// ... then submit, wait on the store with subscribe, and read it with selectors.
+```
+
+Run such a script with `tsx --conditions=@workspace/source` from `apps/web`. The wrapper must send the `Origin` header a browser would, because the Worker refuses unsafe requests without it.

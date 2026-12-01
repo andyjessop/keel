@@ -9,7 +9,7 @@ description: Adds and changes HTTP endpoints in a Keel application with RTK Quer
 
 Use this skill when a module needs to read from or write to the server over HTTP, or when the server's responses or errors aren't handled correctly. Load `../keel/SKILL.md` first if you haven't.
 
-The app has one RTK Query API in `src/api.ts`, created with `keelBaseQuery()` and no endpoints. Each module injects the endpoints it owns. This is `keel:apps/notes/apps/web/src/api.ts`:
+The app has one RTK Query API in `src/api.ts`, created with `keelBaseQuery()` and no endpoints (declare the cache tag types it uses in `tagTypes`). Each module injects the endpoints it owns. This is `keel:apps/notes/apps/web/src/api.ts`:
 
 ```ts
 import { createApi } from "@reduxjs/toolkit/query/react";
@@ -21,7 +21,7 @@ export const api = createApi({
   baseQuery: keelBaseQuery<{ session: { csrfToken: string | null } }>({
     csrf: (state) => state.session.csrfToken,
   }),
-  tagTypes: [],
+  tagTypes: ["Note"],
   endpoints: () => ({}),
 });
 ```
@@ -61,7 +61,7 @@ The implementation and its tests are `keel:packages/core/src/http.ts` and `http.
 - Every endpoint declares its success as a Zod `schema` or `empty: true`, and no response, header or parameter is cast.
 - A mutation whose outcome can be uncertain takes its `commandId` as an argument, so the caller keeps the key of the intent and replays it.
 - Lists are shaped for lookups by id in `transformResponse`.
-- Mutations invalidate or update the data they change, unless a live query will deliver it.
+- Mutations invalidate, update or reload the data they change, unless a live query will deliver it.
 - Only mutations that run before a session exists set `csrf: false`.
 - No token, key or secret is read, stored or logged in the client, beyond the CSRF token the server hands out.
 

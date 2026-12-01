@@ -18,7 +18,6 @@
     "@keel/devtools": "*",
     "@keel/ds": "*",
     "@keel/form": "*",
-    "@keel/live": "*",
     "@keel/router": "*"
   },
   "devDependencies": {

@@ -28,7 +28,7 @@ A new app is a copy of `keel:apps/starter`, and `keel:apps/notes` is the same la
         react.tsx            The module's pages
         public.ts            What other modules may import
         requirements.ts      Requirements this module offers to routes (optional)
-        <module>.css         The module's styles, in @layer app
+        <module>.css         The module's styles, in @layer app. app.tsx imports it, not the module
         redux/  react/       Folders instead, when there are several slices or screens
         *.store.test.ts      Store tests beside the behaviour they prove
     shared/
