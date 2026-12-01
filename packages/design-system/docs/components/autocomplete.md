@@ -43,21 +43,21 @@ el.options = {
 
 ## Keys and focus
 
-With virtual focus, typing and arrow keys stay in the input. Down and Up move the highlight, Home and End go to the first and last item, and Page Up and Page Down move by a page. Enter activates the highlighted item (the collection decides whether that is a selection or an action). With nothing highlighted, Enter is the field's own key. Left and right move the caret and release the highlight.
+With virtual focus, typing and arrow keys stay in the input. Down and Up move the highlight, Home and End go to the first and last item, and Page Up and Page Down move by a page. Left and Right move the caret and keep the highlight. Enter activates the highlighted item (the collection decides whether that is a selection or an action). With nothing highlighted, Enter is the field's own key.
 
-Typing forward highlights the first visible item unless `disableAutoFocusFirst` is set. Deleting text, or undoing or redoing, releases the highlight. Focus leaving the input releases it too. Pressing the mouse on the input releases it without moving focus.
+Typing forward highlights the first visible item unless `disableAutoFocusFirst` is set. Deleting text, or undoing or redoing, releases the highlight. Escape clears a non-empty query and releases the highlight; with an empty query it is left alone, so a dialog can close. Focus leaving the input keeps the highlight, and returning to the input shows the same item highlighted. Pressing the mouse on the input releases it without moving focus.
 
 With `disableVirtualFocus`, the input never sets `aria-activedescendant`. Tab moves into the collection, which then handles its own keys.
 
 ## Composition
 
-While an input method is composing, the query does not change. Filtering, requests and highlight changes wait until composition ends. The end of composition is one request and one filter pass. A trailing `input` event that repeats the same text does nothing.
+Input method composition is handled as it changes: each `input` event during composition is a query proposal, so the list filters as the user types. When composition ends, its final text is proposed once, and nothing happens if the text is already the query. Keys during composition are left to the input method.
 
 ## Events and state
 
-`ui-input-request` is cancelable. Its detail is `{value, reason, inputType, originalEvent?}`, where `reason` is `input` or `composition`. Calling `preventDefault()` refuses the change: the input goes back to the accepted query, and the collection stays as it was.
+`ui-input-request` is cancelable. Its detail is `{value, reason, inputType, originalEvent?}`, where `reason` is `input` (typed, including composition) or `escape`. Calling `preventDefault()` refuses the change: the input goes back to the accepted query, and the collection stays as it was.
 
-Two read-only properties report the state. `inputValue` is the accepted query. `generation` increases each time the accepted query changes, so a host that fetches results can tag each request with the generation it was made under and discard any answer whose generation is no longer current. The autocomplete never takes the query from the results it is given.
+`inputValue` is the accepted query, read-only. The autocomplete never fetches results and never takes the query from the results it is given. A host that fetches results should number its own requests, for example by counting `ui-input-request` events, and discard any answer that is no longer the latest.
 
 Actions and selections are the collection's own. A ListBox `ui-action` is dispatched on the item, as it is for a bare listbox, and only when actions are on. Actions are on when `collection.actions` is true, or when `collection.onAction` is supplied, as in the ListBox model.
 

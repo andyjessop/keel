@@ -2,7 +2,7 @@
  * `ui-autocomplete`: the light-DOM adapter around the Autocomplete controller.
  * All behaviour lives in `behaviours/autocomplete`. The element maps its
  * attributes to options, the request callback to a cancelable DOM event, and
- * exposes the accepted query and generation as read-only properties.
+ * exposes the accepted query as a read-only property.
  */
 import {
     type AutocompleteHandle,
@@ -50,10 +50,6 @@ export class UiAutocompleteElement extends UiElement<AutocompleteOptions, Autoco
     /** The key of the highlighted item, or null. */
     get focusedKey(): string | null {
         return this.handle?.focusedKey ?? null;
-    }
-    /** Increases each time the accepted query changes. */
-    get generation(): number {
-        return this.handle?.generation ?? 0;
     }
 }
 

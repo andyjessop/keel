@@ -16,8 +16,8 @@ import type { ListBoxOptions } from '../listbox';
  */
 export type AutocompleteFilter = (textValue: string, inputValue: string, element: HTMLElement) => boolean;
 
-/** Why a query changed. `input` is a typed edit; `composition` is the end of an IME composition. */
-export type AutocompleteInputReason = 'input' | 'composition';
+/** Why a query changed. `input` is a typed edit (including composition input); `escape` clears the query with Escape. */
+export type AutocompleteInputReason = 'input' | 'escape';
 
 export interface AutocompleteInputRequest {
     /** The proposed query, exactly as the input now shows it. */
@@ -57,6 +57,4 @@ export interface AutocompleteHandle extends Controller<AutocompleteOptions> {
     readonly inputValue: string;
     /** The key of the highlighted item, or null. */
     readonly focusedKey: string | null;
-    /** Increases each time an accepted query changes, so a host can discard results from an older query. */
-    readonly generation: number;
 }

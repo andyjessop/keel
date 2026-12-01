@@ -44,17 +44,17 @@
     {
       "command": "KEEL_TEST_PORT=43200 KEEL_TEST_OUTPUT=test-results/autocomplete npx playwright test -c playwright.config.js tests/browser/autocomplete.spec.js --workers=1 --project=chromium",
       "exit": 0,
-      "result": "42 passed"
+      "result": "48 passed"
     },
     {
       "command": "... --project=firefox",
       "exit": 0,
-      "result": "42 passed"
+      "result": "48 passed"
     },
     {
       "command": "... --project=webkit",
       "exit": 0,
-      "result": "42 passed"
+      "result": "48 passed"
     },
     {
       "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/autocomplete src/elements/autocomplete.ts tests/browser/autocomplete.spec.js",
@@ -63,26 +63,26 @@
   ],
   "results": {
     "chromium": {
-      "passed": 42,
+      "passed": 48,
       "failed": 0
     },
     "firefox": {
-      "passed": 42,
+      "passed": 48,
       "failed": 0
     },
     "webkit": {
-      "passed": 42,
+      "passed": 48,
       "failed": 0
     }
   },
   "matrix": {
-    "totalCases": 42,
+    "totalCases": 48,
     "perRequirement": {
       "AUTOCOMPLETE-001": 5,
       "AUTOCOMPLETE-002": 3,
-      "AUTOCOMPLETE-003": 3,
+      "AUTOCOMPLETE-003": 4,
       "AUTOCOMPLETE-004": 3,
-      "AUTOCOMPLETE-005": 4,
+      "AUTOCOMPLETE-005": 6,
       "AUTOCOMPLETE-006": 3,
       "AUTOCOMPLETE-007": 3,
       "AUTOCOMPLETE-008": 3,
@@ -91,21 +91,23 @@
       "AUTOCOMPLETE-011": 4,
       "AUTOCOMPLETE-012": 4,
       "AUTOCOMPLETE-013": 2,
-      "AUTOCOMPLETE-014": 1
+      "AUTOCOMPLETE-014": 1,
+      "AUTOCOMPLETE-101": 3
     },
-    "note": "Counts are distinct cases; 001(b) is a three-value loop; 011 and 012 have four scripted variants each."
+    "note": "AUTOCOMPLETE-101 is a contract addition (convention section 9). The menu half of AUTOCOMPLETE-008 is not covered."
   },
   "decisionsForOrchestrator": [
-    "Menu-bound actions (AUTOCOMPLETE-008 menu half) are blocked: attachMenu has no virtual-focus owner option. Proposed export: attachMenu(root, { virtualFocus?: { owner: HTMLElement } }), forwarded as the listbox does.",
-    "Record AUTOCOMPLETE-009 evidence API: handle and element expose a read-only generation counter (accepted query changes).",
-    "Record source differences 9, 10, 13 and 14 in the contract (left and right release, blur releases, composition held, commit on acceptance).",
-    "Check the listbox contract: the ui-listbox element always supplies onAction, so the listbox model defaults actions to true. This autocomplete pins actions explicitly (decision 21)."
+    "Menu-bound actions are blocked, not implemented. attachMenu is an overlay (trigger and attachPopover popup) with no highlight or activation methods on MenuHandle. Choose: (a) drop the menu half of 008; or (b) commission an inline menu mode.",
+    "Brief AUTOCOMPLETE-003 says composition does not prematurely filter. The coordinator directed source parity (RA 295-323), so the brief line is not met. Decide whether to amend the brief.",
+    "Left and Right: the source clears aria-activedescendant (RA 435-441) but keeps the collection's focused key. Keel keeps both, because the listbox cannot keep the key without the attribute. Exact parity needs a listbox option; not proposed here.",
+    "Generation counter removed from the public API (lesson 3). AUTOCOMPLETE-009 now uses a host-held request tag in the test page.",
+    "Keep the explicit actions pin (contract decision 20): the element selects on Enter, but the autocomplete's virtual-activation path took the action path without it."
   ],
   "simulationsAndEvidenceGaps": [
     "Composition is simulated with dispatched CompositionEvent and InputEvent (sim-ime). No real input method was driven.",
-    "Host search results are simulated by the test page (host).",
-    "No announcement or status-count behaviour; no touch or Escape handling; no screen reader evidence.",
-    "Only the listbox collection is composed; menu is blocked (see decisionsForOrchestrator)."
+    "The host search service is played by the test page (host), for AUTOCOMPLETE-009.",
+    "Not implemented: touch pointer behaviour, the 500 ms typed-forward delay, announcements (the source does not announce), screen reader evidence.",
+    "Menu not composed (blocked, see decisionsForOrchestrator)."
   ],
   "filesChanged": [
     "packages/design-system/src/behaviours/autocomplete/index.ts",
@@ -117,5 +119,10 @@
     "packages/design-system/docs/implementation/reports/autocomplete.json"
   ],
   "sharedFilesChanged": [],
-  "status": "implemented and locally integration-tested in three engines; not verified as a family; menu half blocked"
+  "status": "implemented and locally integration-tested in three engines (48 cases each); not verified as a family; menu half blocked",
+  "contractRevision": 2,
+  "commits": [
+    "f2d997c (revision 1)",
+    "pending (review revision: source parity, Escape, host-held request tags)"
+  ]
 }

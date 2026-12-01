@@ -8,9 +8,9 @@
  * rendered, so the collection's own navigation and successor rules apply.
  *
  * One flat machine owns the query:
- *   Q  idle | composing | destroyed. A typed edit becomes a cancelable request;
- *      an accepted request becomes the accepted query and reconciles the
- *      collection once. Composition is held until its end.
+ *   Q  idle | destroyed. Each input change, including composition input, becomes a
+ *      cancelable request; an accepted request becomes the accepted query and
+ *      reconciles the collection. Escape proposes an empty query.
  *
  * This module is importable without a DOM: nothing here touches `window`,
  * `document` or `HTMLElement` at the top level, and it registers nothing.
@@ -90,24 +90,24 @@ interface Proposal {
     readonly value: string;
     readonly reason: AutocompleteInputReason;
     readonly inputType: string;
+    /** Release the highlight once the change is accepted (Escape). */
+    readonly release: boolean;
     readonly originalEvent?: Event;
 }
 
-type QState = 'idle' | 'composing' | 'destroyed';
+type QState = 'idle' | 'destroyed';
 
 interface QContext {
-    /** The accepted query. The input shows it whenever no composition is in progress. */
+    /** The accepted query. The input shows it. */
     readonly accepted: string;
     readonly pending: Proposal | null;
     readonly serial: number;
-    /** Counts accepted query changes. */
-    readonly generation: number;
 }
 
 type QEvent =
-    | { type: 'INPUT'; value: string; inputType: string; composing: boolean; event: Event }
-    | { type: 'COMPOSITION_START' }
+    | { type: 'INPUT'; value: string; inputType: string; event: Event }
     | { type: 'COMPOSITION_END'; value: string; event: Event }
+    | { type: 'CLEAR'; event: Event }
     | { type: 'REQUESTED'; id: number; cancelled: boolean }
     | { type: 'SET'; value: string }
     | { type: 'REFRESH' }
@@ -115,24 +115,21 @@ type QEvent =
 
 type QEffect =
     | { type: 'request'; proposal: Proposal }
-    | { type: 'reconcile'; query: string; inputType: string }
+    | { type: 'reconcile'; query: string; inputType: string; release: boolean }
     | { type: 'revert'; query: string };
 
 type QStep = Step<QState, QContext, QEffect>;
 type QSnapshot = Snapshot<QState, QContext>;
 
-/** Propose a new query. An unchanged value is ignored, so a second `input` event for the same text does nothing. */
-function propose(s: QSnapshot, value: string, reason: AutocompleteInputReason, inputType: string, originalEvent?: Event): QStep {
+/**
+ * Propose a new query. Composition input is proposed like any other input: the source filters on every change
+ * during composition (RA useAutocomplete.ts 295-323). An unchanged value is ignored.
+ */
+function propose(s: QSnapshot, value: string, reason: AutocompleteInputReason, inputType: string, release: boolean, originalEvent?: Event): QStep {
     if (value === s.context.accepted) return ignore(s, 'query unchanged');
     const serial = s.context.serial + 1;
-    const proposal: Proposal = { id: serial, value, reason, inputType, ...(originalEvent ? { originalEvent } : {}) };
+    const proposal: Proposal = { id: serial, value, reason, inputType, release, ...(originalEvent ? { originalEvent } : {}) };
     return accept('idle', { ...s.context, serial, pending: proposal }, { type: 'request', proposal });
-}
-
-/** The end of a composition is one proposal, whatever order the engine reports its events in. */
-function endComposition(s: QSnapshot, value: string, originalEvent: Event): QStep {
-    const step = propose(s, value, 'composition', 'insertCompositionText', originalEvent);
-    return step.disposition.kind === 'accepted' ? step : accept('idle', s.context);
 }
 
 /** The host's answer to a proposal. A stale answer (for a superseded proposal) is ignored. */
@@ -142,46 +139,36 @@ function answer(s: QSnapshot, id: number, cancelled: boolean): QStep {
     if (cancelled) return accept(s.state, { ...s.context, pending: null }, { type: 'revert', query: s.context.accepted });
     return accept(
         s.state,
-        { ...s.context, accepted: pending.value, pending: null, generation: s.context.generation + 1 },
-        { type: 'reconcile', query: pending.value, inputType: pending.inputType },
+        { ...s.context, accepted: pending.value, pending: null },
+        { type: 'reconcile', query: pending.value, inputType: pending.inputType, release: pending.release },
     );
 }
-
-const query = defineMachine<QState, QContext, QEvent, QEffect>({
-    id: 'autocomplete-query',
-    states: ['idle', 'composing', 'destroyed'],
-    on: {
-        idle: {
-            INPUT: (s, e) => (e.composing ? accept('composing', s.context) : propose(s, e.value, 'input', e.inputType, e.event)),
-            COMPOSITION_START: (s) => accept('composing', s.context),
-            COMPOSITION_END: (s) => ignore(s, 'no composition in progress'),
-            REQUESTED: (s, e) => answer(s, e.id, e.cancelled),
-            SET: (s, e) => setQuery(s, e.value),
-            REFRESH: (s) => accept('idle', s.context, { type: 'reconcile', query: s.context.accepted, inputType: '' }),
-            DESTROY: (s) => accept('destroyed', s.context),
-        },
-        composing: {
-            // Typing during composition changes nothing: the text is not a query yet.
-            INPUT: (s, e) => (e.composing ? ignore(s, 'composition in progress') : endComposition(s, e.value, e.event)),
-            COMPOSITION_END: (s, e) => endComposition(s, e.value, e.event),
-            COMPOSITION_START: (s) => ignore(s, 'composition in progress'),
-            REQUESTED: (s, e) => answer(s, e.id, e.cancelled),
-            SET: (s) => ignore(s, 'composition in progress'),
-            REFRESH: (s) => ignore(s, 'composition in progress'),
-            DESTROY: (s) => accept('destroyed', s.context),
-        },
-        destroyed: {},
-    },
-});
 
 function setQuery(s: QSnapshot, value: string): QStep {
     if (value === s.context.accepted) return ignore(s, 'query unchanged');
     return accept(
         'idle',
-        { ...s.context, accepted: value, pending: null, generation: s.context.generation + 1 },
-        { type: 'reconcile', query: value, inputType: '' },
+        { ...s.context, accepted: value, pending: null },
+        { type: 'reconcile', query: value, inputType: '', release: false },
     );
 }
+
+const query = defineMachine<QState, QContext, QEvent, QEffect>({
+    id: 'autocomplete-query',
+    states: ['idle', 'destroyed'],
+    on: {
+        idle: {
+            INPUT: (s, e) => propose(s, e.value, 'input', e.inputType, false, e.event),
+            COMPOSITION_END: (s, e) => propose(s, e.value, 'input', 'insertCompositionText', false, e.event),
+            CLEAR: (s, e) => propose(s, '', 'escape', '', true, e.event),
+            REQUESTED: (s, e) => answer(s, e.id, e.cancelled),
+            SET: (s, e) => setQuery(s, e.value),
+            REFRESH: (s) => accept('idle', s.context, { type: 'reconcile', query: s.context.accepted, inputType: '', release: false }),
+            DESTROY: (s) => accept('destroyed', s.context),
+        },
+        destroyed: {},
+    },
+});
 
 // ---------------------------------------------------------------------------
 // Attachment
@@ -264,12 +251,12 @@ export function attachAutocomplete(root: HTMLElement, initial: AutocompleteOptio
         }
     }
 
-    /** Reconcile after an accepted query or a refresh. `inputType` decides where the highlight goes. */
-    function reconcile(text: string, inputType: string): void {
+    /** Reconcile after an accepted query or a refresh. `inputType` and `release` decide where the highlight goes. */
+    function reconcile(text: string, inputType: string, release: boolean): void {
         filterPass(text);
         listbox.refresh();
         if (FORWARD_INPUT_TYPES.has(inputType) && !opts.disableAutoFocusFirst) listbox.highlight('first');
-        else if (/insert|delete|history/.test(inputType)) listbox.highlight(null);
+        else if (release || /insert|delete|history/.test(inputType)) listbox.highlight(null);
     }
 
     function listboxOptionsFor(next: AutocompleteOptions): ListBoxOptions {
@@ -330,29 +317,25 @@ export function attachAutocomplete(root: HTMLElement, initial: AutocompleteOptio
                 return;
             }
             case 'reconcile':
-                // A composition owns the text until it ends; its value is written then.
-                if (self.snapshot.state !== 'composing') writeInput(effect.query);
-                reconcile(effect.query, effect.inputType);
+                writeInput(effect.query);
+                reconcile(effect.query, effect.inputType, effect.release);
                 return;
             case 'revert':
-                if (self.snapshot.state !== 'composing') writeInput(effect.query);
+                writeInput(effect.query);
                 return;
         }
     }
 
     const owner: MachineOwner<QState, QContext, QEvent> = createOwner(
         query,
-        { state: 'idle', context: { accepted: controlled ? (initial.inputValue as string) : (initial.restoredInputValue ?? initial.defaultInputValue ?? ''), pending: null, serial: 0, generation: 0 } },
+        { state: 'idle', context: { accepted: controlled ? (initial.inputValue as string) : (initial.restoredInputValue ?? initial.defaultInputValue ?? ''), pending: null, serial: 0 } },
         { owner: 'autocomplete', run },
     );
     life.defer(() => owner.stop());
 
     life.listen(input, 'input', (event) => {
         const e = event as InputEvent;
-        owner.send({ type: 'INPUT', value: input.value, inputType: e.inputType ?? '', composing: e.isComposing === true, event });
-    });
-    life.listen(input, 'compositionstart', () => {
-        owner.send({ type: 'COMPOSITION_START' });
+        owner.send({ type: 'INPUT', value: input.value, inputType: e.inputType ?? '', event });
     });
     life.listen(input, 'compositionend', (event) => {
         owner.send({ type: 'COMPOSITION_END', value: input.value, event });
@@ -360,7 +343,7 @@ export function attachAutocomplete(root: HTMLElement, initial: AutocompleteOptio
     life.listen(input, 'keydown', (event) => {
         const e = event as KeyboardEvent;
         if (e.isComposing || e.keyCode === 229 || e.key === 'Process') return;
-        if (e.altKey || e.ctrlKey || e.metaKey || owner.snapshot.state === 'composing') return;
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
         const virtual = !opts.disableVirtualFocus;
         switch (e.key) {
             case 'ArrowDown':
@@ -382,17 +365,19 @@ export function attachAutocomplete(root: HTMLElement, initial: AutocompleteOptio
                 e.preventDefault();
                 listbox.highlight(e.key === 'Home' ? 'first' : 'last');
                 return;
-            case 'ArrowLeft':
-            case 'ArrowRight':
-                // Left and right move the caret, so the highlight is released.
-                if (virtual && listbox.focusedKey !== null) listbox.highlight(null);
-                return;
             case 'Enter':
                 // Enter activates the highlighted item. With nothing highlighted it stays the field's own Enter.
                 if (virtual && listbox.focusedKey !== null) {
                     e.preventDefault();
                     listbox.activateHighlighted(e);
                 }
+                return;
+            case 'Escape':
+                // Source: a search field clears a non-empty value on Escape (RA useSearchField.ts 80-88). With an
+                // empty query Escape is left alone, so an enclosing dialog can still close.
+                if (owner.snapshot.context.accepted === '') return;
+                e.preventDefault();
+                owner.send({ type: 'CLEAR', event: e });
                 return;
             default:
         }
@@ -401,9 +386,6 @@ export function attachAutocomplete(root: HTMLElement, initial: AutocompleteOptio
         const e = event as PointerEvent;
         if (e.button !== 0 || e.pointerType === 'touch' || opts.disableVirtualFocus) return;
         if (listbox.focusedKey !== null) listbox.highlight(null);
-    });
-    life.listen(input, 'blur', () => {
-        if (!opts.disableVirtualFocus) listbox.highlight(null);
     });
 
     owner.send({ type: 'REFRESH' });
@@ -434,9 +416,6 @@ export function attachAutocomplete(root: HTMLElement, initial: AutocompleteOptio
         },
         get focusedKey() {
             return destroyed ? null : listbox.focusedKey;
-        },
-        get generation() {
-            return owner.snapshot.context.generation;
         },
     };
     return handle;

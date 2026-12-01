@@ -81,7 +81,6 @@ async function installKit() {
         ready: root.getAttribute("data-ui-ready"),
         query: root.inputValue,
         inputText: field.value,
-        generation: root.generation,
         activeKey: activeId === null ? null : (rows.find((row) => row.id === activeId)?.getAttribute("data-ui-key") ?? `missing:${activeId}`),
         highlighted: rows.filter((row) => tokens(row).includes("highlighted")).map((row) => row.getAttribute("data-ui-key")),
         visible: rows.filter((row) => !row.hasAttribute("hidden")).map((row) => row.getAttribute("data-ui-key")),
@@ -253,7 +252,7 @@ test("AUTOCOMPLETE-002 (c) switching the control mode is refused and leaves the 
 // ---------------------------------------------------------------------------
 // AUTOCOMPLETE-003: composition is held until it ends, then reconciled once (sim-ime).
 // ---------------------------------------------------------------------------
-test("AUTOCOMPLETE-003 (a) (sim-ime) composition does not filter or request until it ends, then reconciles once", async () => {
+test("AUTOCOMPLETE-003 (a) (sim-ime) composition input is proposed and filtered as it changes, and highlights the first item", async () => {
   await mountAutocomplete(cfg());
   await input().focus();
   await page().evaluate(() => {
@@ -261,31 +260,26 @@ test("AUTOCOMPLETE-003 (a) (sim-ime) composition does not filter or request unti
     field.dispatchEvent(new CompositionEvent("compositionstart", { data: "" }));
     field.value = "a";
     field.dispatchEvent(new InputEvent("input", { data: "a", inputType: "insertCompositionText", isComposing: true }));
+  });
+  let state = await read();
+  expect(state.query).toBe("a");
+  expect(state.visible).toEqual(["apple", "apricot", "banana"]);
+  expect(state.activeKey).toBe("apple");
+  await page().evaluate(() => {
+    const field = document.querySelector("#fixture [data-ui-part='input']");
     field.value = "an";
     field.dispatchEvent(new InputEvent("input", { data: "n", inputType: "insertCompositionText", isComposing: true }));
   });
-  let state = await read();
-  expect(state.generation).toBe(0);
-  expect(state.visible).toEqual(["apple", "apricot", "banana", "cherry"]);
-  expect(state.activeKey).toBeNull();
-  expect((await calls()).length).toBe(4);
-  expect((await requests()).length).toBe(0);
-
-  await page().evaluate(() => {
-    document.querySelector("#fixture [data-ui-part='input']").dispatchEvent(new CompositionEvent("compositionend", { data: "an" }));
-  });
   state = await read();
   expect(state.query).toBe("an");
-  expect(state.inputText).toBe("an");
   expect(state.visible).toEqual(["banana"]);
   expect(state.activeKey).toBe("banana");
-  expect(state.generation).toBe(1);
-  expect((await requests()).map((r) => [r.value, r.reason])).toEqual([["an", "composition"]]);
-  // Four calls at attach, and four for the single reconciliation.
-  expect((await calls()).length).toBe(8);
+  expect((await requests()).map((r) => [r.value, r.reason])).toEqual([["a", "input"], ["an", "input"]]);
+  // Four calls at attach, then four for each of the two proposals.
+  expect((await calls()).length).toBe(12);
 });
 
-test("AUTOCOMPLETE-003 (b) (sim-ime) a trailing input event after compositionend does not reconcile a second time", async () => {
+test("AUTOCOMPLETE-003 (b) (sim-ime) compositionend that repeats the accepted text makes no second request", async () => {
   await mountAutocomplete(cfg());
   await input().focus();
   await page().evaluate(() => {
@@ -296,8 +290,21 @@ test("AUTOCOMPLETE-003 (b) (sim-ime) a trailing input event after compositionend
     field.dispatchEvent(new CompositionEvent("compositionend", { data: "an" }));
     field.dispatchEvent(new InputEvent("input", { data: "an", inputType: "insertFromComposition", isComposing: false }));
   });
-  expect((await requests()).length).toBe(1);
-  expect((await read()).generation).toBe(1);
+  expect((await requests()).map((r) => r.value)).toEqual(["an"]);
+  expect((await read()).query).toBe("an");
+});
+
+test("AUTOCOMPLETE-003 (b2) (sim-ime) compositionend with text the input has not yet reported is one proposal", async () => {
+  await mountAutocomplete(cfg());
+  await input().focus();
+  await page().evaluate(() => {
+    const field = document.querySelector("#fixture [data-ui-part='input']");
+    field.dispatchEvent(new CompositionEvent("compositionstart", { data: "" }));
+    field.value = "ban";
+    field.dispatchEvent(new CompositionEvent("compositionend", { data: "ban" }));
+  });
+  expect((await requests()).map((r) => [r.value, r.inputType])).toEqual([["ban", "insertCompositionText"]]);
+  expect((await read()).visible).toEqual(["banana"]);
 });
 
 test("AUTOCOMPLETE-003 (c) (sim-ime) Enter during composition belongs to the composition and activates nothing", async () => {
@@ -403,6 +410,29 @@ test("AUTOCOMPLETE-005 (d) the input names its collection, asks for no browser a
     };
   });
   expect(after).toEqual({ controls: false, autocompleteAttr: false, autocomplete: false, autocorrect: false, spellcheck: false, enterkeyhint: false, collectionId: false });
+});
+
+test("AUTOCOMPLETE-005 (e) focus leaving and returning keeps the highlight, as the source restores it on refocus", async () => {
+  await mountAutocomplete(cfg());
+  await typeText("ap");
+  await page().keyboard.press("ArrowDown");
+  await page().locator("#before-fixture").focus();
+  expect((await read()).inputFocused).toBe(false);
+  await input().focus();
+  const state = await read();
+  expect(state.inputFocused).toBe(true);
+  expect(state.activeKey).toBe("apricot");
+});
+
+test("AUTOCOMPLETE-005 (f) Left and Right move the caret and keep the highlight (source keeps the collection's focused key)", async () => {
+  await mountAutocomplete(cfg());
+  await typeText("ap");
+  await page().keyboard.press("ArrowDown");
+  await page().keyboard.press("ArrowLeft");
+  expect(await page().evaluate(() => document.querySelector("#fixture [data-ui-part='input']").selectionStart)).toBe(1);
+  expect((await read()).activeKey).toBe("apricot");
+  await page().keyboard.press("ArrowRight");
+  expect((await read()).activeKey).toBe("apricot");
 });
 
 test("AUTOCOMPLETE-005 (b) actual focus mode makes the collection tabbable and never sets an active descendant", async () => {
@@ -521,11 +551,10 @@ test("AUTOCOMPLETE-008 (b) Enter on an item with actions dispatches one action a
 });
 
 test("AUTOCOMPLETE-008 (c) Enter with nothing highlighted activates nothing", async () => {
-  await mountAutocomplete(cfg({ collection: { selectionMode: "single" } }));
+  await mountAutocomplete(cfg({ collection: { selectionMode: "single" }, disableAutoFocusFirst: true }));
   await page().evaluate(() => window.__kit.watchActions(document.querySelector("#fixture ui-autocomplete")));
   await typeText("ap");
-  await page().keyboard.press("ArrowDown");
-  await page().keyboard.press("ArrowLeft");
+  expect((await read()).activeKey).toBeNull();
   await page().keyboard.press("Enter");
   expect(await page().evaluate(() => document.querySelector("#fixture ui-autocomplete").__actions)).toEqual([]);
   expect((await read()).selected).toEqual([]);
@@ -535,25 +564,28 @@ test("AUTOCOMPLETE-008 (c) Enter with nothing highlighted activates nothing", as
 // AUTOCOMPLETE-009: stale asynchronous results cannot overwrite a newer query (host).
 // ---------------------------------------------------------------------------
 /**
- * The host asks for results for "a", then, before they arrive, for "ap". The "ap"
- * answer arrives first and is applied. The "a" answer arrives last. `discard`
- * says whether the host checks the generation it captured, or renders anyway.
+ * The host (the test page) numbers its own requests: it counts `ui-input-request` events and tags each search with
+ * the count when it asks. A stale answer is one whose tag is no longer the latest. `discard` says whether the host
+ * checks its tag before rendering, or renders anyway. The component never discards results and never takes the
+ * query from them.
  */
 async function staleResults(discard) {
   await mountAutocomplete(cfg(), autocomplete({ list: "" }));
-  await input().focus();
-  await page().keyboard.type("a");
-  await page().keyboard.type("p");
-  return page().evaluate(async (useDiscard) => {
+  await page().evaluate(() => {
     const el = document.querySelector("#fixture ui-autocomplete");
-    const list = el.querySelector("[data-ui-part='collection']");
-    const asked = [];
-    const ask = (query) => {
-      const entry = { query, generation: el.generation, ...window.__kit.deferred() };
-      asked.push(entry);
+    const kit = window.__kit;
+    kit.token = 0;
+    kit.asked = [];
+    el.addEventListener("ui-input-request", () => {
+      kit.token += 1;
+    });
+    kit.ask = (query) => {
+      const entry = { query, tag: kit.token, ...kit.deferred() };
+      kit.asked.push(entry);
       return entry;
     };
-    const render = (rows) => {
+    kit.render = (rows) => {
+      const list = el.querySelector("[data-ui-part='collection']");
       list.replaceChildren(
         ...rows.map(([key, text]) => {
           const node = document.createElement("div");
@@ -564,29 +596,34 @@ async function staleResults(discard) {
         }),
       );
     };
+  });
+  await input().focus();
+  await page().keyboard.type("a");
+  await page().evaluate(() => window.__kit.ask("a"));
+  await page().keyboard.type("p");
+  await page().evaluate(() => window.__kit.ask("ap"));
+  return page().evaluate(async (useDiscard) => {
+    const kit = window.__kit;
+    const el = document.querySelector("#fixture ui-autocomplete");
+    const [forA, forAp] = kit.asked;
     const settle = async (entry) => {
       const rows = await entry.promise;
-      if (useDiscard && entry.generation !== el.generation) return "discarded";
-      render(rows);
+      if (useDiscard && entry.tag !== kit.token) return "discarded";
+      kit.render(rows);
       return "rendered";
     };
-    // The generation each request was asked under: "a" was asked at generation 1, "ap" at 2.
-    const forA = ask("a");
-    const forAp = ask("ap");
-    forA.generation = 1;
-    forAp.generation = 2;
     forAp.resolve([["apple", "Apple"], ["apricot", "Apricot"]]);
     const newer = await settle(forAp);
     await new Promise((done) => setTimeout(done, 0));
     forA.resolve([["banana", "Banana"]]);
     const stale = await settle(forA);
-    return { newer, stale, query: el.inputValue, generation: el.generation };
+    return { newer, stale, query: el.inputValue, tags: [forA.tag, forAp.tag] };
   }, discard);
 }
 
-test("AUTOCOMPLETE-009 (a) (host) a stale answer is discarded by its generation and the newer query stays in force", async () => {
+test("AUTOCOMPLETE-009 (a) (host) a stale answer is discarded by the host's own request tag and the newer query stays in force", async () => {
   const outcome = await staleResults(true);
-  expect(outcome).toEqual({ newer: "rendered", stale: "discarded", query: "ap", generation: 2 });
+  expect(outcome).toEqual({ newer: "rendered", stale: "discarded", query: "ap", tags: [1, 2] });
   const state = await read();
   expect(state.inputText).toBe("ap");
   expect(state.visible).toEqual(["apple", "apricot"]);
@@ -594,12 +631,11 @@ test("AUTOCOMPLETE-009 (a) (host) a stale answer is discarded by its generation 
 
 test("AUTOCOMPLETE-009 (b) (host) a stale answer rendered anyway cannot change the accepted query, which filters what is shown", async () => {
   const outcome = await staleResults(false);
-  expect(outcome).toEqual({ newer: "rendered", stale: "rendered", query: "ap", generation: 2 });
+  expect(outcome).toEqual({ newer: "rendered", stale: "rendered", query: "ap", tags: [1, 2] });
   await tick();
   const state = await read();
   expect(state.query).toBe("ap");
   expect(state.inputText).toBe("ap");
-  expect(state.generation).toBe(2);
   // "Banana" does not match the accepted query "ap", so the late rows are hidden.
   expect(state.visible).toEqual([]);
 });
@@ -624,9 +660,8 @@ test("AUTOCOMPLETE-010 (b) typing in the second binding leaves the first binding
   await typeText("ban", "#fixture #two");
   const one = await read("#fixture #one");
   const two = await read("#fixture #two");
-  // Focus leaving the first input releases its highlight (combobox parity, contract decision 9).
-  // Its query and visibility are untouched by the second binding.
-  expect([one.query, one.activeKey, one.visible]).toEqual(["ap", null, ["apple", "apricot"]]);
+  // Focus leaving the first input keeps its highlight (source parity, decision 10): it is restored on refocus.
+  expect([one.query, one.activeKey, one.visible]).toEqual(["ap", "apple", ["apple", "apricot"]]);
   expect([two.query, two.visible]).toEqual(["ban", ["banana"]]);
 });
 
@@ -826,4 +861,51 @@ test("AUTOCOMPLETE-014 runs three scenarios twice, forward then reversed, and re
     }
   }
   expect(await lateCallbacks(page())).toBe(before);
+});
+
+// ---------------------------------------------------------------------------
+// AUTOCOMPLETE-101 (contract addition): Escape clears a non-empty query, as the source's search field does.
+// Source: RA useSearchField.ts 80-88 clears the value and returns on Escape; 121-122 runs it after the collection,
+// and only when the key has not been handled. useAutocomplete.ts 351-358 forwards Escape and does not clear.
+// ---------------------------------------------------------------------------
+test("AUTOCOMPLETE-101 (a) Escape clears a non-empty query, releases the highlight and reports the reason", async () => {
+  await mountAutocomplete(cfg());
+  await typeText("ap");
+  await page().keyboard.press("ArrowDown");
+  expect((await read()).activeKey).toBe("apricot");
+  await page().keyboard.press("Escape");
+  const state = await read();
+  expect(state.query).toBe("");
+  expect(state.inputText).toBe("");
+  expect(state.visible).toEqual(["apple", "apricot", "banana", "cherry"]);
+  expect(state.activeKey).toBeNull();
+  expect((await requests()).map((r) => [r.value, r.reason])).toEqual([["a", "input"], ["ap", "input"], ["", "escape"]]);
+});
+
+test("AUTOCOMPLETE-101 (b) Escape with an empty query makes no request and is left undefaulted for an enclosing dialog", async () => {
+  await mountAutocomplete(cfg());
+  await page().evaluate(() => {
+    window.__kit.escapeDefaultPrevented = null;
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") window.__kit.escapeDefaultPrevented = event.defaultPrevented;
+    });
+  });
+  await input().focus();
+  await page().keyboard.press("Escape");
+  expect(await page().evaluate(() => window.__kit.escapeDefaultPrevented)).toBe(false);
+  expect((await requests()).length).toBe(0);
+});
+
+test("AUTOCOMPLETE-101 (c) a refused Escape keeps the controlled query in the input and the collection", async () => {
+  await mountAutocomplete(cfg({ inputValue: "ap" }));
+  await page().evaluate(() => {
+    document.querySelector("#fixture ui-autocomplete").__refuse = true;
+  });
+  await input().focus();
+  await page().keyboard.press("Escape");
+  const state = await read();
+  expect(state.query).toBe("ap");
+  expect(state.inputText).toBe("ap");
+  expect(state.visible).toEqual(["apple", "apricot"]);
+  expect((await requests()).map((r) => [r.value, r.reason])).toEqual([["", "escape"]]);
 });
