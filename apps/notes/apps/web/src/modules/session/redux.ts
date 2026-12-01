@@ -1,35 +1,45 @@
 import { appFailure } from "@keel/core/errors";
 import { defineForm, type FormState } from "@keel/form";
 import {
+  type Session,
+  type SignInInput,
+  type SignUpInput,
+  session,
+} from "@keel-notes/contracts/session";
+import {
   createAsyncThunk,
   createListenerMiddleware,
   createSlice,
   type Middleware,
 } from "@reduxjs/toolkit";
-import { z } from "zod";
 
 import { api } from "../../api.ts";
 import { router } from "../../router.ts";
 import type { AppDispatch } from "../../store.ts";
 
-const sessionSchema = z.object({
-  user: z.object({ id: z.string(), name: z.string() }),
-  csrfToken: z.string(),
-});
-export type Session = z.infer<typeof sessionSchema>;
+export type { Session };
 
 export const sessionApi = api.injectEndpoints({
   endpoints: (build) => ({
     session: build.query<Session, void>({
-      query: () => ({ path: "/api/session", schema: sessionSchema }),
+      query: () => ({ path: "/api/session", schema: session }),
     }),
-    signIn: build.mutation<Session, { email: string; password: string }>({
+    signIn: build.mutation<Session, SignInInput>({
       query: (body) => ({
         path: "/api/session",
         method: "POST",
         body,
         csrf: false,
-        schema: sessionSchema,
+        schema: session,
+      }),
+    }),
+    signUp: build.mutation<Session, SignUpInput>({
+      query: (body) => ({
+        path: "/api/session/sign-up",
+        method: "POST",
+        body,
+        csrf: false,
+        schema: session,
       }),
     }),
     signOut: build.mutation<undefined, void>({
@@ -55,9 +65,13 @@ const initialState: SessionState = {
 };
 
 /**
- * Signs out, then loads a fresh sign-in page. A new document drops the whole
- * store, every cached response and open socket, so nothing from this session
- * stays in memory. It replaces the history entry, so Back doesn't return to it.
+ * Signs out. Once the server has ended the session, everything the store
+ * remembers about that person goes: the signed-out action clears the CSRF
+ * token, the notes screens' state and the draft, and resetting the API drops
+ * every cached response. The route moves to sign-in first, so nothing that
+ * needed the session starts loading again. Then a fresh sign-in page is
+ * loaded: a new document drops the rest of memory too. It replaces the
+ * history entry, so Back doesn't return to a signed-out page.
  */
 export const signOut = createAsyncThunk<
   void,
@@ -71,6 +85,9 @@ export const signOut = createAsyncThunk<
       appFailure(error, "You could not be signed out."),
     );
   }
+  await thunkApi.dispatch(router.replace("signIn"));
+  thunkApi.dispatch(signedOut());
+  thunkApi.dispatch(api.util.resetApiState());
   thunkApi.dispatch(
     router.leave(router.href("signIn"), { history: "replace" }),
   );
@@ -79,7 +96,10 @@ export const signOut = createAsyncThunk<
 const sessionSlice = createSlice({
   name: "session",
   initialState,
-  reducers: {},
+  reducers: {
+    /** The person has gone: forget their CSRF token and any sign-out in progress. */
+    signedOut: () => initialState,
+  },
   extraReducers: (builder) => {
     builder.addCase(signOut.pending, (state) => {
       state.signOut = { status: "running" };
@@ -102,9 +122,16 @@ const sessionSlice = createSlice({
         state.csrfToken = action.payload.csrfToken;
       },
     );
+    builder.addMatcher(
+      sessionApi.endpoints.signUp.matchFulfilled,
+      (state, action) => {
+        state.csrfToken = action.payload.csrfToken;
+      },
+    );
   },
 });
 
+export const { signedOut } = sessionSlice.actions;
 export const sessionReducer = sessionSlice.reducer;
 
 export const selectUserName = (
@@ -122,10 +149,7 @@ export const selectSignOutError = (state: {
     ? state.session.signOut.detail
     : null;
 
-export interface SignInValues {
-  email: string;
-  password: string;
-}
+export type SignInValues = SignInInput;
 
 export const signInForm = defineForm<SignInValues>({
   name: "signInForm",
@@ -157,6 +181,41 @@ export const signInFormTarget = signInForm.target(
   (state: { signInForm: FormState<SignInValues> }) => state.signInForm,
 );
 
+export type SignUpValues = SignUpInput;
+
+export const signUpForm = defineForm<SignUpValues>({
+  name: "signUpForm",
+  initialValues: { name: "", email: "", password: "" },
+  validateOn: ["blur", "submit"],
+  fields: {
+    name: (value) => (value.trim() === "" ? "Enter your name." : undefined),
+    email: (value) =>
+      value.includes("@") ? undefined : "Enter your email address.",
+    // The server needs at least eight characters (signUpInput in the contracts).
+    password: (value) =>
+      value.length >= 8 ? undefined : "Use at least 8 characters.",
+  },
+  onSubmit: async ({ values, dispatch, signal }) => {
+    const request = (dispatch as AppDispatch)(
+      sessionApi.endpoints.signUp.initiate(values),
+    );
+    signal.addEventListener("abort", () => request.abort(), { once: true });
+    try {
+      await request.unwrap();
+    } catch (error) {
+      return {
+        submitError: appFailure(error, "Your account could not be created.")
+          .detail,
+      };
+    }
+    return undefined;
+  },
+});
+
+export const signUpFormTarget = signUpForm.target(
+  (state: { signUpForm: FormState<SignUpValues> }) => state.signUpForm,
+);
+
 /** A `returnTo` value is followed only when it is a path on this app. */
 export function safeReturnTo(returnTo: string | undefined): string | null {
   return returnTo?.startsWith("/") && !returnTo.startsWith("//")
@@ -166,10 +225,13 @@ export function safeReturnTo(returnTo: string | undefined): string | null {
 
 export function createSessionMiddleware(): Middleware {
   const listeners = createListenerMiddleware();
-  // After signing in, drop every cached response from before (they may belong to
-  // no one, or to someone else), then go where the user was heading.
+  // After signing in or creating an account, drop every cached response from
+  // before (they may belong to no one, or to someone else), then go where the
+  // user was heading.
   listeners.startListening({
-    predicate: (action) => signInForm.actions.submissionSucceeded.match(action),
+    predicate: (action) =>
+      signInForm.actions.submissionSucceeded.match(action) ||
+      signUpForm.actions.submissionSucceeded.match(action),
     effect: (_action, listenerApi) => {
       const state = listenerApi.getState() as {
         router: { current: { query: { returnTo?: string } } | null };

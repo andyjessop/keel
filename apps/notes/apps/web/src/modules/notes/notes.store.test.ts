@@ -1,31 +1,55 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
+import { api } from "../../api.ts";
 import { selectRouteResolution } from "../../requirements.ts";
 import { router } from "../../router.ts";
-import { notes, problem, session } from "../../test/fixtures.ts";
+import {
+  apples,
+  notes,
+  page,
+  problem,
+  receiptOf,
+  session,
+  shopping,
+  snapshotOf,
+} from "../../test/fixtures.ts";
 import { createAppTestHarness } from "../../test/harness.ts";
+import { signOut } from "../session/public.ts";
 import {
   archiveNote,
+  loadMoreNotes,
+  notesApi,
   selectArchiveError,
+  selectHasMoreNotes,
+  selectLoadMoreError,
   selectNoteIds,
   selectNoteTitle,
+  selectOpenNoteBody,
+  selectOpenNoteTitle,
 } from "./redux/catalogue.ts";
-import { noteForm, noteFormTarget } from "./redux/editor.ts";
+import {
+  noteForm,
+  noteFormTarget,
+  selectCanRetrySave,
+  selectIsSaving,
+} from "./redux/editor.ts";
 
 function signedIn() {
   const app = createAppTestHarness();
   onTestFinished(() => app.dispose());
   app.http.get("/api/session").reply(200, session);
-  app.live.push("/v1/live/notes", notes);
   return app;
 }
+
+const ready = { status: "ready" };
 
 describe("the notes list", () => {
   it("shows the notes, newest first, and sorts by title when asked", async () => {
     const app = signedIn();
+    app.http.get("/api/notes").reply(200, notes);
     await app.navigate("notes");
     await app.expectState((state) => {
-      expect(selectRouteResolution(state)).toEqual({ status: "ready" });
+      expect(selectRouteResolution(state)).toEqual(ready);
       expect(selectNoteIds(state)).toEqual(["n2", "n1"]);
     });
 
@@ -37,123 +61,202 @@ describe("the notes list", () => {
     expect(selectNoteTitle(app.getState(), "n1")).toBe("Apples");
   });
 
-  it("follows the live list as notes change", async () => {
+  it("loads the next page with the cursor the last page ended on", async () => {
     const app = signedIn();
+    app.http.get("/api/notes").reply(200, page([apples], "cursor-1"));
     await app.navigate("notes");
-    await app.expectState((state) =>
-      expect(selectNoteIds(state)).toHaveLength(2),
-    );
+    await app.expectState((state) => {
+      expect(selectRouteResolution(state)).toEqual(ready);
+      expect(selectHasMoreNotes(state)).toBe(true);
+    });
 
-    app.live.push("/v1/live/notes", { items: [notes.items[0]] });
+    app.http
+      .get("/api/notes")
+      .query({ cursor: "cursor-1" })
+      .reply(200, page([shopping]));
+    await app.dispatch(loadMoreNotes());
 
-    await app.expectState((state) =>
-      expect(selectNoteIds(state)).toEqual(["n1"]),
-    );
+    expect(selectNoteIds(app.getState())).toEqual(["n2", "n1"]);
+    expect(selectHasMoreNotes(app.getState())).toBe(false);
   });
 
-  it("reconnects the live list after the connection drops", async () => {
+  it("keeps the notes it has and says so when the next page can't be loaded", async () => {
     const app = signedIn();
+    app.http.get("/api/notes").reply(200, page([apples], "cursor-1"));
     await app.navigate("notes");
     await app.expectState((state) =>
-      expect(selectRouteResolution(state)).toEqual({ status: "ready" }),
+      expect(selectRouteResolution(state)).toEqual(ready),
     );
-    vi.useFakeTimers();
-    try {
-      app.live.close("/v1/live/notes", 1006);
-      await app.settle();
-      expect(app.live.isOpen("/v1/live/notes")).toBe(false);
 
-      // The first reconnection waits 250 ms. Move the clock past it, then let
-      // whatever that started finish before asserting.
-      vi.advanceTimersByTime(250);
-      await app.settle();
-      expect(app.live.isOpen("/v1/live/notes")).toBe(true);
+    app.http
+      .get("/api/notes")
+      .query({ cursor: "cursor-1" })
+      .replyWithError("socket hang up");
+    await app.dispatch(loadMoreNotes());
 
-      app.live.push("/v1/live/notes", { items: [notes.items[1]] });
-      await app.expectState((state) =>
-        expect(selectNoteIds(state)).toEqual(["n2"]),
-      );
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(selectLoadMoreError(app.getState())).toBe(
+      "More notes could not be loaded.",
+    );
+    expect(selectNoteIds(app.getState())).toEqual(["n1"]);
+    expect(selectHasMoreNotes(app.getState())).toBe(true);
+  });
+
+  it("fails, rather than showing an empty list, when the list can't be reached, and loads it on retry", async () => {
+    const app = signedIn();
+    app.http.get("/api/notes").replyWithError("socket hang up");
+    await app.navigate("notes");
+    await app.expectState((state) => {
+      expect(selectRouteResolution(state)).toEqual({
+        status: "failed",
+        reason: "error",
+        message: "The notes could not be loaded.",
+      });
+    });
+
+    app.http.get("/api/session").reply(200, session);
+    app.http.get("/api/notes").reply(200, notes);
+    app.dispatch(api.util.resetApiState());
+
+    await app.expectState((state) => {
+      expect(selectRouteResolution(state)).toEqual(ready);
+      expect(selectNoteIds(state)).toEqual(["n2", "n1"]);
+    });
   });
 });
 
 describe("a note's page", () => {
-  it("shows a note that is in the list", async () => {
+  function onNotesWithDetail(noteId: string, reply: () => void) {
     const app = signedIn();
+    app.http.get("/api/notes").reply(200, notes);
+    reply();
+    return { app, noteId };
+  }
+
+  it("shows a note the server returns, with its own body", async () => {
+    const app = signedIn();
+    app.http.get("/api/notes").reply(200, notes);
+    app.http
+      .get("/api/notes/n1")
+      .reply(200, snapshotOf(apples, "Pick some from the orchard."));
+
     await app.navigate("notes.detail", { params: { noteId: "n1" } });
+
     await app.expectState((state) => {
-      expect(selectRouteResolution(state)).toEqual({ status: "ready" });
+      expect(selectRouteResolution(state)).toEqual(ready);
+      expect(selectOpenNoteTitle(state, "n1")).toBe("Apples");
+      expect(selectOpenNoteBody(state, "n1")).toBe(
+        "Pick some from the orchard.",
+      );
     });
   });
 
-  it("shows not found for a note that isn't in the list", async () => {
+  it("opens a note that is beyond the first page of the list", async () => {
+    // The list is paged, so absence from the page loaded says nothing about existence.
     const app = signedIn();
-    await app.navigate("notes.detail", { params: { noteId: "missing" } });
+    app.http.get("/api/notes").reply(200, page([apples], "cursor-1"));
+    const far = { ...shopping, id: "n77", title: "Far away" };
+    app.http.get("/api/notes/n77").reply(200, snapshotOf(far, "Found."));
+
+    await app.navigate("notes.detail", { params: { noteId: "n77" } });
+
+    await app.expectState((state) => {
+      expect(selectRouteResolution(state)).toEqual(ready);
+      expect(selectOpenNoteTitle(state, "n77")).toBe("Far away");
+    });
+  });
+
+  it("shows not found when the server answers 404, whether the note is missing or not yours", async () => {
+    const { app } = onNotesWithDetail("n9", () => undefined);
+    app.http
+      .get("/api/notes/n9")
+      .reply(...problem(404, "not_found", "That note doesn't exist."));
+
+    await app.navigate("notes.detail", { params: { noteId: "n9" } });
+
     await app.expectState((state) => {
       expect(selectRouteResolution(state)).toEqual({
         status: "failed",
         reason: "not-found",
-        message: "This note could not be found.",
+        message: "That note doesn't exist.",
       });
     });
   });
 
-  it("changes to not found when the note disappears while it is open", async () => {
+  it("treats a network failure as a load failure to retry, never as not found", async () => {
     const app = signedIn();
-    await app.navigate("notes.detail", { params: { noteId: "n1" } });
-    await app.expectState((state) =>
-      expect(selectRouteResolution(state)).toEqual({ status: "ready" }),
-    );
+    app.http.get("/api/notes").reply(200, notes);
+    app.http.get("/api/notes/n1").replyWithError("socket hang up");
 
-    app.live.push("/v1/live/notes", { items: [notes.items[1]] });
+    await app.navigate("notes.detail", { params: { noteId: "n1" } });
 
     await app.expectState((state) => {
-      expect(selectRouteResolution(state)).toMatchObject({
+      expect(selectRouteResolution(state)).toEqual({
         status: "failed",
-        reason: "not-found",
+        reason: "error",
+        message: "The note could not be loaded.",
       });
+    });
+
+    app.http.get("/api/session").reply(200, session);
+    app.http.get("/api/notes").reply(200, notes);
+    app.http.get("/api/notes/n1").reply(200, snapshotOf(apples, "Back."));
+    app.dispatch(api.util.resetApiState());
+    await app.expectState((state) => {
+      expect(selectRouteResolution(state)).toEqual(ready);
+      expect(selectOpenNoteBody(state, "n1")).toBe("Back.");
     });
   });
 });
 
 describe("archiving a note", () => {
-  it("sends the archive with the CSRF token and an idempotency key", async () => {
+  async function onList() {
     const app = signedIn();
+    app.http.get("/api/notes").reply(200, notes);
     await app.navigate("notes");
     await app.expectState((state) =>
-      expect(selectRouteResolution(state)).toEqual({ status: "ready" }),
+      expect(selectRouteResolution(state)).toEqual(ready),
     );
+    return app;
+  }
+
+  it("sends the revision the list showed, with the CSRF token and an idempotency key, then drops the note", async () => {
+    const app = await onList();
 
     app.http
-      .post("/api/notes/n1/archive")
+      .post("/api/notes/n1/archive", { expectedRevision: 1 })
       .matchHeader("x-csrf-token", "csrf-1")
-      .matchHeader("idempotency-key", /.+/)
-      .reply(204);
+      .matchHeader(
+        "idempotency-key",
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+      )
+      .reply(200, receiptOf(2));
     await app.dispatch(archiveNote("n1"));
 
     expect(app.getState().notesUi.archive).toEqual({ status: "idle" });
+    expect(selectNoteIds(app.getState())).toEqual(["n2"]);
   });
 
-  it("shows the server's reason when archiving is refused, or the fallback for a code", async () => {
-    const app = signedIn();
-    await app.navigate("notes");
-    await app.expectState((state) =>
-      expect(selectRouteResolution(state)).toEqual({ status: "ready" }),
-    );
+  it("shows the server's reason when archiving is refused, or the fallback for an internal code", async () => {
+    const app = await onList();
 
     app.http
       .post("/api/notes/n1/archive")
-      .reply(...problem(409, "LOCKED", "Someone else is editing this note."));
+      .reply(
+        ...problem(
+          409,
+          "revision_conflict",
+          "The note has changed since you loaded it. Reload it and try again.",
+        ),
+      );
     await app.dispatch(archiveNote("n1"));
     expect(selectArchiveError(app.getState())).toBe(
-      "Someone else is editing this note.",
+      "The note has changed since you loaded it. Reload it and try again.",
     );
+    expect(selectNoteIds(app.getState())).toEqual(["n2", "n1"]);
 
     app.http
       .post("/api/notes/n1/archive")
-      .reply(...problem(500, "INTERNAL", "INTERNAL"));
+      .reply(...problem(500, "internal_error", "INTERNAL"));
     await app.dispatch(archiveNote("n1"));
     expect(selectArchiveError(app.getState())).toBe(
       "The note could not be archived.",
@@ -162,12 +265,52 @@ describe("archiving a note", () => {
 });
 
 describe("writing a note", () => {
-  it("asks for a title when the title is left empty", async () => {
+  const created = {
+    ...receiptOf(1),
+    noteId: "n3",
+  };
+  const savedNote = {
+    id: "n3",
+    title: "Ideas",
+    updatedAt: "2026-11-03T10:00:00.000Z",
+    revision: 1,
+  };
+
+  async function onNewNote() {
     const app = signedIn();
     await app.navigate("newNote");
     await app.expectState((state) =>
-      expect(selectRouteResolution(state)).toEqual({ status: "ready" }),
+      expect(selectRouteResolution(state)).toEqual(ready),
     );
+    return app;
+  }
+
+  /** What opening the new note afterwards asks the server. */
+  function expectDetailRequests(app: ReturnType<typeof signedIn>) {
+    app.http.get("/api/notes").reply(200, page([apples, shopping]));
+    app.http.get("/api/notes/n3").reply(200, snapshotOf(savedNote, ""));
+  }
+
+  /** A reply that records the idempotency key it arrived with. */
+  function recordKeys(keys: string[], reply: () => Promise<[number, object]>) {
+    return function (this: { req: { headers: Record<string, string> } }) {
+      keys.push(this.req.headers["idempotency-key"] ?? "");
+      return reply();
+    };
+  }
+
+  /** Waits until the saved note's page has loaded. */
+  const opened = (app: ReturnType<typeof signedIn>) =>
+    app.expectState((state) => {
+      expect(state.router.current?.params).toEqual({ noteId: "n3" });
+      expect(selectRouteResolution(state)).toEqual(ready);
+    });
+
+  const delay = (ms: number) =>
+    new Promise((resolve) => setTimeout(resolve, ms));
+
+  it("asks for a title when the title is left empty", async () => {
+    const app = await onNewNote();
 
     app.dispatch(noteForm.actions.fieldChanged("title", "x"));
     app.dispatch(noteForm.actions.fieldChanged("title", ""));
@@ -181,33 +324,221 @@ describe("writing a note", () => {
     });
   });
 
-  it("saves the note and opens it", async () => {
-    const app = signedIn();
-    await app.navigate("newNote");
-    // The page only renders once the route is ready, so the test waits for that too.
-    await app.expectState((state) =>
-      expect(selectRouteResolution(state)).toEqual({ status: "ready" }),
-    );
-    const created = {
-      id: "n3",
-      title: "Ideas",
-      body: "",
-      updatedAt: "2026-11-03T10:00:00Z",
-    };
+  it("saves the note, opens it from the server and leaves a blank draft behind", async () => {
+    const app = await onNewNote();
+    expectDetailRequests(app);
     app.http
       .post("/api/notes", { title: "Ideas", body: "" })
+      .matchHeader("x-csrf-token", "csrf-1")
       .reply(201, created);
 
     app.dispatch(noteForm.actions.fieldChanged("title", "Ideas"));
     app.dispatch(noteForm.actions.submit());
-    await app.expectState((state) =>
-      expect(state.router.current?.name).toBe("notes.detail"),
-    );
-    app.live.push("/v1/live/notes", { items: [...notes.items, created] });
 
     await app.expectState((state) => {
       expect(state.router.current?.params).toEqual({ noteId: "n3" });
-      expect(selectRouteResolution(state)).toEqual({ status: "ready" });
+      expect(selectRouteResolution(state)).toEqual(ready);
     });
+    await app.expectState((state) => {
+      expect(noteFormTarget.selectors.value("title")(state)).toBe("");
+      expect(state.noteSave).toEqual({ status: "idle" });
+    });
+  });
+
+  it("shows the save as pending, and ignores a second click or Enter while it is", async () => {
+    const app = await onNewNote();
+    expectDetailRequests(app);
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const keys: string[] = [];
+    app.http.post("/api/notes").reply(
+      recordKeys(keys, async () => {
+        await held;
+        return [201, created];
+      }),
+    );
+
+    app.dispatch(noteForm.actions.fieldChanged("title", "Ideas"));
+    app.dispatch(noteForm.actions.submit());
+    await app.expectState((state) => {
+      expect(selectIsSaving(state)).toBe(true);
+      expect(noteFormTarget.selectors.canSubmit(state)).toBe(false);
+    });
+    await vi.waitFor(() => expect(keys).toHaveLength(1));
+
+    // The user clicks Save again, then presses Enter. Neither may reach the server:
+    // only one reply is set up, so a second request would fail the test.
+    app.dispatch(noteForm.actions.submit());
+    app.dispatch(noteForm.actions.submit());
+    app.dispatch(
+      noteForm.actions.fieldChanged("title", "Changed while saving"),
+    );
+    await delay(50);
+    expect(keys).toHaveLength(1);
+    expect(noteFormTarget.selectors.value("title")(app.getState())).toBe(
+      "Ideas",
+    );
+
+    release();
+    await opened(app);
+    expect(keys).toHaveLength(1);
+  });
+
+  it("keeps the draft and offers a retry when the reply is lost, and the retry reuses the same key", async () => {
+    const app = await onNewNote();
+    const keys: string[] = [];
+    app.http
+      .post("/api/notes")
+      .reply(
+        recordKeys(keys, () => Promise.reject(new Error("socket hang up"))),
+      );
+
+    app.dispatch(noteForm.actions.fieldChanged("title", "Ideas"));
+    app.dispatch(noteForm.actions.fieldChanged("body", "Some thoughts."));
+    app.dispatch(noteForm.actions.submit());
+
+    await app.expectState((state) => {
+      expect(selectCanRetrySave(state)).toBe(true);
+      expect(noteFormTarget.selectors.submitError(state)).toBe(
+        "We couldn't confirm that your note was saved. Your draft is still here. Retry to save it without making a duplicate.",
+      );
+    });
+    expect(noteFormTarget.selectors.values(app.getState())).toEqual({
+      title: "Ideas",
+      body: "Some thoughts.",
+    });
+    expect(selectIsSaving(app.getState())).toBe(false);
+
+    expectDetailRequests(app);
+    app.http
+      .post("/api/notes")
+      .reply(recordKeys(keys, async () => [201, created]));
+    app.dispatch(noteForm.actions.submit());
+    await opened(app);
+
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  it("makes a new key when the draft is edited after a lost reply", async () => {
+    const app = await onNewNote();
+    const keys: string[] = [];
+    app.http
+      .post("/api/notes")
+      .reply(
+        recordKeys(keys, () => Promise.reject(new Error("socket hang up"))),
+      );
+    app.dispatch(noteForm.actions.fieldChanged("title", "Ideas"));
+    app.dispatch(noteForm.actions.submit());
+    await app.expectState((state) =>
+      expect(selectCanRetrySave(state)).toBe(true),
+    );
+
+    app.dispatch(noteForm.actions.fieldChanged("title", "Better ideas"));
+    expect(selectCanRetrySave(app.getState())).toBe(false);
+
+    expectDetailRequests(app);
+    app.http
+      .post("/api/notes")
+      .reply(recordKeys(keys, async () => [201, created]));
+    app.dispatch(noteForm.actions.submit());
+    await opened(app);
+
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).not.toBe(keys[0]);
+  });
+
+  it("keeps the draft and shows the server's reason when the save is refused, and a new save is a new intent", async () => {
+    const app = await onNewNote();
+    const keys: string[] = [];
+    app.http
+      .post("/api/notes")
+      .reply(
+        recordKeys(keys, async () => [
+          401,
+          problem(401, "unauthenticated", "Sign in to continue.")[1],
+        ]),
+      );
+
+    app.dispatch(noteForm.actions.fieldChanged("title", "Ideas"));
+    app.dispatch(noteForm.actions.submit());
+
+    await app.expectState((state) =>
+      expect(noteFormTarget.selectors.submitError(state)).toBe(
+        "The note could not be saved.",
+      ),
+    );
+    expect(selectCanRetrySave(app.getState())).toBe(false);
+    expect(noteFormTarget.selectors.value("title")(app.getState())).toBe(
+      "Ideas",
+    );
+
+    app.http
+      .post("/api/notes")
+      .reply(
+        ...problem(
+          400,
+          "invalid_request",
+          "Invalid body. title: Too small: expected string to have >=1 characters",
+        ),
+      );
+    app.dispatch(noteForm.actions.submit());
+    await app.expectState((state) =>
+      expect(noteFormTarget.selectors.submitError(state)).toBe(
+        "The note could not be saved. Check the title and text, then try again.",
+      ),
+    );
+  });
+
+  it("asks for a shorter note before sending anything when the text is too long", async () => {
+    const app = await onNewNote();
+
+    app.dispatch(noteForm.actions.fieldChanged("title", "Ideas"));
+    app.dispatch(noteForm.actions.fieldChanged("body", "x".repeat(20_001)));
+    app.dispatch(noteForm.actions.submit());
+
+    await app.expectState((state) =>
+      expect(noteFormTarget.selectors.error("body")(state)).toBe(
+        "Use 20,000 characters or fewer.",
+      ),
+    );
+    expect(selectIsSaving(app.getState())).toBe(false);
+  });
+});
+
+describe("signing out", () => {
+  async function onList() {
+    const app = signedIn();
+    app.http.get("/api/notes").reply(200, notes);
+    await app.navigate("notes");
+    await app.expectState((state) =>
+      expect(selectRouteResolution(state)).toEqual(ready),
+    );
+    return app;
+  }
+
+  it("forgets the person's cached notes, draft and CSRF token, so nothing is left for the next sign-in", async () => {
+    const app = await onList();
+    app.dispatch(noteForm.actions.fieldChanged("title", "Private draft"));
+    expect(selectNoteIds(app.getState())).toEqual(["n2", "n1"]);
+    app.http.delete("/api/session").reply(204);
+
+    app.dispatch(signOut());
+
+    await app.expectState((state) => {
+      expect(state.router.departure).not.toBeNull();
+      expect(state.router.current?.name).toBe("signIn");
+    });
+    const state = app.getState();
+    expect(selectNoteIds(state)).toEqual([]);
+    expect(
+      notesApi.endpoints.listNotes.select(undefined)(state).isUninitialized,
+    ).toBe(true);
+    expect(state.session.csrfToken).toBeNull();
+    expect(noteFormTarget.selectors.value("title")(state)).toBe("");
+    expect(state.noteSave).toEqual({ status: "idle" });
   });
 });

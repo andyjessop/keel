@@ -11,7 +11,12 @@ import { router } from "../../../router.ts";
 import { SignOutButton, SignOutError } from "../../session/public.ts";
 import {
   archiveErrorDismissed,
+  loadMoreErrorDismissed,
+  loadMoreNotes,
   selectArchiveError,
+  selectHasMoreNotes,
+  selectIsLoadingMore,
+  selectLoadMoreError,
   selectNoteIds,
 } from "../redux/catalogue.ts";
 import { NoteRow } from "./note-row.tsx";
@@ -58,6 +63,48 @@ const ArchiveError: FC = () => {
   );
 };
 
+const LoadMoreError: FC = () => {
+  const dispatch = useAppDispatch();
+  const error = useAppSelector(selectLoadMoreError);
+  if (error === null) {
+    return null;
+  }
+  return (
+    <Alert
+      tone="danger"
+      role="alert"
+      action={
+        <Button
+          variant="ghost"
+          onClick={() => dispatch(loadMoreErrorDismissed())}
+        >
+          Dismiss
+        </Button>
+      }
+    >
+      {error}
+    </Alert>
+  );
+};
+
+const LoadMore: FC = () => {
+  const dispatch = useAppDispatch();
+  const hasMore = useAppSelector(selectHasMoreNotes);
+  const loading = useAppSelector(selectIsLoadingMore);
+  if (!hasMore) {
+    return null;
+  }
+  return (
+    <Button
+      variant="outline"
+      loading={loading}
+      onClick={() => void dispatch(loadMoreNotes())}
+    >
+      Load more notes
+    </Button>
+  );
+};
+
 export const NoteList: FC = () => {
   const ids = useAppSelector(selectNoteIds);
   return (
@@ -72,6 +119,7 @@ export const NoteList: FC = () => {
       </Stack>
       <SignOutError />
       <ArchiveError />
+      <LoadMoreError />
       {ids.length === 0 ? (
         <Empty
           title="No notes yet"
@@ -93,6 +141,7 @@ export const NoteList: FC = () => {
           </tbody>
         </Table>
       )}
+      <LoadMore />
     </Stack>
   );
 };

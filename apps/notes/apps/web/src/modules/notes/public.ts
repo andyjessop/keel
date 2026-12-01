@@ -1,1 +1,1 @@
-export { noteExists, notesLoaded } from "./requirements.ts";
+export { noteLoaded, notesLoaded } from "./requirements.ts";

@@ -6,14 +6,16 @@ import { Typography } from "@keel/ds/typography";
 import type { FC } from "react";
 
 import { useAppDispatch, useAppSelector } from "../../hooks.ts";
+import { router } from "../../router.ts";
 import {
   selectSigningOut,
   selectSignOutError,
   signInForm,
   signInFormTarget,
   signOut,
+  signUpForm,
+  signUpFormTarget,
 } from "./redux.ts";
-import "./session.css";
 
 const EmailField: FC = () => {
   const dispatch = useAppDispatch();
@@ -75,9 +77,123 @@ const SubmitError: FC = () => {
   ) : null;
 };
 
+const NameField: FC = () => {
+  const dispatch = useAppDispatch();
+  const value = useAppSelector(signUpFormTarget.selectors.value("name"));
+  const error = useAppSelector(signUpFormTarget.selectors.error("name"));
+  const touched = useAppSelector(signUpFormTarget.selectors.touched("name"));
+  return (
+    <TextField
+      label="Name"
+      name="name"
+      autoComplete="name"
+      value={value}
+      error={touched && error ? <span role="alert">{error}</span> : undefined}
+      onChange={(event) =>
+        dispatch(
+          signUpForm.actions.fieldChanged("name", event.currentTarget.value),
+        )
+      }
+      onBlur={() => dispatch(signUpForm.actions.fieldBlurred("name"))}
+    />
+  );
+};
+
+const SignUpEmailField: FC = () => {
+  const dispatch = useAppDispatch();
+  const value = useAppSelector(signUpFormTarget.selectors.value("email"));
+  const error = useAppSelector(signUpFormTarget.selectors.error("email"));
+  const touched = useAppSelector(signUpFormTarget.selectors.touched("email"));
+  return (
+    <TextField
+      label="Email"
+      name="email"
+      type="email"
+      autoComplete="username"
+      value={value}
+      error={touched && error ? <span role="alert">{error}</span> : undefined}
+      onChange={(event) =>
+        dispatch(
+          signUpForm.actions.fieldChanged("email", event.currentTarget.value),
+        )
+      }
+      onBlur={() => dispatch(signUpForm.actions.fieldBlurred("email"))}
+    />
+  );
+};
+
+const NewPasswordField: FC = () => {
+  const dispatch = useAppDispatch();
+  const value = useAppSelector(signUpFormTarget.selectors.value("password"));
+  const error = useAppSelector(signUpFormTarget.selectors.error("password"));
+  const touched = useAppSelector(
+    signUpFormTarget.selectors.touched("password"),
+  );
+  return (
+    <TextField
+      label="Password"
+      name="password"
+      type="password"
+      autoComplete="new-password"
+      value={value}
+      error={touched && error ? <span role="alert">{error}</span> : undefined}
+      onChange={(event) =>
+        dispatch(
+          signUpForm.actions.fieldChanged(
+            "password",
+            event.currentTarget.value,
+          ),
+        )
+      }
+      onBlur={() => dispatch(signUpForm.actions.fieldBlurred("password"))}
+    />
+  );
+};
+
+const SignUpError: FC = () => {
+  const error = useAppSelector(signUpFormTarget.selectors.submitError);
+  return error ? (
+    <Alert tone="danger" role="alert">
+      {error}
+    </Alert>
+  ) : null;
+};
+
+export const SignUpPage: FC = () => {
+  const dispatch = useAppDispatch();
+  const canSubmit = useAppSelector(signUpFormTarget.selectors.canSubmit);
+  const submitting = useAppSelector(signUpFormTarget.selectors.isSubmitting);
+  return (
+    <Stack className="session-sign-in">
+      <Typography as="h1" variant="heading">
+        Create an account
+      </Typography>
+      <form
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          dispatch(signUpForm.actions.submit());
+        }}
+      >
+        <Stack className="session-fields">
+          <NameField />
+          <SignUpEmailField />
+          <NewPasswordField />
+          <SignUpError />
+          <Button type="submit" loading={submitting} disabled={!canSubmit}>
+            Create account
+          </Button>
+        </Stack>
+      </form>
+      <a href={router.href("signIn")}>Already have an account? Sign in</a>
+    </Stack>
+  );
+};
+
 export const SignInPage: FC = () => {
   const dispatch = useAppDispatch();
   const canSubmit = useAppSelector(signInFormTarget.selectors.canSubmit);
+  const submitting = useAppSelector(signInFormTarget.selectors.isSubmitting);
   return (
     <Stack className="session-sign-in">
       <Typography as="h1" variant="heading">
@@ -94,11 +210,12 @@ export const SignInPage: FC = () => {
           <EmailField />
           <PasswordField />
           <SubmitError />
-          <Button type="submit" disabled={!canSubmit}>
+          <Button type="submit" loading={submitting} disabled={!canSubmit}>
             Sign in
           </Button>
         </Stack>
       </form>
+      <a href={router.href("signUp")}>Create an account</a>
     </Stack>
   );
 };

@@ -1,15 +1,21 @@
 import type { ReduxRecorder } from "@keel/devtools";
-import { createLiveClient, type LiveClient } from "@keel/live/client";
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
 
 import { api } from "./api.ts";
 import { notesUiReducer } from "./modules/notes/redux/catalogue.ts";
-import { noteForm, noteFormTarget } from "./modules/notes/redux/editor.ts";
+import {
+  createNotesMiddleware,
+  noteForm,
+  noteFormTarget,
+  noteSaveReducer,
+} from "./modules/notes/redux/editor.ts";
 import {
   createSessionMiddleware,
   sessionReducer,
   signInForm,
   signInFormTarget,
+  signUpForm,
+  signUpFormTarget,
 } from "./modules/session/redux.ts";
 import { recorder } from "./recorder.ts";
 import { resolver } from "./requirements.ts";
@@ -19,7 +25,6 @@ export interface AppStoreOptions {
   router?: AppRouter;
   origin?: string;
   fetch?: typeof globalThis.fetch;
-  live?: LiveClient;
   /** The test harness passes a recorder per test; the app uses its own otherwise. */
   recorder?: ReduxRecorder;
 }
@@ -31,8 +36,10 @@ export function createRootReducer(instance: AppRouter) {
     [api.reducerPath]: api.reducer,
     session: sessionReducer,
     signInForm: signInForm.reducer,
+    signUpForm: signUpForm.reducer,
     notesUi: notesUiReducer,
     noteForm: noteForm.reducer,
+    noteSave: noteSaveReducer,
   });
 }
 
@@ -41,10 +48,9 @@ export type AppRootState = ReturnType<ReturnType<typeof createRootReducer>>;
 export function createAppStore(options: AppStoreOptions = {}) {
   const instance = options.router ?? router;
   const extra = {
-    // No fallback: tests pass the origin, and the browser has a window.
+    // No fallback: tests and scripts pass the origin, and the browser has a window.
     origin: options.origin ?? window.location.origin,
     fetch: options.fetch ?? globalThis.fetch.bind(globalThis),
-    live: options.live ?? createLiveClient(globalThis.WebSocket),
   };
   return configureStore({
     reducer: createRootReducer(instance),
@@ -54,7 +60,9 @@ export function createAppStore(options: AppStoreOptions = {}) {
         instance.middleware,
         resolver.middleware,
         signInFormTarget.middleware,
+        signUpFormTarget.middleware,
         noteFormTarget.middleware,
+        createNotesMiddleware(),
         createSessionMiddleware(),
       ),
     enhancers: (getDefault) =>

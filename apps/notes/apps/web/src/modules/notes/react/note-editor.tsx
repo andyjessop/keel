@@ -8,18 +8,25 @@ import { Typography } from "@keel/ds/typography";
 import type { FC } from "react";
 
 import { useAppDispatch, useAppSelector } from "../../../hooks.ts";
-import { noteForm, noteFormTarget } from "../redux/editor.ts";
+import {
+  noteForm,
+  noteFormTarget,
+  selectCanRetrySave,
+  selectIsSaving,
+} from "../redux/editor.ts";
 
 const TitleField: FC = () => {
   const dispatch = useAppDispatch();
   const value = useAppSelector(noteFormTarget.selectors.value("title"));
   const error = useAppSelector(noteFormTarget.selectors.error("title"));
   const touched = useAppSelector(noteFormTarget.selectors.touched("title"));
+  const readOnly = useAppSelector(noteFormTarget.selectors.readOnly);
   return (
     <TextField
       label="Title"
       name="title"
       value={value}
+      readOnly={readOnly}
       error={touched && error ? <span role="alert">{error}</span> : undefined}
       onChange={(event) =>
         dispatch(
@@ -34,13 +41,19 @@ const TitleField: FC = () => {
 const BodyField: FC = () => {
   const dispatch = useAppDispatch();
   const value = useAppSelector(noteFormTarget.selectors.value("body"));
+  const error = useAppSelector(noteFormTarget.selectors.error("body"));
+  const readOnly = useAppSelector(noteFormTarget.selectors.readOnly);
   return (
-    <Field label="Note">
+    <Field
+      label="Note"
+      error={error ? <span role="alert">{error}</span> : undefined}
+    >
       {(field) => (
         <Textarea
           {...field}
           name="body"
           value={value}
+          readOnly={readOnly}
           onChange={(event) =>
             dispatch(
               noteForm.actions.fieldChanged("body", event.currentTarget.value),
@@ -52,10 +65,30 @@ const BodyField: FC = () => {
   );
 };
 
+/**
+ * What went wrong with the save, beside the draft, which is kept. When the
+ * outcome is unknown the alert also offers "Retry save", which sends the same
+ * save again under the same identity.
+ */
 const SubmitError: FC = () => {
+  const dispatch = useAppDispatch();
   const error = useAppSelector(noteFormTarget.selectors.submitError);
+  const canRetry = useAppSelector(selectCanRetrySave);
   return error ? (
-    <Alert tone="danger" role="alert">
+    <Alert
+      tone="danger"
+      role="alert"
+      action={
+        canRetry ? (
+          <Button
+            variant="ghost"
+            onClick={() => dispatch(noteForm.actions.submit())}
+          >
+            Retry save
+          </Button>
+        ) : undefined
+      }
+    >
       {error}
     </Alert>
   ) : null;
@@ -64,6 +97,7 @@ const SubmitError: FC = () => {
 export const NoteEditor: FC = () => {
   const dispatch = useAppDispatch();
   const canSubmit = useAppSelector(noteFormTarget.selectors.canSubmit);
+  const saving = useAppSelector(selectIsSaving);
   return (
     <form
       className="notes-page"
@@ -80,7 +114,7 @@ export const NoteEditor: FC = () => {
         <TitleField />
         <BodyField />
         <SubmitError />
-        <Button type="submit" disabled={!canSubmit}>
+        <Button type="submit" loading={saving} disabled={!canSubmit}>
           Save
         </Button>
       </Stack>

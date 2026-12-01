@@ -6,12 +6,13 @@ import {
   NoteDetailPage,
   NotesPage,
 } from "./modules/notes/react.tsx";
-import { SignInPage } from "./modules/session/react.tsx";
+import { SignInPage, SignUpPage } from "./modules/session/react.tsx";
 import { NotFoundPage } from "./not-found.tsx";
 import type { AppRoutes } from "./router.ts";
 
 export const pages = {
   signIn: SignInPage,
+  signUp: SignUpPage,
   notes: NotesPage,
   "notes.detail": NoteDetailPage,
   newNote: NewNotePage,

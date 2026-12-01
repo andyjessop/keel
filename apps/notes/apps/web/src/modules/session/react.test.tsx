@@ -4,7 +4,7 @@ import { Provider } from "react-redux";
 import { afterEach, expect, it } from "vitest";
 
 import { createUnitStore } from "../../test/unit-store.ts";
-import { SignInPage } from "./react.tsx";
+import { SignInPage, SignUpPage } from "./react.tsx";
 
 afterEach(cleanup);
 
@@ -58,5 +58,51 @@ it("announces a rejected sign-in", () => {
   );
   expect(screen.getByRole("alert").textContent).toContain(
     "Check your details.",
+  );
+});
+
+it("labels the sign-up fields, and links between signing in and creating an account", () => {
+  render(
+    <Provider store={createUnitStore()}>
+      <SignUpPage />
+    </Provider>,
+  );
+  expect(screen.getByLabelText("Name").getAttribute("name")).toBe("name");
+  expect(screen.getByLabelText("Email").getAttribute("name")).toBe("email");
+  expect(screen.getByLabelText("Password").getAttribute("autocomplete")).toBe(
+    "new-password",
+  );
+  expect(
+    screen.getByRole("button", { name: "Create account" }).getAttribute("type"),
+  ).toBe("submit");
+  expect(
+    screen.getByRole("link", { name: /Sign in/ }).getAttribute("href"),
+  ).toBe("/sign-in");
+  cleanup();
+  render(
+    <Provider store={createUnitStore()}>
+      <SignInPage />
+    </Provider>,
+  );
+  expect(
+    screen
+      .getByRole("link", { name: "Create an account" })
+      .getAttribute("href"),
+  ).toBe("/sign-up");
+});
+
+it("announces a refused sign-up", () => {
+  const base = createUnitStore().getState().signUpForm;
+  render(
+    <Provider
+      store={createUnitStore({
+        signUpForm: { ...base, submitError: "That email is taken." },
+      })}
+    >
+      <SignUpPage />
+    </Provider>,
+  );
+  expect(screen.getByRole("alert").textContent).toContain(
+    "That email is taken.",
   );
 });

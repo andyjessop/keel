@@ -1,5 +1,4 @@
 import { describe, expect, it, onTestFinished } from "vitest";
-
 import { selectRouteResolution } from "../../requirements.ts";
 import { notes, problem, session } from "../../test/fixtures.ts";
 import { createAppTestHarness } from "../../test/harness.ts";
@@ -8,6 +7,8 @@ import {
   signInForm,
   signInFormTarget,
   signOut,
+  signUpForm,
+  signUpFormTarget,
 } from "./redux.ts";
 
 function harness() {
@@ -19,7 +20,14 @@ function harness() {
 describe("signing in", () => {
   it("sends a signed-out user to sign in, remembering where they were going", async () => {
     const app = harness();
-    app.http.get("/api/session").reply(...problem(401, "UNAUTHENTICATED", ""));
+    app.http
+      .get("/api/session")
+      .reply(...problem(401, "unauthenticated", "Sign in to continue."));
+    // The list starts loading at the same moment as the session check, and is refused too.
+    app.http
+      .get("/api/notes")
+      .optionally()
+      .reply(...problem(401, "unauthenticated", "Sign in to continue."));
 
     await app.navigate("notes", { query: { sort: "title" } });
 
@@ -46,7 +54,14 @@ describe("signing in", () => {
 
   it("signs in and returns to where the user was going", async () => {
     const app = harness();
-    app.http.get("/api/session").reply(...problem(401, "UNAUTHENTICATED", ""));
+    app.http
+      .get("/api/session")
+      .reply(...problem(401, "unauthenticated", "Sign in to continue."));
+    // The list starts loading at the same moment as the session check, and is refused too.
+    app.http
+      .get("/api/notes")
+      .optionally()
+      .reply(...problem(401, "unauthenticated", "Sign in to continue."));
     await app.navigate("notes");
     await app.expectState((state) =>
       expect(state.router.current?.name).toBe("signIn"),
@@ -56,7 +71,7 @@ describe("signing in", () => {
       .post("/api/session", { email: "ada@example.com", password: "pw" })
       .reply(200, session);
     app.http.get("/api/session").reply(200, session);
-    app.live.push("/v1/live/notes", notes);
+    app.http.get("/api/notes").reply(200, notes);
     app.dispatch(signInForm.actions.fieldChanged("email", "ada@example.com"));
     app.dispatch(signInForm.actions.fieldChanged("password", "pw"));
     app.dispatch(signInForm.actions.submit());
@@ -91,7 +106,7 @@ describe("signing in", () => {
 
     app.http
       .post("/api/session")
-      .reply(...problem(500, "INTERNAL", "INTERNAL"));
+      .reply(...problem(500, "internal_error", "INTERNAL"));
     app.dispatch(signInForm.actions.submit());
     await app.expectState((state) => {
       expect(signInFormTarget.selectors.submitError(state)).toBe(
@@ -101,11 +116,88 @@ describe("signing in", () => {
   });
 });
 
+describe("creating an account", () => {
+  it("asks for a name, an email address and a password of at least eight characters", async () => {
+    const app = harness();
+    await app.navigate("signUp");
+
+    app.dispatch(signUpForm.actions.fieldChanged("password", "short"));
+    app.dispatch(signUpForm.actions.submit());
+
+    await app.expectState((state) => {
+      expect(signUpFormTarget.selectors.error("name")(state)).toBe(
+        "Enter your name.",
+      );
+      expect(signUpFormTarget.selectors.error("email")(state)).toBe(
+        "Enter your email address.",
+      );
+      expect(signUpFormTarget.selectors.error("password")(state)).toBe(
+        "Use at least 8 characters.",
+      );
+    });
+  });
+
+  it("creates the account, starts the session and opens the notes", async () => {
+    const app = harness();
+    await app.navigate("signUp");
+    app.dispatch(signUpForm.actions.fieldChanged("name", "Grace"));
+    app.dispatch(signUpForm.actions.fieldChanged("email", "grace@example.com"));
+    app.dispatch(signUpForm.actions.fieldChanged("password", "correct-horse"));
+
+    app.http
+      .post("/api/session/sign-up", {
+        name: "Grace",
+        email: "grace@example.com",
+        password: "correct-horse",
+      })
+      .reply(201, { user: { id: "u2", name: "Grace" }, csrfToken: "csrf-2" });
+    app.http
+      .get("/api/session")
+      .reply(200, { user: { id: "u2", name: "Grace" }, csrfToken: "csrf-2" });
+    app.http.get("/api/notes").reply(200, { items: [], nextCursor: null });
+    app.dispatch(signUpForm.actions.submit());
+
+    await app.expectState((state) => {
+      expect(state.router.current?.name).toBe("notes");
+      expect(selectRouteResolution(state)).toEqual({ status: "ready" });
+      expect(state.session.csrfToken).toBe("csrf-2");
+    });
+  });
+
+  it("says so when the email already has an account, and keeps what was typed", async () => {
+    const app = harness();
+    await app.navigate("signUp");
+    app.dispatch(signUpForm.actions.fieldChanged("name", "Grace"));
+    app.dispatch(signUpForm.actions.fieldChanged("email", "ada@example.com"));
+    app.dispatch(signUpForm.actions.fieldChanged("password", "correct-horse"));
+
+    app.http
+      .post("/api/session/sign-up")
+      .reply(
+        ...problem(
+          409,
+          "email_taken",
+          "An account with that email already exists.",
+        ),
+      );
+    app.dispatch(signUpForm.actions.submit());
+
+    await app.expectState((state) => {
+      expect(signUpFormTarget.selectors.submitError(state)).toBe(
+        "An account with that email already exists.",
+      );
+    });
+    expect(signUpFormTarget.selectors.value("email")(app.getState())).toBe(
+      "ada@example.com",
+    );
+  });
+});
+
 describe("signing out", () => {
   async function signedInOnNotes() {
     const app = harness();
     app.http.get("/api/session").reply(200, session);
-    app.live.push("/v1/live/notes", notes);
+    app.http.get("/api/notes").reply(200, notes);
     await app.navigate("notes");
     await app.expectState((state) =>
       expect(selectRouteResolution(state)).toEqual({ status: "ready" }),
@@ -135,7 +227,7 @@ describe("signing out", () => {
     const app = await signedInOnNotes();
     app.http
       .delete("/api/session")
-      .reply(...problem(500, "INTERNAL", "INTERNAL"));
+      .reply(...problem(500, "internal_error", "INTERNAL"));
 
     app.dispatch(signOut());
 

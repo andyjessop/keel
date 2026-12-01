@@ -12,6 +12,7 @@ export const routes = {
     title: "Sign in",
     query: { returnTo: q.optional(q.string) },
   }),
+  signUp: route("/sign-up", { title: "Create an account" }),
   notes: route("/notes", {
     title: "Notes",
     query: { sort: q.default(q.enum("updated", "title"), "updated") },

@@ -11,12 +11,19 @@ afterEach(cleanup);
 
 function storeWithNote(archiving: boolean) {
   const store = createUnitStore(
-    archiving ? { notesUi: { archive: { status: "running", id: "n1" } } } : {},
+    archiving
+      ? {
+          notesUi: {
+            loadMore: { status: "idle" },
+            archive: { status: "running", id: "n1" },
+          },
+        }
+      : {},
   );
   store.dispatch(
     notesApi.util.upsertQueryEntries([
       {
-        endpointName: "liveNotes",
+        endpointName: "listNotes",
         arg: undefined,
         value: {
           ids: ["n1"],
@@ -24,10 +31,12 @@ function storeWithNote(archiving: boolean) {
             n1: {
               id: "n1",
               title: "Apples",
-              body: "",
-              updatedAt: "2026-11-01T10:00:00Z",
+              archived: false,
+              updatedAt: "2026-11-01T10:00:00.000Z",
+              revision: 1,
             },
           },
+          nextCursor: null,
         },
       },
     ]),

@@ -13,6 +13,7 @@ it("announces a failed archive as an alert with a dismiss action", () => {
     <Provider
       store={createUnitStore({
         notesUi: {
+          loadMore: { status: "idle" },
           archive: {
             status: "failed",
             id: "n1",
