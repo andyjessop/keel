@@ -157,7 +157,15 @@ const hasAttr = (id, name) => page().evaluate(([i, n]) => document.getElementByI
 const inputValue = (id = "f") => page().evaluate((i) => document.getElementById(i).value, id);
 
 /** Start an activation the way a user would and return the file chooser Playwright intercepts. */
+const intercepting = new WeakSet();
 async function choose(how = "pointer", id = "t") {
+  // Keep one filechooser listener on the page for its whole life. Playwright switches chooser interception off when
+  // the last listener goes and back on asynchronously, and in Firefox a click in that gap opened an unintercepted
+  // chooser, so a second choose in one case intermittently saw no event.
+  if (!intercepting.has(page())) {
+    page().on("filechooser", () => undefined);
+    intercepting.add(page());
+  }
   const pending = page().waitForEvent("filechooser");
   if (how === "pointer") {
     await pointerPress(page(), page().locator(`#${id}`));
