@@ -143,3 +143,8 @@ Evidence gaps (not tested or not verified):
 - **Swatch picker with a colour it does not list.** The case does not assert which item, if any, the swatch picker selects when the picker's colour is not one of its items.
 - **Not run:** the package export entries, the shared `check:registration` and `check:suite` gates, the React adapter, and `npm run check`. These belong to the orchestrator.
 - **Verification level:** local browser integration, real custom elements, three engines, one run each. Not a deployed end-to-end run.
+
+## Orchestrator review (revision 1)
+
+- Accepted: D-4 (children found by tag and nearest picker root, including `ui-color-swatch`, SD-5), D-5 (one picker-level `ui-value-request`; a child's request stops at the picker), D-11 with SD-8 (a child attached before the picker reached it is detached, written and reinserted, which loses focus; in tree order the picker normally attaches first and children start controlled), D-12.
+- Gaps: pointer input through the picker (each child's own spec proves its pointer path), focus during D-11, options set before definition, the field's incomplete-text policy.

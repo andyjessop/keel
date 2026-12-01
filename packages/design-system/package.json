@@ -583,6 +583,16 @@
       "types": "./src/elements/tag-group.ts",
       "@workspace/source": "./src/elements/tag-group.ts",
       "default": "./src/elements/tag-group.ts"
+    },
+    "./behaviours/color-picker": {
+      "types": "./src/behaviours/color-picker/index.ts",
+      "@workspace/source": "./src/behaviours/color-picker/index.ts",
+      "default": "./src/behaviours/color-picker/index.ts"
+    },
+    "./elements/color-picker": {
+      "types": "./src/elements/color-picker.ts",
+      "@workspace/source": "./src/elements/color-picker.ts",
+      "default": "./src/elements/color-picker.ts"
     }
   },
   "files": [

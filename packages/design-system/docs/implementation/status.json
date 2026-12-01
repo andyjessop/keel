@@ -192,7 +192,7 @@
       "phase": "verified"
     },
     "color-picker": {
-      "state": "running",
+      "state": "integrated",
       "taskId": null,
       "attemptId": "color-picker-1",
       "contractSha256": null,
@@ -206,7 +206,7 @@
         "color-wheel"
       ],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "bf18702",
       "integrationCommit": null,
       "evidence": []
     },
