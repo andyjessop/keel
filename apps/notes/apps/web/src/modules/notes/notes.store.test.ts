@@ -19,13 +19,17 @@ import {
   archiveNote,
   loadMoreNotes,
   notesApi,
+  reloadNotes,
   selectArchiveError,
   selectHasMoreNotes,
   selectLoadMoreError,
   selectNoteIds,
+  selectNotesLoadError,
+  selectNotesStatus,
   selectNoteTitle,
   selectOpenNoteBody,
   selectOpenNoteTitle,
+  selectUncertainArchiveId,
 } from "./redux/catalogue.ts";
 import {
   noteForm,
@@ -85,7 +89,7 @@ describe("the notes list", () => {
     app.http.get("/api/notes").reply(200, page([apples], "cursor-1"));
     await app.navigate("notes");
     await app.expectState((state) =>
-      expect(selectRouteResolution(state)).toEqual(ready),
+      expect(selectHasMoreNotes(state)).toBe(true),
     );
 
     app.http
@@ -101,26 +105,24 @@ describe("the notes list", () => {
     expect(selectHasMoreNotes(app.getState())).toBe(true);
   });
 
-  it("fails, rather than showing an empty list, when the list can't be reached, and loads it on retry", async () => {
+  it("says the list failed, rather than showing it empty, and loads it again on request", async () => {
     const app = signedIn();
     app.http.get("/api/notes").replyWithError("socket hang up");
     await app.navigate("notes");
     await app.expectState((state) => {
-      expect(selectRouteResolution(state)).toEqual({
-        status: "failed",
-        reason: "error",
-        message: "The notes could not be loaded.",
-      });
+      expect(selectNotesStatus(state)).toBe("failed");
+      expect(selectNotesLoadError(state)).toBe(
+        "The notes could not be loaded.",
+      );
     });
+    // The route itself doesn't wait for the list.
+    expect(selectRouteResolution(app.getState())).toEqual(ready);
 
-    app.http.get("/api/session").reply(200, session);
     app.http.get("/api/notes").reply(200, notes);
-    app.dispatch(api.util.resetApiState());
+    await app.dispatch(reloadNotes());
 
-    await app.expectState((state) => {
-      expect(selectRouteResolution(state)).toEqual(ready);
-      expect(selectNoteIds(state)).toEqual(["n2", "n1"]);
-    });
+    expect(selectNotesStatus(app.getState())).toBe("ready");
+    expect(selectNoteIds(app.getState())).toEqual(["n2", "n1"]);
   });
 });
 
@@ -163,6 +165,44 @@ describe("a note's page", () => {
       expect(selectRouteResolution(state)).toEqual(ready);
       expect(selectOpenNoteTitle(state, "n77")).toBe("Far away");
     });
+  });
+
+  it("opens a note from its URL while the list can't be loaded", async () => {
+    const app = signedIn();
+    app.http.get("/api/notes").reply(...problem(503, "unavailable", ""));
+    app.http.get("/api/notes/n1").reply(200, snapshotOf(apples, "Still here."));
+
+    await app.navigate("notes.detail", { params: { noteId: "n1" } });
+
+    await app.expectState((state) => {
+      expect(selectRouteResolution(state)).toEqual(ready);
+      expect(selectOpenNoteBody(state, "n1")).toBe("Still here.");
+      expect(selectNotesStatus(state)).toBe("failed");
+    });
+  });
+
+  it("opens a note without waiting for the list to answer", async () => {
+    const app = signedIn();
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    app.http.get("/api/notes").reply(async () => {
+      await held;
+      return [200, notes];
+    });
+    app.http.get("/api/notes/n1").reply(200, snapshotOf(apples, "Quick."));
+
+    await app.navigate("notes.detail", { params: { noteId: "n1" } });
+
+    await app.expectState((state) => {
+      expect(selectRouteResolution(state)).toEqual(ready);
+      expect(selectNotesStatus(state)).toBe("loading");
+    });
+    release();
+    await app.expectState((state) =>
+      expect(selectNotesStatus(state)).toBe("ready"),
+    );
   });
 
   it("shows not found when the server answers 404, whether the note is missing or not yours", async () => {
@@ -213,10 +253,26 @@ describe("archiving a note", () => {
     const app = signedIn();
     app.http.get("/api/notes").reply(200, notes);
     await app.navigate("notes");
-    await app.expectState((state) =>
-      expect(selectRouteResolution(state)).toEqual(ready),
-    );
+    await app.expectState((state) => {
+      expect(selectRouteResolution(state)).toEqual(ready);
+      expect(selectNotesStatus(state)).toBe("ready");
+    });
     return app;
+  }
+
+  /** A reply that records the idempotency key and request body it arrived with. */
+  function record(
+    seen: Array<{ key: string; body: unknown }>,
+    reply: () => Promise<[number, object]>,
+  ) {
+    return function (
+      this: { req: { headers: Record<string, string> } },
+      _path: string,
+      body: unknown,
+    ) {
+      seen.push({ key: this.req.headers["idempotency-key"] ?? "", body });
+      return reply();
+    };
   }
 
   it("sends the revision the list showed, with the CSRF token and an idempotency key, then drops the note", async () => {
@@ -256,11 +312,149 @@ describe("archiving a note", () => {
 
     app.http
       .post("/api/notes/n1/archive")
-      .reply(...problem(500, "internal_error", "INTERNAL"));
+      .reply(...problem(403, "csrf_invalid", "INTERNAL"));
     await app.dispatch(archiveNote("n1"));
     expect(selectArchiveError(app.getState())).toBe(
       "The note could not be archived.",
     );
+    expect(selectUncertainArchiveId(app.getState())).toBeNull();
+  });
+
+  it("keeps its identity when the reply is lost, and a retry resends the same key and revision and gets the original receipt", async () => {
+    const app = await onList();
+    const seen: Array<{ key: string; body: unknown }> = [];
+    app.http
+      .post("/api/notes/n1/archive")
+      .reply(record(seen, () => Promise.reject(new Error("socket hang up"))));
+
+    await app.dispatch(archiveNote("n1"));
+
+    expect(selectUncertainArchiveId(app.getState())).toBe("n1");
+    expect(selectArchiveError(app.getState())).toBe(
+      "We couldn't confirm that the note was archived. Retry archive to finish it without a conflict.",
+    );
+    // Nothing was dropped from the list: the note may not be archived.
+    expect(selectNoteIds(app.getState())).toEqual(["n2", "n1"]);
+
+    app.http
+      .post("/api/notes/n1/archive")
+      .reply(record(seen, async () => [200, receiptOf(2)]));
+    await app.dispatch(archiveNote("n1"));
+
+    expect(seen).toHaveLength(2);
+    expect(seen[0]?.key).toMatch(/^[0-9a-f-]{36}$/);
+    expect(seen[1]?.key).toBe(seen[0]?.key);
+    expect(seen[0]?.body).toEqual({ expectedRevision: 1 });
+    expect(seen[1]?.body).toEqual({ expectedRevision: 1 });
+    expect(app.getState().notesUi.archive).toEqual({ status: "idle" });
+    expect(selectNoteIds(app.getState())).toEqual(["n2"]);
+  });
+
+  it("treats a 5xx as uncertain too, and keeps the original revision even if the list has moved on", async () => {
+    const app = await onList();
+    const seen: Array<{ key: string; body: unknown }> = [];
+    app.http
+      .post("/api/notes/n1/archive")
+      .reply(
+        record(seen, async () => [
+          500,
+          problem(
+            500,
+            "internal_error",
+            "The server could not complete the request.",
+          )[1],
+        ]),
+      );
+    await app.dispatch(archiveNote("n1"));
+    expect(selectUncertainArchiveId(app.getState())).toBe("n1");
+
+    // The list now shows a newer revision, as if the archive had been applied and the list refreshed.
+    app.dispatch(
+      notesApi.util.updateQueryData("listNotes", undefined, (list) => {
+        const item = list.byId.n1;
+        if (item) {
+          item.revision = 2;
+        }
+      }),
+    );
+    app.http
+      .post("/api/notes/n1/archive")
+      .reply(record(seen, async () => [200, receiptOf(2)]));
+    await app.dispatch(archiveNote("n1"));
+
+    expect(seen[1]?.key).toBe(seen[0]?.key);
+    expect(seen[1]?.body).toEqual({ expectedRevision: 1 });
+  });
+
+  it("starts a new intent with a new key after a definite refusal", async () => {
+    const app = await onList();
+    const seen: Array<{ key: string; body: unknown }> = [];
+    app.http
+      .post("/api/notes/n1/archive")
+      .reply(
+        record(seen, async () => [
+          409,
+          problem(
+            409,
+            "revision_conflict",
+            "The note has changed since you loaded it. Reload it and try again.",
+          )[1],
+        ]),
+      );
+    await app.dispatch(archiveNote("n1"));
+    expect(app.getState().notesUi.archive.status).toBe("failed");
+    expect(selectUncertainArchiveId(app.getState())).toBeNull();
+
+    app.http
+      .post("/api/notes/n1/archive")
+      .reply(record(seen, async () => [200, receiptOf(2)]));
+    await app.dispatch(archiveNote("n1"));
+
+    expect(seen).toHaveLength(2);
+    expect(seen[1]?.key).not.toBe(seen[0]?.key);
+  });
+
+  it("starts a new intent when a different note is archived after an uncertain one", async () => {
+    const app = await onList();
+    const seen: Array<{ key: string; body: unknown }> = [];
+    app.http
+      .post("/api/notes/n1/archive")
+      .reply(record(seen, () => Promise.reject(new Error("socket hang up"))));
+    await app.dispatch(archiveNote("n1"));
+    app.http
+      .post("/api/notes/n2/archive")
+      .reply(record(seen, async () => [200, receiptOf(4)]));
+
+    await app.dispatch(archiveNote("n2"));
+
+    expect(seen[1]?.key).not.toBe(seen[0]?.key);
+    expect(seen[1]?.body).toEqual({ expectedRevision: 3 });
+  });
+
+  it("ignores a second click while the archive is out", async () => {
+    const app = await onList();
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const seen: Array<{ key: string; body: unknown }> = [];
+    app.http.post("/api/notes/n1/archive").reply(
+      record(seen, async () => {
+        await held;
+        return [200, receiptOf(2)];
+      }),
+    );
+
+    const first = app.dispatch(archiveNote("n1"));
+    app.dispatch(archiveNote("n1"));
+    app.dispatch(archiveNote("n1"));
+    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(seen).toHaveLength(1);
+
+    release();
+    await first;
+    expect(app.getState().notesUi.archive).toEqual({ status: "idle" });
   });
 });
 

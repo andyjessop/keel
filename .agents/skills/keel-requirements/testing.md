@@ -42,7 +42,7 @@ it("treats a network failure as a load failure, never as not found", async () =>
 });
 ```
 
-Assert the message a user would see, not a code. Test the K-09 cases that apply: a thing beyond the first page of a paged list still opens, a 404 is `not-found`, and a lost reply is not.
+Assert the message a user would see, not a code. Test the K-09 cases that apply: a thing beyond the first page of a paged list still opens, it still opens when the list request fails or is slow, a 404 is `not-found`, and a lost reply is not.
 
 ## Redirect
 

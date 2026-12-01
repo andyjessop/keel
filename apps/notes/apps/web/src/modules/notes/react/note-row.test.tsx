@@ -15,7 +15,12 @@ function storeWithNote(archiving: boolean) {
       ? {
           notesUi: {
             loadMore: { status: "idle" },
-            archive: { status: "running", id: "n1" },
+            archive: {
+              status: "running",
+              id: "n1",
+              commandId: "6a1f4a66-7f6c-4a0e-9d57-0f6c2f5b1a01",
+              expectedRevision: 1,
+            },
           },
         }
       : {},

@@ -11,7 +11,7 @@ import { noteLoaded, notesLoaded } from "./modules/notes/public.ts";
 import { signedIn } from "./modules/session/public.ts";
 
 export const requirements = defineRequirements<AppRoutes, AppRootState>({
-  notes: [signedIn, notesLoaded],
+  notes: [signedIn, notesLoaded], // notesLoaded is a prefetch: it never holds a route back
   "notes.detail": [noteLoaded], // runs after signedIn and notesLoaded, inherited from "notes"
   newNote: [signedIn],
 });
@@ -63,9 +63,11 @@ K-09: a complete authoritative list can settle existence, and nothing else can. 
 - **There is a complete list:** use `exists` against it, and `prefetch` the detail if the page needs more than the list has.
 - **The list is partial, or there is none:** use `query` on the detail endpoint, which asks the server whether this person can read it. Its 404 becomes `not-found` (the server doesn't say whether the thing is missing or belongs to someone else, and the app must not guess). Any other failure, including no reply at all, becomes a load failure with reason `error` or `unavailable`, and the failed panel offers "Try again" (`rendering.md`).
 
-The notes example does the second, in `keel:apps/notes/apps/web/src/modules/notes/requirements.ts`:
+The notes example does the second, in `keel:apps/notes/apps/web/src/modules/notes/requirements.ts`. Its list is a `prefetch`, because a child route inherits its parent's requirements and a note's page must not wait on, or fail with, the list. The list page draws its own loading and failure from `selectNotesStatus` (with a "Try again" that loads the first page again), and the note's page needs only its own lookup:
 
 ```ts
+export const notesLoaded = prefetch(notesApi.endpoints.listNotes);
+
 export const noteLoaded = query(notesApi.endpoints.getNote, {
   arg: (route) => ({ noteId: route.params.noteId ?? "" }),
   message: "The note could not be loaded.",

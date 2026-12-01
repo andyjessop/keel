@@ -1,11 +1,14 @@
-import { query } from "@keel/core/resolve";
+import { prefetch, query } from "@keel/core/resolve";
 
 import { notesApi } from "./redux/catalogue.ts";
 
-/** The first page of the notes list is loaded. */
-export const notesLoaded = query(notesApi.endpoints.listNotes, {
-  message: "The notes could not be loaded.",
-});
+/**
+ * Start loading the notes list for as long as the notes area is open, without
+ * making any route wait for it. The list page shows its own loading and failure
+ * states (`selectNotesStatus`), and a note's page, which inherits this, never
+ * depends on the list: the list is paged and may fail on its own.
+ */
+export const notesLoaded = prefetch(notesApi.endpoints.listNotes);
 
 /**
  * The note in the URL can be read by this person. The list can't say: it is

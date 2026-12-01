@@ -17,11 +17,11 @@ This is from `keel:apps/notes/apps/web/src/modules/notes/redux/catalogue.ts`. `c
 The base query sends the request's `commandId` as its `idempotency-key`, and makes a fresh one when the request has none. The key stands for one intent of the user's. So:
 
 - A new intent gets a new key. The caller makes it with `newCommandId()` from `@keel/core/http` at the moment the user commits to the action, and passes it as `commandId`.
-- A replay of the same intent passes the same key. That is only right when the outcome was uncertain (`isOutcomeUncertain` in `@keel/core/errors`: no reply, a gateway error, or a success the client couldn't read), because then the server may already have done the work and will answer with the original result.
+- A replay of the same intent passes the same key. That is only right when the outcome was uncertain (`isOutcomeUncertain` in `@keel/core/errors`: no reply, any 5xx or a timeout, or a success the client couldn't read), because then the server may already have done the work and will answer with the original result.
 - A refusal is a definite answer, so the next attempt is a new intent with a new key.
 - Editing what was being sent is a new intent too, even if the last attempt was uncertain.
 
-Keep the key where the intent lives, in the slice that holds the draft, so a retry button can read it. `keel:apps/notes/apps/web/src/modules/notes/redux/editor.ts` shows the whole sequence, and `keel:apps/notes/apps/web/src/modules/notes/notes.store.test.ts` proves it: one request for two clicks, the same key on a retry after a lost reply, and a new key after an edit.
+Keep the key where the intent lives, in the slice that holds the draft (or, for an action on a row, the action's status, as `archiveNote` does along with the revision it sent), so a retry button can read it. `keel:apps/notes/apps/web/src/modules/notes/redux/editor.ts` shows the whole sequence, and `keel:apps/notes/apps/web/src/modules/notes/notes.store.test.ts` proves it: one request for two clicks, the same key on a retry after a lost reply, and a new key after an edit.
 
 ## CSRF
 

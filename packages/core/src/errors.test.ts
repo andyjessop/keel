@@ -63,17 +63,18 @@ describe("isOutcomeUncertain", () => {
   it("is true when the work may have happened without the client hearing", () => {
     expect(isOutcomeUncertain(requestError(0, "NETWORK"))).toBe(true);
     expect(isOutcomeUncertain(requestError(504, "HTTP_504"))).toBe(true);
+    expect(isOutcomeUncertain(requestError(500, "internal_error"))).toBe(true);
+    expect(isOutcomeUncertain(requestError(408, "HTTP_408"))).toBe(true);
     expect(isOutcomeUncertain(requestError(201, "INVALID_RESPONSE"))).toBe(
       true,
     );
     expect(isOutcomeUncertain(requestError(200, "EMPTY_RESPONSE"))).toBe(true);
   });
 
-  it("is false for a refusal the app sent, a cancelled request or anything else", () => {
+  it("is false for a 4xx refusal the app sent, a cancelled request or anything else", () => {
     expect(isOutcomeUncertain(requestError(409, "revision_conflict"))).toBe(
       false,
     );
-    expect(isOutcomeUncertain(requestError(500, "internal_error"))).toBe(false);
     expect(isOutcomeUncertain(requestError(0, "ABORTED"))).toBe(false);
     expect(isOutcomeUncertain(requestError(401, "UNAUTHENTICATED"))).toBe(
       false,

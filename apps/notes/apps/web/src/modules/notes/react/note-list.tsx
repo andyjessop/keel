@@ -11,13 +11,18 @@ import { router } from "../../../router.ts";
 import { SignOutButton, SignOutError } from "../../session/public.ts";
 import {
   archiveErrorDismissed,
+  archiveNote,
   loadMoreErrorDismissed,
   loadMoreNotes,
+  reloadNotes,
   selectArchiveError,
   selectHasMoreNotes,
   selectIsLoadingMore,
   selectLoadMoreError,
   selectNoteIds,
+  selectNotesLoadError,
+  selectNotesStatus,
+  selectUncertainArchiveId,
 } from "../redux/catalogue.ts";
 import { NoteRow } from "./note-row.tsx";
 
@@ -39,9 +44,15 @@ const SortControl: FC = () => {
   );
 };
 
+/**
+ * What went wrong with the last archive. When the outcome is unknown it also
+ * offers "Retry archive", which sends the same archive again under the same
+ * command identity.
+ */
 const ArchiveError: FC = () => {
   const dispatch = useAppDispatch();
   const error = useAppSelector(selectArchiveError);
+  const retryId = useAppSelector(selectUncertainArchiveId);
   if (error === null) {
     return null;
   }
@@ -50,12 +61,22 @@ const ArchiveError: FC = () => {
       tone="danger"
       role="alert"
       action={
-        <Button
-          variant="ghost"
-          onClick={() => dispatch(archiveErrorDismissed())}
-        >
-          Dismiss
-        </Button>
+        <>
+          {retryId === null ? null : (
+            <Button
+              variant="ghost"
+              onClick={() => void dispatch(archiveNote(retryId))}
+            >
+              Retry archive
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            onClick={() => dispatch(archiveErrorDismissed())}
+          >
+            Dismiss
+          </Button>
+        </>
       }
     >
       {error}
@@ -105,43 +126,74 @@ const LoadMore: FC = () => {
   );
 };
 
-export const NoteList: FC = () => {
+const NotesTable: FC = () => {
   const ids = useAppSelector(selectNoteIds);
-  return (
-    <Stack className="notes-page">
-      <Stack direction="row" className="notes-heading">
-        <Typography as="h1" variant="heading">
-          Notes
-        </Typography>
-        <SortControl />
-        <a href={router.href("newNote")}>New note</a>
-        <SignOutButton />
-      </Stack>
-      <SignOutError />
-      <ArchiveError />
-      <LoadMoreError />
-      {ids.length === 0 ? (
-        <Empty
-          title="No notes yet"
-          description="Notes you write appear here."
-        />
-      ) : (
-        <Table className="notes-table">
-          <thead>
-            <tr>
-              <th>Title</th>
-              <th>Updated</th>
-              <th className="notes-actions">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ids.map((id) => (
-              <NoteRow key={id} id={id} />
-            ))}
-          </tbody>
-        </Table>
-      )}
-      <LoadMore />
-    </Stack>
+  return ids.length === 0 ? (
+    <Empty title="No notes yet" description="Notes you write appear here." />
+  ) : (
+    <Table className="notes-table">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Updated</th>
+          <th className="notes-actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {ids.map((id) => (
+          <NoteRow key={id} id={id} />
+        ))}
+      </tbody>
+    </Table>
   );
 };
+
+/** The list isn't awaited by the route, so the page shows its own loading and failure. */
+const NotesBody: FC = () => {
+  const dispatch = useAppDispatch();
+  const status = useAppSelector(selectNotesStatus);
+  const error = useAppSelector(selectNotesLoadError);
+  if (status === "loading") {
+    return <Empty role="status" title="Loading notes" />;
+  }
+  if (status === "failed") {
+    return (
+      <Empty
+        role="alert"
+        title="Something went wrong"
+        description={error ?? undefined}
+        action={
+          <Button
+            variant="outline"
+            onClick={() => void dispatch(reloadNotes())}
+          >
+            Try again
+          </Button>
+        }
+      />
+    );
+  }
+  return (
+    <>
+      <NotesTable />
+      <LoadMore />
+    </>
+  );
+};
+
+export const NoteList: FC = () => (
+  <Stack className="notes-page">
+    <Stack direction="row" className="notes-heading">
+      <Typography as="h1" variant="heading">
+        Notes
+      </Typography>
+      <SortControl />
+      <a href={router.href("newNote")}>New note</a>
+      <SignOutButton />
+    </Stack>
+    <SignOutError />
+    <ArchiveError />
+    <LoadMoreError />
+    <NotesBody />
+  </Stack>
+);
