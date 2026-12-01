@@ -465,12 +465,12 @@
       "implementationBase": "7f0d246"
     },
     "file-trigger": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "file-trigger-1",
       "contractSha256": null,
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "button"
       ],
@@ -749,12 +749,12 @@
       "evidence": []
     },
     "progress-bar": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "progress-bar-1",
       "contractSha256": null,
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [],
       "allowedPaths": [],
       "resultCommit": null,
@@ -858,12 +858,12 @@
       "contractRevision": 2
     },
     "separator": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "separator-1",
       "contractSha256": null,
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [],
       "allowedPaths": [],
       "resultCommit": null,
@@ -968,12 +968,12 @@
       "contractRevision": 2
     },
     "tag-group": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "tag-group-1",
       "contractSha256": null,
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [],
       "allowedPaths": [],
       "resultCommit": null,
@@ -1094,12 +1094,12 @@
       "evidence": []
     },
     "toolbar": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "toolbar-1",
       "contractSha256": null,
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [],
       "allowedPaths": [],
       "resultCommit": null,

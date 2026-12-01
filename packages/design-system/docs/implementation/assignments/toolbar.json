@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "familyId": "toolbar",
+  "attemptId": "toolbar-1",
+  "baseCommit": "4672df4546ac4cae0730eb4e7473930708082c46",
+  "worktree": "/Users/andy/dev/keel/.worktrees/toolbar",
+  "branch": "comp/toolbar",
+  "contract": {
+    "path": "packages/design-system/docs/implementation/contracts/toolbar.md",
+    "sha256": null,
+    "state": "drafting"
+  },
+  "conventions": {
+    "path": "packages/design-system/docs/implementation/conventions.md",
+    "sha256": "87e11f8ff61ab3304fcd2e805399413e4bcfe5b2a83ff5ad3ee9cd3a1934f010"
+  },
+  "sharedRules": {
+    "path": "docs/component-kit/contracts/shared-rules.md",
+    "sha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851"
+  },
+  "browserContract": {
+    "path": "docs/component-kit/contracts/browser-tests.md",
+    "sha256": "f58627c7a064cddb5e73d2c8c163a416bdd227a42198a71206a4b0dfcd167149"
+  },
+  "brief": {
+    "path": "docs/component-kit/components/toolbar.md",
+    "sha256": "a853a6d13fdf64cc74cd8aba4c82e3e9492737b244cc9272fb1ba8e95d2907d8"
+  },
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "sourceSlice": "packages/design-system/docs/implementation/slices/toolbar.json",
+  "tag": "ui-toolbar",
+  "dependencies": [],
+  "capabilities": [
+    "K04",
+    "K05",
+    "K06",
+    "K08",
+    "K28",
+    "K29"
+  ],
+  "ownedParts": [
+    "Toolbar"
+  ],
+  "requirementIds": [
+    "TOOLBAR-001",
+    "TOOLBAR-002",
+    "TOOLBAR-003",
+    "TOOLBAR-004",
+    "TOOLBAR-005",
+    "TOOLBAR-006",
+    "TOOLBAR-007",
+    "TOOLBAR-008",
+    "TOOLBAR-009",
+    "TOOLBAR-010",
+    "TOOLBAR-011"
+  ],
+  "allowedPaths": [
+    "packages/design-system/src/behaviours/toolbar/",
+    "packages/design-system/src/elements/toolbar.ts",
+    "packages/design-system/tests/browser/toolbar.spec.js",
+    "packages/design-system/docs/components/toolbar.md",
+    "packages/design-system/docs/implementation/contracts/toolbar.md",
+    "packages/design-system/docs/implementation/reports/toolbar.json"
+  ],
+  "forbiddenSharedPaths": [
+    "package.json",
+    "package-lock.json",
+    "packages/design-system/package.json",
+    "packages/design-system/src/internal/",
+    "packages/design-system/src/elements/base.ts",
+    "packages/design-system/tests/browser/support/",
+    "packages/design-system/vite.browser.config.ts",
+    "packages/design-system/playwright.config.js",
+    "packages/design-system/biome.json",
+    "packages/design-system/src/index.ts",
+    "packages/design-system/docs/implementation/ (except your contract and report)"
+  ],
+  "browserTestFile": "packages/design-system/tests/browser/toolbar.spec.js",
+  "testPort": 43251,
+  "requiredProjects": [
+    "chromium",
+    "firefox",
+    "webkit"
+  ],
+  "reportPath": "packages/design-system/docs/implementation/reports/toolbar.json"
+}
