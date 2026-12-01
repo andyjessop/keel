@@ -106,7 +106,7 @@ for (const { lang, partials } of [
   { lang: "en-US", partials: ["-", "-1", "1.", "-1."] },
   { lang: "de-DE", partials: ["-", "-1", "1,", "-1,"] },
 ]) {
-  test(`NUMBER-FIELD-001a partial text ${JSON.stringify(partials)} is kept in ${lang} while the number is not committed`, async () => {
+  test(`NUMBER-FIELD-001 (a) partial text ${JSON.stringify(partials)} is kept in ${lang} while the number is not committed`, async () => {
     await mount(field({ lang }));
     for (const text of partials) {
       await input().click();
@@ -118,7 +118,7 @@ for (const { lang, partials } of [
   });
 }
 
-test("NUMBER-FIELD-001b a letter is refused and the text reverts to the last accepted text", async () => {
+test("NUMBER-FIELD-001 (b) a letter is refused and the text reverts to the last accepted text", async () => {
   await mount(field({ value: "12" }));
   await input().click();
   await input().press("End");
@@ -134,7 +134,7 @@ const composeIn = (el, text) => {
   el.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, composed: true, data: text }));
 };
 
-test("NUMBER-FIELD-001d an IME composition that is not a valid number is refused, and a valid one is kept", async () => {
+test("NUMBER-FIELD-001 (d) an IME composition that is not a valid number is refused, and a valid one is kept", async () => {
   await mount(field({ value: "12" }));
   await input().click();
   await input().press("End");
@@ -144,7 +144,7 @@ test("NUMBER-FIELD-001d an IME composition that is not a valid number is refused
   await expect(input()).toHaveValue("123");
 });
 
-test("NUMBER-FIELD-001c a valid number is accepted and formatted on blur", async () => {
+test("NUMBER-FIELD-001 (c) a valid number is accepted and formatted on blur", async () => {
   await mount(field({ value: "" }));
   await typeAndBlur("n", "1234");
   await expect(input()).toHaveValue("1,234");
@@ -155,7 +155,7 @@ test("NUMBER-FIELD-001c a valid number is accepted and formatted on blur", async
 // NUMBER-FIELD-002: bounds
 // ---------------------------------------------------------------------------
 
-test("NUMBER-FIELD-002a snap clamps to the maximum on commit", async () => {
+test("NUMBER-FIELD-002 (a) snap clamps to the maximum on commit", async () => {
   await mount(field({ attrs: 'max-value="10" min-value="0"' }));
   await typeAndBlur("n", "20");
   expect(await value()).toBe(10);
@@ -166,21 +166,21 @@ for (const { min, typed, expected } of [
   { min: -3, typed: "-9", expected: -3 },
   { min: 1, typed: "0", expected: 1 },
 ]) {
-  test(`NUMBER-FIELD-002a snap clamps ${typed} to the minimum ${min} on commit`, async () => {
+  test(`NUMBER-FIELD-002 (a) snap clamps ${typed} to the minimum ${min} on commit`, async () => {
     await mount(field({ attrs: `min-value="${min}"` }));
     await typeAndBlur("n", typed);
     expect(await value()).toBe(expected);
   });
 }
 
-test("NUMBER-FIELD-002b validate keeps an out-of-range value and reports it invalid", async () => {
+test("NUMBER-FIELD-002 (b) validate keeps an out-of-range value and reports it invalid", async () => {
   await mount(field({ attrs: 'max-value="10" commit-behavior="validate"' }));
   await typeAndBlur("n", "20");
   expect(await value()).toBe(20);
   expect(await host().evaluate((el) => el.getAttribute("data-ui-state") ?? "")).toContain("invalid");
 });
 
-test("NUMBER-FIELD-002c a value exactly on a bound is kept unchanged", async () => {
+test("NUMBER-FIELD-002 (c) a value exactly on a bound is kept unchanged", async () => {
   await mount(field({ attrs: 'min-value="0" max-value="10"' }));
   await typeAndBlur("n", "10");
   expect(await value()).toBe(10);
@@ -192,19 +192,19 @@ test("NUMBER-FIELD-002c a value exactly on a bound is kept unchanged", async () 
 // NUMBER-FIELD-003: step alignment
 // ---------------------------------------------------------------------------
 
-test("NUMBER-FIELD-003a the step aligns from the supplied minimum", async () => {
+test("NUMBER-FIELD-003 (a) the step aligns from the supplied minimum", async () => {
   await mount(field({ attrs: 'min-value="1" step="2"' }));
   await typeAndBlur("n", "4");
   expect(await value()).toBe(5);
 });
 
-test("NUMBER-FIELD-003b without a minimum the step base is zero", async () => {
+test("NUMBER-FIELD-003 (b) without a minimum the step base is zero", async () => {
   await mount(field({ attrs: 'step="0.5"' }));
   await typeAndBlur("n", "1.3");
   expect(await value()).toBe(1.5);
 });
 
-test("NUMBER-FIELD-003c a fractional step rounds to its precision", async () => {
+test("NUMBER-FIELD-003 (c) a fractional step rounds to its precision", async () => {
   await mount(field({ attrs: 'step="0.25"' }));
   await typeAndBlur("n", "1.1");
   expect(await value()).toBe(1);
@@ -214,27 +214,27 @@ test("NUMBER-FIELD-003c a fractional step rounds to its precision", async () => 
 // NUMBER-FIELD-004: locale, format, digits and paste
 // ---------------------------------------------------------------------------
 
-test("NUMBER-FIELD-004a de-DE parses 1.234,5 and formats it back", async () => {
+test("NUMBER-FIELD-004 (a) de-DE parses 1.234,5 and formats it back", async () => {
   await mount(field({ lang: "de-DE" }));
   await typeAndBlur("n", "1.234,5");
   expect(await value()).toBe(1234.5);
   await expect(input()).toHaveValue("1.234,5");
 });
 
-test("NUMBER-FIELD-004b percent style parses and formats", async () => {
+test("NUMBER-FIELD-004 (b) percent style parses and formats", async () => {
   await mount(field({}), { options: { formatOptions: { style: "percent" } } });
   await typeAndBlur("n", "50");
   expect(await value()).toBe(0.5);
   await expect(input()).toHaveValue("50%");
 });
 
-test("NUMBER-FIELD-004c Arabic-Indic digits are parsed", async () => {
+test("NUMBER-FIELD-004 (c) Arabic-Indic digits are parsed", async () => {
   await mount(field({ lang: "ar-EG" }));
   await typeAndBlur("n", "١٢");
   expect(await value()).toBe(12);
 });
 
-test("NUMBER-FIELD-004d a whole-field paste is committed directly", async () => {
+test("NUMBER-FIELD-004 (d) a whole-field paste is committed directly", async () => {
   await mount(field({ value: "1" }));
   await input().click();
   // Firefox ignores the clipboardData member of the ClipboardEvent constructor, so the data is attached to the
@@ -253,7 +253,7 @@ test("NUMBER-FIELD-004d a whole-field paste is committed directly", async () => 
 // NUMBER-FIELD-005: one numeric scale
 // ---------------------------------------------------------------------------
 
-test("NUMBER-FIELD-005a the steppers and the keys move the same scale", async () => {
+test("NUMBER-FIELD-005 (a) the steppers and the keys move the same scale", async () => {
   await mount(field({ value: "3", attrs: 'min-value="0" max-value="9"' }));
   await inc().click();
   expect(await value()).toBe(4);
@@ -273,7 +273,7 @@ test("NUMBER-FIELD-005a the steppers and the keys move the same scale", async ()
   }
 });
 
-test("NUMBER-FIELD-005b a wheel with deltaY > 0 increments and the page is not scrolled", async () => {
+test("NUMBER-FIELD-005 (b) a wheel with deltaY > 0 increments and the page is not scrolled", async () => {
   await mount(field({ value: "2" }));
   await input().focus();
   const prevented = await dispatchWheel("n", { deltaY: 100, deltaX: 0 });
@@ -281,7 +281,7 @@ test("NUMBER-FIELD-005b a wheel with deltaY > 0 increments and the page is not s
   expect(await value()).toBe(3);
 });
 
-test("NUMBER-FIELD-005c a horizontal-dominant wheel is prevented but does not step", async () => {
+test("NUMBER-FIELD-005 (c) a horizontal-dominant wheel is prevented but does not step", async () => {
   await mount(field({ value: "2" }));
   await input().focus();
   const prevented = await dispatchWheel("n", { deltaY: 5, deltaX: 100 });
@@ -293,7 +293,7 @@ test("NUMBER-FIELD-005c a horizontal-dominant wheel is prevented but does not st
 // NUMBER-FIELD-006: wheel gating and pointer repeat
 // ---------------------------------------------------------------------------
 
-test("NUMBER-FIELD-006a the wheel does not step when wheel-disabled or when the field lacks focus", async () => {
+test("NUMBER-FIELD-006 (a) the wheel does not step when wheel-disabled or when the field lacks focus", async () => {
   await mount(field({ value: "2", attrs: "wheel-disabled" }));
   await input().focus();
   expect(await dispatchWheel("n", { deltaY: 100 })).toBe(false);
@@ -306,7 +306,7 @@ test("NUMBER-FIELD-006a the wheel does not step when wheel-disabled or when the 
   expect(await value()).toBe(2);
 });
 
-test("NUMBER-FIELD-006b a held pointer repeats after 400 ms, then every 60 ms, and stops on release", async () => {
+test("NUMBER-FIELD-006 (b) a held pointer repeats after 400 ms, then every 60 ms, and stops on release", async () => {
   await mount(field({ value: "0" }));
   await pointerPress(page(), inc(), { release: false });
   expect(await value()).toBe(1);
@@ -319,7 +319,7 @@ test("NUMBER-FIELD-006b a held pointer repeats after 400 ms, then every 60 ms, a
   expect(await value()).toBe(3);
 });
 
-test("NUMBER-FIELD-006c disabling the field during a held repeat stops the repeat", async () => {
+test("NUMBER-FIELD-006 (c) disabling the field during a held repeat stops the repeat", async () => {
   await mount(field({ value: "0" }));
   await pointerPress(page(), inc(), { release: false });
   await host().evaluate((el) => {
@@ -334,7 +334,7 @@ test("NUMBER-FIELD-006c disabling the field during a held repeat stops the repea
 // NUMBER-FIELD-007: host replacement and controlled rejection
 // ---------------------------------------------------------------------------
 
-test("NUMBER-FIELD-007a a host value that arrives during an edit makes the stale commit do nothing", async () => {
+test("NUMBER-FIELD-007 (a) a host value that arrives during an edit makes the stale commit do nothing", async () => {
   await mount(field({ value: "5" }), { options: { value: 5 } });
   await input().click();
   await input().fill("");
@@ -348,7 +348,7 @@ test("NUMBER-FIELD-007a a host value that arrives during an edit makes the stale
   expect(await value()).toBe(9);
 });
 
-test("NUMBER-FIELD-007b a controlled rejection keeps the accepted number and shows its text", async () => {
+test("NUMBER-FIELD-007 (b) a controlled rejection keeps the accepted number and shows its text", async () => {
   await mount(field({ value: "5" }), { policy: "refuse", options: { value: 5 } });
   await typeAndBlur("n", "7");
   expect(await value()).toBe(5);
@@ -359,19 +359,19 @@ test("NUMBER-FIELD-007b a controlled rejection keeps the accepted number and sho
 // NUMBER-FIELD-008: empty, required and submission
 // ---------------------------------------------------------------------------
 
-test("NUMBER-FIELD-008a an empty commit is NaN and never zero", async () => {
+test("NUMBER-FIELD-008 (a) an empty commit is NaN and never zero", async () => {
   await mount(field({ value: "4" }));
   await typeAndBlur("n", "");
   expect(await value()).toBe("NaN");
   expect(await count("n", "value-request:commit:NaN")).toBe(1);
 });
 
-test("NUMBER-FIELD-008b required reports valueMissing for an empty field", async () => {
+test("NUMBER-FIELD-008 (b) required reports valueMissing for an empty field", async () => {
   await mount(field({ attrs: "required" }));
   expect(await input().evaluate((el) => el.validity.valueMissing)).toBe(true);
 });
 
-test("NUMBER-FIELD-008c the form receives the number, and an empty field submits an empty value", async () => {
+test("NUMBER-FIELD-008 (c) the form receives the number, and an empty field submits an empty value", async () => {
   await mount(`<form id="f">${field({ value: "1234" })}</form>`);
   await typeAndBlur("n", "1234");
   const submitted = await page().evaluate(() => new FormData(document.getElementById("f")).get("n"));
@@ -381,7 +381,7 @@ test("NUMBER-FIELD-008c the form receives the number, and an empty field submits
   expect(emptySubmitted).toBe("");
 });
 
-test("NUMBER-FIELD-008d the name moves to a controller-owned hidden input, follows disabled, and returns on destroy", async () => {
+test("NUMBER-FIELD-008 (d) the name moves to a controller-owned hidden input, follows disabled, and returns on destroy", async () => {
   await mount(`<form id="f">${field({ value: "2" })}</form>`);
   expect(await input().getAttribute("name")).toBeNull();
   const hidden = page().locator('#n-host input[type="hidden"][data-ui-generated="number-field"]');
@@ -404,7 +404,7 @@ test("NUMBER-FIELD-008d the name moves to a controller-owned hidden input, follo
 // NUMBER-FIELD-009: reset, names and one notification per operation
 // ---------------------------------------------------------------------------
 
-test("NUMBER-FIELD-009a a form reset restores the default value", async () => {
+test("NUMBER-FIELD-009 (a) a form reset restores the default value", async () => {
   await mount(`<form id="f">${field({ value: "3" })}</form>`);
   await inc().click();
   await inc().click();
@@ -416,13 +416,13 @@ test("NUMBER-FIELD-009a a form reset restores the default value", async () => {
   expect(submitted).toBe("3");
 });
 
-test("NUMBER-FIELD-009b the stepper names carry the field label", async () => {
+test("NUMBER-FIELD-009 (b) the stepper names carry the field label", async () => {
   await mount(field({ label: "Quantity" }));
   await expect(inc()).toHaveAttribute("aria-label", "Increase Quantity");
   await expect(dec()).toHaveAttribute("aria-label", "Decrease Quantity");
 });
 
-test("NUMBER-FIELD-009d a step announces the new value in the announcer region", async () => {
+test("NUMBER-FIELD-009 (d) a step announces the new value in the announcer region", async () => {
   await mount(field({ value: "1" }));
   await inc().click();
   await expect(page().locator("#n-host [data-ui-part=\"status\"]")).toHaveText("2");
@@ -430,7 +430,7 @@ test("NUMBER-FIELD-009d a step announces the new value in the announcer region",
   await expect(page().locator("#n-host [data-ui-part=\"status\"]")).toHaveText("3");
 });
 
-test("NUMBER-FIELD-009e without a status part nothing is announced and nothing is created", async () => {
+test("NUMBER-FIELD-009 (e) without a status part nothing is announced and nothing is created", async () => {
   await mount(field({ value: "1", status: false }));
   const before = await host().evaluate((el) => el.querySelectorAll("*").length);
   await inc().click();
@@ -443,7 +443,7 @@ test("NUMBER-FIELD-009e without a status part nothing is announced and nothing i
   expect(await host().evaluate((el) => el.querySelectorAll("*").length)).toBe(before);
 });
 
-test("NUMBER-FIELD-009c one accepted increment gives one request and one change", async () => {
+test("NUMBER-FIELD-009 (c) one accepted increment gives one request and one change", async () => {
   await mount(field({ value: "1" }));
   await inc().click();
   expect(await count("n", "value-request:increment")).toBe(1);
@@ -454,7 +454,7 @@ test("NUMBER-FIELD-009c one accepted increment gives one request and one change"
 // NUMBER-FIELD-010: markup initialisation and pre-upgrade properties
 // ---------------------------------------------------------------------------
 
-test("NUMBER-FIELD-010a markup initialisation is ready with names and owned state", async () => {
+test("NUMBER-FIELD-010 (a) markup initialisation is ready with names and owned state", async () => {
   await mount(field({ value: "2" }));
   await expect(host()).toHaveAttribute("data-ui-ready", "true");
   await expect(input()).toHaveAttribute("type", "text");
@@ -462,7 +462,7 @@ test("NUMBER-FIELD-010a markup initialisation is ready with names and owned stat
   await expect(input()).toHaveAttribute("aria-roledescription", "Number field");
 });
 
-test("NUMBER-FIELD-010c the group has role group, aria-disabled as given, and aria-invalid only when invalid", async () => {
+test("NUMBER-FIELD-010 (c) the group has role group, aria-disabled as given, and aria-invalid only when invalid", async () => {
   await mount(field({}), { options: { disabled: true } });
   const group = page().locator("#n-host [data-ui-part=\"group\"]");
   await expect(group).toHaveAttribute("role", "group");
@@ -474,7 +474,7 @@ test("NUMBER-FIELD-010c the group has role group, aria-disabled as given, and ar
   await expect(group).toHaveAttribute("aria-disabled", "false");
 });
 
-test("NUMBER-FIELD-010b a property assigned before the element is attached is applied", async () => {
+test("NUMBER-FIELD-010 (b) a property assigned before the element is attached is applied", async () => {
   await mount("");
   await page().evaluate(() => {
     const el = document.createElement("ui-number-field");
@@ -491,7 +491,7 @@ test("NUMBER-FIELD-010b a property assigned before the element is attached is ap
 // NUMBER-FIELD-011: options replacement and one request per action
 // ---------------------------------------------------------------------------
 
-test("NUMBER-FIELD-011a a complete options replacement removes the stale minimum", async () => {
+test("NUMBER-FIELD-011 (a) a complete options replacement removes the stale minimum", async () => {
   await mount(field({}), { options: { minValue: 3 } });
   await host().evaluate((el) => {
     el.options = {};
@@ -500,7 +500,7 @@ test("NUMBER-FIELD-011a a complete options replacement removes the stale minimum
   expect(await value()).toBe(-5);
 });
 
-test("NUMBER-FIELD-011b one stepper action gives one request", async () => {
+test("NUMBER-FIELD-011 (b) one stepper action gives one request", async () => {
   await mount(field({ value: "1" }));
   await inc().click();
   expect(await count("n", "value-request")).toBe(1);
@@ -510,7 +510,7 @@ test("NUMBER-FIELD-011b one stepper action gives one request", async () => {
 // NUMBER-FIELD-012: controlled channel and options updates
 // ---------------------------------------------------------------------------
 
-test("NUMBER-FIELD-012a a controlled channel rejects one request, then takes an external value", async () => {
+test("NUMBER-FIELD-012 (a) a controlled channel rejects one request, then takes an external value", async () => {
   await mount(field({ value: "5" }), { policy: "refuse", options: { value: 5 } });
   await inc().click();
   expect(await value()).toBe(5);
@@ -521,7 +521,7 @@ test("NUMBER-FIELD-012a a controlled channel rejects one request, then takes an 
   await expect(input()).toHaveValue("9");
 });
 
-test("NUMBER-FIELD-012b an options update emits no request", async () => {
+test("NUMBER-FIELD-012 (b) an options update emits no request", async () => {
   await mount(field({ value: "5" }), { options: { value: 5 } });
   const before = await count("n", "value-request");
   await host().evaluate((el) => {
@@ -534,7 +534,7 @@ test("NUMBER-FIELD-012b an options update emits no request", async () => {
 // NUMBER-FIELD-013: disconnect and reconnect during a repeat
 // ---------------------------------------------------------------------------
 
-test("NUMBER-FIELD-013a disconnecting during a held repeat stops the repeat", async () => {
+test("NUMBER-FIELD-013 (a) disconnecting during a held repeat stops the repeat", async () => {
   await mount(field({ value: "0" }));
   await pointerPress(page(), inc(), { release: false });
   expect(await count("n", "value-change")).toBe(1);
@@ -547,7 +547,7 @@ test("NUMBER-FIELD-013a disconnecting during a held repeat stops the repeat", as
   expect(await page().evaluate(() => window.__nf.__log.filter((line) => line.startsWith("value-change")).length)).toBe(1);
 });
 
-test("NUMBER-FIELD-013b a reconnected element behaves normally", async () => {
+test("NUMBER-FIELD-013 (b) a reconnected element behaves normally", async () => {
   await mount(field({ value: "2" }));
   await host().evaluate((el) => {
     const parent = el.parentNode;
@@ -564,7 +564,7 @@ test("NUMBER-FIELD-013b a reconnected element behaves normally", async () => {
 // NUMBER-FIELD-014: independence and owned restoration
 // ---------------------------------------------------------------------------
 
-test("NUMBER-FIELD-014a two instances keep their values and events independent", async () => {
+test("NUMBER-FIELD-014 (a) two instances keep their values and events independent", async () => {
   await mount(`${field({ id: "a", value: "1" })}${field({ id: "b", value: "10" })}`);
   await inc("a").click();
   expect(await value("a")).toBe(2);
@@ -572,7 +572,7 @@ test("NUMBER-FIELD-014a two instances keep their values and events independent",
   expect(await count("b", "value-request")).toBe(0);
 });
 
-test("NUMBER-FIELD-014b removing the element restores the host's own input attribute", async () => {
+test("NUMBER-FIELD-014 (b) removing the element restores the host's own input attribute", async () => {
   await mount(field({ value: "1", inputAttrs: 'inputmode="text"' }));
   const detached = await input().evaluate((el) => {
     el.parentNode.parentNode.remove();
@@ -585,7 +585,7 @@ test("NUMBER-FIELD-014b removing the element restores the host's own input attri
 // NUMBER-FIELD-015: repeatability and order
 // ---------------------------------------------------------------------------
 
-test("NUMBER-FIELD-015a the same sequence gives the same result when it runs twice on one page", async () => {
+test("NUMBER-FIELD-015 (a) the same sequence gives the same result when it runs twice on one page", async () => {
   const sequence = async () => {
     await mount(field({ value: "0", attrs: 'max-value="5"' }));
     await inc().click();
@@ -596,7 +596,7 @@ test("NUMBER-FIELD-015a the same sequence gives the same result when it runs twi
   expect(await sequence()).toBe(2);
 });
 
-test("NUMBER-FIELD-015a a reversed key sequence gives the reversed result on the same page", async () => {
+test("NUMBER-FIELD-015 (a) a reversed key sequence gives the reversed result on the same page", async () => {
   await mount(field({ value: "3", attrs: 'min-value="0" max-value="5"' }));
   await input().focus();
   await page().keyboard.press("PageDown");
@@ -607,7 +607,7 @@ test("NUMBER-FIELD-015a a reversed key sequence gives the reversed result on the
   expect(await value()).toBe(3);
 });
 
-test("NUMBER-FIELD-015b a case after a host-replaced fixture starts from its own state", async () => {
+test("NUMBER-FIELD-015 (b) a case after a host-replaced fixture starts from its own state", async () => {
   await mount(field({ value: "4" }));
   await inc().click();
   expect(await value()).toBe(5);
