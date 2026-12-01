@@ -885,3 +885,12 @@ Frozen by the orchestrator on 2026-11-30 against integration commit 35be224. The
 ## Orchestrator extension (revision 2)
 
 - **A-R2-1 (D-067).** Additive: `TextFieldReason` gains `'clear'`, and the handle's `propose(value, reason?)` takes an optional reason (default `'command'`, the existing reason TEXT-FIELD-108 asserts; corrected at integration). It exists for search-field's clear button and Escape. Nothing else changes: every existing TEXT-FIELD case passes unmodified, and one new TEXT-FIELD case proves the reason reaches `ui-value-request` and `ui-value-change`.
+
+## Orchestrator correction (follow-up A-R2-2)
+
+Applied on branch `comp/followups`, after the revision 2 extension above.
+
+- **A-R2-2 (fixed).** An uncontrolled field's `PROPOSE` now adopts the control's current value when it differs from the accepted value, before it compares or asks the host. A proposal made in the task after a native form reset therefore judges against the value the user sees. If that value already matches the proposal, the field asks nothing. The adoption refreshes validation and does not notify the host, as `REFRESH` does. The `propose` call passes the control's value in; the public handle is unchanged.
+- Search-field's refresh before its clear is removed, because `PROPOSE` now covers it. Its other clear behaviour is unchanged.
+- Case: `TEXT-FIELD-012 a clear proposed in the task after a native form reset adopts the DOM value and asks the host for nothing`. It failed before the fix (a spurious `request:clear:` was sent) and passes after it.
+- Residual, for the orchestrator to decide: a reset observed through a proposal in that one task does not send its own `ui-value-change` with reason `reset`. The search-field workaround had the same silent adoption, so this is not a regression. A complete fix would observe the reset as it happens, not a task later, which changes the observation timing and is outside this follow-up.

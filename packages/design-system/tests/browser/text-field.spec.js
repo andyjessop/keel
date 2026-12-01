@@ -1690,6 +1690,24 @@ test("TEXT-FIELD-012 adopting the element releases the old document's resources"
   await page().evaluate(() => document.getElementById("other").contentDocument.getElementById("q-host").remove());
 });
 
+test("TEXT-FIELD-012 a clear proposed in the task after a native form reset adopts the DOM value and asks the host for nothing", async () => {
+  await mountTF(inForm(tf()));
+  await ready();
+  await control().fill("typed");
+  await clearLog();
+  // The reset and the clear run in one task, before the reset is observed a task later (A-R2-2).
+  await host().evaluate((el) => {
+    document.getElementById("f").reset();
+    el.propose("", "clear");
+  });
+  expect(await host().evaluate((el) => el.value)).toBe("");
+  expect((await read()).value).toBe("");
+  expect(await requests()).toEqual([]);
+  await afterTask();
+  expect(await requests()).toEqual([]);
+  expect(await host().evaluate((el) => el.value)).toBe("");
+});
+
 test("TEXT-FIELD-012 options assigned while detached apply on reconnect", async () => {
   await mountTF(tf());
   await ready();

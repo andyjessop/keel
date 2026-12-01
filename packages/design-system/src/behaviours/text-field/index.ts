@@ -268,7 +268,7 @@ export function attachTextField(root: HTMLElement, initial: TextFieldOptions = {
         propose(value, reason = 'command') {
             if (typeof value !== 'string') throw new TypeError('propose requires a string');
             if (reason !== 'command' && reason !== 'clear') throw new TypeError("propose reason must be 'command' or 'clear'");
-            if (owner.alive) owner.send({ type: 'PROPOSE', value, editable: !control.disabled && !control.readOnly, reason });
+            if (owner.alive) owner.send({ type: 'PROPOSE', value, editable: !control.disabled && !control.readOnly, reason, dom: control.value });
         },
         focus(options) {
             control.focus(options);

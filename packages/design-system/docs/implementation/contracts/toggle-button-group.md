@@ -963,3 +963,10 @@ Recorded at integration of `0c20756` (toggle-button internal projection `281fd60
 - **A-R3-1 (K04).** Listed but not used: with a roving tab stop, keyboard re-entry is native, so no modality subscription is needed. Accepted.
 - **A-R3-2 (follow-up, known gap).** A `selectionMode` change issued from inside an item's own request handler reattaches that item before the toggle's queued release completes, so the reattach throws "toggle-button is already attached". The source allows a mode change at any time, so the fix is to defer the remount until the release completes, not to reject the change. No matrix row covers it yet; recorded in `ORCHESTRATION.md` follow-ups.
 - **A-R3-3.** G-16 (focus-only arrows in single mode, source behaviour) stays a recorded difference with its accessibility note.
+
+## Orchestrator correction (follow-up A-R3-2)
+
+Applied on branch `comp/followups`, after the A-R3-1 to A-R3-3 corrections above.
+
+- **A-R3-2 (fixed).** A `selectionMode` change issued from inside an item's own request handler is accepted, as the source allows, and no longer throws. The item's toggle still holds its native button until its queued release runs, which happens only after its request returns. The group therefore leaves that one item unattached on the current pass, and it schedules its own `REMOUNT` event as a microtask. That event runs after the release has completed, and the item is then remounted in the new mode. A remount that still finds the button claimed after its release is reported as an error rather than retried, so a real conflict cannot loop.
+- Case: `TOGGLE-BUTTON-GROUP-003 (A-R3-2) a selectionMode change made inside an item's own request waits for that item's release, then remounts every item in the new mode`. It failed before the fix with `toggle-button is already attached` and passes after it.
