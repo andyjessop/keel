@@ -179,6 +179,20 @@
       }
     },
     {
+      "includes": [
+        "**/apps/worker/src/env.ts",
+        "**/apps/worker/src/testing/database.ts",
+        "**/apps/worker/src/modules/notes/deps.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "useNamingConvention": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["**/apps/**/*/src/**"],
       "linter": {
         "rules": {
@@ -196,6 +210,7 @@
     {
       "includes": [
         "**/vitest.config.ts",
+        "**/drizzle.config.ts",
         "**/vitest.config.mts",
         "**/vitest.store.config.ts",
         "**/vite.config.ts"

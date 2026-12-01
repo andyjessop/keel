@@ -1,0 +1,11 @@
+# Copy to .dev.vars (`npm run dev:vars -w @keel-notes/worker` does it for you,
+# with fresh random secrets). .dev.vars is ignored by git.
+#
+# Signs and encrypts Better Auth's session cookie and tokens.
+BETTER_AUTH_SECRET=replace-with-at-least-32-random-characters
+# Keys the HMAC that derives each session's CSRF token.
+CSRF_SECRET=replace-with-another-32-random-characters
+# Extra origins allowed to send unsafe requests, comma separated. The Vite dev
+# server needs its own origin here, because it proxies /api to this Worker but
+# the browser still sends Origin: http://localhost:5173.
+TRUSTED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
