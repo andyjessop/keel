@@ -150,12 +150,12 @@
       "contractRevision": 2
     },
     "color-area": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "color-area-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "a76006cc6aacac37c05d0db92b29a65d8633c63f",
+      "owner": "haiku-high worker",
       "dependencies": [
         "color-swatch",
         "form"
@@ -529,12 +529,12 @@
       "phase": "verified"
     },
     "link": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "link-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "a76006cc6aacac37c05d0db92b29a65d8633c63f",
+      "owner": "haiku-high worker",
       "dependencies": [],
       "allowedPaths": [],
       "resultCommit": null,
@@ -655,12 +655,12 @@
       "evidence": []
     },
     "number-field": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "number-field-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "a76006cc6aacac37c05d0db92b29a65d8633c63f",
+      "owner": "haiku-high worker",
       "dependencies": [
         "button",
         "group",
@@ -888,12 +888,12 @@
       "phase": "verified"
     },
     "table": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "table-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "a76006cc6aacac37c05d0db92b29a65d8633c63f",
+      "owner": "haiku-high worker",
       "dependencies": [
         "drop-zone",
         "virtualizer"
@@ -1091,12 +1091,12 @@
       "contractRevision": 2
     },
     "tree": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "tree-1",
       "contractSha256": null,
-      "baseCommit": null,
-      "owner": null,
+      "baseCommit": "a76006cc6aacac37c05d0db92b29a65d8633c63f",
+      "owner": "haiku-high worker",
       "dependencies": [
         "drop-zone",
         "virtualizer"
