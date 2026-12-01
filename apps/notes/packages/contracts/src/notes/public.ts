@@ -32,6 +32,22 @@ export {
   publicNoteEvent,
 } from "./events/note-events.ts";
 export {
+  getTool,
+  getToolResult,
+  listTool,
+  listToolInput,
+  listToolResult,
+  NOTES_MCP_PATH,
+  type NotesToolName,
+  notesTools,
+  refusalText,
+  renameTool,
+  renameToolResult,
+  scopeRefusal,
+  scopeRefusalResult,
+  type ToolResult,
+} from "./mcp/notes-mcp.ts";
+export {
   commandId,
   eventId,
   NOTE_BODY_MAX,

@@ -22,6 +22,13 @@
       "when": 1796165827114,
       "tag": "0002_note_events",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796167205222,
+      "tag": "0003_access_tokens",
+      "breakpoints": true
     }
   ]
 }

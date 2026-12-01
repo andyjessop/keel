@@ -404,6 +404,8 @@ describe("the OpenAPI document", () => {
     const document = await load();
     expect(document.openapi).toBe("3.1.0");
     expect(Object.keys(document.paths).sort()).toEqual([
+      "/api/access-tokens",
+      "/api/access-tokens/{tokenId}/revoke",
       "/api/notebooks",
       "/api/notebooks/{notebookId}/activity",
       "/api/notebooks/{notebookId}/members",
@@ -441,6 +443,8 @@ describe("the OpenAPI document", () => {
       ["/api/notebooks/{notebookId}/notes", "post"],
       ["/api/notebooks/{notebookId}/members", "post"],
       ["/api/notebooks/{notebookId}/members/{userId}/remove", "post"],
+      ["/api/access-tokens", "post"],
+      ["/api/access-tokens/{tokenId}/revoke", "post"],
     ] as const) {
       const operation = paths[path]?.[method];
       expect(operation?.security).toEqual([{ session: [], csrf: [] }]);
@@ -451,6 +455,10 @@ describe("the OpenAPI document", () => {
       expect(headers).toEqual(["idempotency-key", "x-csrf-token"]);
     }
     expect(paths["/api/notes/{noteId}"]?.get?.security).toEqual([
+      { session: [] },
+    ]);
+    // Listing tokens takes the cookie alone; the secret is only ever in the create response.
+    expect(paths["/api/access-tokens"]?.get?.security).toEqual([
       { session: [] },
     ]);
   });

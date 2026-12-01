@@ -220,6 +220,7 @@ export const NoteList: FC = () => (
       </Typography>
       <SortControl />
       <NewNoteLink />
+      <a href={router.href("accessTokens")}>Access tokens</a>
       <SignOutButton />
     </Stack>
     <NotebookNotice />

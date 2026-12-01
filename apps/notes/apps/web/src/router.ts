@@ -28,6 +28,7 @@ export const routes = {
     title: "New note",
     query: { notebook: q.optional(q.string) },
   }),
+  accessTokens: route("/access-tokens", { title: "Access tokens" }),
   notFound: route("/404", { title: "Not found" }),
 } as const;
 

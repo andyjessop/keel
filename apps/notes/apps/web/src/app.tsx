@@ -8,6 +8,7 @@ import "@keel/ds/themes/default.css";
 import "./modules/notebooks/notebooks.css";
 import "./modules/notes/notes.css";
 import "./modules/session/session.css";
+import "./modules/tokens/tokens.css";
 import { Button } from "@keel/ds/button";
 import type { FC } from "react";
 

@@ -7,6 +7,7 @@ import {
   NotesPage,
 } from "./modules/notes/react.tsx";
 import { SignInPage, SignUpPage } from "./modules/session/react.tsx";
+import { AccessTokensPage } from "./modules/tokens/react.tsx";
 import { NotFoundPage } from "./not-found.tsx";
 import type { AppRoutes } from "./router.ts";
 
@@ -16,5 +17,6 @@ export const pages = {
   notes: NotesPage,
   "notes.detail": NoteDetailPage,
   newNote: NewNotePage,
+  accessTokens: AccessTokensPage,
   notFound: NotFoundPage,
 } satisfies Record<RouteName<AppRoutes>, ComponentType>;

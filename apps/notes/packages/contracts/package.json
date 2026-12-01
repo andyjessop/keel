@@ -24,6 +24,10 @@
     "./session": {
       "types": "./src/session/public.ts",
       "default": "./src/session/public.ts"
+    },
+    "./tokens": {
+      "types": "./src/tokens/public.ts",
+      "default": "./src/tokens/public.ts"
     }
   },
   "scripts": {

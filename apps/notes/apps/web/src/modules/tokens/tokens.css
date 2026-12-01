@@ -1,0 +1,33 @@
+@layer app {
+  .tokens-page {
+    --tokens-page-width: 48rem;
+    max-inline-size: var(--tokens-page-width);
+    margin-inline: auto;
+    padding-block: var(--ui-space-6);
+    --ui-stack-gap: var(--ui-space-4);
+  }
+
+  .tokens-heading {
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .tokens-form,
+  .tokens-reveal {
+    --ui-stack-gap: var(--ui-space-3);
+  }
+
+  .tokens-fields {
+    align-items: end;
+    flex-wrap: wrap;
+  }
+
+  .tokens-hint,
+  .tokens-expiry {
+    color: var(--ui-text-muted);
+  }
+
+  .tokens-actions {
+    text-align: end;
+  }
+}

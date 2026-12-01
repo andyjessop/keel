@@ -21,16 +21,21 @@ packages/contracts/src/
     public.ts                    explicit public exports
     events/note-events.ts        public CloudEvents (created, renamed, archived) and their data
     websocket/notes-websocket.ts negotiated protocol and directional messages (later)
-    mcp/notes-mcp.ts             tool names, descriptions and schemas (later)
+    mcp/notes-mcp.ts             MCP tool names, descriptions, scopes, output schemas and result builders
   activity/
     model.ts                     one line of a notebook's activity, and the bounded list
     api/activity-api.ts          GET /api/notebooks/{notebookId}/activity
     public.ts                    explicit public exports
+  tokens/
+    model.ts                     scope, audience, a token as its owner lists it (no secret), the one-time created token
+    operations.ts                list, create and revoke inputs, outcomes and refusals
+    api/tokens-api.ts            /api/access-tokens routes
+    public.ts                    explicit public exports
 ```
 
-The two files marked "later" are not in Notes yet. `keel:apps/notes/packages/contracts/README.md` describes the package, and `examples/` in this skill shows what those three could look like.
+The file marked "later" (the socket binding) is not in Notes yet. `keel:apps/notes/packages/contracts/README.md` describes the package, and `examples/` in this skill shows what that binding could look like.
 
-Each feature folder has a `public.ts`, exported as a package subpath in `keel:apps/notes/packages/contracts/package.json`: `@keel-notes/contracts/activity`, `@keel-notes/contracts/notebooks`, `@keel-notes/contracts/notes`, `@keel-notes/contracts/session` and `@keel-notes/contracts/problem`. Neither runtime imports a file inside a feature folder, only its subpath. A shared type must have the same meaning and validation wherever it appears.
+Each feature folder has a `public.ts`, exported as a package subpath in `keel:apps/notes/packages/contracts/package.json`: `@keel-notes/contracts/activity`, `@keel-notes/contracts/notebooks`, `@keel-notes/contracts/notes`, `@keel-notes/contracts/session`, `@keel-notes/contracts/tokens` and `@keel-notes/contracts/problem`. Neither runtime imports a file inside a feature folder, only its subpath. A shared type must have the same meaning and validation wherever it appears.
 
 Start with files used by the journey. Split per operation when two change independently. `keel-lint --runtime contracts` rejects imports of Hono, Drizzle, Wrangler and Cloudflare types, React, Redux, XState, Node built-ins, either app, or any file outside the package's `src`. Between features, import only another feature's `public.ts`, as `notes-api.ts` does with `problem` and `session`; the linter doesn't check that, so review does. Two features that each need a value from the other would form an import cycle through their `public.ts` files, so one direction imports the other's `model.ts` instead: `notes` takes `notebookId` from `notebooks/model.ts`, and `notebooks` takes the command id from `notes/model.ts`.
 - **Public identities and private data.** A person appears to other members as a public user id, a name and a role (`member` in `keel:apps/notes/packages/contracts/src/notebooks/model.ts`). Their email is something the owner typed to find them; it is never in a response, and a test checks that no member list contains an `@`.

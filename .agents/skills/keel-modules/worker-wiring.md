@@ -16,6 +16,6 @@ const outcome = renameOutcome.parse(
 );
 ```
 
-The route maps the outcome to HTTP. The Durable Object is a second caller of one operation today: the owner's remove-member request goes through the notebook's object, which calls the same `removeMember` the route would. A later MCP handler offering rename (Notes has none yet) would call the same operation with its own authenticated actor and validated input, and get the same access and revision rules.
+The route maps the outcome to HTTP. The Durable Object is a second caller of one operation today: the owner's remove-member request goes through the notebook's object, which calls the same `removeMember` the route would. The MCP endpoint is a third: the `notes_rename` tool (`keel:apps/notes/apps/worker/src/modules/mcp/server.ts`) calls the same `renameNote` with the actor its bearer token resolved to and the input the SDK validated against the same `renameInput`, builds its own `NotesDeps` from `c.env.DB` in the same way, and so gets the same access, revision and replay rules without a line of them of its own.
 
 **Check the result.** Follow one real call from the entry point to the owner. Every dependency should be visible where it is supplied. If a caller has to fetch a row, check the revision and then tell the module to rename, move that decision into the module. Exercise the outcome through the running app with the normal local bindings.

@@ -6,9 +6,11 @@ import { HTTPException } from "hono/http-exception";
 
 import type { AppEnv } from "./env.ts";
 import { registerActivity } from "./modules/activity/public.ts";
+import { registerMcp } from "./modules/mcp/public.ts";
 import { registerNotebooks } from "./modules/notebooks/public.ts";
 import { registerNotes } from "./modules/notes/public.ts";
 import { registerSession, sameOriginGuard } from "./modules/session/public.ts";
+import { registerTokens } from "./modules/tokens/public.ts";
 import { problem } from "./problem.ts";
 
 interface ValidationResult {
@@ -66,6 +68,8 @@ export function createApp(): OpenAPIHono<AppEnv> {
   registerNotes(app);
   registerNotebooks(app);
   registerActivity(app);
+  registerTokens(app);
+  registerMcp(app);
 
   app.openAPIRegistry.registerComponent(
     "securitySchemes",

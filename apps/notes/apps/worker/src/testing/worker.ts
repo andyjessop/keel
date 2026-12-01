@@ -415,6 +415,43 @@ export class Person {
     );
   }
 
+  /**
+   * Creates a personal access token over HTTP, as the settings page does, and
+   * returns what the Worker answered. The secret is in `token`, this once.
+   */
+  async createToken(
+    options: {
+      name?: string;
+      scopes?: string[];
+      expiresInDays?: number;
+      commandId?: string;
+    } = {},
+  ): Promise<{ id: string; token: string }> {
+    const commandId = options.commandId ?? crypto.randomUUID();
+    const reply = await fetch(
+      new URL("/api/access-tokens", this.worker.origin),
+      {
+        method: "POST",
+        headers: {
+          origin: this.worker.origin,
+          cookie: this.cookie,
+          "x-csrf-token": this.csrf,
+          "idempotency-key": commandId,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          name: options.name ?? "A test token",
+          scopes: options.scopes ?? ["notes:read", "notes:write"],
+          expiresInDays: options.expiresInDays ?? 30,
+        }),
+      },
+    );
+    if (reply.status !== 201) {
+      throw new Error(`create token failed: ${reply.status}`);
+    }
+    return (await reply.json()) as { id: string; token: string };
+  }
+
   /** Opens the notebook's live socket as this person, as a browser would. */
   openLive(notebookId: string, options: { origin?: string } = {}): LiveProbe {
     return new LiveProbe(

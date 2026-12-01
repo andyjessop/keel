@@ -27,6 +27,13 @@ import {
   signUpForm,
   signUpFormTarget,
 } from "./modules/session/redux.ts";
+import {
+  createTokensMiddleware,
+  revealReducer,
+  tokenForm,
+  tokenFormTarget,
+} from "./modules/tokens/redux/creation.ts";
+import { revocationReducer } from "./modules/tokens/redux/revocation.ts";
 import { recorder } from "./recorder.ts";
 import { resolver } from "./requirements.ts";
 import { type AppRouter, router } from "./router.ts";
@@ -55,6 +62,9 @@ export function createRootReducer(instance: AppRouter) {
     shareForm: shareForm.reducer,
     sharing: sharingReducer,
     notebookAccess: notebookAccessReducer,
+    tokenForm: tokenForm.reducer,
+    tokenReveal: revealReducer,
+    revocation: revocationReducer,
   });
 }
 
@@ -79,10 +89,12 @@ export function createAppStore(options: AppStoreOptions = {}) {
         signUpFormTarget.middleware,
         noteFormTarget.middleware,
         shareFormTarget.middleware,
+        tokenFormTarget.middleware,
         createNotesMiddleware(),
         createNotebookAccessMiddleware(),
         createActivityMiddleware(),
         createSharingMiddleware(),
+        createTokensMiddleware(),
         createSessionMiddleware(),
       ),
     enhancers: (getDefault) =>

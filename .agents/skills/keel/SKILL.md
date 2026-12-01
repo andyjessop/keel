@@ -82,6 +82,7 @@ The notes example, `keel:apps/notes` (its client is `keel:apps/notes/apps/web`; 
 | Decide what the client and the Worker exchange: a request, result, refusal or shared schema | `../keel-contracts/SKILL.md` |
 | Save data on the Worker: tables, constraints, replay of a retried write, paging | `../keel-storage/SKILL.md` |
 | Sign-in, sessions, CSRF, or who may act on what | `../keel-auth/SKILL.md` |
+| Let an MCP client discover and call an existing operation, authenticated by a personal access token | `../keel-mcp/SKILL.md` |
 | Tell another module or an open screen that a committed change happened: a public event, the outbox, a queue consumer | `../keel-events/SKILL.md` |
 | Something behaves wrongly, shows the wrong data or error, or crashes | `../keel-fix-bug/SKILL.md` |
 | Only the look or layout changes, not behaviour | `../keel-change-presentation/SKILL.md` |
