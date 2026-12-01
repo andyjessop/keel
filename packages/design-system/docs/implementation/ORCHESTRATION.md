@@ -39,14 +39,18 @@ Up to five workers run at once. Test ports come from `path-map.json`; engines ru
 ## Follow-ups not yet done
 
 - Menu inline mode: Keel's menu exists only as an overlay, so an autocomplete cannot bind to a menu (React Aria renders Menu inline under Autocomplete). AUTOCOMPLETE-008 covers the listbox only.
-- Virtualizer TableLayout parity: `src/internal/virtual.ts` sets `allowOverflow` on table header columns, the header wrapper, body rows and body cells, which the pinned TableLayout.ts does not (table contract pass 3 review). Decide whether to align with the source (sticky body columns would then clip, as in the source) or record the difference.
 - A full verification run of the 11 integrated families (and those merged after).
 - Toggle-button-group: defer an item's remount when `selectionMode` changes inside its own request handler (contract revision 3, A-R3-2).
 - Text-field: adopt the DOM value in `PROPOSE` when uncontrolled (search-field contract revision 2, A-R2-2).
-- Virtualizer rows only partly covered (contract revision 2, A-R2-1): cover them through table and tree.
-- Edge auto-scroll during a drag belongs to `dnd.ts` (virtualizer CI-12, grid-list G-6).
-- Listbox and grid-list adopting the virtualizer for virtualised modes (after table and tree).
-- Legacy React exports in `src/native/controls.tsx` (Radio, RadioGroup, ToggleButton) are untouched; decide their migration.
+
+## Follow-ups closed or deferred
+
+- Virtualizer rows partly covered (A-R2-1): covered by TABLE-011 and TREE-011 (mappings in their contracts).
+- TableLayout overflow parity: D-075 (Keel's behaviour kept, recorded as a difference).
+- Listbox and grid-list virtualised modes: D-076 (the `source` pattern).
+- Edge auto-scroll during a drag and the legacy React form-control exports: deferred, D-077.
+- Legacy `lifecycle.ts`, `register.ts` and `position.ts`: removed after tree and toast migrated.
+- `docs/contracts.md` Tree, Dialog, Toast and Positioning sections: point at the new families.
 
 ## When every family is in
 

@@ -750,6 +750,44 @@
       "affects": [
         "all families using press.ts"
       ]
+    },
+    {
+      "id": "D-075",
+      "title": "Keel's TableLayout allows overflow on table cells and rows",
+      "decision": "src/internal/virtual.ts sets allowOverflow on table header columns, the header wrapper, body rows and body cells, which the pinned TableLayout.ts does not (it creates header rows at line 261 with the LayoutInfo default of false, and VirtualizerItem clips). Keel keeps its behaviour so sticky body columns stay visible in a virtualised table (TABLE-011), and records it as a source difference. Sticky header columns still clip, as in the source (table decision 48).",
+      "authority": "orchestrator",
+      "kind": "source-difference",
+      "affects": [
+        "virtualizer",
+        "table"
+      ]
+    },
+    {
+      "id": "D-076",
+      "title": "Listbox and grid-list are virtualised through their source interface",
+      "decision": "No separate virtualised mode is added to listbox or grid-list. A host attaches the virtualizer to the same root and passes the collection a `source` (entries and reveal), as VIRTUALIZER-110 proves for both families and as table and tree do. The follow-up 'listbox and grid-list adopting the virtualizer' is closed by this pattern.",
+      "authority": "orchestrator",
+      "kind": "composition",
+      "affects": [
+        "listbox",
+        "grid-list",
+        "virtualizer"
+      ]
+    },
+    {
+      "id": "D-077",
+      "title": "Deferred: edge auto-scroll during a drag, and the legacy React form-control exports",
+      "decision": "Two items are deferred with reasons rather than built in this phase. (1) Edge auto-scroll during a drag (React Aria's useAutoScroll) belongs to src/internal/dnd.ts; no family requirement asserts it, and building it means real scroll geometry in an unstyled suite, so it is recorded as a parity gap of drag and drop. (2) src/native/controls.tsx keeps its React ToggleButton, Radio and RadioGroup exports unchanged: React is outside the tested graph in this phase, the framework-independent families (toggle-button, radio-group) are the tested replacements, and migrating or removing the React exports is an app-facing change for a later phase.",
+      "authority": "orchestrator",
+      "kind": "deferral",
+      "affects": [
+        "drop-zone",
+        "grid-list",
+        "tree",
+        "table",
+        "toggle-button",
+        "radio-group"
+      ]
     }
   ]
 }
