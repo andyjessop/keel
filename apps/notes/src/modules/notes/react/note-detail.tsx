@@ -1,4 +1,5 @@
-import { Stack, Typography } from "@keel/design-system";
+import { Stack } from "@keel/ds/stack";
+import { Typography } from "@keel/ds/typography";
 import type { FC } from "react";
 
 import { useAppSelector } from "../../../hooks.ts";

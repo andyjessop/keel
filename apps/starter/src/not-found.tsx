@@ -1,4 +1,4 @@
-import { Empty } from "@keel/design-system";
+import { Empty } from "@keel/ds/empty";
 import type { FC } from "react";
 
 export const NotFoundPage: FC = () => (

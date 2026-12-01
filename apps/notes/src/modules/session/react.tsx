@@ -1,10 +1,8 @@
-import {
-  Alert,
-  Button,
-  Stack,
-  TextField,
-  Typography,
-} from "@keel/design-system";
+import { Alert } from "@keel/ds/alert";
+import { Button } from "@keel/ds/button";
+import { Stack } from "@keel/ds/stack";
+import { TextField } from "@keel/ds/text-field";
+import { Typography } from "@keel/ds/typography";
 import type { FC } from "react";
 
 import { useAppDispatch, useAppSelector } from "../../hooks.ts";
@@ -29,7 +27,7 @@ const EmailField: FC = () => {
       type="email"
       autoComplete="username"
       value={value}
-      error={touched ? error : undefined}
+      error={touched && error ? <span role="alert">{error}</span> : undefined}
       onChange={(event) =>
         dispatch(
           signInForm.actions.fieldChanged("email", event.currentTarget.value),
@@ -54,7 +52,7 @@ const PasswordField: FC = () => {
       type="password"
       autoComplete="current-password"
       value={value}
-      error={touched ? error : undefined}
+      error={touched && error ? <span role="alert">{error}</span> : undefined}
       onChange={(event) =>
         dispatch(
           signInForm.actions.fieldChanged(
@@ -70,7 +68,11 @@ const PasswordField: FC = () => {
 
 const SubmitError: FC = () => {
   const error = useAppSelector(signInFormTarget.selectors.submitError);
-  return error ? <Alert tone="danger">{error}</Alert> : null;
+  return error ? (
+    <Alert tone="danger" role="alert">
+      {error}
+    </Alert>
+  ) : null;
 };
 
 export const SignInPage: FC = () => {
@@ -117,5 +119,9 @@ export const SignOutButton: FC = () => {
 
 export const SignOutError: FC = () => {
   const error = useAppSelector(selectSignOutError);
-  return error ? <Alert tone="danger">{error}</Alert> : null;
+  return error ? (
+    <Alert tone="danger" role="alert">
+      {error}
+    </Alert>
+  ) : null;
 };

@@ -1,11 +1,9 @@
-import {
-  Alert,
-  Button,
-  Empty,
-  Stack,
-  Table,
-  Typography,
-} from "@keel/design-system";
+import { Alert } from "@keel/ds/alert";
+import { Button } from "@keel/ds/button";
+import { Empty } from "@keel/ds/empty";
+import { Stack } from "@keel/ds/stack";
+import { Table } from "@keel/ds/table";
+import { Typography } from "@keel/ds/typography";
 import type { FC } from "react";
 
 import { useAppDispatch, useAppSelector } from "../../../hooks.ts";
@@ -45,6 +43,7 @@ const ArchiveError: FC = () => {
   return (
     <Alert
       tone="danger"
+      role="alert"
       action={
         <Button
           variant="ghost"
