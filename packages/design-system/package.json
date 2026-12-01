@@ -398,6 +398,16 @@
       "types": "./src/elements/virtualizer.ts",
       "@workspace/source": "./src/elements/virtualizer.ts",
       "default": "./src/elements/virtualizer.ts"
+    },
+    "./behaviours/color-area": {
+      "types": "./src/behaviours/color-area/index.ts",
+      "@workspace/source": "./src/behaviours/color-area/index.ts",
+      "default": "./src/behaviours/color-area/index.ts"
+    },
+    "./elements/color-area": {
+      "types": "./src/elements/color-area.ts",
+      "@workspace/source": "./src/elements/color-area.ts",
+      "default": "./src/elements/color-area.ts"
     }
   },
   "files": [
