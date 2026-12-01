@@ -1594,3 +1594,48 @@ test('TREE-009 a keyboard drag announces through the host status part, and the t
     expect(await ev(() => [...document.querySelectorAll('[aria-live]')].map((el) => el.getAttribute('data-ui-part')))).toEqual(['status']);
     await press('Escape');
 });
+
+// ---------------------------------------------------------------------------
+// TREE-101 Additions for the navigation tree (contract decisions 38 and 39)
+// ---------------------------------------------------------------------------
+// Decision 39: setStop moves the roving stop without focusing the row and without emitting an event.
+test('TREE-101 (a) setStop moves the tab stop, keeps focus where it was, and refuses a hidden or missing key', async () => {
+    await mount(tree());
+    await ev(() => document.activeElement?.blur());
+    const events = () => ev(() => window.__kit.log(0).length);
+    const before = await events();
+    expect(await ev(() => window.__kit.box().setStop('notes'))).toBe(true);
+    expect(await tabStops()).toEqual(['notes']);
+    expect(await ev(() => document.activeElement?.localName ?? null)).toBe('body');
+    expect(await events()).toBe(before);
+    expect(await ev(() => window.__kit.box().setStop('missing'))).toBe(false);
+    // `readme` is in a group whose owner is collapsed, so it has no rendered row and is not focusable.
+    expect(await ev(() => window.__kit.box().setStop('readme'))).toBe(false);
+    expect(await tabStops()).toEqual(['notes']);
+});
+
+// Decision 38: a row with `data-ui-arrow-navigation` keeps Up and Down (and Right and Left on the row) in tab mode when its child has focus.
+test('TREE-102 (a) a row with arrow navigation moves between rows from its child in tab mode', async () => {
+    await mount(tree('keyboard-navigation-behavior="tab"', { docs: ' data-ui-arrow-navigation', docsInner: BUTTON('Open') }), {
+        options: { defaultExpandedKeys: ['docs'] },
+    });
+    await page().locator('#fixture [data-ui-key="docs"] button').focus();
+    await press('ArrowDown');
+    expect(await active()).toBe('readme');
+    await press('ArrowUp');
+    expect(await active()).toBe('docs');
+});
+
+test('TREE-102 (b) Right and Left from a child of a row with arrow navigation expand and collapse it', async () => {
+    await mount(tree('keyboard-navigation-behavior="tab"', { docs: ' data-ui-arrow-navigation', docsInner: BUTTON('Open') }));
+    await page().locator('#fixture [data-ui-key="docs"] button').focus();
+    await press('ArrowRight');
+    expect(await expansionRequests()).toEqual([{ value: ['docs'], key: 'docs', reason: 'keyboard' }]);
+    expect(await attr('docs', 'aria-expanded')).toBe('true');
+    await press('ArrowLeft');
+    expect(await expansionRequests()).toEqual([
+        { value: ['docs'], key: 'docs', reason: 'keyboard' },
+        { value: [], key: 'docs', reason: 'keyboard' },
+    ]);
+    expect(await attr('docs', 'aria-expanded')).toBe('false');
+});

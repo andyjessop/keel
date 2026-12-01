@@ -1,6 +1,6 @@
 # NavigationTree implementation contract (attempt navigation-tree-1)
 
-Status: **drafting, implementation not started.** This pass stopped after reading, because three items need an orchestrator decision (section 9). Nothing under `src/` or `tests/` has been written yet. Family `navigation-tree`, tag `ui-navigation-tree`, browser file `tests/browser/navigation-tree.spec.js`, test port 43229.
+Status: **implemented and tested in Chromium, Firefox and WebKit** (section 7 has the counts). The orchestrator approved D-NT-1, D-NT-2 and D-NT-3 (section 9); each is built as recorded there. Family `navigation-tree`, tag `ui-navigation-tree`, browser file `tests/browser/navigation-tree.spec.js`, test port 43229.
 
 ## 1. Identity
 
@@ -51,7 +51,7 @@ The `<nav>` is host markup. The `ui-navigation-tree` root takes the tree's `tree
 
 6. **Ancestor marker, state.** Rows that are ancestors of the first match receive an ancestor marker whether they are expanded or collapsed. *Source: lines 163 to 168 and 224.* The marker needs a registered state extension, and none exists. See decision request D-NT-1 in section 9.
 
-7. **Route focus sync (not built).** The source moves the tree's roving stop to the matched row when the route changes. It uses the closest visible ancestor when the row is hidden, and it sets the stop without moving DOM focus when focus is outside the tree (`useRouteFocusSync`, lines 344 to 362; `selectionManager.setFocusedKey` does not focus unless the collection is focused). The Keel tree has no public way to set the stop without focusing the row: `focusKey` focuses (tree source `FOCUS_KEY`, index.ts 496). See D-NT-2 in section 9.
+7. **Route focus sync (built, D-NT-2).** When the route changes to a value that matches a row, the controller moves the roving stop to the closest visible row above the first match (`closestVisibleKey`, source lines 325 to 340). It does this once per route value (`syncedRoute`, source `syncedRouteRef`, lines 351 and 358). It uses the tree's `setStop`, which moves the stop without focusing and without an event (tree decision 39). *Source: `useRouteFocusSync` (lines 344 to 362).*
 
 8. **Route changes never steal focus.** The controller never calls `focus()` on a route change, and no route-change path writes to focus. This is the requirement of NAVIGATION-TREE-002, and it holds without decision 7.
 
@@ -63,11 +63,17 @@ The `<nav>` is host markup. The `ui-navigation-tree` root takes the tree's `tree
 
 12. **Focus mode.** A row with a link is `data-ui-focus-mode="child"`, so focus enters the link. A row without a link is a row-focus row (the tree's default). The controller writes the attribute and restores it on destroy. Any `focusMode` a caller passes is ignored, because the source overrides it on every row (line 262, placed after the spread of `rest`). The source-declared default `'row'` (brief table) therefore applies to link-less rows.
 
-13. **Keyboard.** Tab mode is the source's keyboard model (line 147). In the Keel tree, tab mode leaves every key from a child to that child (`index.ts` 1466 to 1468), so Tab and Shift+Tab move between row links and the tree's own roving stop. Row-level arrow keys work only when focus is on the row itself, as the tree does. The source's per-row `allowsArrowNavigation: true` (line 263) has no Keel equivalent. See D-NT-3.
+13. **Keyboard.** Tab mode is the source's keyboard model (line 147). In the Keel tree, tab mode leaves a row's keys to its content, except for a row that opts in to arrow navigation (tree decision 38). The source gives every navigation item `allowsArrowNavigation: true` (line 263), so the controller sets `data-ui-arrow-navigation` on every row. Two paths carry the keys:
+    - A child that is not a link (a toggle button, for example) is a plain interactive child, so the tree handles it through decision 38.
+    - A link child is a nested component to the tree, because the link controller marks its anchor as an instance root (`lifetime` writes `data-ui-root`, and `isInstanceRoot` reads it). The tree therefore ignores the link's keys. The controller re-dispatches them from the row instead (source `useGridListItem.ts` 299 to 311 for Up and Down, and 480 to 523 for Right and Left). A Right on an expanded branch is left alone (source 480 to 486).
+    Tab moves between the row links, because the rows have tab index -1 (source line 437), so each link is a tab stop in document order.
 
 14. **Link activation.** Each navigable anchor is attached with `attachLink`. Its `onNavigateRequest` callback emits `ui-navigate-request` on the link part, which is cancelable. Cancelling prevents the native navigation. A modified click, a middle click, a `target` other than `_self`, a `download` attribute, and a cross-origin link all keep native behaviour, because the link controller decides which activations raise a request (`navigationRequest`, link index.ts). *Source: `LinkContext` (lines 243 to 257 and 440 to 446), D-071.*
 
-15. **Link-less branches.** The source toggles a branch when a link-less `Link` inside its content is pressed (line 444, `onPress: ... state.toggleKey(id)`). Keel does not add a press-to-toggle on a link-less row. Branches toggle through the tree's toggle part, as the tree decided. This is recorded as an open difference (section 8).
+15. **Link-less branches (built).** Three presses toggle a branch without a link:
+    - A press on a link without a destination inside the branch row toggles it (NavigationTree.tsx 444). The controller handles this, because the tree does not see a press on a nested link.
+    - A press on the row body, or Enter on the focused row, toggles it (source 164, where the source's `onAction` toggles a row with no link and no action). The tree already does this through its own primary action, so the controller adds nothing, and a second toggle would run the action twice. Test TREE-006 (f) and (g) prove one toggle each.
+    - Branch toggling needs a toggle part, a tree arrow key, or a synthetic key. A branch with no toggle part is expanded by dispatching the tree's own expand or collapse key from the row, so the reason reported is `keyboard`. This is a recorded gap (section 8).
 
 16. **Excluded public members.** The controller does not expose `selectionMode`, `selectedKeys`, `defaultSelectedKeys`, `onSelectionChange`, `disallowEmptySelection`, `disabledBehavior`, `escapeKeyBehavior`, `shouldSelectOnPressUp`, `dragAndDropHooks`, `renderEmptyState`, `onAction`, `actions`, `dragAndDrop`, `source`, `loading` or `onLoadMore`. The source's `NavigationTreeProps` omits the first group (lines 96 to 115), so the element refuses those attributes as unknown and ignores them as options. Attribute names are the kebab-case form of options the element declares; no other attribute is read.
 
@@ -104,64 +110,69 @@ The `<nav>` is host markup. The `ui-navigation-tree` root takes the tree's `tree
 | --- | --- | --- | --- | --- |
 | attaching | INIT | structure readable | ready | Attach the tree and each link, project current and ancestors, reveal the current row if it is rendered. |
 | attaching | INIT | structure unreadable | stopped | Release everything, rethrow the error. |
-| ready | ROUTE_UPDATE | route differs from the last one | ready | Project current and ancestor markers, and reveal when the current row newly appears. (Focus sync is pending D-NT-2.) |
+| ready | UPDATE (route) | route differs from the last one | ready | Project current and ancestor markers, move the roving stop once per route value (`setStop`), and reveal when the current row newly appears. |
 | ready | ROUTE_UPDATE | route unchanged | ready (ignored) | None. |
 | ready | STRUCTURE | a mutation changed rows, links, sections or owners | ready | Refresh the tree, attach new links, release removed ones, project again. |
 | ready | STRUCTURE | nothing relevant changed | ready (ignored) | None. |
 | ready | EXPANSION | the tree committed an expansion change | ready | Project markers. Reveal only if the current row became rendered. |
-| ready | LINK_ACTIVATE | enabled link, native navigation eligible | ready | Emit `ui-navigate-request` on the link. A cancel prevents native navigation (link controller). |
-| ready | LINK_ACTIVATE | link disabled | ready (rejected) | None. |
+| (not an owner event) | link activation | enabled link, native navigation eligible | ready | The link controller raises the request. The controller emits `ui-navigate-request` on the link, and a cancel prevents native navigation. A disabled link raises nothing. |
 | any | DESTROY | always | stopped | Destroy the tree and each link, stop the observer, restore owned attributes. Idempotent. |
 
 Keys, expansion requests and focus movement inside the tree are the tree machine's transitions, which this owner does not duplicate. The tree's own table governs them.
+
+The built owner has four events: `INIT`, `UPDATE` (a complete options snapshot), `STRUCTURE` (from the MutationObserver or `refresh()`) and `DESTROY`. `EXPANDED` is listed for the expansion commit, and the controller reads that commit through the tree's `onExpandedCommit` callback. Link activation and the cancel decision live in the link controllers, as the table notes.
 
 ## 6. Ownership
 
 - **Root:** `data-ui-root` (lifetime), plus the tree's `role`, `tabindex`, `aria-rowcount` and `aria-colcount` (tree-owned).
 - **Current link:** `aria-current="page"` (owned while current, restored otherwise), and the link's `current` token (link-owned).
+- **Every row:** `data-ui-arrow-navigation` (owned, restored on destroy; the tree reads it at attach and when it rescans).
 - **Row with a link:** `data-ui-focus-mode="child"` (owned, restored on destroy unless the host set it first).
-- **Ancestor rows:** the ancestor marker (pending D-NT-1; owned, restored on destroy).
+- **Ancestor rows:** `data-ui-current-ancestor="true"` (owned through `projectExtension`, restored on destroy; registered by D-NT-1).
 - **Scroll position:** the reveal writes `scrollTop` on the tree's own scroll container. That is a scroll position, not a style, so it is not restored.
 - **Listeners and observers:** a `MutationObserver` on the root for STRUCTURE, plus everything the tree and link controllers already own. Everything is attached through the lifetime, so `expectReleased` sees no leak.
 
 No colours, fonts, borders or decorative styles. No `style` writes at all.
 
-## 7. Acceptance matrix (planned, not built)
+## 7. Acceptance matrix (built)
 
-Case titles start with the requirement ID and a space, for example `NAVIGATION-TREE-001 (a) ...`. Loops count as one case per variant. Total planned: **54 cases**.
+The cases are in `tests/browser/navigation-tree.spec.js`. Every title starts with its requirement ID. A case with a loop counts once per variant. The spec has **51 cases**. Each of Chromium, Firefox and WebKit ran all 51 on the final code, and all 51 passed in each engine. The WebKit run includes one engine-specific assertion (006 (a), described below).
 
-| Requirement | Cases | Planned coverage |
+| Requirement | Cases | What they prove |
 | --- | --- | --- |
-| 001 | 7 | (a) exact route: one current link. (b) null, empty and `/missing` routes: nothing current, three cases. (c) duplicates: every match current, ancestors of the first only. (d) empty or missing href never current. (e) depth-three ancestor chain marked, unrelated expanded sibling not marked. |
-| 002 | 2 | (a) one route change with focus on an outside button. (b) three route changes in a row, focus never moves. |
-| 003 | 2 | (a) current route in a collapsed branch: branch stays collapsed, current stays on the link, ancestor marker on the collapsed branch. (b) expanding the branch reveals and keeps the current token. |
-| 004 | 4 | (a) controlled expansion unaffected by a route change. (b) controlled refusal (`preventDefault` on `ui-expanded-request`) leaves expansion and route unchanged. (c) default expansion applied at attach. (d) uncontrolled toggle commits without a route change. |
-| 005 | 9 | (a) plain click: request raised, cancel prevents navigation. (b) Ctrl, Meta, Shift and Alt click: no request, four cases. (c) `target="_blank"`: no request. (d) middle click: no request. (e) `download`: no request. (f) empty `href`: native, no request. |
-| 006 | 4 | (a) Tab from outside enters the row link. (b) Left and Right inside a link belong to the link (tab mode). (c) collapsing a branch whose link has focus moves focus to the branch row. (d) RTL: row-level expand and collapse keys swap. |
-| 007 | 3 | (a) removing the current row's branch leaves no current marker and no error. (b) reordering rows keeps keys and the current marker. (c) inserting a section header keeps the keys of rows that were already there. |
-| 008 | 3 | (a) route change to an off-screen row scrolls only the tree's container, not the document. (b) an unrelated update after a user scroll does not scroll back. (c) a row whose scroll parent is outside the tree is not scrolled. |
-| 009 | 3 | (a) no selection state on rows (`aria-selected` absent). (b) rows are not draggable and have no drag handlers. (c) `selectionMode: 'multiple'` passed as an option is ignored. |
-| 010 | 8 | Attachment contract, in each of two scripted variants (element and direct attach): (a) property set before upgrade. (b) rows added after attach. (c) complete options replacement. (d) synchronous reconciliation, no duplicate events. Four cases each, eight in all. |
-| 011 | 4 | (a) fixture replacement leaves no listener or observer behind. (b) disconnect and reconnect keep the route and uncontrolled expansion. (c) duplicate attachment is refused. (d) an obsolete handle is a no-op. |
-| 012 | 3 | (a) two instances hold independent routes. (b) a nested tree inside a row content does not take the outer route. (c) destroy restores only the attributes it wrote and keeps later host writes. |
-| 013 | 2 | (a) the independent cases run twice on one page. (b) the same cases run in reverse order, with the shared baseline checked after each `innerHTML` replacement. |
+| 001 | 7 | (a) exact route: one link current, with `aria-current` and the `current` token. (b) null, empty string and a missing route mark nothing (3 cases). (c) duplicates: every match current, ancestors of the first only. (d) empty href or no link is never current. (e) every ancestor of a deep current row is marked, and an unrelated expanded sibling is not. |
+| 002 | 2 | (a) one route change with focus on an outside button. (b) three route changes in a row. Focus never moves. |
+| 003 | 2 | (a) a current row in a collapsed branch keeps its link and marks its ancestors, and does not expand. (b) expanding the branch reveals it, and it keeps the current token. |
+| 004 | 4 | (a) controlled expansion is unchanged by a route change. (b) a refused expansion changes neither expansion nor route. (c) default expansion applies at attach. (d) an uncontrolled toggle commits without a route change. |
+| 005 | 8 | (a) a plain press raises one cancelable `ui-navigate-request`, and cancelling stops the native navigation. (b) Control, Meta, Shift and Alt presses raise no request (4 cases, trusted keys). (c) `target="_blank"` raises no request. (d) `download` raises no request. (e) an empty href navigates natively and raises no request. |
+| 006 | 7 | (a) Tab from outside enters the first link. In WebKit the case asserts the measured engine fact instead: Tab does not stop on the link, and the body takes focus. (b) Left and Right inside a leaf link leave focus on it. (c) Left from a leaf link moves focus to its parent row. (d) RTL swaps the row expand and collapse keys. (e) a press on a link-less link inside a branch toggles it once. (f) a press on a link-less branch row toggles it once. (g) Enter on the focused link-less branch row toggles it once. |
+| 007 | 3 | (a) removing the branch of the current row leaves no marker and no error; putting it back marks the same row again. (b) reordering rows keeps the marker on the same row. (c) inserting a row keeps the keys and markers of existing rows. |
+| 008 | 3 | (a) a route change to an off-screen row scrolls the tree's own container, and not the document. (b) an unrelated update after a user scroll does not scroll back. (c) a tree without its own scroll container scrolls nothing. |
+| 009 | 3 | (a) rows report no `aria-selected`. (b) rows are not draggable and raise no drag events. (c) a `selectionMode` option is ignored. |
+| 010 | 4 | (a) an options property set before connection applies on connect. (b) a row added later is marked. (c) a complete options replacement without a route clears the current row. (d) an attribute change is reconciled before any task runs. |
+| 011 | 4 | (a) replacing the fixture leaves no marker or listener from the removed tree. (b) disconnect and reconnect keep the route and uncontrolled expansion. (c) a second attachment to one root is refused. (d) an obsolete handle after destroy changes nothing. |
+| 012 | 2 | (a) two navigation trees hold independent routes. (b) destroy removes only the attributes the controller wrote, and keeps the host's own. |
+| 013 | 2 | (a) the same markup mounted twice gives the same markers. (b) a plain case that follows a route case leaves no marker behind. |
+
+**Total built: 51.** The planned matrix in the first draft had 54 cases. Four rows changed. Middle click (005) was not built (section 8). The direct-attachment variant of 010 was not built, so 010 has 4 cases instead of 8. The nested-component case of 012 was not built. The reverse-order run of 013 was not built, and 013 covers a second mount and a clean baseline instead. Branch-toggle cases were added to 006, which now has 7.
 
 ## 8. Source differences and evidence gaps
 
-- **Row `data-current` not ported.** Source line 264. Brief governs: current is on the link.
-- **Duplicate routes.** Decisions 3 and 4 follow the source. A reviewer may prefer the union of ancestors; that is a separate proposal.
-- **Link-less branch press.** Source line 444 toggles a branch when its link-less content is pressed. Not ported (decision 15). Open: confirm the tree's row press does not already toggle branches in Keel; if it does not, this is a recorded difference.
-- **Per-row arrow navigation.** Source line 263 sets `allowsArrowNavigation: true` on every navigation item. The Keel tree has no per-row flag, and in tab mode it leaves child keys alone (decision 13). Open, D-NT-3.
-- **Route focus sync.** Source lines 344 to 362. Not built (decision 7), D-NT-2.
-- **Pinned files not read.** The brief links only `NavigationTree.tsx`. The tab-mode key rules in `useSelectableCollection` and `useGridListItem` are not in the linked files and were not read. Decision 13 rests on Keel's tree contract, not on the pinned source. Recommended before D-NT-3 is decided.
-- **Virtualised navigation tree.** Not part of the source's `NavigationTreeProps`, so it is excluded (decision 16).
+- **Row `data-current` not ported.** The source sets it (line 264). The brief places current on the link, and the link carries the `current` token.
+- **Duplicate routes.** Decisions 3 and 4 follow the source. A reviewer might prefer the union of ancestors. That would be a separate proposal.
+- **Reason for a link-press toggle.** A link-less branch with no toggle part is expanded by dispatching the tree's own arrow key from the row. The tree then reports `keyboard`, even for a pointer press, because the source's expansion callback has no reason. A tree `toggleKey(reason)` would report `pointer` correctly. This is not built, and it is not part of D-NT-2 or D-NT-3. Test 006 (e) asserts the `keyboard` reason and says why.
+- **Middle click not tested.** Case 005 (d) was planned and not built. The link controller only cancels `auxclick` while the link is disabled, so an enabled middle click is native. That behaviour is not verified by this spec.
+- **Direct attachment not tested for 010.** The 010 cases use the element only. The direct-attachment variant (`attachNavigationTree` on a plain div) is not covered, though 011 (c) and (d) and 012 (b) do use it.
+- **Nested component inside a row.** Not built (012 (b) was planned). A nested `ui-*` inside a row is a nested instance to the tree, and its keys belong to it.
+- **Reverse-order run.** Not built (013). Only the second-mount and clean-baseline checks run.
+- **Tree classifies a link as nested.** `attachLink` marks its anchor with `data-ui-root` (lifetime). The tree's `isInstanceRoot` then treats the link as a nested component, so the tree ignores its keys. The controller works round this by re-dispatching them from the row (decision 13). A tree change that treats a link part as interactive would remove the need. That change was not requested, so I did not make it.
+- **Virtualised navigation tree.** Excluded. The source's `NavigationTreeProps` does not name it (decision 16).
+- **Scroll position.** The reveal runs when a current row becomes rendered. It does not run on every update. Test 008 (b) checks this after a user scroll.
+- **Pinned sources.** `useGridListItem.ts` and `useSelectableCollection.ts` at aadf9e27 were fetched and read in full for D-NT-3 (`packages/react-aria/src/gridlist` and `.../selection`). Their line numbers are the ones cited in the tree amendment.
 
-## 9. Orchestrator decisions requested
+## 9. Orchestrator decisions (approved, built)
 
-- **D-NT-1 (state extension).** Add `data-ui-current-ancestor: ['true']` to `STATE_EXTENSIONS` in `src/internal/state.ts`, with owner `navigation-tree`, applied to the row (`data-ui-part="item"`). *Recommendation: approve.* No existing extension or token expresses "contains the current route" without overloading `selected`, which the brief forbids. Without approval, the ancestor marker is not built and NAVIGATION-TREE-001 (d) and (e) cannot pass.
-
-- **D-NT-2 (tree change).** Add a non-focusing method to `TreeHandle`, for example `setStop(key: string): boolean`. It would set `focusedKey` and `remembered`, project the roving `tabindex`, and emit no event and move no focus. It returns false for a key that is absent or not navigable. *Recommendation: approve.* This is a change to the tree family's file, so it needs your sign-off. Without it, decision 7 is a recorded difference: a route change does not move the tab stop to the current row.
-
-- **D-NT-3 (tab-mode arrows).** Either confirm the source's tab-mode arrow rule for rows with `allowsArrowNavigation` (fetch `useGridListItem.ts` and `useSelectableCollection.ts` at aadf9e27, which the brief does not link), then decide whether the tree gets a per-row option. *Recommendation: fetch the two files first, then decide.* Until then, the difference stays recorded.
-
-I will not proceed past this point until these are answered, because D-NT-1 and D-NT-2 touch shared or other-family files.
+- **D-NT-1, state extension.** `'data-ui-current-ancestor': ['true']` is added to `STATE_EXTENSIONS` in `src/internal/state.ts`, with a doc comment that names navigation-tree as its owner. It is applied to rows that are ancestors of the first current row, through `projectExtension`. This is the only shared-file change in this pass. Tests: 001 (c), (e), 003 (a).
+- **D-NT-2, tree `setStop`.** `TreeHandle.setStop(key): boolean` is added to the tree family (tree decision 39). It moves the roving stop without focus and without an event, and it returns false for a missing or ineligible key. The navigation tree calls it once per route value (decision 7). Test: TREE-101 (a) in `tests/browser/tree.spec.js`. The tree contract has an amendment and `docs/components/tree.md` documents it.
+- **D-NT-3, per-row arrow navigation in tab mode.** I read `useGridListItem.ts` and `useSelectableCollection.ts` in full. The source's `allowsArrowNavigation` (set on every navigation item, line 263) keeps Up and Down, and expansion keys, working from a child in tab mode (`useGridListItem.ts` 299 to 311, 388 to 402, 437, 480 to 523). Keel's tree has no such flag. It is added as the tree's decision 38: a presence attribute `data-ui-arrow-navigation` on the row, default off. It is a row attribute and not a `TreeOptions` field, because the source's flag is per row. Tests: TREE-102 (a) and (b) in the tree spec.
+- **Branch toggle on a link-less item (NavigationTree.tsx 444).** Built as described in decision 15. The tree already toggles on a row-body press and on Enter (source 164), so the controller adds only the link path, and the spec proves exactly one toggle each (006 (e) to (g)).

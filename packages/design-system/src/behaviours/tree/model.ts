@@ -43,6 +43,12 @@ export interface TreeRow {
     readonly hasChildren: boolean;
     /** `data-ui-focus-mode="child"`: focus enters the row's first tabbable child. */
     readonly focusChild: boolean;
+    /**
+     * `data-ui-arrow-navigation` on the row: in tab mode a key from one of the row's children still moves between rows (Up and
+     * Down) and expands or collapses the row (Right and Left), as the source's `allowsArrowNavigation` does (useGridListItem.ts
+     * 388-402, 437, 480-523). Default off, so a plain tab-mode row leaves every key to its content.
+     */
+    readonly arrowNavigation: boolean;
 }
 
 export interface TreeGroup {
@@ -149,6 +155,7 @@ export function readStructure(
             disabled: isDisabledElement(el),
             hasChildren: el.hasAttribute('data-ui-has-children'),
             focusChild: el.getAttribute('data-ui-focus-mode') === 'child',
+            arrowNavigation: el.hasAttribute('data-ui-arrow-navigation'),
         };
         rows.push(row);
         byKey.set(key, row);
@@ -207,6 +214,7 @@ export function readSourceStructure(
             disabled: entry.disabled === true,
             hasChildren: entry.hasChildren === true || parents.has(entry.key),
             focusChild: el?.getAttribute('data-ui-focus-mode') === 'child',
+            arrowNavigation: el?.hasAttribute('data-ui-arrow-navigation') ?? false,
         };
         rows.push(row);
         byKey.set(entry.key, row);
