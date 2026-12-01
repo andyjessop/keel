@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "familyId": "toast",
+  "attemptId": "toast-1",
+  "contract": "packages/design-system/docs/implementation/contracts/toast.md",
+  "status": "implemented-browser-tested",
+  "verificationLevel": "browser integration in Chromium, Firefox and WebKit (real Playwright engines, real pointer, keyboard and clock); not screen-reader or device verified",
+  "commands": {
+    "build:browser": "npm run build:browser (exit 0)",
+    "tsc": "npx tsc -p tsconfig.json --noEmit (exit 0)",
+    "biome": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/toast src/elements/toast.ts tests/browser/toast.spec.js (exit 0)",
+    "playwright": "KEEL_TEST_PORT=43247 KEEL_TEST_OUTPUT=test-results/toast npx playwright test -c playwright.config.js tests/browser/toast.spec.js --workers=1 --project=<engine>"
+  },
+  "results": {
+    "chromium": {"passed": 69, "failed": 0},
+    "firefox": {"passed": 69, "failed": 0},
+    "webkit": {"passed": 69, "failed": 0}
+  },
+  "matrixTotal": 69,
+  "casesByRequirement": {
+    "TOAST-001": 8, "TOAST-002": 2, "TOAST-003": 9, "TOAST-004": 5, "TOAST-005": 8,
+    "TOAST-006": 2, "TOAST-007": 3, "TOAST-008": 9, "TOAST-009": 5, "TOAST-010": 2,
+    "TOAST-011": 3, "TOAST-012": 5, "TOAST-013": 3, "TOAST-014": 3, "TOAST-015": 2
+  },
+  "decisionsForOrchestrator": [
+    "Queue: newest visible, cap three default, overflow waits (source order, RS useToastState.ts:126,146).",
+    "Timers start on admission, not mount; durations: default 5000, errors and actions persist, Infinity persists, invalid throws.",
+    "clear() notifies each toast's onClose once (source does not); destroy() is silent.",
+    "activate(id) runs the action, then closes the toast with reason action.",
+    "Announcements via persistent polite and urgent live regions; the source uses role alert on content and has no region live region.",
+    "Region is not portalled to body and stays mounted when empty (source portals and unmounts).",
+    "F6 cycles only toast regions with toasts (no other Keel landmark is registered).",
+    "Owned store per element, destroyed on disconnect; explicit store survives disconnect and is caller-owned."
+  ],
+  "sourceFindings": [
+    "ToastListProps aria-label default 'Notifications' is never applied: RAC/Toast.tsx:188 renders a bare ol.",
+    "The brief note that the region is the live region is not what the source does: the region has no aria-live (RA/toast/useToastRegion.ts:205-225); announcements come from role alert on content (RA/toast/useToast.ts:88)."
+  ],
+  "uncoveredCases": [
+    "No screen-reader (VoiceOver, NVDA, TalkBack) evidence.",
+    "Only en, de, ja and ar strings are asserted; plural categories beyond one and other are untested.",
+    "Touch and pen pause behaviour and physical devices are untested.",
+    "TOAST-011 (c) and TOAST-014 (b) are shallow checks (see contract section 8)."
+  ],
+  "filesChanged": [
+    "packages/design-system/src/behaviours/toast/index.ts",
+    "packages/design-system/src/behaviours/toast/store.ts",
+    "packages/design-system/src/behaviours/toast/strings.ts",
+    "packages/design-system/src/elements/toast.ts",
+    "packages/design-system/src/react/toast.tsx (bounded: action button calls store.activate)",
+    "packages/design-system/src/behaviours/toast/toast.spec.ts (deleted: legacy Vitest spec, never ran, D-009)",
+    "packages/design-system/tests/browser/toast.spec.js",
+    "packages/design-system/docs/components/toast.md",
+    "packages/design-system/docs/implementation/contracts/toast.md",
+    "packages/design-system/docs/implementation/reports/toast.json"
+  ]
+}
