@@ -222,6 +222,34 @@
       ],
       "gate": "check:suite passed",
       "note": "Chromium and Firefox with 2 workers, WebKit with 2 workers, engines one at a time (D-048); pointer presses through the D-073 reset-aim-press helpers. 6546 passed in each engine."
+    },
+    {
+      "date": "2026-12-01",
+      "integrationCommit": "a1c6852",
+      "command": "npm run test:browser (packages/design-system)",
+      "exit": 0,
+      "projects": [
+        "chromium",
+        "firefox",
+        "webkit"
+      ],
+      "passed": 7198,
+      "duration": "4.9m",
+      "families": [
+        "color-field",
+        "breadcrumbs",
+        "color-slider",
+        "tree",
+        "table",
+        "color-swatch-picker",
+        "color-wheel",
+        "toast",
+        "navigation-tree",
+        "date-range-picker",
+        "meter"
+      ],
+      "gate": "check:suite passed",
+      "note": "Chromium, Firefox and WebKit with 2 workers each, engines one at a time (D-048), presses through the D-073 helpers. 7198 passed in each engine; gate passed for 45 families."
     }
   ]
 }

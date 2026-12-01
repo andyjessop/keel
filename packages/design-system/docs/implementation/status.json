@@ -28,7 +28,7 @@
       "evidence": []
     },
     "breadcrumbs": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "breadcrumbs-1",
       "contractSha256": null,
@@ -39,8 +39,11 @@
       ],
       "allowedPaths": [],
       "resultCommit": "6a83a33",
-      "integrationCommit": null,
-      "evidence": []
+      "integrationCommit": "a1c6852",
+      "evidence": [
+        "verification.json run at a1c6852"
+      ],
+      "phase": "verified"
     },
     "button": {
       "state": "verified",
@@ -169,7 +172,7 @@
       "phase": "verified"
     },
     "color-field": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "color-field-1",
       "contractSha256": null,
@@ -182,8 +185,11 @@
       ],
       "allowedPaths": [],
       "resultCommit": "a4eb7af",
-      "integrationCommit": null,
-      "evidence": []
+      "integrationCommit": "a1c6852",
+      "evidence": [
+        "verification.json run at a1c6852"
+      ],
+      "phase": "verified"
     },
     "color-picker": {
       "state": "pending",
@@ -205,7 +211,7 @@
       "evidence": []
     },
     "color-slider": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "color-slider-1",
       "contractSha256": null,
@@ -218,8 +224,11 @@
       ],
       "allowedPaths": [],
       "resultCommit": "f3e74c8",
-      "integrationCommit": null,
-      "evidence": []
+      "integrationCommit": "a1c6852",
+      "evidence": [
+        "verification.json run at a1c6852"
+      ],
+      "phase": "verified"
     },
     "color-swatch": {
       "state": "verified",
@@ -249,7 +258,7 @@
       "implementationBase": "2257bb8"
     },
     "color-swatch-picker": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "color-swatch-picker-1",
       "contractSha256": null,
@@ -261,11 +270,14 @@
       ],
       "allowedPaths": [],
       "resultCommit": "3eb4fc0",
-      "integrationCommit": null,
-      "evidence": []
+      "integrationCommit": "a1c6852",
+      "evidence": [
+        "verification.json run at a1c6852"
+      ],
+      "phase": "verified"
     },
     "color-wheel": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "color-wheel-1",
       "contractSha256": null,
@@ -277,8 +289,11 @@
       ],
       "allowedPaths": [],
       "resultCommit": "2669b2a",
-      "integrationCommit": null,
-      "evidence": []
+      "integrationCommit": "a1c6852",
+      "evidence": [
+        "verification.json run at a1c6852"
+      ],
+      "phase": "verified"
     },
     "combobox": {
       "state": "verified",
@@ -351,7 +366,7 @@
       "phase": "verified"
     },
     "date-range-picker": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "date-range-picker-1",
       "contractSha256": null,
@@ -365,8 +380,11 @@
       ],
       "allowedPaths": [],
       "resultCommit": "09dbb30",
-      "integrationCommit": null,
-      "evidence": []
+      "integrationCommit": "a1c6852",
+      "evidence": [
+        "verification.json run at a1c6852"
+      ],
+      "phase": "verified"
     },
     "disclosure": {
       "state": "verified",
@@ -607,7 +625,7 @@
       "implementationBase": "b2da0f8"
     },
     "meter": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "meter-1",
       "contractSha256": null,
@@ -616,8 +634,11 @@
       "dependencies": [],
       "allowedPaths": [],
       "resultCommit": "5ef83e0",
-      "integrationCommit": null,
-      "evidence": []
+      "integrationCommit": "a1c6852",
+      "evidence": [
+        "verification.json run at a1c6852"
+      ],
+      "phase": "verified"
     },
     "modal": {
       "state": "verified",
@@ -648,7 +669,7 @@
       "notes": "Revision 2: text corrections R2-1 and R2-2 (no behaviour change). Spec routes pointer input through shared helpers (modal-2)."
     },
     "navigation-tree": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "navigation-tree-1",
       "contractSha256": null,
@@ -660,8 +681,11 @@
       ],
       "allowedPaths": [],
       "resultCommit": "c4429cc",
-      "integrationCommit": null,
-      "evidence": []
+      "integrationCommit": "a1c6852",
+      "evidence": [
+        "verification.json run at a1c6852"
+      ],
+      "phase": "verified"
     },
     "number-field": {
       "state": "verified",
@@ -900,7 +924,7 @@
       "phase": "verified"
     },
     "table": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "table-1",
       "contractSha256": null,
@@ -912,8 +936,11 @@
       ],
       "allowedPaths": [],
       "resultCommit": "e9395ff",
-      "integrationCommit": null,
-      "evidence": []
+      "integrationCommit": "a1c6852",
+      "evidence": [
+        "verification.json run at a1c6852"
+      ],
+      "phase": "verified"
     },
     "tabs": {
       "state": "verified",
@@ -1000,7 +1027,7 @@
       "phase": "verified"
     },
     "toast": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "toast-1",
       "contractSha256": null,
@@ -1009,8 +1036,11 @@
       "dependencies": [],
       "allowedPaths": [],
       "resultCommit": "c5dca18",
-      "integrationCommit": null,
-      "evidence": []
+      "integrationCommit": "a1c6852",
+      "evidence": [
+        "verification.json run at a1c6852"
+      ],
+      "phase": "verified"
     },
     "toggle-button": {
       "state": "verified",
@@ -1106,7 +1136,7 @@
       "contractRevision": 2
     },
     "tree": {
-      "state": "integrated",
+      "state": "verified",
       "taskId": null,
       "attemptId": "tree-1",
       "contractSha256": null,
@@ -1118,8 +1148,11 @@
       ],
       "allowedPaths": [],
       "resultCommit": "c3f30b7",
-      "integrationCommit": null,
-      "evidence": []
+      "integrationCommit": "a1c6852",
+      "evidence": [
+        "verification.json run at a1c6852"
+      ],
+      "phase": "verified"
     },
     "virtualizer": {
       "state": "verified",
