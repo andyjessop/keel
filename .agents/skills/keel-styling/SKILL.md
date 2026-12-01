@@ -1,6 +1,6 @@
 ---
 name: keel-styling
-description: Styles a Keel application with @keel/ds, covering design tokens, cascade layers, module-prefixed custom properties, component hooks, scopes for palette and density, and application themes that set the design system's inputs for light and dark. Use only in a Keel application (one that depends on @keel/core) for any CSS work, including creating a product's theme, or when the no-inline-theme-style lint rule fails.
+description: "Read this when writing CSS for a Keel application or adapting a screen to its design system. It shows where design tokens, theme values and product styles belong, which cascade layer to use, and how to change the palette or density for one area without affecting the rest of the app. Use it for a new theme, a component style override or a Keel lint error about inline design values."
 ---
 
 # Styling
@@ -15,7 +15,7 @@ Use this skill for any CSS in a Keel app: styling a module, overriding a design-
 
 Purely structural values may stay literal: `display: flex`, `position: fixed`, `auto`, zero, `100%`, off-screen transforms.
 
-The design system's tokens and their rules are its public contract: `keel:packages/ds/src/css/theme.css` defines every `--ui-*` token, and its header comment explains the palette, scopes and component hooks. `keel:packages/ds/README.md` explains the stylesheet entries and the named themes. Read the part you need before choosing a token.
+Read `keel:packages/ds/src/css/theme.css` for the layer order, input pairs and semantic roles, and `keel:packages/ds/README.md` for component hooks. Use `../keel-ds-use/SKILL.md` to choose a control and `../keel-ds-contribute/SKILL.md` to add a pack or shared hook.
 
 ## Tasks
 
@@ -24,7 +24,6 @@ The design system's tokens and their rules are its public contract: `keel:packag
 | Style a module, or add a custom property | `tokens-and-layers.md` |
 | Override a design-system component, or change density or palette in one area | `tokens-and-layers.md` |
 | Fix a `no-inline-theme-style` lint failure | `tokens-and-layers.md` |
-| Style an interactive `@keel/ds` widget (menu, combobox, dialog, tabs, tree) | `tokens-and-layers.md` |
 | Create or change an application theme | `themes.md` |
 
 ## Review checklist

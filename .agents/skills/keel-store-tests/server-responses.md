@@ -1,41 +1,29 @@
 # Setting up server responses in store tests
 
-All of these use the harness's `http` scope (Nock, bound to the test origin) and, for apps with live queries, its `live` fake. Set responses up before the navigation or dispatch that triggers them. The notes example's store tests use each pattern.
+All of these use the harness's `http` scope (Nock, bound to the test origin) and its `live` fake. Set responses up before the navigation or dispatch that triggers them. The notes example's store tests use each pattern.
 
 ## Problem-document errors
 
-Keel's HTTP layer reads an error body only when its media type is `application/problem+json`. A JSON body under any other type is ignored, as a proxy's error page would be. The notes example's `problem(status, code, detail)` in `keel:apps/notes/apps/web/src/test/fixtures.ts` builds the whole reply (status, document and media type), so spread it into `reply`:
+Keel's HTTP layer expects error bodies as problem documents. Reply with one to exercise an error path:
 
 ```ts
-app.http.post("/api/notes").reply(...problem(409, "revision_conflict", "The note has changed since you loaded it."));
+app.http.post("/api/notes").reply(409, {
+  type: "about:blank",
+  title: "Conflict",
+  status: 409,
+  code: "NOTE_TITLE_TAKEN",
+  detail: "A note with that title already exists.",
+  requestId: "req-1",
+});
 ```
 
-Then assert the message the user would see, which is either the server's sentence or the journey's fallback, never `revision_conflict`.
+Then assert the message the user would see, which is either the server's sentence or the journey's fallback, never `NOTE_TITLE_TAKEN`.
 
-## A network failure, and a reply that never arrives
+## A network failure
 
 ```ts
 app.http.get("/api/notes").replyWithError("socket hang up");
 ```
-
-For a mutation this is the interesting case: the server may have committed the write before the reply was lost. Reply with a function that records the idempotency key and fails, then set up the retry's reply and check it carried the same key:
-
-```ts
-const keys: string[] = [];
-app.http.post("/api/notes").reply(function () {
-  keys.push(this.req.headers["idempotency-key"]);
-  return Promise.reject(new Error("socket hang up"));
-});
-// ... submit, wait for the retry action to be offered, then:
-app.http.post("/api/notes").reply(function () {
-  keys.push(this.req.headers["idempotency-key"]);
-  return [201, receipt];
-});
-// ... retry, then:
-expect(keys[1]).toBe(keys[0]);
-```
-
-`notes.store.test.ts` also holds a reply until released, to observe the pending state and prove a second click sends nothing: wait until the held request has arrived (`vi.waitFor`) before dispatching again, because the state says "saving" a moment before the request reaches Nock.
 
 ## Holding a response to observe the loading state
 
@@ -46,7 +34,7 @@ let release!: () => void;
 const held = new Promise<void>((resolve) => { release = resolve; });
 app.http.get("/api/notes").reply(async () => {
   await held;
-  return [200, { items: [], nextCursor: null }];
+  return [200, { items: [] }];
 });
 
 await app.navigate("notes");
@@ -66,7 +54,7 @@ Nock interceptors are used once each, in order. Register two to model "fails, th
 
 ```ts
 app.http.get("/api/notes").reply(503, problem503);
-app.http.get("/api/notes").reply(200, { items: [], nextCursor: null });
+app.http.get("/api/notes").reply(200, { items: [] });
 ```
 
 Every response you set up must be asked for before the test ends, or `dispose` fails and names it. That is what proves the retry happened. Wait for its outcome with `expectState` before the test ends.
@@ -76,7 +64,7 @@ Every response you set up must be asked for before the test ends, or `dispose` f
 When whether the app asks depends on something the test doesn't control, mark the response optional, and `dispose` won't fail if it is never used:
 
 ```ts
-app.http.get("/api/notes").optionally().reply(200, { items: [], nextCursor: null });
+app.http.get("/api/notes").optionally().reply(200, { items: [] });
 ```
 
 Use this rarely. A test that knows whether the request should happen should require it.
@@ -92,7 +80,7 @@ app.http
   .reply(201, note);
 ```
 
-To prove a retry reuses its idempotency key, capture the header from the first request with a reply function and match it on the second (the "lost reply" tests in `keel:apps/notes/apps/web/src/modules/notes/notes.store.test.ts` do this). `replyWithError` models a reply that never arrives.
+To prove a retry reuses its idempotency key, capture the header from the first request with a reply function and match it on the second.
 
 ## Live snapshots
 
@@ -109,7 +97,7 @@ app.live.push("/v1/live/notes", { items: [] });       // every note disappears
 app.live.close("/v1/live/notes", 4004);              // the resource is gone
 ```
 
-Only an app with a live query uses these (the Notes client reads over HTTP now; `keel:packages/live/src/client.test.ts` and `keel:packages/test/src/harness.test.ts` show them working). Close codes 4001, 4003 and 4004 mean unauthenticated, forbidden and not found. Other codes are treated as drops and reconnect with backoff. To test reconnection without waiting, use Vitest's fake timers for that test only and advance them past the backoff delay:
+Close codes 4001, 4003 and 4004 mean unauthenticated, forbidden and not found. Other codes are treated as drops and reconnect with backoff. To test reconnection without waiting, use Vitest's fake timers for that test only and advance them past the backoff delay, as "reconnects the live list after the connection drops" in `keel:apps/notes/apps/web/src/modules/notes/notes.store.test.ts` does:
 
 ```ts
 vi.useFakeTimers();

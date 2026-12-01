@@ -7,7 +7,7 @@ Selectors are the module's public read interface. Components and other modules r
 Type a module's selectors against the part of the state they read, not against `AppRootState`. Importing `AppRootState` into a module's Redux file makes a type cycle, because the root state is built from that file. The notes module declares the slice of state it reads:
 
 ```ts
-type NotesState = Parameters<ReturnType<typeof notesApi.endpoints.listNotes.select>>[0] & {
+type NotesState = Parameters<ReturnType<typeof notesApi.endpoints.liveNotes.select>>[0] & {
   notesUi: NotesUiState;
   router: AppRouterState;
 };
@@ -41,7 +41,7 @@ const title = useAppSelector((state) => selectNoteTitle(state, id));
 Server data is in the API slice. Make the endpoint's selector once, at module level, then look up one field:
 
 ```ts
-const selectNoteList = notesApi.endpoints.listNotes.select(undefined);
+const selectNoteList = notesApi.endpoints.liveNotes.select();
 ```
 
 Shape the response for lookups by id in the endpoint's `transformResponse` (or `liveQuery`'s `transform`). See `../keel-endpoints/queries.md`.

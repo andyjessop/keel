@@ -1,9 +1,12 @@
 ---
 name: keel-requirements
-description: Declares what a route needs before its page shows in a Keel application, such as signed-in access, loaded data, a resource's existence or a redirect, using route requirements from @keel/core/resolve, and renders the resulting resolution. Use only in a Keel application (one that depends on @keel/core) when a route needs data or access checks, when a page shows the wrong loading, not-found or redirect behaviour, or when testing those outcomes. Not for defining routes themselves (keel-routing).
+description: "Read this when the question is what must be true before a Keel route can display its page. It shows how to declare a required session, loaded data or access to a resource, then render the correct loading, redirect, missing or failure state. Use it when a direct link behaves differently from navigating through a list, particularly when that list is filtered or paginated. For defining the URL or changing how links and browser history work, use keel-routing."
 ---
 
 # Route requirements
+
+
+Judge absence from a complete authoritative list only. A filtered page or stale projection cannot settle existence. Use the authorised detail lookup and its documented 404. Treat network failure separately.
 
 ## When you need this
 
@@ -14,7 +17,7 @@ Keel has no admission function and no per-route loading code. Each route declare
 ## Rules
 
 - **K-08** Requirements are declared in `src/requirements.ts`, and the app renders from the resolver's `select`. Guards never load data or decide access.
-- **K-09** A complete authoritative list can settle existence. A partial, paginated or filtered list can't, so use the authorised lookup, whose 404 means missing or deliberately concealed. A network failure is a retryable load failure, never "not found".
+- **K-09** Existence may be judged from a complete authoritative list. Otherwise use the authorised lookup. A 404 is not found, never a load error.
 - **K-12** Failure messages are user-facing copy specific to the journey.
 
 ## Tasks
@@ -31,7 +34,7 @@ Keel has no admission function and no per-route loading code. Each route declare
 ## Review checklist
 
 - Every route that needs data or access declares it in `src/requirements.ts`, and nothing loads route data elsewhere.
-- Existence uses `exists` against a list when a list exists. Detail data the page can show progressively is a `prefetch`.
+- Existence uses `exists` against a complete authoritative list when one exists. Detail data the page can show progressively is a `prefetch`.
 - A `check` is a pure, cheap lookup with no side effects.
 - Redirects use `router.replace`, so Back doesn't return to a page the user can't see.
 - Each failure has a specific message, and each outcome the plan names has a store test.

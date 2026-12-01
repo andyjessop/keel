@@ -27,12 +27,10 @@ import { afterEach, expect, it } from "vitest";
 afterEach(cleanup);
 
 function storeWithNote(archiving: boolean) {
-  const store = createUnitStore(
-    archiving ? { notesUi: { loadMore: { status: "idle" }, archive: { status: "running", id: "n1" } } } : {},
-  );
+  const store = createUnitStore(archiving ? { notesUi: { archive: { status: "running", id: "n1" } } } : {});
   store.dispatch(
     notesApi.util.upsertQueryEntries([
-      { endpointName: "listNotes", arg: undefined, value: { ids: ["n1"], byId: { n1: note }, nextCursor: null } },
+      { endpointName: "liveNotes", arg: undefined, value: { ids: ["n1"], byId: { n1: note } } },
     ]),
   );
   return store;

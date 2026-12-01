@@ -10,29 +10,19 @@ Use a thunk when a user action starts work that takes time and the module tracks
 export const archiveNote = createAsyncThunk<
   void,
   string,
-  { state: NotesState; pendingMeta: { commandId: string; expectedRevision: number | null }; rejectValue: { detail: string; requestId: string | null; uncertain: boolean } }
->(
-  "notesUi/archive",
-  async (id, thunkApi) => {
-    const intent = thunkApi.getState().notesUi.archive; // set by the pending reducer from the meta below
-    // ... send { id, expectedRevision, commandId } from `intent`; on failure reject with
-    // appFailure(error, ...) plus `uncertain: isOutcomeUncertain(error)`; on success drop the note from the list.
-  },
-  {
-    // A second click while the request is out sends nothing.
-    condition: (_id, { getState }) => getState().notesUi.archive.status !== "running",
-    // The intent is decided from state before anything is sent: reuse the identity and
-    // revision of an uncertain archive of this note, otherwise make a new identity.
-    getPendingMeta: ({ arg: id }, { getState }) => { /* ... */ },
-  },
-);
+  { rejectValue: { detail: string; requestId: string | null } }
+>("notesUi/archive", async (id, thunkApi) => {
+  try {
+    await thunkApi.dispatch(notesApi.endpoints.archiveNote.initiate({ id })).unwrap();
+  } catch (error) {
+    return thunkApi.rejectWithValue(appFailure(error, "The note could not be archived."));
+  }
+});
 ```
-
-The slice records `running` (with the identity) on `pending`, `uncertain` when the outcome is unknown (the page offers "Retry archive", which dispatches the thunk again), and `failed` for a definite refusal. Its tests are in `keel:apps/notes/apps/web/src/modules/notes/notes.store.test.ts`.
 
 The slice records `running` on `pending` and the failure on `rejected` (`slices.md`). For a single request whose status nothing else needs, use the endpoint's mutation hook in the component and skip the thunk.
 
-Thunks and endpoints get the store's `extra` (origin, `fetch`, and the live client in apps that use one). Never reach for `window`, the global `fetch` or a socket directly, because tests replace them through `extra`.
+Thunks and endpoints get the store's `extra` (origin, `fetch`, live client). Never reach for `window`, the global `fetch` or a socket directly, because tests replace them through `extra`.
 
 ## Listeners: reactions
 

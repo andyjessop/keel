@@ -1,9 +1,11 @@
 ---
 name: keel-forms
-description: Builds forms in a Keel application with @keel/form, covering defining a form and wiring it into the store, field components that each select their own state, synchronous and dependency-aware validation, submission with abort signals and user-facing errors, loading initial values from server data, and store tests for forms. Use only in a Keel application (one that depends on @keel/core) whenever the app collects input from the user.
+description: "Read this when building or changing a form in a Keel client, including sign-in, settings or editing a resource. It shows how to use @keel/form to initialise values, keep each field connected to its own Redux state, validate fields that depend on each other and submit or cancel through the normal client workflow. Use it when you need to distinguish an incomplete draft, a submission error and a refusal from the server, or to exercise that behaviour through the store."
 ---
 
 # Forms
+
+Reuse the shared command field schemas for validation where the public contract and form field have the same meaning. Drafts may be incomplete while typing. Parse the complete command before submission, and let the server make the authoritative decision.
 
 ## When you need this
 
@@ -41,3 +43,5 @@ The package's full guide is `keel:packages/form/README.md`, and its exact API (e
 ## Done
 
 Prove the form's behaviour with `testing.md`, then verify with `../keel-verify/SKILL.md`, typing into the real form in the browser.
+
+Use `../keel-ds-use/SKILL.md` for the native name, accepted ID, error association and submit-button contract. A DS control may report a proposal while the form keeps its accepted value. Check both the form intention and native FormData where the form uses it.

@@ -1,13 +1,16 @@
 ---
 name: keel-store-tests
-description: Writes and runs store tests in a Keel application with the @keel/test harness, proving behaviour in Node through the real store and router by navigating, dispatching, awaiting state and asserting through selectors. Use only in a Keel application (one that depends on @keel/core) whenever behaviour needs proving, whether building, fixing, refactoring or adding coverage. Not for React component tests (see keel-components).
+description: "Read this when writing or debugging a test of Keel client behaviour through its Redux store in Node. It shows how to use the real reducers and router, supply controlled HTTP or WebSocket responses, dispatch the actions a user would trigger and assert what the screen’s selectors return. Use it for a repeatable check of how the client responds. To find out what an actual Worker saves or sends back when you perform the same action, use keel-verify."
 ---
 
 # Store tests
 
+
+Simulated HTTP and sockets isolate the client. For a live headless session use the actual app store and real network as `../keel-verify/SKILL.md` describes. Label which mode you exercised.
+
 ## When to use this skill
 
-Use it whenever behaviour needs proving. Store tests are Keel's main evidence that anything works (K-14): they run the production store with the real router in Node, with the network faked at the HTTP and WebSocket boundary. React tests and browser checks don't replace them. Load `../keel/SKILL.md` first if you haven't.
+Use it to prove client behaviour (K-14). Store tests run the production store with the real router in Node and substitute responses at the HTTP and WebSocket boundary. React tests and browser checks don't replace them. Load `../keel/SKILL.md` first if you haven't.
 
 ## The harness
 
@@ -53,27 +56,26 @@ The implementation and its own tests are `keel:packages/test/src/index.ts` and `
 ## The shape of every store test
 
 1. Create the harness and dispose of it when the test ends.
-2. Set up the server's responses with `http` (and, in an app with live queries, the live data with `live`).
+2. Set up the server's responses with `http`, and the live data with `live`.
 3. Navigate to the route the behaviour belongs to, and wait until its resolution is `ready` before going on. The route decides which requirements, data and listeners are active, and the page wouldn't have rendered before then, so data it relies on (such as a CSRF token from the session) may not be in the store yet.
 4. Dispatch the actions the UI would dispatch, once each, outside any wait.
 5. Await the outcome with `expectState`. Synchronous reducer changes can be asserted straight after the dispatch.
 6. Assert through the production selectors the UI uses.
 
 ```ts
-it("shows not found when the server answers 404", async () => {
+it("shows not found for a note that isn't in the list", async () => {
   const app = createAppTestHarness();
   onTestFinished(() => app.dispose());
   app.http.get("/api/session").reply(200, session);
-  app.http.get("/api/notes").reply(200, notes);
-  app.http.get("/api/notes/n9").reply(...problem(404, "not_found", "That note doesn't exist."));
+  app.live.push("/v1/live/notes", notes);
 
-  await app.navigate("notes.detail", { params: { noteId: "n9" } });
+  await app.navigate("notes.detail", { params: { noteId: "missing" } });
 
   await app.expectState((state) => {
     expect(selectRouteResolution(state)).toEqual({
       status: "failed",
       reason: "not-found",
-      message: "That note doesn't exist.",
+      message: "This note could not be found.",
     });
   });
 });

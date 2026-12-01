@@ -1,0 +1,9 @@
+# Atomic writes and readable pages
+
+Choose an owner by the promised result of a race. A booking table with a unique event/seat constraint can settle a last-seat claim. A notebook object can order edits to the same notebook. Two objects cannot by themselves commit a claim over both. Keep authorisation facts within the write guarantee or describe a revocation/fencing design with an explicit order.
+
+Inside the authority’s write boundary check current permission and look up (actor, semantic operation, commandId). Compare canonical validated input including the resource. Return a matching receipt. Reject different input under the same key. Apply a new transition against the expected revision. Record outcome, revision and outbox atomically. Specify which refusals are retained, the supported retry window and expiry semantics. Do not let a cached receipt bypass revocation.
+
+Use the Drizzle adapter for the binding. D1 provides atomic batches and constraints. A read in JavaScript between independent writes does not provide an interactive transaction. Design guarded SQL so a write matching zero rows cannot nevertheless insert a success receipt or publish an event. Zero affected rows alone will not abort a batch. For Durable Object SQLite keep synchronous transactional work within the supported storage transaction. External awaits and sends sit outside it.
+
+For a growing list require a bounded page size and stable total order such as (updatedAt, id). The continuation names the exclusive last tuple, query scope, direction and version. Validate it and bind it to the authorised filter. Fetch one extra row to establish whether another page exists. Index equality predicates followed by the order tuple. Test a tie, last page and changed membership. If a mutable order allows rows to move between pages, document that observation or give the reader a stable snapshot.

@@ -1,0 +1,5 @@
+# Public refusals and Problem Details
+
+The domain returns an application refusal such as revision_conflict. The HTTP adapter maps it to status 409 and a body with stable type URI, title, status, safe detail, code and requestId. Use application/problem+json, align actual and body status and propagate a request ID in a response header. For this toolkit profile keep type/title/status/code/requestId required; instance and safe detail can be optional. Authenticate before disclosing anything about a resource. Malformed input maps to 400, unauthenticated to 401, forbidden to 403 or concealed 404, absent to 404 and state conflicts to 409. An unexpected server failure maps to a safe 500. Maintain an exhaustive code/status mapping in the contract.
+
+A socket or tool can convey the same public refusal using its own framing. The client maps parsed failures to appFailure or userFacingDetail and journey-specific copy. Avoid exposing arbitrary exception messages, tokens, SQL, or internal codes to users. Preserve an actionable retry or refresh path. Exercise conflict, invalid input, lost connectivity and denied access through the surface where the user sees the result.

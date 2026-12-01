@@ -1,35 +1,17 @@
 ---
 name: keel-build-feature
-description: Builds or extends a feature in a Keel application as one vertical slice, in order - plan, then endpoints, state and route requirements, then store tests, then React, then verification in the running app. Use only in a Keel application (one that depends on @keel/core) for anything that adds or changes what a user can do or see. Not for fixing a bug (keel-fix-bug), visual-only changes (keel-change-presentation) or restructuring without behaviour change (keel-refactor).
+description: "Read this when the user wants to add or change something people can do in a Keel application and wants it implemented. This is the starting point for the whole feature, even if the request mentions only a screen or an endpoint. It takes one agreed user outcome through planning, any changes to the shared contract and the code that owns the behaviour, then has you try the result in the running app. If the behaviour already exists and works incorrectly, use keel-fix-bug."
 ---
 
-# Build or extend a feature
+# Build a vertical slice
 
-## When to use this skill
+Read `../keel/SKILL.md` for the application’s pinned conventions.
 
-Use it whenever the user will be able to do or see something new, or something they can already do will work differently. It applies equally to new features and to extending existing ones.
+1. Reuse the agreed behaviour and run `../keel-plan-slice/SKILL.md`. Carry its success and refusal examples all the way to verification. Keep the same business noun across client, contracts and Worker.
+2. Model the data and define or reuse `../keel-contracts/SKILL.md` before writing either end. Establish what an observer may see, the public shape of the result, who can commit it and which accepted and refused inputs will exercise the contract.
+3. Put the business decision in its domain operation with `../keel-modules/SKILL.md`, the storage guarantee in `../keel-storage/SKILL.md`, and establish actors with `../keel-auth/SKILL.md`. Bring in `../keel-backend-state/SKILL.md` or `../keel-events/SKILL.md` only if the planned lifecycle or publication needs it.
+4. Connect the actual entry using `../keel-endpoints/SKILL.md`, `../keel-live/SKILL.md` or `../keel-mcp/SKILL.md`. A second entry calls the same authorised operation. For a purely client feature reuse existing server behaviour.
+5. Build client behaviour store-first. Use `../keel-state/SKILL.md`, `../keel-routing/SKILL.md`, `../keel-requirements/SKILL.md`, `../keel-errors/SKILL.md` and `../keel-forms/SKILL.md` where touched. Exercise new success and failure branches through `../keel-store-tests/SKILL.md` before React. Add the screens using `../keel-components/SKILL.md`, `../keel-styling/SKILL.md` and `../keel-tables/SKILL.md` as needed.
+6. Use `../keel-verify/SKILL.md` to investigate the real journey. Correct material discrepancies. Reopen product alignment only if the promise changes. Finish with the client's observation, what persisted or was refused and any verification gap. When the evidence reveals a recurring convention use `../keel-propose-convention/SKILL.md`.
 
-The order of the steps is fixed: the store side first, proved by store tests, and React last (K-14). Don't write components before the store tests pass.
-
-## Steps
-
-1. **Load `../keel/SKILL.md`.**
-2. **Plan the slice** with `../keel-plan-slice/SKILL.md`. The plan names the owning module, routes, requirements, state, endpoints, the store tests that will prove the work, and the capability skills it touches. Load those capability skills now. For substantial work, agree the plan with the user before building.
-3. **Build the store side** in the owning module, using the capability skills the plan named:
-   - a new module, or wiring one in: `../keel-modules/SKILL.md`
-   - endpoints: `../keel-endpoints/SKILL.md` and, if live, `../keel-live/SKILL.md`
-   - state, thunks and listeners: `../keel-state/SKILL.md`
-   - forms: `../keel-forms/SKILL.md`
-   - routes and what they need: `../keel-routing/SKILL.md` and `../keel-requirements/SKILL.md`
-   - failure copy: `../keel-errors/SKILL.md`
-4. **Prove it** with `../keel-store-tests/SKILL.md`. Write every store test the plan named, including each failure, and see each one fail for the right reason before it passes. Run the whole store suite, so you know nothing else changed.
-5. **Write the React side** with `../keel-components/SKILL.md`, and `../keel-styling/SKILL.md` and `../keel-tables/SKILL.md` as needed. Components select their own data (K-02) and dispatch their own actions (K-03).
-6. **Verify** with `../keel-verify/SKILL.md`, going through the plan's journey in the running app, including at least one failure.
-
-## If the plan changes while building
-
-If the build shows the plan was wrong (the server's shape differs, or the owner should be another module), stop, update the plan, and tell the user what changed and why before continuing.
-
-## Done
-
-Done when every journey and failure in the plan has a passing store test that was seen to fail, the journey works in the running app, and the evidence has been reported at the level reached.
+For a visible slice, use `../keel-ds-use/SKILL.md` to wire an existing control to the module. Exercise both the control and the authoritative response, including a refusal the user can recover from.

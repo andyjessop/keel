@@ -1,9 +1,12 @@
 ---
 name: keel-state
-description: Designs and writes Redux state in a Keel application, covering slice shape, normalised collections, reducers that preserve references, selectors, thunks for asynchronous work, and listener middleware for reactions. Use only in a Keel application (one that depends on @keel/core) when adding or changing a slice, a selector, a thunk or a listener, or when a selector or reducer causes extra re-renders.
+description: "Read this when designing how a Keel client remembers and responds to user interactions. It explains what belongs in Redux, how actions and reducers model transitions such as an edit becoming pending or refused, how selectors expose values to components, and where asynchronous thunks or listeners belong. Use it when several screens need a consistent view of the same interaction. When the decision must survive a Worker restart and governs what the server may do, use keel-backend-state."
 ---
 
 # State
+
+
+Model client-side phases with Redux reducers, including pending, refused and resynchronising where the UI distinguishes them. The Worker owns committed state. Keep XState in backend modules.
 
 ## When you need this
 
@@ -38,3 +41,5 @@ Shareable view state (filters, sorting, pagination, tabs) goes in the route quer
 ## Done
 
 Prove the behaviour with `../keel-store-tests/SKILL.md`, then verify with `../keel-verify/SKILL.md`.
+
+For interactions such as menu highlight and stale clipboard feedback inside a library control, use `../keel-ds-state-machines/SKILL.md`. Keep shared drafts, accepted IDs and request generations in the owning app module.

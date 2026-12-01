@@ -1,9 +1,12 @@
 ---
 name: keel-errors
-description: Writes the error messages users see in a Keel application, mapping request, live and validation failures into user-facing copy with appFailure and userFacingDetail, choosing fallbacks specific to each journey, showing request ids, and asserting copy in tests. Use only in a Keel application (one that depends on @keel/core) whenever a failure can reach the screen, or when the no-internal-ui-labels lint rule fails.
+description: "Read this when a Keel operation can fail or be refused and you need to decide what the caller or user should see. It shows how a domain refusal becomes an HTTP Problem Details response under RFC 9457, a tool or socket result, and a useful message in the client with a request ID when available. Use it for invalid input, conflicting edits, denied access and failed requests, especially when an internal code or a generic error is reaching the screen."
 ---
 
 # User-facing errors
+
+
+Use `problem-details.md` at the Worker boundary. Follow the client rules below for the same public outcome.
 
 ## When you need this
 
@@ -17,7 +20,7 @@ Use this skill whenever a failure can reach the screen: a request fails, a route
 
 `@keel/core/errors` has one gate, `userFacingDetail(raw, fallback)`. It returns the server's text when it reads as a sentence, and the fallback when it looks like an internal label: all capitals (`REQUEST_FAILED`), a socket label (`LIVE_SOCKET_CLOSED:4004`), a known token (`unauthenticated`), or empty. Its implementation and tests are `keel:packages/core/src/errors.ts` and `errors.test.ts`.
 
-Request failures arrive as a `RequestError`, a plain object `{ status, code, detail, requestId }` (`../keel-endpoints/SKILL.md`). `detail` holds the server's own sentence from an `application/problem+json` document, and is empty for network failures, bad responses, error bodies of any other media type and anything else without one, so those always get the fallback. `isOutcomeUncertain(error)` says whether a failed mutation may still have happened (no reply, any 5xx or a timeout, an unreadable success). Such a failure is not a refusal: keep the user's draft and offer a retry (`../keel-endpoints/mutations.md`).
+Request failures arrive as a `RequestError`, a plain object `{ status, code, detail, requestId }` (`../keel-endpoints/SKILL.md`). `detail` holds the server's own sentence from a problem document, and is empty for network failures, bad responses and anything else without one, so those always get the fallback.
 
 Everything that puts error text into state goes through it:
 
@@ -44,7 +47,7 @@ When the server returns a request id, it may be shown beside the message as a re
 
 ## Not found is not an error
 
-A 404, or a live close with 4004, means the resource is gone or not yours to see. Route resolution reports it as `not-found`, never as a load error. A failure with no reply is the opposite: it says nothing about the resource, so it is a load failure the user can retry, and never "not found" (K-09).
+A 404, or a live close with 4004, means the resource is gone. Route resolution reports it as `not-found` with resource-specific copy ("This note could not be found."), never as a load error.
 
 ## Testing
 

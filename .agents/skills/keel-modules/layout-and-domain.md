@@ -1,0 +1,59 @@
+# Application layout and domain ownership
+
+Organise the application by feature within each runtime. Use the same feature name wherever the same concept appears. An agent tracing a note from the Keel client to its wire contract and on to its Worker operation should be able to search for `notes` in all three places. The app’s npm workspaces have these roles. Paths below describe a generated app. In the Keel framework repository, evolve `apps/starter/` and `apps/notes/` into examples of the same workspace shape. Each keeps its web client, Worker and contracts together under its application root. The starter carries the minimum wiring and Notes demonstrates actual features.
+
+```text
+apps/
+  web/src/modules/notes/           Keel client module following Keel’s layout
+  worker/
+    wrangler.jsonc                 Worker entry point, assets and bindings
+    src/index.ts                   Mount HTTP routes and register runtime handlers
+    src/modules/notes/
+      public.ts                    Operations available to other server modules
+      save-note.ts                 The save operation and its domain rules
+      http.ts                      Hono routes for notes
+      schema.ts                    Drizzle definitions for the tables notes owns
+      save-note.integration.test.ts
+    migrations/d1/<binding>/       Ordered migration history for each D1 database
+packages/
+  contracts/src/notes/             Browser-safe Zod contracts owned by notes
+    public.ts                      Exported as the contracts package’s ./notes entry
+    model.ts                       Shared public identities and values
+    operations.ts                  Semantic command, result and refusal
+    api/notes-api.ts               HTTP binding
+    events/note-events.ts          Versioned public CloudEvents when needed
+    websocket/notes-websocket.ts   Directional protocol when needed
+    mcp/notes-mcp.ts               Tool contracts when needed
+```
+
+The Worker serves the built Keel assets and API at one origin, using the same public paths locally. Give another Worker its own application workspace when its deployment or workload requires a separate lifetime.
+
+These are placement rules. Start a feature with the files its first operation uses. Use kebab-case filenames and name an operation after what the caller does. A small operation can live directly in `public.ts` until a separate file makes it easier to follow. As a file grows, `http.ts` can become `http/` inside the same feature. The feature keeps its public entry point.
+
+| When the feature grows | Where the code goes |
+| --- | --- |
+| Another way to enter the app | Put `mcp.ts`, `queue.ts` or `live.ts` beside the operation in the feature serving the tool, consuming the message or serving the subscription. Put a Durable Object class in the owning feature’s `object.ts`. Root registration wires these entries to the runtime. |
+| Storage and migrations | Keep Drizzle tables and their constraints in the owning feature’s `schema.ts`. Put queries beside the operation, extracting `queries.ts` when several operations use them. A D1 migration can touch several features, so it belongs to its database’s ordered history. Keep SQLite migrations for a Durable Object class under its owning module’s `migrations/`. Wrangler’s class migration declarations belong in Worker configuration. If the feature owns files in R2, keep the metadata and the code that reads or writes the bytes with that owner. |
+| Events and asynchronous work | The producer exports each CloudEvent contract from its feature in `packages/contracts`, for example `notes/events/note-saved.ts`. The operation that commits the change creates the event and writes its outbox record. A queue handler that updates a search index belongs to `modules/search/queue.ts`. If multiple features use the same outbox publisher, its delivery code can live in `apps/worker/src/delivery/`. A backend state machine belongs in the owning feature’s `machine.ts`. Put a durable workflow in its `workflow.ts`, and route a scheduled trigger from the Worker entry to the operation that owns the work. |
+| Reusable package code | Give an independently consumed capability a named workspace under `packages/<capability>/`. Start with `src/public.ts` and declare its public entry points in `package.json` `exports`, following Keel’s package pattern. Keep its implementation and tests together under `src/`. A feature used by one application can stay in that application. |
+| Tests, seeds and checks | Keep `*.test.ts` beside the rule it exercises, `*.integration.test.ts` beside an operation that needs a real local binding, and Keel’s `*.store.test.ts` beside the client behaviour. Put reusable synthetic starting data for live exploration in `apps/worker/fixtures/` when a journey needs it. The root npm workspace keeps the shared TypeScript and Biome settings and exposes the ordinary `npm run check`. The verification skill uses Wrangler and the app’s actual entry points for the live journey. |
+
+Other features import operations through the owner’s `public.ts`. The Worker entry point can import feature handlers for registration, and migration tooling can read the schema definitions it needs. Within a feature, handlers call domain operations. Domain operations may use private storage and provider code. Those operations have no dependency on Hono or the MCP SDK. Each runtime imports shared contracts through the contracts package’s feature exports. Packages expose documented entry points and have no dependency on an application. Keep Worker bindings, Drizzle rows and server credentials private to server code. These rules also apply when Keel’s full-stack Notes example consumes a reusable package.
+
+On an ordinary feature change the agent can follow the same path again. For a bug it first reproduces the symptom in the running app through the entry point where the user experienced it, narrows it to the store, HTTP boundary or data owner, and leaves a regression test at the cheapest layer that can see it. A storage change starts with an empty binding, runs the declared schema setup and proves the affected read and write. A deployment-sensitive change gets a preview check with its own bindings. The app’s feature map grows alongside the behaviour, so the next agent can find the relevant journey from the user’s words.
+
+## Fat domain modules and thin handlers
+
+Give each business decision one owner. A fat domain module exposes a small operation such as `notes.saveNote(actor, command)` and carries the knowledge required to perform it correctly. Its implementation can be an ordinary function with private helpers. “Fat” describes the responsibility it owns. File size and class count tell you little about that responsibility.
+
+| Part | Responsibility |
+| --- | --- |
+| HTTP route, MCP tool or other incoming handler | Authenticate the incoming caller or establish the trusted delivery context. Validate the incoming wire data using its Zod contract, supply the actor and typed input to the operation, and translate its outcome. HTTP maps a revision conflict to Problem Details. MCP maps the same refusal to a tool result. A queue consumer acknowledges or retries according to the outcome. |
+| Domain operation | Decide whether this actor may act on this resource, which state transitions are legal, what a repeated command means, which facts must commit together and which events that commit produces. Return an outcome in domain terms. Keep pure calculations and XState transitions here when they help express the rule. Keel’s Redux state continues to own the client interaction. |
+| Storage and outgoing adapters | Implement reads, conditional writes, constraints and durable effects using the selected bindings. The domain owner specifies the atomic change. SQL enforces it even when callers race. A small module can use Drizzle directly. Extract a storage or provider adapter when it hides a concrete detail from the operation. |
+
+For a note update, Hono validates the request and identifies the editor. The `saveNote` operation checks access, handles a replay and applies the edit against the expected revision. When publication is required, the edit, new revision, replay result and outbox row commit together. The HTTP handler can now return the new revision. A later MCP tool should be able to call this same operation without learning which table holds notes or how a replay works.
+
+**Use a second entry point to check the boundary.** If adding the MCP tool requires copying a permission check, testing a deadline, opening a transaction or publishing the same business event, move that responsibility into the owning operation. If changing an HTTP status requires editing the domain operation, move that mapping into the HTTP handler. This gives an agent a concrete test for both halves of the convention.
+
+Use `../keel-contracts/contract-layout.md` for the full contracts tree and export conventions.

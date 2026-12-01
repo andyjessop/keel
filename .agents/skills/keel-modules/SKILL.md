@@ -1,9 +1,12 @@
 ---
 name: keel-modules
-description: Creates and shapes modules in a Keel application, covering file layout and naming, the public.ts contract, imports between modules, and wiring a module's reducer, middleware, pages and requirements into the app. Use only in a Keel application (one that depends on @keel/core) when adding a module, growing one, moving code between modules, or fixing module-layout or module-boundaries lint failures.
+description: "Read this when you need to decide where code belongs in a Keel application, what a feature should expose to other features, or how its client, contracts and Worker directories fit together. It shows how to put a business decision behind one small public interface, pass in the Worker bindings it needs and let HTTP, socket or MCP handlers call the same operation. It also gives the client module layout and store wiring. Use it when a second handler would otherwise have to repeat a rule, or when a module import or layout check fails."
 ---
 
 # Modules
+
+
+Read `layout-and-domain.md` for each runtime and `worker-wiring.md` for binding lifetimes. Implement the operation before adding a second handler. A route, socket or MCP handler establishes identity and validates wire data; the operation owns permission, idempotency, invariants, commit and durable effects. The sections below describe the client part of the same feature.
 
 ## When you need this
 
