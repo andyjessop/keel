@@ -42,9 +42,9 @@
       ],
       "allowedPaths": [],
       "resultCommit": "6a83a33",
-      "integrationCommit": "a1c6852",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a1c6852"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified"
     },
@@ -65,9 +65,9 @@
         "packages/design-system/docs/implementation/reports/button.json"
       ],
       "resultCommit": "a1c4382",
-      "integrationCommit": "2c4d0ca",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at 2c4d0ca"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified",
       "contractRevision": 1,
@@ -92,9 +92,9 @@
         "packages/design-system/docs/implementation/reports/calendar.json"
       ],
       "resultCommit": "f191f66",
-      "integrationCommit": "2c4d0ca",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at 2c4d0ca"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified",
       "contractRevision": 3
@@ -118,9 +118,9 @@
         "packages/design-system/docs/implementation/reports/checkbox.json"
       ],
       "resultCommit": "2461c8e",
-      "integrationCommit": "a640f2b",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a640f2b"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified",
       "contractRevision": 1
@@ -148,9 +148,9 @@
         "packages/design-system/docs/components/form.md"
       ],
       "resultCommit": "839c3ba",
-      "integrationCommit": "a640f2b",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a640f2b"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified",
       "contractRevision": 2
@@ -168,9 +168,9 @@
       ],
       "allowedPaths": [],
       "resultCommit": "c18e0fe",
-      "integrationCommit": "9c2c17c",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at 9c2c17c"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified"
     },
@@ -188,9 +188,9 @@
       ],
       "allowedPaths": [],
       "resultCommit": "a4eb7af",
-      "integrationCommit": "a1c6852",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a1c6852"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified"
     },
@@ -230,9 +230,9 @@
       ],
       "allowedPaths": [],
       "resultCommit": "f3e74c8",
-      "integrationCommit": "a1c6852",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a1c6852"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified"
     },
@@ -255,9 +255,9 @@
         "packages/design-system/src/internal/color-strings.ts"
       ],
       "resultCommit": "659163a",
-      "integrationCommit": "2c4d0ca",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at 2c4d0ca"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified",
       "contractRevision": 1,
@@ -276,9 +276,9 @@
       ],
       "allowedPaths": [],
       "resultCommit": "3eb4fc0",
-      "integrationCommit": "a1c6852",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a1c6852"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified"
     },
@@ -295,9 +295,9 @@
       ],
       "allowedPaths": [],
       "resultCommit": "2669b2a",
-      "integrationCommit": "a1c6852",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a1c6852"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified"
     },
@@ -323,9 +323,9 @@
         "packages/design-system/src/react/combobox.tsx"
       ],
       "resultCommit": "b8ce5fc",
-      "integrationCommit": "a640f2b",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a640f2b"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified",
       "contractRevision": 3
@@ -343,9 +343,9 @@
       ],
       "allowedPaths": [],
       "resultCommit": "3cccdd4",
-      "integrationCommit": "a640f2b",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a640f2b"
+        "verification.json run at 8d2c194"
       ],
       "contractRevision": 2,
       "phase": "verified"
@@ -365,9 +365,9 @@
       ],
       "allowedPaths": [],
       "resultCommit": "c4a584d",
-      "integrationCommit": "9c2c17c",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at 9c2c17c"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified"
     },
@@ -386,9 +386,9 @@
       ],
       "allowedPaths": [],
       "resultCommit": "09dbb30",
-      "integrationCommit": "a1c6852",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a1c6852"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified"
     },
@@ -409,9 +409,9 @@
         "packages/design-system/docs/implementation/reports/disclosure.json"
       ],
       "resultCommit": "9527fc1",
-      "integrationCommit": "2c4d0ca",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at 2c4d0ca"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified",
       "contractRevision": 3
@@ -435,9 +435,9 @@
         "packages/design-system/docs/implementation/reports/disclosure-group.json"
       ],
       "resultCommit": "1ac8dd9",
-      "integrationCommit": "2c4d0ca",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at 2c4d0ca"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified",
       "contractRevision": 2
@@ -462,9 +462,9 @@
         "packages/design-system/src/internal/dnd-strings.ts"
       ],
       "resultCommit": "19a48bc",
-      "integrationCommit": "2c4d0ca",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at 2c4d0ca"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified",
       "contractRevision": 2,
@@ -505,9 +505,9 @@
         "packages/design-system/docs/implementation/reports/form.json"
       ],
       "resultCommit": "459fe30",
-      "integrationCommit": "2c4d0ca",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at 2c4d0ca"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified",
       "contractRevision": 3,
@@ -537,9 +537,9 @@
         "packages/design-system/src/internal/grid-strings.ts"
       ],
       "resultCommit": "dfea998",
-      "integrationCommit": "a640f2b",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a640f2b"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified",
       "contractRevision": 2
@@ -554,9 +554,9 @@
       "dependencies": [],
       "allowedPaths": [],
       "resultCommit": "fae98af",
-      "integrationCommit": "a640f2b",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a640f2b"
+        "verification.json run at 8d2c194"
       ],
       "contractRevision": 2,
       "phase": "verified"
@@ -571,9 +571,9 @@
       "dependencies": [],
       "allowedPaths": [],
       "resultCommit": "4591403",
-      "integrationCommit": "9c2c17c",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at 9c2c17c"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified"
     },
@@ -596,9 +596,9 @@
         "packages/design-system/docs/implementation/reports/listbox.json"
       ],
       "resultCommit": "b4e391b",
-      "integrationCommit": "2c4d0ca",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at 2c4d0ca"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified",
       "contractRevision": 2,
@@ -625,9 +625,9 @@
         "packages/design-system/src/internal/hover.ts"
       ],
       "resultCommit": "fff560f",
-      "integrationCommit": "2c4d0ca",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at 2c4d0ca"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified",
       "contractRevision": 2,
@@ -643,9 +643,9 @@
       "dependencies": [],
       "allowedPaths": [],
       "resultCommit": "5ef83e0",
-      "integrationCommit": "a1c6852",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a1c6852"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified"
     },
@@ -668,9 +668,9 @@
         "packages/design-system/src/react/confirm-dialog.tsx"
       ],
       "resultCommit": "d453062",
-      "integrationCommit": "2c4d0ca",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at 2c4d0ca"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified",
       "contractRevision": 2,
@@ -690,9 +690,9 @@
       ],
       "allowedPaths": [],
       "resultCommit": "c4429cc",
-      "integrationCommit": "a1c6852",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a1c6852"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified"
     },
@@ -710,9 +710,9 @@
       ],
       "allowedPaths": [],
       "resultCommit": "aaf3625",
-      "integrationCommit": "9c2c17c",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at 9c2c17c"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified"
     },
@@ -734,9 +734,9 @@
         "packages/design-system/src/react/popover.tsx"
       ],
       "resultCommit": "d046a06",
-      "integrationCommit": "2c4d0ca",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at 2c4d0ca"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified",
       "contractRevision": 2,
@@ -788,9 +788,9 @@
       ],
       "allowedPaths": [],
       "resultCommit": "6ee3b96",
-      "integrationCommit": "a640f2b",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a640f2b"
+        "verification.json run at 8d2c194"
       ],
       "contractRevision": 2,
       "phase": "verified"
@@ -817,9 +817,9 @@
         "packages/design-system/docs/components/calendar.md"
       ],
       "resultCommit": "8314798",
-      "integrationCommit": "a640f2b",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a640f2b"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified",
       "contractRevision": 2
@@ -837,9 +837,9 @@
       ],
       "allowedPaths": [],
       "resultCommit": "f75d04f",
-      "integrationCommit": "a640f2b",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a640f2b"
+        "verification.json run at 8d2c194"
       ],
       "contractRevision": 2,
       "phase": "verified"
@@ -865,9 +865,9 @@
         "packages/design-system/docs/implementation/reports/select.json"
       ],
       "resultCommit": "0f75e3f",
-      "integrationCommit": "2c4d0ca",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at 2c4d0ca"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified",
       "contractRevision": 2
@@ -918,9 +918,9 @@
       ],
       "allowedPaths": [],
       "resultCommit": "9a4e1f4",
-      "integrationCommit": "a640f2b",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a640f2b"
+        "verification.json run at 8d2c194"
       ],
       "contractRevision": 2,
       "phase": "verified"
@@ -937,9 +937,9 @@
       ],
       "allowedPaths": [],
       "resultCommit": "f959257",
-      "integrationCommit": "a640f2b",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a640f2b"
+        "verification.json run at 8d2c194"
       ],
       "contractRevision": 2,
       "phase": "verified"
@@ -957,9 +957,9 @@
       ],
       "allowedPaths": [],
       "resultCommit": "e9395ff",
-      "integrationCommit": "a1c6852",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a1c6852"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified"
     },
@@ -981,9 +981,9 @@
         "packages/design-system/src/react/tabs.tsx"
       ],
       "resultCommit": "15fda90",
-      "integrationCommit": "2c4d0ca",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at 2c4d0ca"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified",
       "contractRevision": 2
@@ -1023,9 +1023,9 @@
         "packages/design-system/docs/implementation/reports/text-field.json"
       ],
       "resultCommit": "2112375",
-      "integrationCommit": "2c4d0ca",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at 2c4d0ca"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified",
       "contractRevision": 2,
@@ -1044,9 +1044,9 @@
       ],
       "allowedPaths": [],
       "resultCommit": "fd9c223",
-      "integrationCommit": "9c2c17c",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at 9c2c17c"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified"
     },
@@ -1060,9 +1060,9 @@
       "dependencies": [],
       "allowedPaths": [],
       "resultCommit": "c5dca18",
-      "integrationCommit": "a1c6852",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a1c6852"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified"
     },
@@ -1078,9 +1078,9 @@
       ],
       "allowedPaths": [],
       "resultCommit": "13e34c2",
-      "integrationCommit": "a640f2b",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a640f2b"
+        "verification.json run at 8d2c194"
       ],
       "contractRevision": 2,
       "phase": "verified"
@@ -1097,9 +1097,9 @@
       ],
       "allowedPaths": [],
       "resultCommit": "0c20756",
-      "integrationCommit": "a640f2b",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a640f2b"
+        "verification.json run at 8d2c194"
       ],
       "contractRevision": 3,
       "phase": "verified"
@@ -1158,9 +1158,9 @@
         "packages/design-system/src/internal/warmup.ts"
       ],
       "resultCommit": "ca1193f",
-      "integrationCommit": "a640f2b",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a640f2b"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified",
       "contractRevision": 2
@@ -1178,9 +1178,9 @@
       ],
       "allowedPaths": [],
       "resultCommit": "c3f30b7",
-      "integrationCommit": "a1c6852",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a1c6852"
+        "verification.json run at 8d2c194"
       ],
       "phase": "verified"
     },
@@ -1196,9 +1196,9 @@
       ],
       "allowedPaths": [],
       "resultCommit": "9d0fd3a",
-      "integrationCommit": "a640f2b",
+      "integrationCommit": "8d2c194",
       "evidence": [
-        "verification.json run at a640f2b"
+        "verification.json run at 8d2c194"
       ],
       "contractRevision": 2,
       "phase": "verified"
