@@ -1,6 +1,6 @@
 # Evidence: share a notebook, then remove the member
 
-Observation of the HTTP half of notebook sharing, run on 1 December 2026 against the working tree on `keel/shared-notes` (built on `2bb25d6`). Everything ran locally; nothing was deployed. There is no live connection yet, so this proves what the next request sees, not what an open socket sees.
+Observation of the HTTP half of notebook sharing, run on 1 December 2026 against the working tree on `keel/shared-notes` (built on `2bb25d6`). Everything ran locally; nothing was deployed. There was no live connection yet, so this proves what the next request sees, not what an open socket sees; [live-notebooks.md](live-notebooks.md) covers the socket.
 
 ## Environment
 
@@ -35,5 +35,5 @@ D1 afterwards: the owner's notebook has `revision` 4 (two notes, one share, one 
 
 ## Not observed
 
-- A deployed environment, and any live (WebSocket) connection: a removed member's open connection is the next milestone.
+- A deployed environment. The live (WebSocket) half, a removed member's open connection, is in [live-notebooks.md](live-notebooks.md).
 - Firefox and WebKit.
