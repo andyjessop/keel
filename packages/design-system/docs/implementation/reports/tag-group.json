@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "familyId": "tag-group",
+  "attemptId": "tag-group-1",
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "contract": "packages/design-system/docs/implementation/contracts/tag-group.md",
+  "contractState": "drafting",
+  "implementation": {
+    "behaviour": "packages/design-system/src/behaviours/tag-group/index.ts",
+    "types": "packages/design-system/src/behaviours/tag-group/types.ts",
+    "strings": "packages/design-system/src/behaviours/tag-group/strings.ts",
+    "element": "packages/design-system/src/elements/tag-group.ts",
+    "spec": "packages/design-system/tests/browser/tag-group.spec.js",
+    "docs": "packages/design-system/docs/components/tag-group.md"
+  },
+  "commands": [
+    {
+      "command": "npm run build:browser",
+      "exit": 0
+    },
+    {
+      "command": "npx tsc -p tsconfig.json --noEmit",
+      "exit": 0
+    },
+    {
+      "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/tag-group src/elements/tag-group.ts tests/browser/tag-group.spec.js",
+      "exit": 0
+    },
+    {
+      "command": "playwright tests/browser/tag-group.spec.js --workers=1 --project=chromium",
+      "exit": 0,
+      "passed": 63,
+      "failed": 0
+    },
+    {
+      "command": "playwright tests/browser/tag-group.spec.js --workers=1 --project=firefox",
+      "exit": 0,
+      "passed": 63,
+      "failed": 0
+    },
+    {
+      "command": "playwright tests/browser/tag-group.spec.js --workers=1 --project=webkit",
+      "exit": 0,
+      "passed": 63,
+      "failed": 0
+    }
+  ],
+  "matrix": {
+    "total": 63,
+    "perRequirement": {
+      "TAG-GROUP-001": 6,
+      "TAG-GROUP-002": 4,
+      "TAG-GROUP-003": 2,
+      "TAG-GROUP-004": 2,
+      "TAG-GROUP-005": 4,
+      "TAG-GROUP-006": 4,
+      "TAG-GROUP-007": 3,
+      "TAG-GROUP-008": 2,
+      "TAG-GROUP-009": 2,
+      "TAG-GROUP-010": 6,
+      "TAG-GROUP-011": 4,
+      "TAG-GROUP-012": 3,
+      "TAG-GROUP-013": 3,
+      "TAG-GROUP-101": 6,
+      "TAG-GROUP-102": 4,
+      "TAG-GROUP-103": 3,
+      "TAG-GROUP-104": 2,
+      "TAG-GROUP-105": 3
+    }
+  },
+  "registeredEventsUsed": [
+    "ui-value-request",
+    "ui-value-change",
+    "ui-remove-request",
+    "ui-navigate-request"
+  ],
+  "newRegisteredNames": [],
+  "sharedFilesChanged": [],
+  "decisionsForOrchestrator": [
+    "Record source differences D-A to D-G (contract section 8). D-F: removal description inside the host, not document.body (useDescription.ts lines 20-56).",
+    "Record decisions 24 to 30 (navigation keys, RTL, typeahead, select all and Escape, action tags, shouldSelectOnPressUp, error part).",
+    "Accept TAG-GROUP-101 to 105 as contract-added requirement IDs, or tell me which existing ID they should sit under."
+  ],
+  "evidenceGaps": [
+    "No assistive-technology reading of the removal hint's accessible description.",
+    "PageDown and PageUp are checked on a single row against the clamped result; the pinned rectangle-based delegate was not measured in a browser layout.",
+    "Hover and pressed states not implemented.",
+    "aria-invalid not written.",
+    "Component harness only (local integration with real input in three engines); no application or deployed flow."
+  ],
+  "verification": "Local browser integration of the component through the built element entrypoint, real keyboard and pointer input, in Chromium, Firefox and WebKit. Not verified as a deployed user flow.",
+  "requirementIdsAdded": [
+    "TAG-GROUP-101",
+    "TAG-GROUP-102",
+    "TAG-GROUP-103",
+    "TAG-GROUP-104",
+    "TAG-GROUP-105"
+  ],
+  "requirementIdsAddedReason": "Added by the contract per the conventions (IDs from FAMILY-101 upward). No brief requirement covers navigation keys, selection keys, actions, press timing or the error part.",
+  "sourceMembers": {
+    "shouldSelectOnPressUp": "ported: option and select-on-press-up attribute; useTagGroup.ts lines 63-64; cases TAG-GROUP-104",
+    "onAction": "ported: data-ui-action marker, ui-action on the tag (D-046 fields); TagGroup.tsx lines 316-319, useTagGroup.ts line 52; cases TAG-GROUP-103",
+    "errorMessage": "ported as the error part, referenced via aria-describedby; TagGroup props line 68 via useTagGroup; cases TAG-GROUP-105; aria-invalid not written (gap G5)"
+  }
+}
