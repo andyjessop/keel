@@ -145,7 +145,7 @@ describe("archiving a note", () => {
 
     app.http
       .post("/api/notes/n1/archive")
-      .reply(409, problem(409, "LOCKED", "Someone else is editing this note."));
+      .reply(...problem(409, "LOCKED", "Someone else is editing this note."));
     await app.dispatch(archiveNote("n1"));
     expect(selectArchiveError(app.getState())).toBe(
       "Someone else is editing this note.",
@@ -153,7 +153,7 @@ describe("archiving a note", () => {
 
     app.http
       .post("/api/notes/n1/archive")
-      .reply(500, problem(500, "INTERNAL", "INTERNAL"));
+      .reply(...problem(500, "INTERNAL", "INTERNAL"));
     await app.dispatch(archiveNote("n1"));
     expect(selectArchiveError(app.getState())).toBe(
       "The note could not be archived.",

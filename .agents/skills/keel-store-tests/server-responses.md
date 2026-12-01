@@ -4,20 +4,13 @@ All of these use the harness's `http` scope (Nock, bound to the test origin) and
 
 ## Problem-document errors
 
-Keel's HTTP layer expects error bodies as problem documents. Reply with one to exercise an error path:
+Keel's HTTP layer reads an error body only when its media type is `application/problem+json`. A JSON body under any other type is ignored, as a proxy's error page would be. The notes example's `problem(status, code, detail)` in `keel:apps/notes/apps/web/src/test/fixtures.ts` builds the whole reply (status, document and media type), so spread it into `reply`:
 
 ```ts
-app.http.post("/api/notes").reply(409, {
-  type: "about:blank",
-  title: "Conflict",
-  status: 409,
-  code: "NOTE_TITLE_TAKEN",
-  detail: "A note with that title already exists.",
-  requestId: "req-1",
-});
+app.http.post("/api/notes").reply(...problem(409, "revision_conflict", "The note has changed since you loaded it."));
 ```
 
-Then assert the message the user would see, which is either the server's sentence or the journey's fallback, never `NOTE_TITLE_TAKEN`.
+Then assert the message the user would see, which is either the server's sentence or the journey's fallback, never `revision_conflict`.
 
 ## A network failure
 
@@ -80,7 +73,7 @@ app.http
   .reply(201, note);
 ```
 
-To prove a retry reuses its idempotency key, capture the header from the first request with a reply function and match it on the second.
+To prove a retry reuses its idempotency key, capture the header from the first request with a reply function and match it on the second (the "lost reply" tests in `keel:apps/notes/apps/web/src/modules/notes/notes.store.test.ts` do this). `replyWithError` models a reply that never arrives.
 
 ## Live snapshots
 

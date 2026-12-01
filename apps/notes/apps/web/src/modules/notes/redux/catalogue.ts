@@ -37,6 +37,7 @@ export const notesApi = api.injectEndpoints({
       query: ({ id }) => ({
         path: `/api/notes/${encodeURIComponent(id)}/archive`,
         method: "POST",
+        empty: true,
       }),
     }),
     createNote: build.mutation<Note, { title: string; body: string }>({

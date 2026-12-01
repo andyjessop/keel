@@ -33,11 +33,11 @@ Leave out `csrf` if the server doesn't use a CSRF token. Import `createApi` from
 The implementation and its tests are `keel:packages/core/src/http.ts` and `http.test.ts`.
 
 - Sends requests only to the app's origin, with `accept: application/json` and same-origin credentials, using `origin` and `fetch` from the store's `extra`.
-- Parses a success body with the request's Zod `schema`. A body that doesn't match fails with code `INVALID_RESPONSE`, and a body on a request with no schema fails with `NO_SCHEMA`. Nothing is ever cast. An empty response (such as 204) succeeds with no data.
-- Turns every failure into a `RequestError`, a plain object `{ status, code, detail, requestId }`. `status` is the HTTP status, or 0 when no response arrived (`NETWORK`, `ABORTED`). `detail` is the server's own sentence from a problem document, or empty. `requestId` comes from the body or the `x-request-id` header.
-- Adds an `idempotency-key` header to every mutation, generated once per call.
+- Needs every request to say what a success looks like: a Zod `schema` for a response with a body, or `empty: true` for one without (such as 204). A body that doesn't match the schema fails with `INVALID_RESPONSE`. A missing body where a schema was declared fails with `EMPTY_RESPONSE`, and a body where `empty: true` was declared fails with `UNEXPECTED_BODY`, so "nothing came back" is never mistaken for "nothing was expected". Nothing is ever cast.
+- Turns every failure into a `RequestError`, a plain object `{ status, code, detail, requestId }`. `status` is the HTTP status, or 0 when no response arrived (`NETWORK`, `ABORTED`). It reads an error body only when the response is `application/problem+json` (RFC 9457): `code` and `detail` come from that document, and `requestId` from it or the `x-request-id` header. Any other error body, such as a proxy's HTML page, is ignored, so `code` is `HTTP_<status>` and `detail` is empty. A malformed problem document gives `INVALID_PROBLEM`.
+- Adds an `idempotency-key` header to every mutation. A request without `commandId` gets a fresh key, so each new intent has its own. A request that passes `commandId` sends that key instead, which is how the app replays the same intent after an uncertain outcome (`mutations.md`).
 - Sends the CSRF token on every mutation, from `csrf`. A mutation with no token fails with status 401 without being sent, unless its request sets `csrf: false` (only for mutations that run before there is a session, such as signing in).
-- Retries after a network failure only if `retries` is set (default 0). A retry reuses the call's idempotency key.
+- Retries after a network failure only if `retries` is set (default 0). A retry inside the call reuses the call's idempotency key.
 
 ## Rules
 
@@ -58,7 +58,8 @@ The implementation and its tests are `keel:packages/core/src/http.ts` and `http.
 ## Review checklist
 
 - Each endpoint is injected in the module that owns its data.
-- Every endpoint with a response body has a Zod schema, and no response, header or parameter is cast.
+- Every endpoint declares its success as a Zod `schema` or `empty: true`, and no response, header or parameter is cast.
+- A mutation whose outcome can be uncertain takes its `commandId` as an argument, so the caller keeps the key of the intent and replays it.
 - Lists are shaped for lookups by id in `transformResponse`.
 - Mutations invalidate or update the data they change, unless a live query will deliver it.
 - Only mutations that run before a session exists set `csrf: false`.

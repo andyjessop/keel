@@ -3,25 +3,33 @@
 ## A mutation
 
 ```ts
-archiveNote: build.mutation<undefined, { id: string }>({
-  query: ({ id }) => ({ path: `/api/notes/${encodeURIComponent(id)}/archive`, method: "POST" }),
-}),
-createNote: build.mutation<Note, { title: string; body: string }>({
-  query: (body) => ({ path: "/api/notes", method: "POST", body, schema: noteSchema }),
+createNote: build.mutation<CreateReceipt, { title: string; body: string; commandId: string }>({
+  query: ({ commandId, ...body }) => ({
+    path: "/api/notes", method: "POST", body, commandId, schema: createReceipt,
+  }),
 }),
 ```
 
-These are from `keel:apps/notes/apps/web/src/modules/notes/redux/catalogue.ts`. `archiveNote` expects an empty response, so it has no schema. `createNote` returns the new note, so it parses it.
+This is from `keel:apps/notes/apps/web/src/modules/notes/redux/catalogue.ts`. `createReceipt` is the success shape the Worker and the client share, imported from `@keel-notes/contracts/notes`. A mutation that answers 204 sets `empty: true` instead of a `schema`.
 
-The base query adds an `idempotency-key` header to every mutation, generated once per call. Setting `retries` on `keelBaseQuery` makes it retry a call after a network failure with the same key, so the server can tell a retry from a second request. Never retry a mutation by dispatching it again: that is a new call with a new key.
+## Command identity
+
+The base query sends the request's `commandId` as its `idempotency-key`, and makes a fresh one when the request has none. The key stands for one intent of the user's. So:
+
+- A new intent gets a new key. The caller makes it with `newCommandId()` from `@keel/core/http` at the moment the user commits to the action, and passes it as `commandId`.
+- A replay of the same intent passes the same key. That is only right when the outcome was uncertain (`isOutcomeUncertain` in `@keel/core/errors`: no reply, a gateway error, or a success the client couldn't read), because then the server may already have done the work and will answer with the original result.
+- A refusal is a definite answer, so the next attempt is a new intent with a new key.
+- Editing what was being sent is a new intent too, even if the last attempt was uncertain.
+
+Keep the key where the intent lives, in the slice that holds the draft, so a retry button can read it. `keel:apps/notes/apps/web/src/modules/notes/redux/editor.ts` shows the whole sequence, and `keel:apps/notes/apps/web/src/modules/notes/notes.store.test.ts` proves it: one request for two clicks, the same key on a retry after a lost reply, and a new key after an edit.
 
 ## CSRF
 
 When `keelBaseQuery` has a `csrf` option, every mutation sends the token, and a mutation with no token fails with status 401 before anything is sent. A mutation that runs before there is a session, such as signing in, sets `csrf: false` on its request:
 
 ```ts
-signIn: build.mutation<Session, { email: string; password: string }>({
-  query: (body) => ({ path: "/api/session", method: "POST", body, csrf: false, schema: sessionSchema }),
+signIn: build.mutation<Session, SignInInput>({
+  query: (body) => ({ path: "/api/session", method: "POST", body, csrf: false, schema: session }),
 }),
 ```
 
@@ -47,4 +55,4 @@ When the mutation is part of a workflow, or other components need its status, us
 
 ## Errors
 
-A failed mutation rejects with a `RequestError`. Put it into state with `appFailure(error, "The note could not be archived.")`, never its raw fields (`../keel-errors/SKILL.md`). Test the failure path with a problem-document response (`../keel-store-tests/server-responses.md`), and assert the message the user sees.
+A failed mutation rejects with a `RequestError`. Put it into state with `appFailure(error, "The note could not be archived.")`, never its raw fields (`../keel-errors/SKILL.md`). Test the failure path with a problem-document response (`../keel-store-tests/server-responses.md`), and assert the message the user sees. A failure with an uncertain outcome is not a refusal: keep the draft and offer a retry that reuses the key.

@@ -33,7 +33,7 @@ export const sessionApi = api.injectEndpoints({
       }),
     }),
     signOut: build.mutation<undefined, void>({
-      query: () => ({ path: "/api/session", method: "DELETE" }),
+      query: () => ({ path: "/api/session", method: "DELETE", empty: true }),
     }),
   }),
 });

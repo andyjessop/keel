@@ -53,7 +53,10 @@ const snapshot = () =>
 
 function send(res: ServerResponse, status: number, body?: unknown): void {
   res.statusCode = status;
-  res.setHeader("content-type", "application/json");
+  res.setHeader(
+    "content-type",
+    status >= 400 ? "application/problem+json" : "application/json",
+  );
   res.end(body === undefined ? undefined : JSON.stringify(body));
 }
 

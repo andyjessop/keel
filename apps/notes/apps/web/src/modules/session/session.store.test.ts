@@ -19,9 +19,7 @@ function harness() {
 describe("signing in", () => {
   it("sends a signed-out user to sign in, remembering where they were going", async () => {
     const app = harness();
-    app.http
-      .get("/api/session")
-      .reply(401, problem(401, "UNAUTHENTICATED", ""));
+    app.http.get("/api/session").reply(...problem(401, "UNAUTHENTICATED", ""));
 
     await app.navigate("notes", { query: { sort: "title" } });
 
@@ -48,9 +46,7 @@ describe("signing in", () => {
 
   it("signs in and returns to where the user was going", async () => {
     const app = harness();
-    app.http
-      .get("/api/session")
-      .reply(401, problem(401, "UNAUTHENTICATED", ""));
+    app.http.get("/api/session").reply(...problem(401, "UNAUTHENTICATED", ""));
     await app.navigate("notes");
     await app.expectState((state) =>
       expect(state.router.current?.name).toBe("signIn"),
@@ -80,8 +76,11 @@ describe("signing in", () => {
     app.http
       .post("/api/session")
       .reply(
-        401,
-        problem(401, "BAD_CREDENTIALS", "That email and password don't match."),
+        ...problem(
+          401,
+          "BAD_CREDENTIALS",
+          "That email and password don't match.",
+        ),
       );
     app.dispatch(signInForm.actions.submit());
     await app.expectState((state) => {
@@ -92,7 +91,7 @@ describe("signing in", () => {
 
     app.http
       .post("/api/session")
-      .reply(500, problem(500, "INTERNAL", "INTERNAL"));
+      .reply(...problem(500, "INTERNAL", "INTERNAL"));
     app.dispatch(signInForm.actions.submit());
     await app.expectState((state) => {
       expect(signInFormTarget.selectors.submitError(state)).toBe(
@@ -136,7 +135,7 @@ describe("signing out", () => {
     const app = await signedInOnNotes();
     app.http
       .delete("/api/session")
-      .reply(500, problem(500, "INTERNAL", "INTERNAL"));
+      .reply(...problem(500, "INTERNAL", "INTERNAL"));
 
     app.dispatch(signOut());
 

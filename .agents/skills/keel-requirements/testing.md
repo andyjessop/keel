@@ -39,7 +39,7 @@ Assert where the user ends up, not the intermediate resolution:
 ```ts
 it("sends a signed-out user to sign in, remembering where they were going", async () => {
   const app = harness();
-  app.http.get("/api/session").reply(401, problem(401, "UNAUTHENTICATED", ""));
+  app.http.get("/api/session").reply(...problem(401, "unauthenticated", ""));
   await app.navigate("notes", { query: { sort: "title" } });
   await app.expectState((state) => {
     expect(state.router.current?.name).toBe("signIn");

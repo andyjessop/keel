@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   appFailure,
+  isOutcomeUncertain,
   isRequestError,
   requestError,
   userFacingDetail,
@@ -55,5 +56,28 @@ describe("appFailure", () => {
   it("recognises request errors by shape", () => {
     expect(isRequestError(requestError(0, "NETWORK"))).toBe(true);
     expect(isRequestError({ status: 1 })).toBe(false);
+  });
+});
+
+describe("isOutcomeUncertain", () => {
+  it("is true when the work may have happened without the client hearing", () => {
+    expect(isOutcomeUncertain(requestError(0, "NETWORK"))).toBe(true);
+    expect(isOutcomeUncertain(requestError(504, "HTTP_504"))).toBe(true);
+    expect(isOutcomeUncertain(requestError(201, "INVALID_RESPONSE"))).toBe(
+      true,
+    );
+    expect(isOutcomeUncertain(requestError(200, "EMPTY_RESPONSE"))).toBe(true);
+  });
+
+  it("is false for a refusal the app sent, a cancelled request or anything else", () => {
+    expect(isOutcomeUncertain(requestError(409, "revision_conflict"))).toBe(
+      false,
+    );
+    expect(isOutcomeUncertain(requestError(500, "internal_error"))).toBe(false);
+    expect(isOutcomeUncertain(requestError(0, "ABORTED"))).toBe(false);
+    expect(isOutcomeUncertain(requestError(401, "UNAUTHENTICATED"))).toBe(
+      false,
+    );
+    expect(isOutcomeUncertain(new Error("boom"))).toBe(false);
   });
 });

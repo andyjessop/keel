@@ -18,7 +18,7 @@ export const notes = {
   ],
 };
 
-export const problem = (status: number, code: string, detail: string) => ({
+const problemBody = (status: number, code: string, detail: string) => ({
   type: "about:blank",
   title: code,
   status,
@@ -26,3 +26,14 @@ export const problem = (status: number, code: string, detail: string) => ({
   detail,
   requestId: "req-1",
 });
+
+/** An RFC 9457 reply for Nock: `app.http.get(path).reply(...problem(409, "code", "Sentence."))`. */
+export const problem = (
+  status: number,
+  code: string,
+  detail: string,
+): [number, object, Record<string, string>] => [
+  status,
+  problemBody(status, code, detail),
+  { "content-type": "application/problem+json" },
+];

@@ -8,8 +8,8 @@ Each package lives in `keel:packages/<name>`. Its `src/index.ts` (or the entry f
 | --- | --- | --- | --- |
 | `@keel/router` | `@keel/router` | `createRouter`, `route`, `createRoute`, query codecs (`q`), `navigateToUrl`, `leave`, `RouteName`, `RouterState`, `Departure`, `TypedRouter`. Route state is a Redux slice. | `keel:packages/router/README.md` |
 | `@keel/form` | `@keel/form` | `defineForm`, `FormState`, per-field selectors, validation and submission in middleware. | `keel:packages/form/README.md` |
-| `@keel/core` | `@keel/core/http` | `keelBaseQuery`, `KeelRequest`, `RequestError`, `requestError`, `isRequestError`. | `keel:packages/core/src/http.ts` |
-| | `@keel/core/errors` | `appFailure`, `userFacingDetail`, `RequestError`. | `keel:packages/core/src/errors.ts` |
+| `@keel/core` | `@keel/core/http` | `keelBaseQuery`, `KeelRequest`, `newCommandId`, `RequestError`, `requestError`, `isRequestError`. | `keel:packages/core/src/http.ts` |
+| | `@keel/core/errors` | `appFailure`, `userFacingDetail`, `isOutcomeUncertain`, `RequestError`. | `keel:packages/core/src/errors.ts` |
 | | `@keel/core/resolve` | `defineRequirements`, `createResolver`, `requirement`, `query`, `exists`, `prefetch`, `pending`, `ready`, `redirect`, `failed`, `Resolution`, `FailureReason`. | `keel:packages/core/src/resolve.ts` |
 | | `@keel/core/react` | `RouteView`. | `keel:packages/core/src/react.tsx` |
 | `@keel/live` | `@keel/live/wire` | Live frame types, `parseLiveWireFrame`, encoders, `LIVE_CLOSE`. Shared by client and server. | `keel:packages/live/src/wire.ts` |
