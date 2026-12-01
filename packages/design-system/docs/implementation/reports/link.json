@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "familyId": "link",
+  "attemptId": "link-1",
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "contract": "docs/implementation/contracts/link.md",
+  "verification": {
+    "level": "browser-integration (real Chromium, Firefox and WebKit; local static harness; no AT or deployed run)",
+    "engines": {
+      "chromium": { "passed": 61, "failed": 0 },
+      "firefox": { "passed": 61, "failed": 0 },
+      "webkit": { "passed": 61, "failed": 0, "note": "One full run had one case fail with 'No pointerdown reached the target' (known input loss under load). That single case passed on rerun. A later isolation fix (window.__L guard in retire) was verified by running that case alone; the full file was not rerun on WebKit after that fix." }
+    },
+    "commands": [
+      "npm run build:browser",
+      "KEEL_TEST_PORT=43224 KEEL_TEST_OUTPUT=test-results/link npx playwright test -c playwright.config.js tests/browser/link.spec.js --workers=1 --project=<chromium|firefox|webkit>",
+      "npx tsc -p tsconfig.json --noEmit",
+      "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/link src/elements/link.ts tests/browser/link.spec.js"
+    ],
+    "exitStatus": { "tsc": 0, "biome": 0 }
+  },
+  "matrix": {
+    "rows": 12,
+    "casesPerEngine": 61,
+    "perRequirement": { "LINK-001": 6, "LINK-002": 10, "LINK-003": 10, "LINK-004": 2, "LINK-005": 4, "LINK-006": 12, "LINK-007": 3, "LINK-008": 4, "LINK-009": 2, "LINK-010": 2, "LINK-011": 4, "LINK-012": 2 }
+  },
+  "decisionsForOrchestrator": [
+    "Record source differences 2, 3, 4, 5, 6, 8, 9, 11, 12 from the contract as compatibility differences.",
+    "Open: a cancelable navigation event (proposed ui-navigate-request) for router integration. Not registered; no case depends on it.",
+    "Engine facts: Chromium on Linux dispatches no click for Control-click on a link; WebKit navigates a same-document link in place for a modified click."
+  ],
+  "evidenceGaps": [
+    "Copy-link context-menu item is not observable headless.",
+    "No assistive-technology run; accessible names are checked through Playwright role queries only.",
+    "Router integration has no case.",
+    "Hover and focus are native CSS and have no case."
+  ],
+  "sharedDependencyChanges": []
+}
