@@ -1,6 +1,8 @@
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import * as activitySchema from "./modules/activity/schema.ts";
+import * as eventsSchema from "./modules/events/schema.ts";
 import * as notebooksSchema from "./modules/notebooks/schema.ts";
 import * as notesSchema from "./modules/notes/schema.ts";
 import * as sessionSchema from "./modules/session/schema.ts";
@@ -23,11 +25,13 @@ describe("migrations on empty storage", () => {
       ...sessionSchema,
       ...notebooksSchema,
       ...notesSchema,
+      ...eventsSchema,
+      ...activitySchema,
     }).filter(
       (value) =>
         typeof value === "object" && value !== null && "getSQL" in value,
     );
-    expect(tables.length).toBe(9);
+    expect(tables.length).toBe(14);
     for (const table of tables) {
       const config = getTableConfig(table as never);
       const info = await database.env.DB.prepare(
@@ -125,5 +129,50 @@ describe("the shared-notebooks migration", () => {
     await expect(add("rule_b", "editor")).rejects.toThrow();
     await expect(add("rule_b", "member")).resolves.toBeDefined();
     await expect(add("rule_c", "member")).resolves.toBeDefined();
+  });
+});
+
+describe("the note-events migration", () => {
+  it("leaves existing notes alone and starts the outbox and the activity empty", async () => {
+    const old = await createTestDatabase({
+      only: (file) => !file.includes("0002_"),
+    });
+    try {
+      const { DB } = old.env;
+      await DB.prepare(
+        "INSERT INTO user (id, name, email) VALUES ('ada', 'Ada', 'ada@x.test')",
+      ).run();
+      await DB.prepare(
+        "INSERT INTO notebook (id, name, revision, created_at) VALUES ('personal-ada', 'Ada''s notes', 7, 1)",
+      ).run();
+      await DB.prepare(
+        "INSERT INTO note (id, notebook_id, title, body, revision, last_event_id, created_at, updated_at) VALUES ('n1', 'personal-ada', 'Kept', '', 3, 'e', 1, 1)",
+      ).run();
+
+      await applyMigrations(DB, (file) => file.includes("0002_"));
+
+      for (const table of [
+        "event_outbox",
+        "processed_event",
+        "event_quarantine",
+        "activity_event",
+        "activity_cursor",
+      ]) {
+        const row = await DB.prepare(
+          `SELECT COUNT(*) AS n FROM ${table}`,
+        ).first<{ n: number }>();
+        expect(row?.n, table).toBe(0);
+      }
+      const notebook = await DB.prepare(
+        "SELECT revision FROM notebook WHERE id = 'personal-ada'",
+      ).first();
+      expect(notebook).toEqual({ revision: 7 });
+      const note = await DB.prepare(
+        "SELECT title, revision FROM note WHERE id = 'n1'",
+      ).first();
+      expect(note).toEqual({ title: "Kept", revision: 3 });
+    } finally {
+      await old.dispose();
+    }
   });
 });

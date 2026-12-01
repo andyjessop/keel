@@ -9,6 +9,7 @@ import {
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { unstable_startWorker } from "wrangler";
 
@@ -40,13 +41,16 @@ export interface TestWorker {
 export interface StartOptions {
   /** Reuse the state of an earlier run. Omit it for an empty one. */
   stateDir?: string;
+  /** Extra variables, such as the failure switches. */
+  vars?: Record<string, string>;
 }
 
-function writeConfig(dir: string): string {
+function writeConfig(dir: string, vars: Record<string, string>): string {
   mkdirSync(join(dir, "assets"), { recursive: true });
   const config = {
     name: "keel-notes-test",
-    main: join(workerRoot, "src/index.ts"),
+    // The real Worker, wrapped with two test-only routes.
+    main: join(workerRoot, "src/testing/entry.ts"),
     compatibility_date: "2026-11-29",
     assets: {
       directory: join(dir, "assets"),
@@ -64,8 +68,19 @@ function writeConfig(dir: string): string {
     durable_objects: {
       bindings: [{ name: "NOTEBOOK", class_name: "NotebookObject" }],
     },
+    queues: {
+      producers: [{ binding: "EVENTS", queue: "keel-notes-events" }],
+      consumers: [
+        {
+          queue: "keel-notes-events",
+          max_batch_size: 10,
+          max_batch_timeout: 1,
+          max_retries: 10,
+        },
+      ],
+    },
     migrations: [{ tag: "v1", new_sqlite_classes: ["NotebookObject"] }],
-    vars: { ...TEST_SECRETS },
+    vars: { ...TEST_SECRETS, ...vars },
   };
   const path = join(dir, "wrangler.json");
   writeFileSync(path, JSON.stringify(config));
@@ -77,7 +92,7 @@ export async function startTestWorker(
 ): Promise<TestWorker> {
   const stateDir =
     options.stateDir ?? mkdtempSync(join(tmpdir(), "keel-notes-worker-"));
-  const config = writeConfig(stateDir);
+  const config = writeConfig(stateDir, options.vars ?? {});
   const persist = join(stateDir, "state");
   if (options.stateDir === undefined) {
     // The same migrations `npm run db:migrate` applies, to an empty D1.
@@ -144,6 +159,80 @@ export function sqliteFiles(stateDir: string, kind: "d1" | "do"): string[] {
     }
   }
   return files;
+}
+
+export interface ActivityLine {
+  eventId: string;
+  kind: string;
+  noteId: string;
+  title: string;
+  actor: { userId: string; name: string };
+  notebookRevision: number;
+}
+
+/** Rows of D1's SQLite file, read straight from disk. Read-only: a test never writes around the Worker. */
+export function queryD1<T = Record<string, unknown>>(
+  stateDir: string,
+  sql: string,
+  ...params: (string | number | null)[]
+): T[] {
+  const rows: T[] = [];
+  for (const file of sqliteFiles(stateDir, "d1")) {
+    const database = new DatabaseSync(file, { readOnly: true });
+    try {
+      rows.push(...(database.prepare(sql).all(...params) as T[]));
+    } catch {
+      // Not the database that holds this table.
+    } finally {
+      database.close();
+    }
+  }
+  return rows;
+}
+
+/** Runs the dispatcher inside the Worker, as the cron sweep would, `offsetMs` into the future. */
+export async function dispatch(
+  worker: TestWorker,
+  offsetMs = 0,
+): Promise<{ status: number; text: string }> {
+  const reply = await fetch(new URL("/__test/dispatch", worker.origin), {
+    method: "POST",
+    body: JSON.stringify({ offsetMs }),
+  });
+  return { status: reply.status, text: await reply.text() };
+}
+
+/** Puts a body on the real queue exactly as given. */
+export async function enqueue(
+  worker: TestWorker,
+  body: unknown,
+): Promise<void> {
+  const reply = await fetch(new URL("/__test/enqueue", worker.origin), {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+  if (reply.status !== 204) {
+    throw new Error(`enqueue failed: ${reply.status}`);
+  }
+}
+
+/** Waits until `read` returns something other than undefined, or fails after `ms`. */
+export async function eventually<T>(
+  label: string,
+  read: () => T | undefined,
+  ms = 15_000,
+): Promise<T> {
+  const deadline = Date.now() + ms;
+  for (;;) {
+    const value = read();
+    if (value !== undefined) {
+      return value;
+    }
+    if (Date.now() > deadline) {
+      throw new Error(`Timed out waiting for ${label}`);
+    }
+    await new Promise((done) => setTimeout(done, 100));
+  }
 }
 
 /** A person's browser: cookies and CSRF token, speaking to the Worker over real HTTP. */
@@ -227,6 +316,66 @@ export class Person {
     }
   }
 
+  /** Creates a note and returns its id and revision. */
+  async makeNote(
+    title: string,
+    notebookId = this.notebookId,
+  ): Promise<{ noteId: string; revision: number; eventId: string }> {
+    const reply = await this.send(
+      "POST",
+      `/api/notebooks/${notebookId}/notes`,
+      { title, body: "" },
+    );
+    if (reply.status !== 201) {
+      throw new Error(`create note failed: ${reply.status}`);
+    }
+    return (await reply.json()) as {
+      noteId: string;
+      revision: number;
+      eventId: string;
+    };
+  }
+
+  async renameNote(
+    noteId: string,
+    revision: number,
+    title: string,
+  ): Promise<{ revision: number; eventId: string }> {
+    const reply = await this.send("POST", `/api/notes/${noteId}/rename`, {
+      expectedRevision: revision,
+      title,
+    });
+    if (reply.status !== 200) {
+      throw new Error(`rename failed: ${reply.status}`);
+    }
+    return (await reply.json()) as { revision: number; eventId: string };
+  }
+
+  async archiveNote(
+    noteId: string,
+    revision: number,
+  ): Promise<{ revision: number; eventId: string }> {
+    const reply = await this.send("POST", `/api/notes/${noteId}/archive`, {
+      expectedRevision: revision,
+    });
+    if (reply.status !== 200) {
+      throw new Error(`archive failed: ${reply.status}`);
+    }
+    return (await reply.json()) as { revision: number; eventId: string };
+  }
+
+  /** The notebook's activity as this person reads it over HTTP. */
+  async activity(
+    notebookId = this.notebookId,
+  ): Promise<{ status: number; items: ActivityLine[] }> {
+    const reply = await this.send(
+      "GET",
+      `/api/notebooks/${notebookId}/activity`,
+    );
+    const body = (await reply.json()) as { items?: ActivityLine[] };
+    return { status: reply.status, items: body.items ?? [] };
+  }
+
   async notebooks(): Promise<
     { id: string; revision: number; personal: boolean }[]
   > {
@@ -277,7 +426,14 @@ export class Person {
 
 /** One live socket, recording what arrived in order. */
 export class LiveProbe {
-  readonly frames: { revision: number; titles: string[] }[] = [];
+  readonly frames: {
+    revision: number;
+    titles: string[];
+    /** The id of the public event the snapshot carried, or null. */
+    eventId: string | null;
+    /** The event exactly as it arrived. */
+    event: Record<string, unknown> | null;
+  }[] = [];
   closed: { code: number } | undefined;
   private readonly socket: WebSocket;
   private readonly opened: Promise<void>;
@@ -304,12 +460,17 @@ export class LiveProbe {
       const frame = JSON.parse(String(event.data)) as {
         type: string;
         revision: number;
-        data: { notes: { items: { title: string }[] } };
+        data: {
+          notes: { items: { title: string }[] };
+          lastEvent: Record<string, unknown> | null;
+        };
       };
       if (frame.type === "snapshot") {
         this.frames.push({
           revision: frame.revision,
           titles: frame.data.notes.items.map((item) => item.title),
+          eventId: (frame.data.lastEvent?.id as string | undefined) ?? null,
+          event: frame.data.lastEvent,
         });
       }
       this.wake();
@@ -338,7 +499,7 @@ export class LiveProbe {
     this.socket.send(data);
   }
 
-  get last(): { revision: number; titles: string[] } | undefined {
+  get last(): (typeof this.frames)[number] | undefined {
     return this.frames.at(-1);
   }
 

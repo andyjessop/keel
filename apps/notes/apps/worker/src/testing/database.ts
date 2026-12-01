@@ -8,6 +8,7 @@ import {
   fakeNotebookNamespace,
   type ObjectCall,
 } from "./notebook-namespace.ts";
+import { type FakeQueue, fakeQueue } from "./queue.ts";
 
 // Every migration, in file-name order. They are the same files Wrangler
 // applies to a real database.
@@ -46,6 +47,8 @@ export interface TestDatabase {
   env: Bindings;
   /** What the notebook object double was told, in order. */
   objectCalls: ObjectCall[];
+  /** What was sent to the events queue, which can be told to refuse. */
+  events: FakeQueue;
   db: Database;
   dispose: () => Promise<void>;
 }
@@ -66,15 +69,18 @@ export async function createTestDatabase(
   const d1 = proxy.env.DB;
   await applyMigrations(d1, options.only);
   const { namespace, calls } = fakeNotebookNamespace(d1);
+  const events = fakeQueue();
   const env: Bindings = {
     ...proxy.env,
     NOTEBOOK: namespace,
+    EVENTS: events.queue,
     ...TEST_SECRETS,
     TRUSTED_ORIGINS: "",
   };
   return {
     env,
     objectCalls: calls,
+    events,
     db: drizzle(d1),
     dispose: () => proxy.dispose(),
   };

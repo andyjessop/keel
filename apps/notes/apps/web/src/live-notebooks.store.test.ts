@@ -32,7 +32,7 @@ import {
   shopping,
   snapshotOf,
 } from "./test/fixtures.ts";
-import { createAppTestHarness } from "./test/harness.ts";
+import { createAppTestHarness, withEmptyActivity } from "./test/harness.ts";
 
 const SHARED = livePath("shared-1");
 const PERSONAL = livePath("personal-u1");
@@ -50,6 +50,7 @@ function signedIn() {
   const app = createAppTestHarness();
   onTestFinished(() => app.dispose());
   app.http.get("/api/session").reply(200, session);
+  withEmptyActivity(app, "personal-u1", "shared-1");
   app.http
     .get("/api/notebooks")
     .reply(200, notebooksOf(personalNotebook, sharedNotebook));

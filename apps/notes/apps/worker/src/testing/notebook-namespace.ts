@@ -10,7 +10,7 @@ import type { Actor } from "../modules/session/public.ts";
 
 /** What a test double of the notebook object was told, in order. */
 export interface ObjectCall {
-  kind: "notifyChanged" | "revokeMember";
+  kind: "notifyChanged" | "deliverEvent" | "revokeMember";
   notebookId: string;
   revision?: number;
 }
@@ -31,6 +31,10 @@ export function fakeNotebookNamespace(d1: D1Database): {
   const stub = (notebookId: string): object => ({
     notifyChanged: (_id: string, revision: number): Promise<void> => {
       calls.push({ kind: "notifyChanged", notebookId, revision });
+      return Promise.resolve();
+    },
+    deliverEvent: (): Promise<void> => {
+      calls.push({ kind: "deliverEvent", notebookId });
       return Promise.resolve();
     },
     revokeMember: (

@@ -11,6 +11,7 @@ export { registerNotebooks } from "./http.ts";
 export { listMembers } from "./list-members.ts";
 export { listNotebooks } from "./list-notebooks.ts";
 export { publishChange } from "./live.ts";
+export { liveConsumer } from "./queue.ts";
 export { removeMember } from "./remove-member.ts";
 export {
   notebookMembers,

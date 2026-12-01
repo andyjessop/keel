@@ -118,7 +118,53 @@ export const liveNotebookOf = (
   revision: number,
   items: readonly object[],
   nextCursor: string | null = null,
-) => ({ notebookId, revision, notes: page(items, nextCursor) });
+  lastEvent: object | null = null,
+) => ({ notebookId, revision, notes: page(items, nextCursor), lastEvent });
+
+/**
+ * A public note event as the live connection and the queue carry it: a
+ * CloudEvents 1.0 envelope, with the notebook's revision and the title.
+ */
+export const noteEventOf = (
+  id: string,
+  type: "created" | "renamed" | "archived",
+  notebookId: string,
+  notebookRevision: number,
+  title: string,
+  subject = "n1",
+) => ({
+  specversion: "1.0",
+  source: "urn:keel:notes",
+  id,
+  type: `dev.keel.notes.${type}.v1`,
+  subject,
+  time: "2026-12-01T10:00:00.000Z",
+  datacontenttype: "application/json",
+  data: { notebookId, notebookRevision, title },
+});
+
+/** One line of a notebook's activity, as GET /api/notebooks/{id}/activity lists it. */
+export const activityLineOf = (
+  eventId: string,
+  kind: "created" | "renamed" | "archived",
+  title: string,
+  notebookRevision: number,
+  actor: { userId: string; name: string } = { userId: "u2", name: "Mel" },
+) => ({
+  eventId,
+  kind,
+  noteId: "n1",
+  title,
+  actor,
+  notebookRevision,
+  occurredAt: "2026-12-01T10:00:00.000Z",
+});
+
+/** What GET /api/notebooks/{id}/activity answers. */
+export const activityOf = (
+  notebookId: string,
+  ...items: readonly object[]
+) => ({ notebookId, items });
 
 /** Where a notebook's live connection opens. */
 export const livePath = (notebookId: string): string =>
@@ -134,10 +180,11 @@ export function pushNotebook(
   revision: number,
   items: readonly object[],
   nextCursor: string | null = null,
+  lastEvent: object | null = null,
 ): void {
   live.push(
     livePath(notebookId),
-    liveNotebookOf(notebookId, revision, items, nextCursor),
+    liveNotebookOf(notebookId, revision, items, nextCursor, lastEvent),
     revision,
   );
 }

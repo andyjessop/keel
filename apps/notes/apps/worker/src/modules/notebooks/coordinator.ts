@@ -1,6 +1,6 @@
 import { encodeLiveSnapshotFrame, LIVE_CLOSE } from "@keel/live/server";
 import { liveNotebook } from "@keel-notes/contracts/notebooks";
-import type { NotePage } from "@keel-notes/contracts/notes";
+import type { NotePage, PublicNoteEvent } from "@keel-notes/contracts/notes";
 
 /**
  * The ordering rules of one notebook's live connections, with no Cloudflare
@@ -21,6 +21,9 @@ import type { NotePage } from "@keel-notes/contracts/notes";
  * - When it finishes, the queued rounds run. Each rereads D1, so survivors get
  *   the changes that arrived during the revocation and X, no longer in the
  *   member set D1 returns, gets nothing.
+ * - The newest public note event rides in the snapshot. It is handed to the
+ *   object by the queue consumer, and it goes only to sockets whose person the
+ *   D1 read lists as a member, like everything else a snapshot holds.
  * - The in-progress mark is persisted, so an object that is evicted halfway
  *   through wakes up knowing a revocation was cut short. It asks D1 whether the
  *   person is still a member and finishes the revocation or rolls it back.
@@ -48,6 +51,18 @@ export interface Projection {
   membersRevision: number;
   memberIds: ReadonlySet<string>;
   notes: NotePage;
+  /** The newest public note event the delivery pipeline has handed this notebook, or null. */
+  lastEvent: PublicNoteEvent | null;
+}
+
+/** The revision of a projection's event, or -1 when it has none. */
+const eventRevisionOf = (projection: Projection): number =>
+  projection.lastEvent?.data.notebookRevision ?? -1;
+
+/** What one socket has been sent: the snapshot revision and the revision of the event in it. */
+interface Sent {
+  revision: number;
+  eventRevision: number;
 }
 
 /** The coordinator's own durable decisions. Synchronous, because Durable Object SQLite is. */
@@ -93,8 +108,11 @@ export class NotebookCoordinator {
   private tail: Promise<unknown> = Promise.resolve();
   /** A round that is queued and has not started, shared by every notification that arrives meanwhile. */
   private queuedRound: Promise<void> | undefined;
-  /** The newest revision sent to each socket. Memory only: a fresh snapshot after a wake is harmless. */
-  private readonly sent = new WeakMap<LiveSocket, number>();
+  /**
+   * The newest snapshot revision, and event revision, sent to each socket.
+   * Memory only: a fresh snapshot after a wake is harmless.
+   */
+  private readonly sent = new WeakMap<LiveSocket, Sent>();
 
   constructor(private readonly ports: CoordinatorPorts) {}
 
@@ -122,8 +140,27 @@ export class NotebookCoordinator {
    * or out-of-order notification costs one read and sends nothing.
    */
   notify(revision: number): Promise<void> {
+    return this.requestRound((sent) => (sent?.revision ?? -1) >= revision);
+  }
+
+  /**
+   * The queue consumer says the notebook's object has been handed the public
+   * event of `eventRevision`. A snapshot at the same notebook revision may
+   * already have gone out without it (the fast path got there first), so an
+   * event the socket hasn't had is delivered even when the revision hasn't
+   * moved. The client accepts a snapshot at the same revision.
+   */
+  deliver(eventRevision: number): Promise<void> {
+    return this.requestRound(
+      (sent) => (sent?.eventRevision ?? -1) >= eventRevision,
+    );
+  }
+
+  private requestRound(
+    isCurrent: (sent: Sent | undefined) => boolean,
+  ): Promise<void> {
     const sockets = this.ports.sockets();
-    if (sockets.every((socket) => (this.sent.get(socket) ?? -1) >= revision)) {
+    if (sockets.every((socket) => isCurrent(this.sent.get(socket)))) {
       return Promise.resolve();
     }
     if (this.queuedRound !== undefined) {
@@ -215,9 +252,13 @@ export class NotebookCoordinator {
       }
       return;
     }
-    const fresh = this.ports
-      .sockets()
-      .filter((socket) => (this.sent.get(socket) ?? -1) < projection.revision);
+    const fresh = this.ports.sockets().filter((socket) => {
+      const sent = this.sent.get(socket);
+      return (
+        (sent?.revision ?? -1) < projection.revision ||
+        (sent?.eventRevision ?? -1) < eventRevisionOf(projection)
+      );
+    });
     this.send(fresh, projection);
     // A socket that is up to date still has to be a member to stay connected.
     for (const socket of this.ports.sockets()) {
@@ -238,10 +279,14 @@ export class NotebookCoordinator {
         notebookId: projection.notebookId,
         revision: projection.revision,
         notes: projection.notes,
+        lastEvent: projection.lastEvent,
       });
       try {
         socket.send(frame);
-        this.sent.set(socket, projection.revision);
+        this.sent.set(socket, {
+          revision: projection.revision,
+          eventRevision: eventRevisionOf(projection),
+        });
       } catch {
         // A socket that cannot be written to is gone; its close event cleans up.
       }

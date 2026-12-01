@@ -11,6 +11,7 @@ import {
   type NoteListItem,
   type NotePage,
   notePage,
+  type PublicNoteEvent,
   type Receipt,
   receipt,
   type Snapshot,
@@ -40,6 +41,12 @@ export interface NoteList {
    * from the notebook's live connection has one; a list from HTTP has none.
    */
   revision?: number;
+  /**
+   * The newest public note event the live connection has delivered for this
+   * notebook, exactly as the server sent it and checked by the shared schema.
+   * Null when none has been, and absent in a list that came from HTTP.
+   */
+  lastEvent?: PublicNoteEvent | null;
 }
 
 /**
@@ -63,12 +70,17 @@ export const listNotesKey = (notebookId: string | undefined): string =>
 export const noteKey = (noteId: string): string => `getNote:${noteId}`;
 
 /** A page of the server's list in the shape the store keeps. */
-function toNoteList(page: NotePage, revision?: number): NoteList {
+function toNoteList(
+  page: NotePage,
+  revision?: number,
+  lastEvent?: PublicNoteEvent | null,
+): NoteList {
   return {
     ids: page.items.map((item) => item.id),
     byId: Object.fromEntries(page.items.map((item) => [item.id, item])),
     nextCursor: page.nextCursor,
     ...(revision === undefined ? {} : { revision }),
+    ...(lastEvent === undefined ? {} : { lastEvent }),
   };
 }
 
@@ -95,7 +107,8 @@ const liveFirstPage = liveQuery<
   typeof liveNotebook,
   NoteList
 >(api, (arg) => liveNotebookPath(arg?.notebookId ?? ""), liveNotebook, {
-  transform: (body): NoteList => toNoteList(body.notes, body.revision),
+  transform: (body): NoteList =>
+    toNoteList(body.notes, body.revision, body.lastEvent),
 });
 
 export const notesApi = api.injectEndpoints({
@@ -510,6 +523,14 @@ export const selectNoteUpdatedAt = (
  */
 export const selectLiveRevision = (state: NotesState): number | null =>
   selectNoteList(state).data?.revision ?? null;
+
+/**
+ * The newest public note event the open notebook's live connection delivered,
+ * as the server sent it, or null. It rises with the notebook's revision, so
+ * it is also how a page can tell that the activity it shows is behind.
+ */
+export const selectLatestEvent = (state: NotesState): PublicNoteEvent | null =>
+  selectNoteList(state).data?.lastEvent ?? null;
 
 export type NotesStatus = "loading" | "ready" | "failed";
 

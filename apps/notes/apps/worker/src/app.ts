@@ -5,6 +5,7 @@ import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 
 import type { AppEnv } from "./env.ts";
+import { registerActivity } from "./modules/activity/public.ts";
 import { registerNotebooks } from "./modules/notebooks/public.ts";
 import { registerNotes } from "./modules/notes/public.ts";
 import { registerSession, sameOriginGuard } from "./modules/session/public.ts";
@@ -64,6 +65,7 @@ export function createApp(): OpenAPIHono<AppEnv> {
   registerSession(app);
   registerNotes(app);
   registerNotebooks(app);
+  registerActivity(app);
 
   app.openAPIRegistry.registerComponent(
     "securitySchemes",

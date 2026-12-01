@@ -20,6 +20,18 @@ export {
   renameNoteRoute,
 } from "./api/notes-api.ts";
 export {
+  NOTE_EVENT_SOURCE,
+  type NoteEventData,
+  type NoteEventType,
+  noteArchived,
+  noteCreated,
+  noteEventData,
+  noteEventType,
+  noteRenamed,
+  type PublicNoteEvent,
+  publicNoteEvent,
+} from "./events/note-events.ts";
+export {
   commandId,
   eventId,
   NOTE_BODY_MAX,

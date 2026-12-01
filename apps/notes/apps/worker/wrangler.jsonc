@@ -29,6 +29,26 @@
   "durable_objects": {
     "bindings": [{ "name": "NOTEBOOK", "class_name": "NotebookObject" }]
   },
+  // Public note events. The Worker publishes to the queue from the outbox
+  // dispatcher and consumes it in its own `queue` handler (src/queue.ts).
+  // Delivery is at least once, so each consumer ignores a repeat.
+  "queues": {
+    "producers": [{ "binding": "EVENTS", "queue": "keel-notes-events" }],
+    "consumers": [
+      {
+        "queue": "keel-notes-events",
+        "max_batch_size": 10,
+        "max_batch_timeout": 1,
+        // The consumer quarantines a delivery after its own count of attempts
+        // (MAX_DELIVERIES in modules/events/consumer.ts), so the queue's limit
+        // is only a backstop.
+        "max_retries": 10
+      }
+    ]
+  },
+  // Sweeps the outbox every minute: rows whose after-commit dispatch never
+  // ran or stopped half way, and rows whose send failed and is due again.
+  "triggers": { "crons": ["* * * * *"] },
   // The history of Durable Object classes, not of their tables. The tables in
   // the object's own SQLite are created by the object (src/modules/notebooks/
   // migrations). Never edit a tag that has been deployed; add a new one.

@@ -5,6 +5,10 @@
   "type": "module",
   "description": "Browser-safe Zod shapes that the Notes web client and Worker share: public wire contracts only.",
   "exports": {
+    "./activity": {
+      "types": "./src/activity/public.ts",
+      "default": "./src/activity/public.ts"
+    },
     "./notebooks": {
       "types": "./src/notebooks/public.ts",
       "default": "./src/notebooks/public.ts"

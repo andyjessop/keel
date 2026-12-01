@@ -155,6 +155,7 @@ describe("the live notebook snapshot", () => {
       ],
       nextCursor: null,
     },
+    lastEvent: null,
   };
 
   it("is a notebook's revision and the same first page the HTTP list returns", () => {

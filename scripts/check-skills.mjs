@@ -116,7 +116,8 @@ for (const skill of skills) {
       }
     }
     for (const [, ref] of text.matchAll(
-      /keel:([A-Za-z0-9._/-]*[A-Za-z0-9_/-])/g,
+      // A URN such as `urn:keel:notes` is not a path into this repository.
+      /(?<!urn:)keel:([A-Za-z0-9._/-]*[A-Za-z0-9_/-])/g,
     )) {
       if (!existsSync(path.join(repo, ref))) {
         fail(`${skill}/${file}: keel:${ref} doesn't exist in this repository`);

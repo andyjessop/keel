@@ -12,6 +12,7 @@ export async function renameNote(
 ): Promise<RenameOutcome> {
   const result = await changeNote(deps, actor, {
     operation: "notes.rename",
+    eventType: "dev.keel.notes.renamed.v1",
     commandId: input.commandId,
     noteId: input.noteId,
     expectedRevision: input.expectedRevision,

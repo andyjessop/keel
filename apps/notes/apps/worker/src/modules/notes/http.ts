@@ -26,6 +26,7 @@ import type { Context } from "hono";
 
 import type { AppEnv } from "../../env.ts";
 import { declaredProblem } from "../../problem.ts";
+import { dispatchAfterCommit } from "../events/public.ts";
 import { personalNotebookId, publishChange } from "../notebooks/public.ts";
 import { requireSession } from "../session/public.ts";
 import { archiveNote } from "./archive-note.ts";
@@ -39,12 +40,28 @@ import { notes } from "./schema.ts";
 const deps = (c: Context<AppEnv>): NotesDeps => systemDeps(drizzle(c.env.DB));
 
 /**
- * A note's change is a change to its notebook, so the notebook's live
- * connections hear about it. The notebook is looked up after the response is
- * decided, with the notification itself.
+ * What happens once a change has committed and the response is decided. Two
+ * things run after it, and neither is what makes the announcement reliable:
+ *
+ * - the outbox dispatcher sends the change's event to the queue now, rather
+ *   than waiting for the next cron sweep;
+ * - the notebook's live connections are told that the notebook moved, which
+ *   is the fast path. If it never happens (the Worker dies, or the call
+ *   fails) the event still reaches them through the queue consumer.
+ *
+ * The outbox row was written by the commit itself, so both are optimisations.
  */
+function announce(
+  c: Context<AppEnv>,
+  which: Parameters<typeof publishChange>[1],
+): void {
+  publishChange(c, which);
+  dispatchAfterCommit(c);
+}
+
+/** A note's change is a change to its notebook. The notebook is looked up after the response is decided. */
 function publishNoteChange(c: Context<AppEnv>, noteId: string): void {
-  publishChange(c, async () => {
+  announce(c, async () => {
     const row = await drizzle(c.env.DB)
       .select({ notebookId: notes.notebookId })
       .from(notes)
@@ -152,7 +169,7 @@ export function registerNotes(app: OpenAPIHono<AppEnv>): void {
       if (!outcome.ok) {
         return refusal(c, outcome.refusal.code);
       }
-      publishChange(c, personalNotebookId(c.get("actor")));
+      announce(c, personalNotebookId(c.get("actor")));
       return c.json(createReceipt.parse(outcome.receipt), 201);
     },
   );
@@ -174,7 +191,7 @@ export function registerNotes(app: OpenAPIHono<AppEnv>): void {
       if (!outcome.ok) {
         return refusal(c, outcome.refusal.code, "notebook");
       }
-      publishChange(c, c.req.valid("param").notebookId);
+      announce(c, c.req.valid("param").notebookId);
       return c.json(createReceipt.parse(outcome.receipt), 201);
     },
   );

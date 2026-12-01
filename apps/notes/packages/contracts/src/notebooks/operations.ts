@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { publicNoteEvent } from "../notes/events/note-events.ts";
 import { commandId, eventId } from "../notes/model.ts";
 import { notePage } from "../notes/operations.ts";
 import { userId } from "../session/public.ts";
@@ -50,11 +51,17 @@ export const memberList = z.strictObject({
  * cursor. It is a full snapshot, so a newer one replaces an older one whole.
  * `revision` repeats the revision of the frame that carries it, so a client
  * can show which revision it is looking at. Later pages are fetched over HTTP.
+ *
+ * `lastEvent` is the newest public note event the delivery pipeline has
+ * applied for this notebook, exactly as it was published: same id, source,
+ * type, subject and data. It is `null` until one has been. Only a current
+ * member's socket ever carries it.
  */
 export const liveNotebook = z.strictObject({
   notebookId,
   revision: notebookRevision,
   notes: notePage,
+  lastEvent: publicNoteEvent.nullable(),
 });
 
 /** Where a notebook's live connection upgrades. Only members are served. */

@@ -8,7 +8,11 @@ import type {
   RemoveMemberInput,
   RemoveMemberOutcome,
 } from "@keel-notes/contracts/notebooks";
-import type { NotePage } from "@keel-notes/contracts/notes";
+import {
+  type NotePage,
+  type PublicNoteEvent,
+  publicNoteEvent,
+} from "@keel-notes/contracts/notes";
 import { eq } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { type DrizzleD1Database, drizzle as drizzleD1 } from "drizzle-orm/d1";
@@ -43,6 +47,8 @@ export interface NotesProjection {
   query(db: DrizzleD1Database, notebookId: string): BatchItem<"sqlite">;
   page(rows: readonly unknown[]): NotePage;
 }
+
+const LAST_EVENT_KEY = "lastEvent";
 
 /** The most connections one notebook's object holds. More are told to come back later. */
 export const MAX_SOCKETS = 64;
@@ -105,6 +111,34 @@ export abstract class NotebookObjectBase extends DurableObject<Bindings> {
   async notifyChanged(notebookId: string, revision: number): Promise<void> {
     this.remember(notebookId);
     await this.coordinator.notify(revision);
+  }
+
+  /**
+   * The queue consumer hands this notebook a public note event that has been
+   * applied. The object keeps the newest one (by notebook revision) and runs
+   * a delivery round, so every member's socket gets a snapshot carrying it,
+   * even when the revision itself was sent already by the fast path. The
+   * event is checked against the shared contract again here: this method is
+   * reachable only from Worker code, but what goes to a browser is validated
+   * where it is sent. A stale or repeated event changes nothing.
+   */
+  async deliverEvent(event: unknown): Promise<void> {
+    const parsed = publicNoteEvent.parse(event);
+    if (
+      this.notebookId() !== undefined &&
+      this.notebookId() !== parsed.data.notebookId
+    ) {
+      throw new Error("The event belongs to another notebook.");
+    }
+    this.remember(parsed.data.notebookId);
+    const current = this.lastEvent();
+    if (
+      current === undefined ||
+      parsed.data.notebookRevision > current.data.notebookRevision
+    ) {
+      this.ctx.storage.kv.put(LAST_EVENT_KEY, JSON.stringify(parsed));
+    }
+    await this.coordinator.deliver(parsed.data.notebookRevision);
   }
 
   /**
@@ -223,6 +257,20 @@ export abstract class NotebookObjectBase extends DurableObject<Bindings> {
     }
   }
 
+  /** The newest event this object was handed, or undefined. Anything unreadable is treated as none. */
+  private lastEvent(): PublicNoteEvent | undefined {
+    const stored = this.ctx.storage.kv.get<string>(LAST_EVENT_KEY);
+    if (stored === undefined) {
+      return undefined;
+    }
+    try {
+      const parsed = publicNoteEvent.safeParse(JSON.parse(stored));
+      return parsed.success ? parsed.data : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
   private notebookId(): string | undefined {
     const stored = this.ctx.storage.kv.get<string>("notebookId");
     return stored ?? this.ctx.id.name;
@@ -300,6 +348,7 @@ export abstract class NotebookObjectBase extends DurableObject<Bindings> {
       membersRevision: row.membersRevision,
       memberIds: new Set(members.map((member) => member.userId)),
       notes: this.firstPage.page(rows),
+      lastEvent: this.lastEvent() ?? null,
     };
   }
 

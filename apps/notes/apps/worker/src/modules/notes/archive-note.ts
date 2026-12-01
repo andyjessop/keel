@@ -12,6 +12,7 @@ export async function archiveNote(
 ): Promise<ArchiveOutcome> {
   const result = await changeNote(deps, actor, {
     operation: "notes.archive",
+    eventType: "dev.keel.notes.archived.v1",
     commandId: input.commandId,
     noteId: input.noteId,
     expectedRevision: input.expectedRevision,

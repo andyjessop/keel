@@ -48,7 +48,7 @@ import {
   shopping,
   snapshotOf,
 } from "./test/fixtures.ts";
-import { createAppTestHarness } from "./test/harness.ts";
+import { createAppTestHarness, withEmptyActivity } from "./test/harness.ts";
 
 const ready = { status: "ready" };
 const LOST =
@@ -58,6 +58,7 @@ function signedIn() {
   const app = createAppTestHarness();
   onTestFinished(() => app.dispose());
   app.http.get("/api/session").reply(200, session);
+  withEmptyActivity(app, "personal-u1", "shared-1");
   return app;
 }
 

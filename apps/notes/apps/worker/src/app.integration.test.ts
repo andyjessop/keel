@@ -405,6 +405,7 @@ describe("the OpenAPI document", () => {
     expect(document.openapi).toBe("3.1.0");
     expect(Object.keys(document.paths).sort()).toEqual([
       "/api/notebooks",
+      "/api/notebooks/{notebookId}/activity",
       "/api/notebooks/{notebookId}/members",
       "/api/notebooks/{notebookId}/members/{userId}/remove",
       "/api/notebooks/{notebookId}/notes",

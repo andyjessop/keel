@@ -72,7 +72,10 @@ it("says it is loading, not that there are no notes, before the list has arrived
       <NoteList />
     </Provider>,
   );
-  expect(screen.getByRole("status").textContent).toContain("Loading notes");
+  const statuses = screen
+    .getAllByRole("status")
+    .map((status) => status.textContent);
+  expect(statuses.some((text) => text?.includes("Loading notes"))).toBe(true);
   expect(screen.queryByRole("heading", { name: "No notes yet" })).toBeNull();
   expect(screen.getByRole("heading", { name: "Notes" })).toBeTruthy();
 });

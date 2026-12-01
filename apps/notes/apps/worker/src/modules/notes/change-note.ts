@@ -1,9 +1,11 @@
+import type { NoteEventType } from "@keel-notes/contracts/notes";
 import type { SQL } from "drizzle-orm";
 import { and, eq, sql } from "drizzle-orm";
 
 import type { Actor } from "../session/public.ts";
 import { type Committed, commit, type WriteRefusalCode } from "./commit.ts";
 import type { NotesDeps } from "./deps.ts";
+import { outboxForNote } from "./events.ts";
 import {
   bumpNotebook,
   inActorsNotebook,
@@ -21,6 +23,8 @@ interface Change {
   expectedRevision: number;
   /** The input as validated, for the replay hash. */
   input: Record<string, unknown>;
+  /** The public event this change announces. */
+  eventType: NoteEventType;
   /** The columns this operation changes, besides revision and timestamps. */
   set: Partial<Pick<typeof notes.$inferInsert, "title" | "archived">>;
 }
@@ -76,6 +80,13 @@ export async function changeNote(
         now,
       }),
       bumpNotebook(change.noteId, eventId),
+      outboxForNote({
+        eventId,
+        type: change.eventType,
+        actorId: actor.userId,
+        noteId: change.noteId,
+        now,
+      }),
     ],
     diagnose: () => diagnose(deps, actor, change),
   });

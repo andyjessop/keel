@@ -1,5 +1,6 @@
 import { parseLiveServerFrame } from "@keel/live/wire";
 import { liveNotebook } from "@keel-notes/contracts/notebooks";
+import type { PublicNoteEvent } from "@keel-notes/contracts/notes";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -35,7 +36,11 @@ async function turn(): Promise<void> {
 }
 
 class FakeSocket implements LiveSocket {
-  readonly frames: { revision: number; titles: string[] }[] = [];
+  readonly frames: {
+    revision: number;
+    titles: string[];
+    eventId: string | null;
+  }[] = [];
   closed: { code: number; reason: string } | undefined;
 
   constructor(readonly userId: string) {}
@@ -53,6 +58,7 @@ class FakeSocket implements LiveSocket {
     this.frames.push({
       revision: frame.revision,
       titles: data.notes.items.map((item) => item.title),
+      eventId: data.lastEvent?.id ?? null,
     });
   }
 
@@ -60,7 +66,9 @@ class FakeSocket implements LiveSocket {
     this.closed ??= { code, reason };
   }
 
-  get last(): { revision: number; titles: string[] } | undefined {
+  get last():
+    | { revision: number; titles: string[]; eventId: string | null }
+    | undefined {
     return this.frames.at(-1);
   }
 }
@@ -71,6 +79,7 @@ class World {
   membersRevision = 0;
   members = new Set<string>();
   titles: string[] = [];
+  lastEvent: PublicNoteEvent | null = null;
   reads = 0;
   /** When set, a read waits for it, after taking its picture of D1 or before, as `readsAfterGate` says. */
   readGate: Promise<void> | undefined;
@@ -112,6 +121,7 @@ class World {
         })),
         nextCursor: null,
       },
+      lastEvent: this.lastEvent,
     };
     await this.readGate;
     return picture;
@@ -167,11 +177,19 @@ describe("delivering a change", () => {
     const { world, coordinator, connect } = setup();
     const mel = connect("mel");
     await coordinator.hello(mel);
-    expect(mel.last).toEqual({ revision: 5, titles: ["Shopping"] });
+    expect(mel.last).toEqual({
+      revision: 5,
+      titles: ["Shopping"],
+      eventId: null,
+    });
 
     world.edit("Errands");
     await coordinator.notify(6);
-    expect(mel.last).toEqual({ revision: 6, titles: ["Errands", "Shopping"] });
+    expect(mel.last).toEqual({
+      revision: 6,
+      titles: ["Errands", "Shopping"],
+      eventId: null,
+    });
 
     // A duplicate notification for a revision everyone has costs no read at all.
     const reads = world.reads;
@@ -348,6 +366,7 @@ describe("revoking a member while changes arrive", () => {
       membersRevision: 4,
       memberIds: new Set(["mel"]),
       notes: { items: [], nextCursor: null },
+      lastEvent: null,
     };
     // Nobody is granted because the store says nothing about them.
     expect(mayReceive(projection, "xena", store)).toBe(false);
@@ -458,5 +477,79 @@ describe("a revocation that is cut short", () => {
     expect(store.inProgress()).toEqual([]);
     await coordinator.hello(mel);
     expect(mel.frames).toHaveLength(1);
+  });
+});
+
+const eventAt = (revision: number): PublicNoteEvent => ({
+  specversion: "1.0",
+  source: "urn:keel:notes",
+  id: `00000000-0000-4000-8000-${String(revision).padStart(12, "0")}`,
+  type: "dev.keel.notes.renamed.v1",
+  subject: "n0",
+  time: "2026-12-01T10:00:00.000Z",
+  datacontenttype: "application/json",
+  data: { notebookId: "nb", notebookRevision: revision, title: "Errands" },
+});
+
+describe("delivering a public event", () => {
+  it("sends the event even when the fast path already sent the same revision without it", async () => {
+    const { world, coordinator, connect } = setup();
+    const mel = connect("mel");
+    await coordinator.hello(mel);
+
+    // The commit is announced the fast way first: the revision moves, no event yet.
+    world.edit("Errands");
+    await coordinator.notify(6);
+    expect(mel.last).toEqual({
+      revision: 6,
+      titles: ["Errands", "Shopping"],
+      eventId: null,
+    });
+
+    // The queue consumer then hands the object the event for that revision.
+    world.lastEvent = eventAt(6);
+    await coordinator.deliver(6);
+    expect(mel.frames).toHaveLength(3);
+    expect(mel.last).toEqual({
+      revision: 6,
+      titles: ["Errands", "Shopping"],
+      eventId: eventAt(6).id,
+    });
+
+    // Handing it over again is a duplicate: nothing is read and nothing is sent.
+    const reads = world.reads;
+    await coordinator.deliver(6);
+    expect(world.reads).toBe(reads);
+    expect(mel.frames).toHaveLength(3);
+  });
+
+  it("is the only path needed when the fast path never ran", async () => {
+    const { world, coordinator, connect } = setup();
+    const mel = connect("mel");
+    await coordinator.hello(mel);
+
+    world.edit("Errands");
+    world.lastEvent = eventAt(6);
+    await coordinator.deliver(6);
+    expect(mel.last?.revision).toBe(6);
+    expect(mel.last?.eventId).toBe(eventAt(6).id);
+  });
+
+  it("never sends the event to a person who is no longer a member, and still sends it to the others", async () => {
+    const { world, coordinator, connect } = setup();
+    const xena = connect("xena");
+    const mel = connect("mel");
+    await coordinator.hello(xena);
+    await coordinator.hello(mel);
+    const xenaFrames = xena.frames.length;
+
+    await coordinator.revoke("xena", removal(world, "xena"));
+    world.edit("After the removal");
+    world.lastEvent = eventAt(world.revision);
+    await coordinator.deliver(world.revision);
+
+    expect(xena.frames).toHaveLength(xenaFrames);
+    expect(xena.closed?.code).toBe(4003);
+    expect(mel.last?.eventId).toBe(eventAt(world.revision).id);
   });
 });

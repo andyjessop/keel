@@ -5,6 +5,7 @@ import type {
   RemoveMemberOutcome,
 } from "@keel-notes/contracts/notebooks";
 import { notebookId as notebookIdSchema } from "@keel-notes/contracts/notebooks";
+import type { PublicNoteEvent } from "@keel-notes/contracts/notes";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { Context } from "hono";
@@ -95,17 +96,21 @@ function notebookObject(
 }
 
 /**
- * Tells the notebook's object that a change committed. Called after the
- * response is decided, through `waitUntil`, so a slow or failed notification
- * never delays or fails the write that caused it. If it is lost (the Worker
- * dies between the commit and this call), open connections keep their last
- * snapshot until the next change or until the client refreshes. The outbox
- * of the delivery milestone will close that gap; this does not.
+ * Tells the notebook's object that a change committed: the fast path. Called
+ * after the response is decided, through `waitUntil`, so a slow or failed
+ * notification never delays or fails the write that caused it. It is not the
+ * guarantee. If it is lost (the Worker dies between the commit and this
+ * call), the commit's outbox row is still sent to the queue, and the queue
+ * consumer tells the object (`queue.ts`), so open connections catch up.
  */
 export function publishChange(
   c: Context<AppEnv>,
   which: string | (() => Promise<string | undefined>),
 ): void {
+  if (c.env.FAULT_SKIP_LIVE_NOTIFY === "1") {
+    // Test-only switch: leave delivery to the queue consumer alone.
+    return;
+  }
   const work = (async (): Promise<void> => {
     try {
       const notebookId = typeof which === "string" ? which : await which();
@@ -132,6 +137,18 @@ export function publishChange(
   } catch {
     // No execution context (a test calling the app directly): the promise runs on its own.
   }
+}
+
+/**
+ * Hands the notebook's object a public note event the pipeline has applied.
+ * The object keeps the newest and delivers it to every current member's
+ * socket. Called by the queue consumer, which retries it when it throws.
+ */
+export function deliverEventToNotebook(
+  env: AppEnv["Bindings"],
+  event: PublicNoteEvent,
+): Promise<void> {
+  return notebookObject(env, event.data.notebookId).deliverEvent(event);
 }
 
 /**

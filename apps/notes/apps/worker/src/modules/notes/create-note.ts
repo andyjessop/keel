@@ -9,6 +9,7 @@ import {
 import type { Actor } from "../session/public.ts";
 import { commit } from "./commit.ts";
 import type { NotesDeps } from "./deps.ts";
+import { outboxForNote } from "./events.ts";
 import {
   bumpNotebook,
   inputHash,
@@ -27,7 +28,8 @@ const OPERATION = "notes.create";
  * sure the personal notebook and the actor's membership exist (only when
  * that is the target), insert the note unless this command already committed
  * or the actor is not a member right now, record the receipt from the note
- * row that this very attempt inserted, and raise the notebook's revision.
+ * row that this very attempt inserted, raise the notebook's revision, and
+ * write the outbox row for the public `created` event.
  */
 export async function createNote(
   deps: NotesDeps,
@@ -68,6 +70,13 @@ export async function createNote(
         now,
       }),
       bumpNotebook(noteId, eventId),
+      outboxForNote({
+        eventId,
+        type: "dev.keel.notes.created.v1",
+        actorId: actor.userId,
+        noteId,
+        now,
+      }),
     ],
     // `commit` has already looked for a receipt, so the only thing that can
     // stop the insert now is that the actor is not a member of the notebook.

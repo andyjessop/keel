@@ -2,7 +2,13 @@ import { createTestHarness } from "@keel/test";
 
 import { createTestRouter } from "../router.ts";
 import { createAppStore } from "../store.ts";
-import { ada, membersOf, notebooksOf, personalNotebook } from "./fixtures.ts";
+import {
+  activityOf,
+  ada,
+  membersOf,
+  notebooksOf,
+  personalNotebook,
+} from "./fixtures.ts";
 
 export const createAppTestHarness = () =>
   createTestHarness({
@@ -29,4 +35,26 @@ export function withPersonalNotebook(app: Harness): void {
     .times(20)
     .optionally()
     .reply(200, membersOf(personalNotebook.id, 1, ada));
+  app.http
+    .get(`/api/notebooks/${personalNotebook.id}/activity`)
+    .times(20)
+    .optionally()
+    .reply(200, activityOf(personalNotebook.id));
+}
+
+/**
+ * The notes page also loads the open notebook's activity. A test that is not
+ * about it answers that request with an empty list, as often as it is asked.
+ */
+export function withEmptyActivity(
+  app: Harness,
+  ...notebookIds: string[]
+): void {
+  for (const notebookId of notebookIds) {
+    app.http
+      .get(`/api/notebooks/${notebookId}/activity`)
+      .times(20)
+      .optionally()
+      .reply(200, activityOf(notebookId));
+  }
 }

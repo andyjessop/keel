@@ -11,6 +11,7 @@ import {
   sharingReducer,
 } from "./modules/notebooks/redux/sharing.ts";
 import { createNotebookAccessMiddleware } from "./modules/notes/redux/access.ts";
+import { createActivityMiddleware } from "./modules/notes/redux/activity.ts";
 import { notesUiReducer } from "./modules/notes/redux/catalogue.ts";
 import {
   createNotesMiddleware,
@@ -80,6 +81,7 @@ export function createAppStore(options: AppStoreOptions = {}) {
         shareFormTarget.middleware,
         createNotesMiddleware(),
         createNotebookAccessMiddleware(),
+        createActivityMiddleware(),
         createSharingMiddleware(),
         createSessionMiddleware(),
       ),

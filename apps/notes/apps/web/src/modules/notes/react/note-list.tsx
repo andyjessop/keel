@@ -31,6 +31,7 @@ import {
   selectNotesStatus,
   selectUncertainArchiveId,
 } from "../redux/catalogue.ts";
+import { ActivityPanel } from "./activity-panel.tsx";
 import { NoteRow } from "./note-row.tsx";
 
 const SortControl: FC = () => {
@@ -227,6 +228,7 @@ export const NoteList: FC = () => (
     <ArchiveError />
     <LoadMoreError />
     <NotesBody />
+    <ActivityPanel />
     <SharePanel />
   </Stack>
 );
