@@ -119,6 +119,24 @@ export const selectResolvedNotebookId = (
   return list?.ids.find((id) => list.byId[id]?.personal === true);
 };
 
+/**
+ * The id of my personal notebook, once the notebook list has said which it is.
+ * It asks for the list, which is shared with whatever already asked for it, so
+ * a caller that needs the id before anything has loaded it waits for the same
+ * request. Undefined if the list can't be loaded: a failed list proves nothing.
+ */
+export async function loadPersonalNotebookId(
+  dispatch: (action: never) => unknown,
+): Promise<string | undefined> {
+  const loaded = (await dispatch(
+    notebooksApi.endpoints.listNotebooks.initiate(undefined, {
+      subscribe: false,
+    }) as never,
+  )) as { data?: Notebooks };
+  const list = loaded.data;
+  return list?.ids.find((id) => list.byId[id]?.personal === true);
+}
+
 /** One entry of the switcher. `value` is empty for my personal notebook, so it never appears in the URL. */
 export interface NotebookChoice {
   value: string;

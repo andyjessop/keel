@@ -7,6 +7,8 @@ import { notebooksApi } from "./modules/notebooks/redux/catalogue.ts";
 import {
   loadMoreNotes,
   notesApi,
+  reloadNotes,
+  selectHasMoreNotes,
   selectLiveRevision,
   selectNoteIds,
   selectNotesStatus,
@@ -22,7 +24,9 @@ import {
   notebooksOf,
   page,
   personalNotebook,
+  problem,
   pushNotebook,
+  receiptOf,
   session,
   sharedNotebook,
   shopping,
@@ -31,6 +35,7 @@ import {
 import { createAppTestHarness } from "./test/harness.ts";
 
 const SHARED = livePath("shared-1");
+const PERSONAL = livePath("personal-u1");
 const LOST =
   "You no longer have access to that notebook. You're back in your own notes.";
 const grace = {
@@ -149,16 +154,51 @@ describe("a shared notebook's first page is live", () => {
     });
   });
 
-  it("leaves my own notebook on HTTP: nothing opens a live connection for it", async () => {
+  it("watches my own notebook live too, with no notebook in the URL", async () => {
     const app = signedIn();
-    app.http.get("/api/notes").reply(200, page([apples]));
+    app.http.get("/api/notes").reply(200, page([apples], "cursor-1"));
     await app.navigate("notes");
     await app.expectState((state) =>
       expect(selectNoteIds(state)).toEqual(["n1"]),
     );
 
-    expect(app.live.isOpen("/api/notebooks/personal-u1/live")).toBe(false);
+    // The first page came over HTTP. Once the notebook list says which
+    // notebook is mine, its live connection takes over.
+    await app.expectState(() => expect(app.live.isOpen(PERSONAL)).toBe(true));
     expect(selectLiveRevision(app.getState())).toBeNull();
+
+    // A member adds a note to my shared notebook: it appears without a reload.
+    pushNotebook(app.live, "personal-u1", 12, [grace, apples]);
+    await app.expectState((state) => {
+      expect(selectNoteIds(state)).toEqual(["g1", "n1"]);
+      expect(selectLiveRevision(state)).toBe(12);
+    });
+    expect(selectHasMoreNotes(app.getState())).toBe(false);
+  });
+
+  it("keeps the live revision when I create a note, instead of reloading the list", async () => {
+    const app = signedIn();
+    app.http.get("/api/notes").reply(200, page([apples]));
+    await app.navigate("notes");
+    await app.expectState(() => expect(app.live.isOpen(PERSONAL)).toBe(true));
+    pushNotebook(app.live, "personal-u1", 5, [apples]);
+    await app.expectState((state) => expect(selectLiveRevision(state)).toBe(5));
+
+    // Creating a note while the list is live asks for no new first page.
+    app.http
+      .post("/api/notes", { title: "Ideas", body: "" })
+      .reply(201, { ...receiptOf(6), noteId: "n3" });
+    await app.dispatch(
+      notesApi.endpoints.createNote.initiate({
+        title: "Ideas",
+        body: "",
+        commandId: "6a1f4a66-7f6c-4a0e-9d57-0f6c2f5b1a31",
+      }),
+    );
+    await app.settle();
+    expect(selectLiveRevision(app.getState())).toBe(5);
+    pushNotebook(app.live, "personal-u1", 6, [grace, apples]);
+    await app.expectState((state) => expect(selectLiveRevision(state)).toBe(6));
   });
 });
 
@@ -260,6 +300,69 @@ describe("a shared notebook stops being mine while it is open", () => {
     });
     // What was loaded stays: a refused socket is not proof of lost access.
     expect(selectNoteIds(app.getState())).toEqual(["n2", "n1"]);
+  });
+});
+
+describe("a first load that fails, then Try again", () => {
+  it("starts live updates for my own notebook once the retry succeeds", async () => {
+    const app = signedIn();
+    app.http
+      .get("/api/notes")
+      .reply(
+        ...problem(
+          500,
+          "internal_error",
+          "The server could not complete the request.",
+        ),
+      );
+    await app.navigate("notes");
+    await app.expectState((state) =>
+      expect(selectNotesStatus(state)).toBe("failed"),
+    );
+    expect(app.live.isOpen(PERSONAL)).toBe(false);
+
+    app.http.get("/api/notes").reply(200, page([apples]));
+    await app.dispatch(reloadNotes());
+    await app.expectState((state) =>
+      expect(selectNoteIds(state)).toEqual(["n1"]),
+    );
+
+    // Another context edits the notebook; the retried list hears of it.
+    pushNotebook(app.live, "personal-u1", 8, [grace, apples]);
+    await app.expectState((state) => {
+      expect(selectNoteIds(state)).toEqual(["g1", "n1"]);
+      expect(selectLiveRevision(state)).toBe(8);
+    });
+  });
+
+  it("starts live updates once the retry succeeds", async () => {
+    const app = signedIn();
+    // The server refuses the first connection, so the first load fails. The
+    // app may check the notebook list again, and the notebook is still mine.
+    app.http
+      .get("/api/notebooks")
+      .optionally()
+      .reply(200, notebooksOf(personalNotebook, sharedNotebook));
+    app.live.close(SHARED, 4003);
+    await app.navigate("notes", { query: { notebook: "shared-1" } });
+    await app.expectState((state) => {
+      expect(selectRouteResolution(state)).toEqual({ status: "ready" });
+      expect(selectNotesStatus(state)).toBe("failed");
+    });
+    await app.settle();
+
+    // The notebook is still mine, so Try again works.
+    pushNotebook(app.live, "shared-1", 9, [shopping, apples]);
+    await app.dispatch(reloadNotes());
+    await app.expectState((state) =>
+      expect(selectNoteIds(state)).toEqual(["n2", "n1"]),
+    );
+
+    pushNotebook(app.live, "shared-1", 10, [grace, shopping, apples]);
+    await app.expectState((state) => {
+      expect(selectNoteIds(state)).toEqual(["g1", "n2", "n1"]);
+      expect(selectLiveRevision(state)).toBe(10);
+    });
   });
 });
 

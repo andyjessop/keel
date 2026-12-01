@@ -72,6 +72,35 @@ describe("liveQuery", () => {
     expect(app.live.isOpen(path)).toBe(false);
   });
 
+  it("starts following after a first load that failed and was then retried", async () => {
+    const app = setup();
+    app.live.push(path, { items: "nope" });
+    const sub = app.store.dispatch(app.liveApi.endpoints.liveNotes.initiate());
+    await app.until(() => app.select().isError);
+    expect(app.select().data).toBeUndefined();
+
+    // The server is right again and the caller asks again, as "Try again" does.
+    app.live.push(path, { items: [{ id: "a" }] });
+    app.store.dispatch(
+      app.liveApi.endpoints.liveNotes.initiate(undefined, {
+        forceRefetch: true,
+        subscribe: false,
+      }),
+    );
+    await app.until(() => app.select().data !== undefined);
+    expect(app.select().data).toEqual({ ids: ["a"] });
+
+    // The retry only fetched the first snapshot if nothing keeps the socket open.
+    app.live.push(path, { items: [{ id: "a" }, { id: "b" }] });
+    await app.until(() => app.select().data?.ids.length === 2);
+    expect(app.select().data).toEqual({ ids: ["a", "b"] });
+    expect(app.live.isOpen(path)).toBe(true);
+
+    sub.unsubscribe();
+    await app.until(() => !app.live.isOpen(path));
+    expect(app.live.isOpen(path)).toBe(false);
+  });
+
   it("reports a terminal close as a 404 error, even after data loaded", async () => {
     const app = setup();
     app.live.push(path, { items: [{ id: "a" }] });

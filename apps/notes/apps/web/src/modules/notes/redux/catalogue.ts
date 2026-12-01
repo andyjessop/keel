@@ -24,7 +24,10 @@ import {
 
 import { api } from "../../../api.ts";
 import type { AppRouterState } from "../../../router.ts";
-import { selectSelectedNotebookId } from "../../notebooks/public.ts";
+import {
+  loadPersonalNotebookId,
+  selectSelectedNotebookId,
+} from "../../notebooks/public.ts";
 import { signedOut } from "../../session/public.ts";
 
 /** The notes the list has loaded so far, in the server's order, and where the next page starts. */
@@ -70,8 +73,10 @@ function toNoteList(page: NotePage, revision?: number): NoteList {
 }
 
 /**
- * A notebook that isn't the person's own is watched live, for its first
- * page. The personal notebook, and every page after the first, come from HTTP.
+ * A notebook named in the URL is loaded live, for its first page. Every page
+ * after the first, and the first page of my own notebook (which the route
+ * doesn't name), come from HTTP; my own notebook's live connection then starts
+ * from the cache entry's lifecycle, below.
  */
 const isLiveFirstPage = (arg: ListNotesArg | undefined): boolean =>
   arg?.notebookId !== undefined && arg.cursor === undefined;
@@ -115,6 +120,18 @@ export const notesApi = api.injectEndpoints({
       onCacheEntryAdded: async (arg, lifecycle) => {
         if (isLiveFirstPage(arg)) {
           await liveFirstPage.onCacheEntryAdded(arg, lifecycle);
+        } else if (arg?.notebookId === undefined && arg?.cursor === undefined) {
+          // My own notebook: its first page comes over HTTP so it can show at
+          // once, and then its live connection takes over. The route names no
+          // notebook, so ask which one is mine. If that can't be loaded, the
+          // list simply stays as HTTP gave it.
+          const id = await loadPersonalNotebookId(lifecycle.dispatch);
+          if (id !== undefined) {
+            await liveFirstPage.onCacheEntryAdded(
+              { notebookId: id },
+              lifecycle,
+            );
+          }
         }
       },
       // A notebook's socket closes two seconds after the person leaves it.
@@ -182,13 +199,13 @@ export const notesApi = api.injectEndpoints({
           return;
         }
         // A list that is already loaded is now missing the new note, so load its first page again.
-        // A notebook's live list needs no refresh: its connection delivers the new revision.
+        // A live list needs no refresh: its connection delivers the new revision,
+        // and loading the first page over HTTP would drop the revision it shows.
         const arg = { notebookId };
-        if (
-          !isLiveFirstPage(arg) &&
-          notesApi.endpoints.listNotes.select(arg)(getState() as NotesState)
-            .data !== undefined
-        ) {
+        const cached = notesApi.endpoints.listNotes.select(arg)(
+          getState() as NotesState,
+        ).data;
+        if (cached !== undefined && cached.revision === undefined) {
           void dispatch(
             notesApi.endpoints.listNotes.initiate(arg, {
               forceRefetch: true,

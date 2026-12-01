@@ -9,6 +9,7 @@ export {
   verifyNotebookAccess,
 } from "./redux/access.ts";
 export {
+  loadPersonalNotebookId,
   selectNotebookChoices,
   selectResolvedNotebookId,
   selectSelectedNotebookId,
