@@ -465,7 +465,7 @@
       "implementationBase": "7f0d246"
     },
     "file-trigger": {
-      "state": "running",
+      "state": "integrated",
       "taskId": null,
       "attemptId": "file-trigger-1",
       "contractSha256": null,
@@ -475,7 +475,7 @@
         "button"
       ],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "2ed2ac9",
       "integrationCommit": null,
       "evidence": []
     },

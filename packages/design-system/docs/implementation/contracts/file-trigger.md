@@ -162,3 +162,8 @@ Mutation checks: removing the input reset makes `FILE-TRIGGER-003(a)` fail in bo
 - **No assistive technology, touch device or mobile camera was exercised.** Touch is not separately tested. Keyboard activation is Playwright's keyboard.
 - **Fieldset ancestors** (FT-13) are noticed only at attach, `refresh()` and the next activation or change. No case covers a fieldset change followed by a token check.
 - **Chooser `cancel` ordering in real engines** is not known; the reason flag design (FT-8) is written for either order.
+
+## Orchestrator review (revision 1)
+
+- Accepted: FT-1 (the trigger is a native button; the source accepts any pressable, recorded difference), FT-4 (no `display: none`; the host hides the input), FT-9 and OD-3 (a copied FileList, because Chromium and WebKit empty the input's list on reset and Firefox keeps it), FT-10, FT-12 (brief-required `disabled`), FT-14 and OD-4 (readiness and the disabled token only), FT-8, OD-1 (ACTIVATE accepted while choosing) and OD-2 (`ui-files` reasons `chooser` and `input`).
+- Simulated: native cancel (004 b) and a scripted change while disabled (006 c).

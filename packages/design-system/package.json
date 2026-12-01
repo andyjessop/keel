@@ -563,6 +563,16 @@
       "types": "./src/elements/toolbar.ts",
       "@workspace/source": "./src/elements/toolbar.ts",
       "default": "./src/elements/toolbar.ts"
+    },
+    "./behaviours/file-trigger": {
+      "types": "./src/behaviours/file-trigger/index.ts",
+      "@workspace/source": "./src/behaviours/file-trigger/index.ts",
+      "default": "./src/behaviours/file-trigger/index.ts"
+    },
+    "./elements/file-trigger": {
+      "types": "./src/elements/file-trigger.ts",
+      "@workspace/source": "./src/elements/file-trigger.ts",
+      "default": "./src/elements/file-trigger.ts"
     }
   },
   "files": [
