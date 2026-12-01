@@ -1000,7 +1000,7 @@
       "phase": "verified"
     },
     "toast": {
-      "state": "running",
+      "state": "integrated",
       "taskId": null,
       "attemptId": "toast-1",
       "contractSha256": null,
@@ -1008,7 +1008,7 @@
       "owner": "haiku-high worker",
       "dependencies": [],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "c5dca18",
       "integrationCommit": null,
       "evidence": []
     },

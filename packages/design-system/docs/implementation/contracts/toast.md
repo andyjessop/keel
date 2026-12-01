@@ -169,3 +169,8 @@ Differences are listed in decision 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 17, 18 a
 - TOAST-014 (b) proves that a nested viewport does not break its ancestor, not that the key namespaces are separate in every case.
 - Document-hidden pausing is tested with a stand-in document target, not a real hidden page.
 - No visual evidence: the family is unstyled by design.
+
+## Orchestrator review (revision 1)
+
+- Accepted: timers start on admission (default 5000 ms; errors, actions and Infinity persist; invalid durations throw), `clear()` notifies each toast once (brief TOAST-005), `activate(id)` closes with reason `action`, announcements through the host `polite` and `urgent` parts (brief anatomy; the source uses `role="alert"` on content), the unportalled region that stays mounted, F6 over regions with toasts, and the owned store per element.
+- With toast migrated, the legacy `src/elements/lifecycle.ts`, `src/elements/register.ts` and `src/internal/position.ts` are removed; the legacy React combobox adapter keeps its two placement fields as a local type.

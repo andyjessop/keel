@@ -2,7 +2,6 @@
 import { useId, type ReactNode } from 'react';
 import { attachCombobox, type ComboBoxOptions, type ComboBoxValueRequest } from '../behaviours/combobox';
 import type { ChangeHandler, Request } from '../internal/controller';
-import type { PositionOptions } from '../internal/position';
 import { useController } from './use-controller';
 
 export interface ComboboxOption {
@@ -14,6 +13,12 @@ export interface ValueRequest extends Request<string | null, 'select' | 'clear' 
     label: string;
 }
 /** The adapter keeps its original narrow props; the controller options are mapped from them. */
+/** Popup placement hints, kept from the removed legacy positioning module. */
+interface PositionOptions {
+    side?: 'top' | 'bottom' | 'left' | 'right';
+    align?: 'start' | 'center' | 'end';
+}
+
 export interface ComboboxProps extends PositionOptions {
     options: readonly ComboboxOption[];
     value?: string | null;
