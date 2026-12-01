@@ -871,7 +871,7 @@
       "evidence": []
     },
     "sheet": {
-      "state": "running",
+      "state": "integrated",
       "taskId": null,
       "attemptId": "sheet-1",
       "contractSha256": null,
@@ -881,7 +881,7 @@
         "modal"
       ],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "c598f89",
       "integrationCommit": null,
       "evidence": []
     },

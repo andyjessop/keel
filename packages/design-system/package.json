@@ -603,6 +603,16 @@
       "types": "./src/elements/preview-trigger.ts",
       "@workspace/source": "./src/elements/preview-trigger.ts",
       "default": "./src/elements/preview-trigger.ts"
+    },
+    "./behaviours/sheet": {
+      "types": "./src/behaviours/sheet/index.ts",
+      "@workspace/source": "./src/behaviours/sheet/index.ts",
+      "default": "./src/behaviours/sheet/index.ts"
+    },
+    "./elements/sheet": {
+      "types": "./src/elements/sheet.ts",
+      "@workspace/source": "./src/elements/sheet.ts",
+      "default": "./src/elements/sheet.ts"
     }
   },
   "files": [
