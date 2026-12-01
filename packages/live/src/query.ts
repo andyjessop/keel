@@ -13,6 +13,7 @@ import {
   type LiveClient,
   LiveClosedError,
   type LiveHandle,
+  LiveInvalidSnapshotError,
   liveCloseStatus,
 } from "./socket.ts";
 
@@ -71,19 +72,41 @@ export interface LiveQueryOptions<Body, Result> {
 
 type ParsedSnapshot<Result> = { ok: true; value: Result } | { ok: false };
 
+interface SnapshotParser<Result> {
+  /** Applies the feature schema, then `transform`. */
+  parse(data: unknown): ParsedSnapshot<Result>;
+  /** Whether the feature schema accepts `data`. The socket asks before it keeps a snapshot. */
+  accepts(data: unknown): boolean;
+}
+
 function makeParser<Schema extends z.ZodType, Result>(
   schema: Schema,
   transform: ((body: z.infer<Schema>) => Result) | undefined,
-): (data: unknown) => ParsedSnapshot<Result> {
-  return (data) => {
-    const parsed = schema.safeParse(data);
-    if (!parsed.success) {
-      return { ok: false };
+): SnapshotParser<Result> {
+  // The socket checks each snapshot with `accepts`, and the cache then
+  // parses the same object, so remember the last answer instead of
+  // validating a large snapshot twice.
+  let lastData: unknown;
+  let last: z.ZodSafeParseResult<z.output<Schema>> | undefined;
+  const check = (data: unknown): z.ZodSafeParseResult<z.output<Schema>> => {
+    if (last === undefined || lastData !== data) {
+      lastData = data;
+      last = schema.safeParse(data) as z.ZodSafeParseResult<z.output<Schema>>;
     }
-    return {
-      ok: true,
-      value: transform ? transform(parsed.data) : (parsed.data as Result),
-    };
+    return last;
+  };
+  return {
+    accepts: (data) => check(data).success,
+    parse(data) {
+      const parsed = check(data);
+      if (!parsed.success) {
+        return { ok: false };
+      }
+      return {
+        ok: true,
+        value: transform ? transform(parsed.data) : (parsed.data as Result),
+      };
+    },
   };
 }
 
@@ -91,7 +114,7 @@ async function connectFirst<Result>(
   extra: LiveExtra,
   key: string,
   path: string,
-  parse: (data: unknown) => ParsedSnapshot<Result>,
+  parser: SnapshotParser<Result>,
   attempts: number,
 ): Promise<{ data: Result } | { error: RequestError }> {
   const handles = handlesFor(extra);
@@ -99,27 +122,35 @@ async function connectFirst<Result>(
     if (attempt > 0) {
       await sleep(liveReconnectDelay(attempt - 1));
     }
-    const handle = extra.live.connect(path, extra.origin);
+    const handle = extra.live.connect(path, extra.origin, parser.accepts);
     handles.set(key, handle);
     try {
       const snapshot = await handle.first;
-      const parsed = parse(snapshot.data);
+      const parsed = parser.parse(snapshot.data);
       if (parsed.ok) {
         return { data: parsed.value };
       }
+      throw new LiveInvalidSnapshotError();
+    } catch (error) {
       handle.close();
       handles.delete(key);
-      return { error: requestError(0, "INVALID_RESPONSE") };
-    } catch (error) {
-      handles.delete(key);
-      const status =
-        error instanceof LiveClosedError ? liveCloseStatus(error.code) : null;
-      if (status !== null) {
-        return { error: requestError(status, `LIVE_CLOSED_${status}`) };
+      const failure = terminalFailure(error);
+      if (failure !== null) {
+        return { error: failure };
       }
     }
   }
   return { error: requestError(0, "NETWORK") };
+}
+
+/** The request error for a failure that retrying won't fix, or null for a drop worth retrying. */
+function terminalFailure(error: unknown): RequestError | null {
+  if (error instanceof LiveInvalidSnapshotError) {
+    return requestError(0, "INVALID_RESPONSE");
+  }
+  const status =
+    error instanceof LiveClosedError ? liveCloseStatus(error.code) : null;
+  return status === null ? null : requestError(status, `LIVE_CLOSED_${status}`);
 }
 
 interface LifecycleApi {
@@ -159,7 +190,7 @@ export function liveQuery<
 } {
   const pathFor = (arg: Arg): string =>
     typeof path === "function" ? path(arg) : path;
-  const parse = makeParser(schema, options.transform);
+  const parser = makeParser(schema, options.transform);
   const attempts = options.attempts ?? 4;
 
   const keep = async (arg: Arg, lifecycle: LifecycleApi): Promise<void> => {
@@ -173,11 +204,11 @@ export function liveQuery<
     for (let attempt = 0; !gone; ) {
       let handle = handles.get(key);
       if (handle === undefined || !handle.open) {
-        handle = extra.live.connect(key, extra.origin);
+        handle = extra.live.connect(key, extra.origin, parser.accepts);
         handles.set(key, handle);
       }
       const stop = handle.subscribe((snapshot) => {
-        const parsed = parse(snapshot.data);
+        const parsed = parser.parse(snapshot.data);
         if (parsed.ok) {
           attempt = 0;
           lifecycle.updateCachedData(() => parsed.value);
@@ -226,7 +257,7 @@ export function liveQuery<
         liveExtra(queryApi.extra),
         pathFor(arg),
         pathFor(arg),
-        parse,
+        parser,
         attempts,
       ),
     onCacheEntryAdded: async (arg, lifecycle) => {

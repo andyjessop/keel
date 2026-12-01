@@ -111,7 +111,17 @@ app.live.push("/v1/live/notes", { items: [] });       // every note disappears
 app.live.close("/v1/live/notes", 4004);              // the resource is gone
 ```
 
-Only an app with a live query uses these (the Notes client reads over HTTP now; `keel:packages/live/src/client.test.ts` and `keel:packages/test/src/harness.test.ts` show them working). Close codes 4001, 4003 and 4004 mean unauthenticated, forbidden and not found. Other codes are treated as drops and reconnect with backoff. To test reconnection without waiting, use Vitest's fake timers for that test only and advance them past the backoff delay:
+The fake sends each snapshot through the real wire format, as JSON in a `snapshot` frame, and the client reads it with the same code as a real socket. So `data` must survive `JSON.stringify`, and the revision goes up by one on each push. Pass a revision to send one on purpose, such as a stale snapshot the client must ignore, and use `sendRaw` to send a frame exactly as written, such as one with an extra field, which the client must drop without changing the store:
+
+```ts
+app.live.push("/v1/live/notes", notes, 5);
+app.live.push("/v1/live/notes", { items: [] }, 4);          // older: ignored
+app.live.sendRaw("/v1/live/notes", '{"type":"more","cursor":"*"}'); // wrong direction: dropped
+```
+
+A snapshot the endpoint's schema refuses is dropped too, and the last good data stays. `keel:packages/live/src/client.test.ts` tests each of these.
+
+Only an app with a live query uses these (`keel:packages/live/src/client.test.ts` and `keel:packages/test/src/harness.test.ts` show them working). Close codes 4001, 4003 and 4004 mean unauthenticated, forbidden and not found. Other codes are treated as drops and reconnect with backoff. To test reconnection without waiting, use Vitest's fake timers for that test only and advance them past the backoff delay:
 
 ```ts
 vi.useFakeTimers();

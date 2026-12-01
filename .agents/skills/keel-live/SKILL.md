@@ -1,9 +1,11 @@
 ---
 name: keel-live
-description: Adds live queries to a Keel application, which are server resources watched over a WebSocket and kept current in the store through RTK Query and @keel/live, covering when to use one, defining it with liveQuery, keeping it open, close codes, the server's side of the wire format, and testing with the fake live client. Use only in a Keel application (one that depends on @keel/core) when users should see changes without reloading. For ordinary HTTP endpoints, use keel-endpoints.
+description: "Read this when a Keel client should see a resource change while the page is open, including after its connection drops and returns. It explains how the Worker or Durable Object and the Redux client use authorised WebSocket snapshots and revisions, when a full snapshot is sufficient, and when a feature needs its own messages in both directions. Use it to decide what to send on subscribe or reconnect, how to recover a missed change and when to stop sending data to a former member."
 ---
 
 # Live queries
+
+Read `connection.md` before choosing the protocol. It describes the bounded snapshot protocol that `@keel/live` implements, and what to do when a feature needs more than that. The steps below cover the snapshot protocol. The feature's data schema must be shared by the Worker and the web client, so put it in the app's contracts package, as `../keel-contracts/SKILL.md` describes.
 
 ## When you need this
 
@@ -18,17 +20,46 @@ A live query needs a WebSocket endpoint on the server, which is real server work
 
 ## How it works
 
-The server sends a full snapshot of the resource when the socket opens and the client asks for it, and again whenever the resource changes. Each snapshot has a revision, and the client ignores any snapshot older than the last one it saw. The frame format is `keel:packages/live/src/wire.ts`, which the server uses too (its encoders and `parseLiveWireFrame` are what a server calls).
+The client sends one `more` frame when the socket opens. The server answers with a full `snapshot` of the resource, then sends another whenever the resource changes. Each snapshot carries a revision, and the client ignores any snapshot older than the last one it accepted. A server may also send an `error` frame with a public code; the client currently ignores those, so end a resource with a close code (below) rather than an error frame.
 
-`liveQuery` from `@keel/live/client` builds an RTK Query endpoint definition. Its query opens the socket and resolves with the first snapshot, retrying dropped connections with backoff. Its cache lifecycle keeps the socket open while anything subscribes, writes each snapshot into the cache, reconnects after a drop, and closes the socket when the last subscriber leaves. When the server closes the resource for good (4001, 4003 or 4004), the endpoint refetches itself, so the failure lands in the query's error state as a `RequestError` with status 401, 403 or 404. The implementation and its tests are in `keel:packages/live/src/query.ts` and `client.test.ts`.
+The frames are defined once, as Zod schemas split by direction, in `keel:packages/live/src/wire.ts`, exported as `@keel/live/wire`. That module imports only `zod`, so the browser, Node and a Cloudflare Worker can all use it. The rules it enforces are:
 
-## Where the working example is
+- Each receiver checks a byte limit before it decodes the text (1 KiB from a client, 4 MiB from a server), then parses only the direction it receives. A server reading `snapshot` from a client, or a client reading `more` from a server, rejects it.
+- Every frame has exactly its declared fields. A frame with an extra field, a negative or fractional revision, an empty error code or a cursor other than `*` is rejected.
+- A rejected frame changes nothing. The receiver drops it and carries on.
 
-The Notes example reads over HTTP at the moment (its Worker has no socket route yet), so it has no live query. The code shape below is proved by the package's own tests, `keel:packages/live/src/client.test.ts` (an endpoint defined with `liveQuery`, a first snapshot, a later one, a terminal close and a reconnection) and `keel:packages/live/src/wire.test.ts`, with the fake live client. When Notes gets its socket back, the example moves into `apps/notes` and this skill points there again.
+`keel:.agents/skills/keel-live/protocol/wire.ts` and `protocol/check.ts` are a standalone copy of the schemas and their accept and reject examples, for people who read these skills without the repository. `keel:packages/live/src/wire.test.ts` runs the same cases against the package and fails if the two copies disagree.
 
-## Define one
+## Publish from the server
 
-This is the endpoint from `client.test.ts`, written as a module's endpoint would be:
+A Worker or Durable Object publishes with `@keel/live/server` (`keel:packages/live/src/server.ts`), which uses no Node APIs:
+
+```ts
+import {
+  encodeLiveError,
+  encodeLiveSnapshotFrame,
+  LIVE_CLOSE,
+  parseLiveClientFrame,
+} from "@keel/live/server";
+
+// In the object that owns the resource:
+async webSocketMessage(socket: WebSocket, message: string | ArrayBuffer) {
+  if (typeof message !== "string" || parseLiveClientFrame(message)?.type !== "more") {
+    return; // Anything else is dropped without touching state.
+  }
+  socket.send(encodeLiveSnapshotFrame(noteListSchema, this.revision, await this.read()));
+}
+```
+
+`encodeLiveSnapshotFrame(schema, revision, data)` takes its `data` type from the feature's Zod schema and validates the data against it before it produces any text. A record that doesn't match, or that carries a field a strict schema doesn't declare, throws instead of reaching the socket, so a projection that leaks a private field fails on the server and not on a user's screen. It also refuses a frame the client would reject for size. Use a schema without transforms and with strict objects, because the client applies the same schema to what it receives.
+
+`parseLiveClientFrame(message)` applies the byte limit and the client-direction schema. It returns the frame, or `undefined` for anything else. A Worker receives text frames as strings and binary frames as `ArrayBuffer`; the protocol is text, so refuse an `ArrayBuffer` yourself as above. `encodeLiveError(code, detail?)` builds an error frame. `LIVE_CLOSE` holds the close codes below.
+
+`keel:packages/live/src/socket.test.ts` runs the real client over a real socket against a small publisher built exactly this way, and is the best working example. A Notes Durable Object that publishes a notebook will follow this shape; the notebook work is not in this repository yet.
+
+## Define the client side
+
+`liveQuery` from `@keel/live/client` builds an RTK Query endpoint definition. Its query opens the socket and resolves with the first snapshot, retrying dropped connections with backoff. Its cache lifecycle keeps the socket open while anything subscribes, writes each snapshot into the cache, reconnects after a drop, and closes the socket when the last subscriber leaves. When the server closes the resource for good (4001, 4003 or 4004), the endpoint refetches itself, so the failure lands in the query's error state as a `RequestError` with status 401, 403 or 404. The implementation and its tests are in `keel:packages/live/src/query.ts` and `keel:packages/live/src/client.test.ts`.
 
 ```ts
 import { liveQuery } from "@keel/live/client";
@@ -47,7 +78,7 @@ export const notesApi = api.injectEndpoints({
 });
 ```
 
-Pass the app's `api` first, so the endpoint can refetch itself after a terminal close. For a resource with an id, give a function for the path:
+`noteListSchema` is the same schema the server passes to `encodeLiveSnapshotFrame`. Pass the app's `api` first, so the endpoint can refetch itself after a terminal close. For a resource with an id, give a function for the path:
 
 ```ts
 liveNote: build.query<Note, { id: string }>(
@@ -55,9 +86,9 @@ liveNote: build.query<Note, { id: string }>(
 ),
 ```
 
-A snapshot that doesn't match the schema fails the first load with code `INVALID_RESPONSE`. A later bad snapshot is ignored and the last good data stays.
+The client checks each snapshot against the schema before it keeps it. If the first snapshot doesn't match, the first load fails with code `INVALID_RESPONSE`. A later one that doesn't match is dropped, the last good data stays, and its revision does not count as seen, so the next valid snapshot still applies.
 
-The store's `extra` must include `origin` and `live`. The starter's `createAppStore` passes `createLiveClient(globalThis.WebSocket)`, and the test harness passes the fake. An app with no live query (the Notes client today) leaves `live` out, which also keeps its store free of `WebSocket` when it runs in Node.
+The store's `extra` must include `origin` and `live`. `createAppStore` passes `createLiveClient(globalThis.WebSocket)`, and the test harness passes the fake.
 
 ## Keep it open
 
@@ -79,12 +110,15 @@ Because these surface as ordinary request errors, requirements and `appFailure` 
 
 ## Test it
 
-The harness uses a fake live client: `app.live.push(path, data)` sends a snapshot, `app.live.close(path, code)` closes it, and `app.live.isOpen(path)` says whether anything is connected. Push before navigating, and the first connection gets that snapshot. See `../keel-store-tests/server-responses.md`, "Live snapshots", and `keel:packages/test/src/harness.test.ts` for the fake in a harness. Test at least the first snapshot, a later change, and a 4004 close.
+The harness uses a fake live client: `app.live.push(path, data)` sends a snapshot, `app.live.close(path, code)` closes it, and `app.live.isOpen(path)` says whether anything is connected. Push before navigating, and the first connection gets that snapshot. The fake sends each snapshot through the real wire format, so `data` must survive `JSON.stringify`, and `push(path, data, revision)` lets you send a stale revision. `app.live.sendRaw(path, text)` sends a frame exactly as written, to prove the client drops a malformed one. See `../keel-store-tests/server-responses.md`, "Live snapshots". Test at least the first snapshot, a later change, and a 4004 close.
+
+Store tests don't prove the publisher. To check a publisher, run the real client against it over a real socket, as `keel:packages/live/src/socket.test.ts` does, and also send it frames in the wrong direction, with extra fields and too large, to show it stays quiet.
 
 ## Review checklist
 
 - Making it live is justified by users needing updates without reloading.
-- The schema parses every snapshot, and `liveQuery` gets the app's `api`.
+- The server encodes with `encodeLiveSnapshotFrame` and the feature's schema, and reads client frames with `parseLiveClientFrame`.
+- The schema parses every snapshot, is the same one on both sides, and `liveQuery` gets the app's `api`.
 - Something holds the subscription for exactly as long as the data is on screen.
 - Store tests cover a later snapshot and a terminal close.
 
