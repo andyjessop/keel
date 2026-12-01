@@ -858,7 +858,7 @@
       "contractRevision": 2
     },
     "separator": {
-      "state": "running",
+      "state": "integrated",
       "taskId": null,
       "attemptId": "separator-1",
       "contractSha256": null,
@@ -866,7 +866,7 @@
       "owner": "haiku-high worker",
       "dependencies": [],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "7a8c0fe",
       "integrationCommit": null,
       "evidence": []
     },

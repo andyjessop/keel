@@ -538,6 +538,11 @@
       "types": "./src/elements/meter.ts",
       "@workspace/source": "./src/elements/meter.ts",
       "default": "./src/elements/meter.ts"
+    },
+    "./behaviours/separator": {
+      "types": "./src/behaviours/separator/index.ts",
+      "@workspace/source": "./src/behaviours/separator/index.ts",
+      "default": "./src/behaviours/separator/index.ts"
     }
   },
   "files": [

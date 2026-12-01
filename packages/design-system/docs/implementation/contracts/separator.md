@@ -160,3 +160,8 @@ Not every requirement is a finite list. SEPARATOR-005's race coverage is bounded
 - Embedding (SEPARATOR-004) checks the separator's role and count inside a menu, a toolbar and an article. It does not test the keyboard behaviour of the menu or toolbar. That belongs to those families.
 - A bare `<hr>` directly inside a `<ul>` is not valid HTML, and the parser moves it out. The matrix does not test that markup. Keel's recipe for a list is `<li role="separator">` (SEPARATOR-004 (d)), which the host writes.
 - The function is not exercised from React. React APIs are deferred.
+
+## Orchestrator review (revision 1)
+
+- D1 accepted: no custom element and no `ui-separator` tag. The brief (line 15) and the audit (lines 926-932) say a custom element is unnecessary; the port is the pure `separatorMarkup` function (useSeparator.ts 39-55, Separator.tsx 68-80). With no state there is no controller, so no machine is needed.
+- Accepted: decorative `role="none"` (Keel addition required by SEPARATOR-003), the vertical `hr` becoming a `div`, unknown orientation treated as horizontal (as the source), `hr` and `div` only, no appearance, and WebKit's Option+Tab to reach buttons (D-043).
