@@ -968,7 +968,7 @@
       "contractRevision": 2
     },
     "tag-group": {
-      "state": "running",
+      "state": "integrated",
       "taskId": null,
       "attemptId": "tag-group-1",
       "contractSha256": null,
@@ -976,7 +976,7 @@
       "owner": "haiku-high worker",
       "dependencies": [],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "181f8a8",
       "integrationCommit": null,
       "evidence": []
     },

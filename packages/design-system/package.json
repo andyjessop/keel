@@ -573,6 +573,16 @@
       "types": "./src/elements/file-trigger.ts",
       "@workspace/source": "./src/elements/file-trigger.ts",
       "default": "./src/elements/file-trigger.ts"
+    },
+    "./behaviours/tag-group": {
+      "types": "./src/behaviours/tag-group/index.ts",
+      "@workspace/source": "./src/behaviours/tag-group/index.ts",
+      "default": "./src/behaviours/tag-group/index.ts"
+    },
+    "./elements/tag-group": {
+      "types": "./src/elements/tag-group.ts",
+      "@workspace/source": "./src/elements/tag-group.ts",
+      "default": "./src/elements/tag-group.ts"
     }
   },
   "files": [

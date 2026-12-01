@@ -202,3 +202,8 @@ Every case passed in Chromium, Firefox and WebKit in the final run. The shared h
 - G5: `errorMessage` and its `aria-errormessage` are not implemented.
 - G6: No visual or styling check. The component writes no styles, so there is nothing to see beyond attributes.
 - G7: Only the component harness was exercised (local integration, real input, built bundle). No application or deployed flow was run.
+
+## Orchestrator review (revision 1)
+
+- Accepted: D-A to D-G; `ui-navigate-request` for tag links (D-071); the removal hint as a controller-owned `<span hidden>` inside the host, referenced with `life.tokens` (D-068; the source appends to `document.body`, D-F); contract requirements TAG-GROUP-101 to 105 for keyboard, select-all and Escape, `onAction`, `shouldSelectOnPressUp` and the error part.
+- Gaps: hover and pressed states, `aria-invalid`, multi-row paging, screen-reader reading.
