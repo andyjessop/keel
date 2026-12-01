@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en" data-ui-theme="light">
+<head><meta charset="utf-8"><title>Native controls</title><link rel="stylesheet" href="./form.css"></head>
+<body class="ui-theme">
+  <form method="get" class="ui-stack" aria-label="Preferences">
+    <label>Name <input name="name" class="ui-input" required></label>
+    <label><input name="updates" class="ui-choice" type="checkbox"> Updates</label>
+    <label>Language <select class="ui-select" name="language"><option>English</option><option>French</option></select></label>
+    <fieldset class="ui-rating"><legend>Rating</legend>
+      <label><input type="radio" name="rating" value="1" checked><span aria-hidden="true">★</span><span class="ui-visually-hidden">One star</span></label>
+      <label><input type="radio" name="rating" value="2"><span aria-hidden="true">★</span><span class="ui-visually-hidden">Two stars</span></label>
+    </fieldset>
+    <details class="ui-accordion"><summary>More options</summary><p>Delivery preferences</p></details>
+    <button class="ui-button" type="reset">Reset</button>
+    <button class="ui-button" data-variant="solid" data-tone="accent" type="submit">Save</button>
+  </form>
+</body></html>

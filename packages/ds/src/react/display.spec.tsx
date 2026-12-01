@@ -1,8 +1,9 @@
 import { render } from 'vitest-browser-react';
 
 import '../css/index.css';
-import { Button } from './controls';
-import { Chip, Empty } from './display';
+import { Button } from '../presentation/button';
+import { Chip } from '../presentation/chip';
+import { Empty } from '../presentation/empty';
 
 it('centres a muted empty region with a decorative icon', async () => {
     const screen = await render(
@@ -51,4 +52,12 @@ it('draws a chip with a visible border', async () => {
     const chip = screen.getByText('SampleBank', { exact: true }).element();
     expect(chip.className).toContain('ui-chip');
     expect(Number.parseFloat(getComputedStyle(chip).borderTopWidth)).toBeGreaterThan(0);
+});
+
+it('replaces an unreadable avatar with initials and retries when the source changes', async () => {
+    const { Avatar } = await import('./avatar');
+    const screen = await render(<Avatar src="data:image/png,invalid" alt="Mira" fallback="M"/>);
+    await expect.element(screen.getByRole('img', {name: 'Mira'})).toHaveTextContent('M');
+    await screen.rerender(<Avatar src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/%3E" alt="Mira" fallback="M"/>);
+    await expect.poll(() => screen.container.querySelector('img')?.naturalWidth).toBe(1);
 });

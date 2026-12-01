@@ -4,6 +4,7 @@
 @layer ui.components {
     :where(.ui-line-chart) {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: var(--ui-line-chart-gap, var(--ui-space-2));
         margin: 0;
         min-inline-size: 0;
@@ -62,7 +63,7 @@
         overflow-x: auto;
     }
     :where(.ui-chart-data > summary) {
-        padding: var(--ui-space-2) 0;
+        padding: var(--ui-space-2) var(--ui-data-cell-padding-inline);
         color: var(--ui-text-secondary);
         font-size: var(--ui-caption-size);
     }
@@ -88,15 +89,8 @@
         block-size: 100%;
         min-block-size: 0;
         margin: 0;
-    }
-
-    :where(.ui-sparkline) .uplot {
-        inline-size: 100%;
-        block-size: 100%;
-    }
-
-    :where(.ui-sparkline) .u-legend {
-        display: none;
+        color: var(--ui-line-chart-stroke, var(--ui-chart-1));
+        stroke-width: var(--ui-chart-line-width, 1.5px);
     }
 
     :where(.ui-sparkline-empty) {

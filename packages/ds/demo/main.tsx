@@ -1,28 +1,26 @@
 import "../src/css/index.css";
-import { StrictMode, useState, type ReactNode } from "react";
+import { StrictMode, useReducer, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Checkbox,
-  Empty,
-  NumberField,
-  Progress,
-  Rating,
-  Select,
-  Slider,
-  Stack,
-  Switch,
-  Table,
-  TextField,
-  Theme,
-  Tree,
-  Typography,
-} from "../src/index";
-import { TreeItem } from "../src/react/tree";
-import { ApplicationFixture } from "../src/react/application.fixture";
+import { Alert } from '@keel/ds/alert';
+import { Badge } from '@keel/ds/badge';
+import { Button } from '@keel/ds/button';
+import { Card } from '@keel/ds/card';
+import { Checkbox } from '@keel/ds/checkbox';
+import { Empty } from '@keel/ds/empty';
+import { NumberField } from '@keel/ds/number-field';
+import { Progress } from '@keel/ds/progress';
+import { Rating } from '@keel/ds/rating';
+import { Select } from '@keel/ds/select';
+import { Slider } from '@keel/ds/slider';
+import { Stack } from '@keel/ds/stack';
+import { Switch } from '@keel/ds/switch';
+import { Table } from '@keel/ds/table';
+import { TextField } from '@keel/ds/text-field';
+import { Theme } from '@keel/ds/theme';
+import { Tree } from '@keel/ds/tree';
+import { Typography } from '@keel/ds/typography';
+import { TreeItem } from '@keel/ds/tree-item';
+import { ApplicationFixture } from '../src/react/application.fixture';
 
 /**
  * A page that exercises the package the way an app would: native controls styled by CSS, then the React
@@ -30,13 +28,16 @@ import { ApplicationFixture } from "../src/react/application.fixture";
  */
 const Gallery = (): ReactNode => {
   // Tree expansion is controlled: the host owns it and the tree asks for changes.
-  const [expanded, setExpanded] = useState<readonly string[]>([]);
+  const [expanded, expand] = useReducer((ids: string[], event: {id: string; expanded: boolean}) => {
+    const others = ids.filter(id => id !== event.id);
+    return event.expanded ? [...others, event.id] : others;
+  }, []);
   return (
   <Stack>
     <Typography as="h1">@keel/ds</Typography>
     <Card>
       <Stack>
-        <Typography as="h2">Native controls</Typography>
+        <Typography as="h2">Form controls</Typography>
         <Stack>
           <Button>Solid</Button>
           <Button variant="outline">Outline</Button>
@@ -45,10 +46,9 @@ const Gallery = (): ReactNode => {
           </Button>
         </Stack>
         <TextField label="Email" name="email" />
-        <Select aria-label="Plan" defaultValue="pro">
-          <option value="free">Free</option>
-          <option value="pro">Pro</option>
-        </Select>
+        <Select label="Plan" defaultValue="pro" options={[
+          { value: "free", label: "Free" }, { value: "pro", label: "Pro" },
+        ]} />
         <NumberField aria-label="Quantity" defaultValue={2} />
         <Slider aria-label="Volume" defaultValue={40} />
         <label>
@@ -82,9 +82,7 @@ const Gallery = (): ReactNode => {
         <Tree
           label="Files"
           expandedIds={expanded}
-          onExpandedChange={({ id, expanded: open }) =>
-            setExpanded((ids) => (open ? [...ids, id] : ids.filter((x) => x !== id)))
-          }
+          onExpandedChange={event => expand(event)}
         >
           <TreeItem id="docs" label="Docs">
             <TreeItem id="readme" label="README" />

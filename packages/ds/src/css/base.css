@@ -19,7 +19,7 @@
         --ui-link-offset: 0.18em;
         --ui-skeleton-min-size: 1rem;
         --ui-skeleton-min-inline-size: 6rem;
-        --ui-tooltip-padding: var(--ui-space-2);
+        --ui-tooltip-padding: calc(var(--ui-space-unit) * 1.25) calc(var(--ui-space-unit) * 2.5);
         --ui-overlay-margin: var(--ui-space-4);
         --ui-status-background: var(--ui-surface-sunken);
         --ui-status-text: var(--ui-text);
@@ -39,7 +39,10 @@
         outline: var(--ui-focus-width) var(--ui-focus-style) var(--ui-focus-colour);
         outline-offset: var(--ui-focus-offset);
     }
-    :where(.ui-theme [hidden]) {
+}
+/* Flex and grid component rules must respect the native hidden attribute, including outside Theme. */
+@layer ui.preferences {
+    :where([class^='ui-'], [class*=' ui-'], .ui-theme *, [data-ui-root] *)[hidden]:not([hidden='until-found' i]) {
         display: none;
     }
 }

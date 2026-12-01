@@ -2,7 +2,7 @@
  * theme.css — CSS-first design contract, version 1
  *
  * This file defines a complete default theme, not component implementations.
- * Scope: Material UI core, Lab and optional MUI X-style extensions.
+ * Visual reference: @mantine/core 9.8.3. See Mantine-LICENSE.txt.
  * No Tailwind, preprocessor, runtime styling or mandatory font download.
  *
  * CONTRACT
@@ -67,32 +67,32 @@
 /* 1. Independent inputs. Override these to change the system's foundations. */
 @layer ui.tokens {
     :where(:root) {
-        color-scheme: dark;
+        color-scheme: light;
 
-        --ui-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-        --ui-font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+        --ui-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+        --ui-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
         --ui-font-size-xs: 0.75rem;
-        --ui-font-size-sm: 0.8125rem;
-        --ui-font-size-md: 0.875rem;
-        --ui-font-size-lg: 0.9375rem;
-        --ui-font-size-xl: 1rem;
-        --ui-font-size-2xl: 1.25rem;
-        --ui-font-size-3xl: 1.5rem;
-        --ui-font-size-4xl: 1.75rem;
+        --ui-font-size-sm: .875rem;
+        --ui-font-size-md: 1rem;
+        --ui-font-size-lg: 1.125rem;
+        --ui-font-size-xl: 1.25rem;
+        --ui-font-size-2xl: 1.375rem;
+        --ui-font-size-3xl: 1.625rem;
+        --ui-font-size-4xl: 2.125rem;
         --ui-font-weight-regular: 400;
-        --ui-font-weight-medium: 500;
-        --ui-font-weight-strong: 600;
-        --ui-leading-tight: 1.25;
-        --ui-leading-control: 1.4;
-        --ui-leading-body: 1.5;
-        --ui-tracking-tight: -0.02em;
+        --ui-font-weight-medium: 600;
+        --ui-font-weight-strong: 700;
+        --ui-leading-tight: 1.3;
+        --ui-leading-control: 1.45;
+        --ui-leading-body: 1.55;
+        --ui-tracking-tight: 0em;
         --ui-tracking-normal: 0em;
         --ui-tracking-label: 0em;
 
         --ui-space-unit: 0.25rem;
         --ui-density: 1;
         --ui-radius-unit: 0.25rem;
-        --ui-radius-pill: 999rem;
+        --ui-radius-pill: 62.5rem;
         --ui-border-width: 1px;
         --ui-border-width-strong: 2px;
         --ui-border-style: solid;
@@ -104,67 +104,70 @@
 
         /* Independently chosen colour pairs; never infer contrast from hue alone. */
         --ui-canvas-light: #ffffff;
-        --ui-canvas-dark: #0c0c0d;
+        --ui-canvas-dark: #242424;
         --ui-surface-light: #ffffff;
-        --ui-surface-dark: #151517;
+        --ui-surface-dark: #2e2e2e;
         --ui-surface-raised-light: #ffffff;
-        --ui-surface-raised-dark: #242427;
-        --ui-surface-sunken-light: #f3f3f5;
-        --ui-surface-sunken-dark: #141416;
-        --ui-text-light: #161618;
-        --ui-text-dark: #fafafa;
-        --ui-text-secondary-light: #4b4b52;
-        --ui-text-secondary-dark: #c5c5cc;
-        --ui-accent-hover-light: #3152c4;
-        --ui-chrome-background: light-dark(#f5f5f5, #111111);
-        --ui-chrome-text: light-dark(#656565, #969696);
-        --ui-chrome-line: light-dark(#e8e8e8, #262626);
-        --ui-chrome-focus: light-dark(#6256d3, #b4a9ff);
-        --ui-status-success-line-light: #d3e8d8;
-        --ui-status-warning-line-light: #ebdfbf;
-        --ui-status-danger-line-light: #efcfd5;
-        --ui-status-info-line-light: #d4d9dc;
-        --ui-status-success-surface-light: #f3f6f1;
-        --ui-status-warning-surface-light: #fbf5ec;
-        --ui-status-danger-surface-light: #faf1f0;
-        --ui-status-info-surface-light: #f3f6f7;
-        --ui-text-muted-light: #65656e;
-        --ui-text-muted-dark: #a2a2ac;
-        --ui-line-light: #d6d6dc;
-        --ui-line-dark: #34343b;
-        --ui-line-strong-light: #9696a0;
-        --ui-line-strong-dark: #686873;
+        --ui-surface-raised-dark: #2e2e2e;
+        --ui-surface-sunken-light: #f1f3f5;
+        --ui-surface-sunken-dark: #3b3b3b;
+        --ui-text-light: #000;
+        --ui-text-dark: #c9c9c9;
+        --ui-text-secondary-light: #495057;
+        --ui-text-secondary-dark: #b8b8b8;
+        --ui-accent-hover-dark: #1864ab;
+        --ui-accent-hover-light: #1864ab;
+        --ui-status-success-line-light: #96f2d7;
+        --ui-status-warning-line-light: #ffd8a8;
+        --ui-status-danger-line-light: #ffc9c9;
+        --ui-status-info-line-light: #a5d8ff;
+        --ui-status-success-surface-light: var(--ui-success-soft-light);
+        --ui-status-warning-surface-light: var(--ui-warning-soft-light);
+        --ui-status-danger-surface-light: var(--ui-danger-soft-light);
+        --ui-status-info-surface-light: var(--ui-info-soft-light);
+        --ui-text-muted-light: #606970;
+        --ui-text-muted-dark: #adb5bd;
+        --ui-line-light: #dee2e6;
+        --ui-line-dark: #424242;
+        --ui-line-strong-light: #ced4da;
+        --ui-line-strong-dark: #424242;
 
-        --ui-accent-light: #3e63dd;
-        --ui-accent-dark: #9cb4ff;
+        /* Deeper filled shades keep small white labels readable. */
+        --ui-accent-light: #1971c2;
+        --ui-accent-dark: #1971c2;
         --ui-on-accent-light: #ffffff;
-        --ui-on-accent-dark: #241d4d;
-        --ui-success-light: #277750;
-        --ui-success-dark: #86c9a0;
+        --ui-on-accent-dark: #fff;
+        --ui-success-light: #087f5b;
+        --ui-success-dark: #087f5b;
         --ui-on-success-light: #ffffff;
-        --ui-on-success-dark: #163320;
-        --ui-warning-light: #8b661d;
-        --ui-warning-dark: #d9bd7c;
+        --ui-on-success-dark: #fff;
+        --ui-warning-light: #b7460a;
+        --ui-warning-dark: #b7460a;
         --ui-on-warning-light: #ffffff;
-        --ui-on-warning-dark: #322714;
-        --ui-danger-light: #bd4052;
-        --ui-danger-dark: #e69ba5;
+        --ui-on-warning-dark: #fff;
+        --ui-danger-light: #e03131;
+        --ui-danger-dark: #e03131;
         --ui-on-danger-light: #ffffff;
-        --ui-on-danger-dark: #431d25;
-        --ui-info-light: #6256d3;
-        --ui-info-dark: #b4a9ff;
+        --ui-on-danger-dark: #fff;
+        --ui-info-light: var(--ui-accent-light);
+        --ui-info-dark: var(--ui-accent-dark);
         --ui-on-info-light: #ffffff;
-        --ui-on-info-dark: #241d4d;
+        --ui-on-info-dark: #fff;
 
-        --ui-accent-soft-light: #edf1ff;
+        --ui-accent-soft-dark: #0c3256;
+        --ui-accent-soft-light: #d0ebff;
 
-        --ui-success-soft-light: #edf6ef;
+        --ui-success-soft-dark: #04402e;
+        --ui-success-soft-light: #c3fae8;
 
-        --ui-warning-soft-light: #faf5e9;
+        --ui-warning-soft-dark: #6d2408;
+        --ui-warning-soft-light: #ffe8cc;
 
-        --ui-danger-soft-light: #fbeef0;
+        --ui-danger-soft-dark: #651515;
+        --ui-danger-soft-light: #ffe3e3;
 
-        --ui-info-soft-light: #f0edff;
+        --ui-info-soft-dark: #0c3256;
+        --ui-info-soft-light: var(--ui-accent-soft-light);
 
         /* Mixing weights are visual choices, not fixed component mechanics. */
         --ui-tint-weight: 10%;
@@ -172,10 +175,10 @@
         --ui-active-weight: 8%;
         --ui-selected-weight: 13%;
         --ui-disabled-opacity: 0.5;
-        --ui-backdrop-light: rgb(0 0 0 / 28%);
-        --ui-backdrop-dark: rgb(0 0 0 / 72%);
-        --ui-shadow-ink-light: rgb(0 0 0 / 8%);
-        --ui-shadow-ink-dark: rgb(0 0 0 / 35%);
+        --ui-backdrop-light: rgb(0 0 0 / 60%);
+        --ui-backdrop-dark: rgb(0 0 0 / 60%);
+        --ui-shadow-ink-light: rgb(0 0 0 / 5%);
+        --ui-shadow-ink-dark: rgb(0 0 0 / 5%);
 
         --ui-duration-fast: 100ms;
         --ui-duration-normal: 150ms;
@@ -191,10 +194,10 @@
 
         --ui-content-measure: 70ch;
         --ui-container-narrow: 40rem;
-        --ui-container-default: 82rem;
+        --ui-container-default: 60rem;
         --ui-container-wide: 90rem;
         --ui-layout-gap: 1rem;
-        --ui-layout-gutter: 1.5rem;
+        --ui-layout-gutter: 1rem;
         --ui-grid-item-min: 16rem;
 
         /* Ordinary stacking contexts only. Native top-layer order is not z-index. */
@@ -236,7 +239,7 @@
         --ui-space-12: calc(var(--ui-space-unit) * 12);
         --ui-radius-sm: var(--ui-radius-unit);
         --ui-radius-md: calc(var(--ui-radius-unit) * 2);
-        --ui-radius-lg: calc(var(--ui-radius-unit) * 3);
+        --ui-radius-lg: calc(var(--ui-radius-unit) * 4);
 
         --ui-canvas: light-dark(var(--ui-canvas-light), var(--ui-canvas-dark));
         --ui-surface: light-dark(var(--ui-surface-light), var(--ui-surface-dark));
@@ -293,33 +296,16 @@
         --ui-info-solid: light-dark(var(--ui-info-light), var(--ui-info-dark));
         --ui-info-on-solid: light-dark(var(--ui-on-info-light), var(--ui-on-info-dark));
 
-        --ui-accent-soft: light-dark(
-            var(--ui-accent-soft-light),
-            color-mix(in oklch, var(--ui-accent-solid) var(--ui-tint-weight), var(--ui-surface))
-        );
-        --ui-success-soft: light-dark(
-            var(--ui-success-soft-light),
-            color-mix(in oklch, var(--ui-success-solid) var(--ui-tint-weight), var(--ui-surface))
-        );
-        --ui-warning-soft: light-dark(
-            var(--ui-warning-soft-light),
-            color-mix(in oklch, var(--ui-warning-solid) var(--ui-tint-weight), var(--ui-surface))
-        );
-        --ui-danger-soft: light-dark(
-            var(--ui-danger-soft-light),
-            color-mix(in oklch, var(--ui-danger-solid) var(--ui-tint-weight), var(--ui-surface))
-        );
-        --ui-info-soft: light-dark(
-            var(--ui-info-soft-light),
-            color-mix(in oklch, var(--ui-info-solid) var(--ui-tint-weight), var(--ui-surface))
-        );
+        --ui-accent-soft: light-dark(var(--ui-accent-soft-light), var(--ui-accent-soft-dark));
+        --ui-success-soft: light-dark(var(--ui-success-soft-light), var(--ui-success-soft-dark));
+        --ui-warning-soft: light-dark(var(--ui-warning-soft-light), var(--ui-warning-soft-dark));
+        --ui-danger-soft: light-dark(var(--ui-danger-soft-light), var(--ui-danger-soft-dark));
+        --ui-info-soft: light-dark(var(--ui-info-soft-light), var(--ui-info-soft-dark));
         --ui-hover: color-mix(in oklch, var(--ui-text) var(--ui-hover-weight), var(--ui-surface));
         --ui-active: color-mix(in oklch, var(--ui-text) var(--ui-active-weight), var(--ui-surface));
-        --ui-selected: color-mix(in oklch, var(--ui-text) var(--ui-selected-weight), var(--ui-surface));
-        --ui-accent-hover: light-dark(
-            var(--ui-accent-hover-light),
-            color-mix(in oklch, var(--ui-accent-solid), var(--ui-text) var(--ui-hover-weight))
-        );
+        --ui-selected: var(--ui-accent-soft);
+        --ui-accent-hover: light-dark(var(--ui-accent-hover-light), var(--ui-accent-hover-dark));
+        --ui-accent-bright: light-dark(var(--ui-accent-hover-light), var(--ui-focus-colour));
         --ui-accent-active: color-mix(in oklch, var(--ui-accent-solid), var(--ui-text) var(--ui-active-weight));
 
         /* 4. Shared families: coordinate related controls without coupling components. */
@@ -331,14 +317,14 @@
         --ui-heading-tracking: var(--ui-tracking-tight);
         --ui-label-size: var(--ui-font-size-sm);
         --ui-label-weight: var(--ui-font-weight-medium);
-        --ui-data-label-size: var(--ui-font-size-xs);
-        --ui-caption-size: var(--ui-font-size-sm);
+        --ui-data-label-size: var(--ui-font-size-sm);
+        --ui-caption-size: var(--ui-font-size-xs);
 
-        --ui-control-min-size: calc(var(--ui-space-unit) * 8 * var(--ui-density));
-        --ui-control-padding-inline: calc(var(--ui-space-unit) * 2.5 * var(--ui-density));
-        --ui-control-padding-block: calc(var(--ui-space-unit) * 1.25 * var(--ui-density));
-        --ui-control-gap: calc(var(--ui-space-unit) * 1.5);
-        --ui-control-radius: calc(var(--ui-radius-unit) * 1.5);
+        --ui-control-min-size: calc(var(--ui-space-unit) * 9 * var(--ui-density));
+        --ui-control-padding-inline: calc(var(--ui-control-min-size) / 3);
+        --ui-control-padding-block: 0px;
+        --ui-control-gap: calc(var(--ui-space-unit) * 2.5);
+        --ui-control-radius: var(--ui-radius-md);
         --ui-control-font-family: var(--ui-font-sans);
         --ui-control-font-size: var(--ui-font-size-sm);
         --ui-control-font-weight: var(--ui-font-weight-medium);
@@ -348,7 +334,7 @@
         --ui-control-text: var(--ui-text);
         --ui-control-placeholder: var(--ui-text-muted);
         --ui-control-invalid: var(--ui-danger-solid);
-        --ui-control-selected: var(--ui-accent-solid);
+        --ui-control-selected: var(--ui-focus-colour);
         --ui-control-shadow: none;
         --ui-control-hover-border: var(--ui-control-border);
         --ui-control-hover-background: var(--ui-control-background);
@@ -357,16 +343,22 @@
         --ui-control-focus-outline-width: var(--ui-focus-width);
         --ui-control-focus-outline-offset: 1px;
         --ui-control-focus-outline-style: solid;
-        --ui-choice-size: 1.125rem;
+        --ui-disabled-background: light-dark(#e9ecef, #2e2e2e);
+        --ui-disabled-text: light-dark(#adb5bd, #696969);
+        --ui-choice-size: 1.25rem;
 
-        --ui-focus-colour: var(--ui-info-solid);
+        --ui-focus-colour: light-dark(#228be6, #4dabf7);
+        --ui-danger-bright: light-dark(var(--ui-danger-solid), #ff8787);
+        --ui-success-bright: light-dark(var(--ui-success-solid), #38d9a9);
+        --ui-warning-bright: light-dark(var(--ui-warning-solid), #ffa94d);
+        --ui-info-bright: light-dark(var(--ui-info-solid), var(--ui-focus-colour));
         --ui-focus-width: var(--ui-border-width-strong);
         --ui-focus-offset: 2px;
         --ui-focus-style: solid;
 
         --ui-item-min-size: var(--ui-control-min-size);
-        --ui-item-padding-inline: var(--ui-control-padding-inline);
-        --ui-item-padding-block: var(--ui-control-padding-block);
+        --ui-item-padding-inline: calc(var(--ui-space-unit) * 2.5 * var(--ui-density));
+        --ui-item-padding-block: calc(var(--ui-space-unit) * 1.5 * var(--ui-density));
         --ui-item-gap: var(--ui-space-3);
         --ui-item-radius: var(--ui-control-radius);
         --ui-item-hover: var(--ui-hover);
@@ -378,41 +370,46 @@
         --ui-panel-radius: var(--ui-radius-md);
         --ui-panel-background: var(--ui-surface);
         --ui-panel-border: var(--ui-line);
-        --ui-shadow-sm: none;
-        --ui-shadow-md: 0 4px 6px -2px var(--ui-shadow-ink), 0 12px 28px -6px var(--ui-shadow-ink);
-        --ui-shadow-lg: 0 24px 64px -12px light-dark(rgb(24 28 40 / 20%), rgb(0 0 0 / 55%));
+        --ui-panel-shadow: none;
+        --ui-shadow-sm: 0 1px 3px rgb(0 0 0 / 5%), 0 10px 15px -5px var(--ui-shadow-ink), 0 7px 7px -5px rgb(0 0 0 / 4%);
+        --ui-shadow-md: 0 1px 3px rgb(0 0 0 / 5%), 0 20px 25px -5px var(--ui-shadow-ink), 0 10px 10px -5px rgb(0 0 0 / 4%);
+        --ui-shadow-lg: 0 1px 3px rgb(0 0 0 / 5%), 0 28px 23px -7px var(--ui-shadow-ink), 0 12px 12px -7px rgb(0 0 0 / 4%);
         --ui-popup-background: var(--ui-surface-raised);
         --ui-popup-border: var(--ui-line);
         --ui-popup-radius: var(--ui-radius-md);
         --ui-popup-padding: var(--ui-space-1);
         --ui-popup-gap: var(--ui-space-2);
-        --ui-popup-shadow: var(--ui-shadow-md);
+        --ui-popup-shadow: var(--ui-shadow-sm);
         --ui-popup-max-block-size: min(24rem, 70dvh);
 
+        --ui-chrome-background: var(--ui-canvas);
+        --ui-chrome-text: var(--ui-text-secondary);
+        --ui-chrome-line: var(--ui-line);
+        --ui-chrome-focus: var(--ui-focus-colour);
         --ui-navigation-gap: calc(var(--ui-space-unit) * 0.5);
         --ui-navigation-indicator-size: var(--ui-border-width-strong);
         --ui-navigation-selected-text: var(--ui-text);
-        --ui-data-cell-padding-inline: calc(var(--ui-space-unit) * 3 * var(--ui-density));
-        --ui-data-cell-padding-block: calc(var(--ui-space-unit) * 2.5 * var(--ui-density));
-        --ui-data-header-background: var(--ui-canvas);
+        --ui-data-cell-padding-inline: calc(var(--ui-space-unit) * 2.5 * var(--ui-density));
+        --ui-data-cell-padding-block: calc(var(--ui-space-unit) * 1.75 * var(--ui-density));
+        --ui-data-header-background: transparent;
         --ui-data-row-hover: var(--ui-hover);
         --ui-data-row-selected: var(--ui-selected);
         --ui-data-rule: var(--ui-line);
         --ui-data-numeric-variant: tabular-nums;
 
         /* 5. Distinct design dimensions. Only add another when it has a consumer. */
-        --ui-avatar-size: 1.5rem;
+        --ui-avatar-size: 2.375rem;
         --ui-badge-min-size: 1.25rem;
-        --ui-chip-min-size: 1.375rem;
+        --ui-chip-min-size: 1.75rem;
         --ui-fab-size: 3.5rem;
-        --ui-switch-track-inline-size: 2.25rem;
+        --ui-switch-track-inline-size: 2.375rem;
         --ui-switch-track-block-size: 1.25rem;
-        --ui-switch-thumb-size: 0.9rem;
+        --ui-switch-thumb-size: 0.875rem;
         --ui-switch-inset: 0.125rem;
-        --ui-slider-track-size: 0.25rem;
+        --ui-slider-track-size: 0.5rem;
         --ui-slider-thumb-size: 1.125rem;
-        --ui-rating-symbol-size: 1.5rem;
-        --ui-progress-track-size: 0.25rem;
+        --ui-rating-symbol-size: 1.25rem;
+        --ui-progress-track-size: 0.5rem;
         --ui-progress-circle-size: 2rem;
         --ui-progress-stroke-size: 3px;
         --ui-skeleton-background: var(--ui-surface-sunken);
@@ -420,24 +417,24 @@
         --ui-app-bar-min-size: 3rem;
         --ui-bottom-navigation-min-size: 3.5rem;
         --ui-drawer-inline-size: 14.5rem;
-        --ui-dialog-inline-size: 32rem;
+        --ui-dialog-inline-size: 27.5rem;
         --ui-dialog-viewport-gap: var(--ui-space-6);
         --ui-tooltip-max-inline-size: 30ch;
         --ui-snackbar-max-inline-size: 28rem;
-        --ui-step-marker-size: 1.75rem;
-        --ui-timeline-marker-size: 0.75rem;
+        --ui-step-marker-size: 2.625rem;
+        --ui-timeline-marker-size: 1.25rem;
         --ui-tree-indent: 1.25rem;
         --ui-calendar-cell-min-size: var(--ui-control-min-size);
         --ui-textarea-min-block-size: 4.5rem;
         --ui-textarea-max-block-size: 20rem;
 
         /* Optional charts: categorical hues are independent, not a status scale. */
-        --ui-chart-1: light-dark(#7565cf, #a69adb);
-        --ui-chart-2: light-dark(#538db5, #85b4d4);
-        --ui-chart-3: light-dark(#478e7d, #83bfa9);
-        --ui-chart-4: light-dark(#a98646, #d4b881);
-        --ui-chart-5: light-dark(#b0628b, #cf98b6);
-        --ui-chart-6: light-dark(#788643, #b3bd88);
+        --ui-chart-1: light-dark(#228be6, #4dabf7);
+        --ui-chart-2: light-dark(#7048e8, #9775fa);
+        --ui-chart-3: light-dark(#12b886, #38d9a9);
+        --ui-chart-4: light-dark(#f59f00, #ffd43b);
+        --ui-chart-5: light-dark(#e64980, #f783ac);
+        --ui-chart-6: light-dark(#15aabf, #3bc9db);
         --ui-chart-grid: var(--ui-line);
         --ui-chart-axis: var(--ui-text-muted);
         --ui-chart-fill-weight: 6%;

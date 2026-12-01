@@ -6,16 +6,28 @@
         block-size: var(--ui-avatar-size);
         border-radius: var(--ui-avatar-radius, var(--ui-radius-pill));
         overflow: hidden;
-        background: var(--ui-avatar-background, var(--ui-accent-solid));
-        color: var(--ui-avatar-text, var(--ui-accent-on-solid));
+        background: var(--ui-avatar-background, var(--ui-surface-sunken));
+        color: var(--ui-avatar-text, var(--ui-text-secondary));
         font-family: var(--ui-avatar-font-family, var(--ui-control-font-family, var(--ui-font-sans)));
-        font-size: var(--ui-avatar-font-size, 0.625rem);
+        font-size: var(--ui-avatar-font-size, calc(var(--ui-avatar-size) / 2.5));
         font-weight: var(--ui-font-weight-strong);
     }
     :where(.ui-avatar img) {
         inline-size: 100%;
         block-size: 100%;
         object-fit: cover;
+    }
+    :where(.ui-avatar-group) {
+        display: inline-flex;
+        align-items: center;
+        padding-inline: var(--ui-border-width);
+    }
+    :where(.ui-avatar-group > .ui-avatar) {
+        flex: none;
+        box-shadow: 0 0 0 2px var(--ui-avatar-ring, var(--ui-surface));
+    }
+    :where(.ui-avatar-group > .ui-avatar + .ui-avatar) {
+        margin-inline-start: calc(var(--ui-avatar-size) * -0.22);
     }
     :where(.ui-badge, .ui-chip) {
         display: inline-flex;
@@ -34,14 +46,16 @@
         white-space: nowrap;
         overflow-wrap: normal;
         min-block-size: var(--ui-badge-min-size);
-        background: var(
-            --ui-badge-background,
-            color-mix(in oklch, var(--_ui-tone, var(--ui-info-solid)) 14%, var(--ui-surface))
-        );
-        border: var(--ui-border-width) solid
-            var(--ui-badge-border, color-mix(in oklch, var(--_ui-tone, var(--ui-info-solid)) 40%, var(--ui-surface)));
-        border-radius: var(--ui-badge-radius, var(--ui-radius-sm));
-        color: var(--ui-badge-text, var(--_ui-tone, var(--ui-info-solid)));
+        padding: 0 calc(var(--ui-space-unit) * 2.5);
+        font-size: 0.6875rem;
+        line-height: 1;
+        font-weight: var(--ui-font-weight-strong);
+        letter-spacing: 0.015625rem;
+        text-transform: uppercase;
+        background: var(--ui-badge-background, var(--_ui-tone, var(--ui-accent-solid)));
+        border: var(--ui-border-width) solid var(--ui-badge-border, transparent);
+        border-radius: var(--ui-badge-radius, var(--ui-radius-pill));
+        color: var(--ui-badge-text, var(--_ui-on-tone, var(--ui-accent-on-solid)));
     }
     :where(.ui-instant) {
         --_ui-instant-dash: var(--ui-instant-dash-length, 0.42em);
@@ -53,6 +67,9 @@
         color: var(--ui-instant-text, var(--ui-text-secondary));
         white-space: nowrap;
         text-decoration: none;
+    }
+    :where(.ui-instant[data-ui-part='trigger']) {
+        cursor: help;
         background-image: repeating-linear-gradient(
             to right,
             var(--ui-instant-decoration, var(--ui-text-muted)) 0,
@@ -65,22 +82,64 @@
         background-position: left bottom;
         padding-block-end: var(--_ui-instant-underline-offset);
     }
-    :where(.ui-instant[data-ui-part='trigger']) {
-        cursor: help;
-    }
     :where(.ui-chip) {
         max-inline-size: 18rem;
         white-space: normal;
         text-align: start;
         min-block-size: var(--ui-chip-min-size);
-        background: var(
-            --ui-chip-background,
-            color-mix(in oklch, var(--_ui-soft, var(--ui-surface-sunken)) 80%, var(--ui-surface))
-        );
-        color: var(--ui-chip-text, var(--_ui-tone, var(--ui-text-secondary)));
-        border: var(--ui-border-width) solid
-            var(--ui-chip-border, color-mix(in oklch, var(--_ui-tone, var(--ui-text-muted)) 16%, var(--ui-surface)));
-        border-radius: var(--ui-chip-radius, var(--ui-radius-sm));
+        font-size: var(--ui-font-size-sm);
+        font-weight: var(--ui-font-weight-regular);
+        padding-inline: var(--ui-space-3);
+        background: var(--ui-chip-background, var(--_ui-soft, var(--ui-surface-sunken)));
+        color: var(--ui-chip-text, var(--ui-text));
+        border: var(--ui-border-width) solid var(--ui-chip-border, transparent);
+        border-radius: var(--ui-chip-radius, var(--ui-radius-pill));
+    }
+    :where(.ui-chip:has(> .ui-chip-remove)) {
+        gap: var(--ui-space-1);
+        padding-block: 0;
+    }
+    :where(.ui-chip-remove) {
+        position: relative;
+        display: inline-grid;
+        place-items: center;
+        flex-shrink: 0;
+        padding: 0;
+        inline-size: 1.125rem;
+        block-size: 1.125rem;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+    }
+    :where(.ui-chip-remove)::before {
+        content: '';
+        position: absolute;
+        inset: -0.1875rem;
+    }
+    :where(.ui-chip-remove:hover, .ui-chip-remove:focus-visible) {
+        color: var(--ui-text);
+        background: var(--ui-hover);
+    }
+    :where(.ui-chip-remove:active) { background: var(--ui-active); }
+    :where(.ui-chip-remove:focus-visible) {
+        outline: var(--ui-focus-width) solid var(--ui-focus-colour);
+        outline-offset: 1px;
+    }
+    @media (pointer: coarse) {
+        :where(.ui-chip:has(> .ui-chip-remove)) {
+            margin-block: max(0px, calc((var(--ui-target-min) - var(--ui-chip-min-size)) / 2));
+        }
+        :where(.ui-chip-remove)::before {
+            /* Extend into the label's side so adjacent inline chips keep distinct touch targets. */
+            inset: auto;
+            inset-inline-end: -0.1875rem;
+            inset-block-start: 50%;
+            inline-size: var(--ui-target-min);
+            block-size: var(--ui-target-min);
+            transform: translateY(-50%);
+        }
     }
     /*
      * Alert: calm status panel. Tone colours the icon and wash; body copy stays ink/muted
@@ -89,18 +148,14 @@
     :where(.ui-alert) {
         display: grid;
         grid-template-columns: auto minmax(0, 1fr);
-        /* Single-line copy: centre icon with the text on the cross axis. */
-        align-items: center;
+        /* The first text baseline is stable for both a single line and wrapped prose. */
+        align-items: first baseline;
         gap: var(--ui-alert-gap, 0.75rem);
-        padding: var(--ui-alert-padding, 0.875rem 1rem);
-        border: var(--ui-border-width) solid var(--ui-alert-border, var(--_ui-tone-line, var(--ui-line)));
-        border-radius: var(--ui-alert-radius, var(--ui-radius-sm));
+        padding: var(--ui-alert-padding, var(--ui-panel-padding));
+        border: var(--ui-border-width) solid var(--ui-alert-border, transparent);
+        border-radius: var(--ui-alert-radius, var(--ui-panel-radius));
         background: var(--ui-alert-background, var(--_ui-status-surface, var(--_ui-soft, var(--ui-surface))));
         color: var(--ui-alert-text, var(--ui-text));
-    }
-    /* Multi-line body (title + description, or multiple children): pin the icon to the start. */
-    :where(.ui-alert:has(.ui-alert-body > :nth-child(2))) {
-        align-items: start;
     }
     :where(.ui-alert[data-tone='info']) {
         --_ui-status-surface: var(--ui-status-info-surface);
@@ -120,11 +175,13 @@
     :where(.ui-alert-icon) {
         display: grid;
         place-items: center;
-        inline-size: var(--ui-alert-icon-size, 1.625rem);
-        block-size: var(--ui-alert-icon-size, 1.625rem);
+        box-sizing: border-box;
+        border: var(--ui-border-width) solid currentColor;
+        inline-size: var(--ui-alert-icon-size, 1.25rem);
+        block-size: var(--ui-alert-icon-size, 1.25rem);
         border-radius: var(--ui-radius-pill);
         background: var(--ui-alert-icon-background, var(--_ui-soft, var(--ui-info-soft)));
-        color: var(--ui-alert-icon-text, var(--_ui-tone, var(--ui-info-solid)));
+        color: var(--ui-alert-icon-text, var(--_ui-outline-tone, var(--ui-text)));
         font-size: var(--ui-alert-icon-font-size, 0.75rem);
         font-weight: 800;
         line-height: 1;
@@ -135,15 +192,15 @@
     :where(.ui-alert-body strong) {
         display: block;
         margin-block-end: 0.1875rem;
-        font-size: var(--ui-alert-title-size, 0.8125rem);
+        font-size: var(--ui-alert-title-size, var(--ui-font-size-sm));
         font-weight: var(--ui-alert-title-weight, var(--ui-font-weight-strong));
         color: var(--ui-alert-title-text, var(--ui-text));
     }
     :where(.ui-alert-body p) {
         margin: 0;
-        font-size: var(--ui-alert-description-size, 0.75rem);
+        font-size: var(--ui-alert-description-size, var(--ui-font-size-sm));
         line-height: 1.5;
-        color: var(--ui-alert-description-text, var(--ui-text-muted));
+        color: var(--ui-alert-description-text, var(--ui-alert-text, var(--ui-text)));
     }
     :where(.ui-alert-action) {
         align-self: center;
@@ -154,6 +211,26 @@
         min-inline-size: var(--ui-skeleton-min-inline-size);
         border-radius: var(--ui-skeleton-radius, var(--ui-radius-sm));
         background: var(--ui-skeleton-background);
+    }
+    :where(.ui-skeleton[data-shape='avatar']) {
+        inline-size: var(--ui-avatar-size);
+        block-size: var(--ui-avatar-size);
+        min-inline-size: 0;
+        border-radius: 50%;
+    }
+    :where(.ui-skeleton[data-shape='button']) {
+        inline-size: 5.5rem;
+        block-size: var(--ui-control-min-size);
+        min-inline-size: 0;
+        border-radius: var(--ui-control-radius);
+    }
+    :where(.ui-skeleton:is([data-shape='image'], [data-shape='block'])) {
+        inline-size: min(100%, 12rem);
+        aspect-ratio: 16 / 9;
+        border-radius: var(--ui-panel-radius);
+    }
+    :where(.ui-skeleton[data-shape='block']) { aspect-ratio: 3 / 1; }
+    :where(.ui-skeleton:not([data-animation='none'])) {
         animation: ui-pulse var(--ui-duration-skeleton) var(--ui-ease-standard) infinite;
         animation-play-state: var(--ui-animation-play-state);
     }
@@ -167,6 +244,16 @@
         block-size: var(--ui-progress-track-size);
         accent-color: var(--ui-accent-solid);
     }
+    :where(.ui-progress[value]) {
+        appearance: none;
+        border: 0;
+        border-radius: var(--ui-radius-pill);
+        overflow: hidden;
+        background: var(--ui-line);
+    }
+    :where(.ui-progress[value])::-webkit-progress-bar { background: var(--ui-line); }
+    :where(.ui-progress[value])::-webkit-progress-value { background: var(--ui-accent-solid); }
+    :where(.ui-progress[value])::-moz-progress-bar { background: var(--ui-accent-solid); }
     :where(.ui-circular-progress) {
         inline-size: var(--ui-progress-circle-size);
         block-size: var(--ui-progress-circle-size);
@@ -249,122 +336,6 @@
         gap: var(--ui-empty-action-gap, var(--ui-space-2));
         margin-block-start: var(--ui-empty-action-offset, var(--ui-space-1));
     }
-    :where(.ui-stat-cards) {
-        --ui-stat-card-min-width: 14rem;
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--ui-stat-card-min-width)), 1fr));
-        grid-auto-rows: 1fr;
-        gap: var(--ui-space-3);
-    }
-    :where(.ui-stat-card) {
-        --ui-stat-card-icon-size: var(--ui-space-6);
-        --ui-stat-card-action-height: var(--ui-control-min-size);
-        display: flex;
-        flex-direction: column;
-        min-inline-size: 0;
-        overflow: hidden;
-        background: var(--ui-card-background, var(--ui-surface));
-        background-size: var(--ui-card-background-size, auto);
-        color: var(--ui-text);
-        border: var(--ui-border-width) var(--ui-border-style) var(--ui-card-border, var(--ui-line));
-        border-radius: var(--ui-card-radius, var(--ui-panel-radius));
-        box-shadow: var(--ui-card-shadow, var(--ui-shadow-sm));
-        text-decoration: none;
-        transition:
-            border-color var(--ui-duration-fast) var(--ui-ease-standard),
-            background-color var(--ui-duration-fast) var(--ui-ease-standard),
-            box-shadow var(--ui-duration-fast) var(--ui-ease-standard);
-    }
-    :where(.ui-stat-card-summary) {
-        padding: var(--ui-space-4);
-    }
-    :where(.ui-stat-card-heading) {
-        display: flex;
-        align-items: center;
-        gap: var(--ui-space-2);
-    }
-    :where(.ui-stat-card-icon) {
-        display: grid;
-        place-items: center;
-        flex-shrink: 0;
-        inline-size: var(--ui-stat-card-icon-size);
-        block-size: var(--ui-stat-card-icon-size);
-        border-radius: var(--ui-radius-md);
-        background: transparent;
-        color: var(--ui-text-muted);
-    }
-    :where(.ui-stat-card .ui-icon-button) {
-        --ui-button-min-size: var(--ui-stat-card-icon-size);
-    }
-    :where(.ui-stat-card-label) {
-        color: var(--ui-text-secondary);
-        font-size: var(--ui-font-size-sm);
-        font-weight: var(--ui-font-weight-medium);
-    }
-    :where(.ui-stat-card-value) {
-        display: block;
-        margin-block-start: var(--ui-space-2);
-        text-align: start;
-        font-weight: var(--ui-font-weight-medium);
-        letter-spacing: var(--ui-tracking-tight);
-        font-size: var(--ui-font-size-3xl);
-        font-variant-numeric: tabular-nums;
-        line-height: var(--ui-heading-leading);
-        overflow-wrap: anywhere;
-    }
-    :where(.ui-stat-card-unavailable) {
-        font-size: var(--ui-font-size-sm);
-    }
-    :where(.ui-stat-card-description) {
-        margin: var(--ui-space-3) 0 0;
-        color: var(--ui-text-muted);
-        font-size: var(--ui-font-size-sm);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-    :where(.ui-stat-card-link) {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--ui-space-2);
-        margin-top: auto;
-        padding: var(--ui-space-4);
-        border-top: var(--ui-border-width) var(--ui-border-style) var(--ui-line);
-        min-block-size: var(--ui-stat-card-action-height);
-        background: var(--ui-surface-sunken);
-        font-size: var(--ui-font-size-sm);
-        font-weight: var(--ui-font-weight-medium);
-        transition: background var(--ui-duration-fast) var(--ui-ease-standard);
-    }
-    :where(a.ui-stat-card:hover),
-    :where(a.ui-stat-card:focus-visible) {
-        border-color: var(--ui-line-strong);
-        box-shadow: var(--ui-shadow-sm);
-        color: var(--ui-text);
-        text-decoration: none;
-    }
-    :where(a.ui-stat-card:hover .ui-stat-card-link),
-    :where(a.ui-stat-card:focus-visible .ui-stat-card-link) {
-        background: var(--ui-hover);
-    }
-    :where(a.ui-stat-card:hover .ui-icon-button),
-    :where(a.ui-stat-card:focus-visible .ui-icon-button) {
-        --ui-button-background: var(--ui-info-solid);
-        --ui-button-hover-background: var(--ui-info-solid);
-        --ui-button-border: var(--ui-info-solid);
-        --ui-button-text: var(--ui-info-on-solid);
-    }
-    :where(a.ui-stat-card:focus-visible) {
-        outline: var(--ui-focus-width) var(--ui-border-style) var(--ui-focus-colour);
-        outline-offset: var(--ui-focus-offset);
-    }
-    :where(.ui-stat-card-destination) {
-        display: flex;
-        flex-direction: column;
-        min-inline-size: 0;
-        gap: var(--ui-space-1);
-    }
     :where(.ui-copyable-code) {
         position: relative;
         max-inline-size: 100%;
@@ -419,6 +390,9 @@
 }
 
 @layer ui.preferences {
+    @media (prefers-reduced-motion: reduce) {
+        :where(.ui-skeleton) { animation: none; }
+    }
     @media (prefers-contrast: more) {
         :where(.ui-badge, .ui-chip) {
             border-color: currentColor;
@@ -435,4 +409,51 @@
             text-decoration: underline;
         }
     }
+}
+
+@layer ui.components {
+    :where(.ui-badge[data-variant='light']) {
+        background: var(--_ui-soft);
+        color: color-mix(in srgb, var(--_ui-outline-tone) 75%, var(--ui-text));
+    }
+    :where(.ui-badge[data-variant='dot']) {
+        background: var(--ui-surface);
+        color: var(--ui-text);
+        border-color: var(--ui-line);
+    }
+    :where(.ui-badge[data-variant='dot'])::before {
+        content: '';
+        inline-size: 0.55em;
+        block-size: 0.55em;
+        border-radius: 50%;
+        background: var(--_ui-tone);
+        flex: none;
+    }
+}
+
+@layer ui.components {
+    :where(.ui-skeleton-wrap) { display: inline-block; max-inline-size: 100%; }
+    :where(.ui-skeleton-wrap[data-visible]) {
+        border-radius: var(--ui-skeleton-radius, var(--ui-radius-sm));
+        background: var(--ui-skeleton-background);
+    }
+    :where(.ui-skeleton-wrap[data-visible] > .ui-skeleton-content) { visibility: hidden; }
+    :where(.ui-skeleton-wrap[data-visible][data-animation='pulse']) {
+        animation: ui-pulse var(--ui-duration-skeleton) var(--ui-ease-standard) infinite;
+        animation-play-state: var(--ui-animation-play-state);
+    }
+}
+
+@layer ui.components {
+    :where(.ui-indicator) { display: inline-flex; position: relative; vertical-align: middle; }
+    :where(.ui-indicator-mark) {
+        position: absolute; inset-block-start: 0; inset-inline-end: 0;
+        translate: 35% -35%; pointer-events: none; outline: 2px solid var(--ui-panel-background);
+    }
+    :where(.ui-indicator-mark:dir(rtl)) { translate: -35% -35%; }
+    :where(.ui-indicator-mark[data-dot]) { inline-size: .65rem; block-size: .65rem; min-block-size: 0; padding: 0; }
+}
+
+@layer ui.components {
+    :where(.ui-highlight) { background: var(--ui-warning-soft); color: var(--ui-text); text-decoration: underline; }
 }

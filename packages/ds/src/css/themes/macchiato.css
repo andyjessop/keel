@@ -93,6 +93,10 @@
     --ui-shadow-ink-light: rgb(76 79 105 / 14%);
     --ui-shadow-ink-dark: rgb(0 0 0 / 45%);
 
+  }
+
+  /* Keep the same identity inside nested colour schemes and density scopes. */
+  :where(:root[data-app-theme="macchiato"], :root[data-app-theme="macchiato"] :is([data-ui-scope], [data-ui-theme], [data-ui-density])) {
     /* ------------------------------------------------------------------ */
     /* 2. Derived roles                                                    */
     /* ------------------------------------------------------------------ */
@@ -112,9 +116,9 @@
     --ui-label-weight: 600;
     --ui-caption-size: 0.75rem;
 
-    --ui-control-min-size: 2rem;
-    --ui-control-padding-inline: 0.6rem;
-    --ui-control-padding-block: 0.3rem;
+    --ui-control-min-size: calc(2rem * var(--ui-density));
+    --ui-control-padding-inline: calc(0.6rem * var(--ui-density));
+    --ui-control-padding-block: calc(0.3rem * var(--ui-density));
     --ui-control-gap: 0.35rem;
     --ui-control-font-family: var(--ui-font-sans);
     --ui-control-font-size: 0.8125rem;

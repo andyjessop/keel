@@ -1,0 +1,43 @@
+import { expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-react';
+import { userEvent } from 'vitest/browser';
+import { TransferList } from './transfer-list';
+import { DataTable } from './data-table';
+
+const items = ['Oak','Elm','Ash'].map(label => ({id:label,label}));
+it('moves only checked current items, clears the checkmarks and respects the parent value', async () => {
+    const change = vi.fn();
+    const screen = await render(<TransferList items={items} value={['Ash']} onValueChange={change}/>);
+    const add = screen.getByRole('button',{name:'Add selected'});
+    await expect.element(add).toBeDisabled();
+    await userEvent.click(screen.getByLabelText('Oak'));
+    await userEvent.click(screen.getByLabelText('Ash'));
+    await userEvent.click(add);
+    expect(change.mock.calls).toEqual([[['Ash','Oak']]]);
+    await expect.element(screen.getByLabelText('Oak')).not.toBeChecked();
+    await expect.element(screen.getByRole('button',{name:'Remove selected'})).toBeDisabled();
+    await userEvent.click(screen.getByLabelText('Elm'));
+    await screen.rerender(<TransferList items={items.slice(0,1)} value={[]} onValueChange={change}/>);
+    await screen.rerender(<TransferList items={items} value={[]} onValueChange={change}/>);
+    await expect.element(screen.getByLabelText('Elm')).not.toBeChecked();
+});
+it('sorts in both directions, restarts on page one and reconciles rows and columns', async () => {
+    const columns = [{key:'name',header:'Name',value:(row: string)=>row,sortable:true}];
+    const table = (rows:string[], sortable=true) => <DataTable rows={rows} columns={[{...columns[0],sortable}]} rowKey={row=>row} caption="Trees" pageSize={1}/>;
+    const rows = ['Oak','Elm','Ash'];
+    const screen = await render(table(rows));
+    await userEvent.click(screen.getByRole('button',{name:'Next'}));
+    await expect.element(screen.getByRole('cell')).toHaveTextContent('Elm');
+    const sort = screen.getByRole('button',{name:'Name'});
+    await userEvent.click(sort);
+    await expect.element(screen.getByRole('cell')).toHaveTextContent('Ash');
+    await expect.element(screen.getByRole('button',{name:'Previous'})).toBeDisabled();
+    await userEvent.click(sort);
+    await expect.element(screen.getByRole('columnheader')).toHaveAttribute('aria-sort','descending');
+    await userEvent.click(screen.getByRole('button',{name:'Next'}));
+    await screen.rerender(table([]));
+    await expect.element(screen.getByRole('status')).toHaveTextContent('No results.');
+    await screen.rerender(table(rows, false));
+    await expect.element(screen.getByRole('cell')).toHaveTextContent('Oak');
+    await expect.element(screen.getByRole('columnheader')).not.toHaveAttribute('aria-sort');
+});

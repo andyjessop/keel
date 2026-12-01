@@ -4,8 +4,6 @@ import './ensure-navigator-language';
 import UPlotLib, { type AlignedData, type Options } from 'uplot';
 import '../css/charts.css';
 
-export { UPlotLib };
-export type { AlignedData, Options as UPlotOptions };
 export type UPlotInstance = UPlotLib;
 
 export type UPlotProps = {

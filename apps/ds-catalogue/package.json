@@ -1,0 +1,22 @@
+{
+  "name": "@keel/ds-catalogue",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The Keel design-system catalogue and the Service Desk pilot, built from the @keel/ds workspace package.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "format": "biome format --write --no-errors-on-unmatched .",
+    "lint": "biome check --error-on-warnings --no-errors-on-unmatched .",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.tests.json",
+    "test": "playwright test",
+    "test:components": "vitest run",
+    "test:audit": "vitest run --config ../../docs/audits/state-conflicts/vitest.config.ts",
+    "test:browser": "playwright test"
+  },
+  "dependencies": {
+    "@keel/ds": "*"
+  }
+}
