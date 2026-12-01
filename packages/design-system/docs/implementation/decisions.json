@@ -730,6 +730,16 @@
         "date-picker",
         "date-range-picker"
       ]
+    },
+    {
+      "id": "D-073",
+      "title": "Pointer presses run reset, aim, press and verify (WebKit input faults found)",
+      "decision": "Two WebKit faults behind D-039 were measured with Playwright 1.65.1 on macOS. (1) After a real native drag, WebKit keeps the dragged pointer active: the next press produces mousedown but no pointerdown (20 of 20 in a probe; Chromium 0 of 20). One press-and-release clears it, and a middle-button press does so without moving focus. (2) Intermittently, WebKit maps Playwright's mouse coordinates wrongly, first drifted and then NaN, so pointer events land on <html> or never reach the page; the page's scroll, visual viewport and devicePixelRatio stay normal, and it recovers after a few seconds. The shared helpers pointerPress and pointerPressAt now run a per-press state machine: reset (a middle-button press on the harness sentinel, only when a dragend was seen since the last press) -> aim (move to the point and wait for a pointermove reporting that exact position, re-anchoring at (2,2) when it does not) -> press (pointerdown verified on the target, redelivered as in D-047 only when none arrived) -> release. Every reset, re-aim and redelivery is a test annotation (input-reset, input-reaimed, input-redelivered), and the redelivery annotation lists the events the page saw. Assertions are unchanged. Specs that drive the mouse directly rather than through the helpers are not covered.",
+      "authority": "orchestrator",
+      "kind": "test-harness",
+      "affects": [
+        "all"
+      ]
     }
   ]
 }
