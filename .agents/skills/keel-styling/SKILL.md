@@ -15,7 +15,7 @@ Use this skill for any CSS in a Keel app: styling a module, overriding a design-
 
 Purely structural values may stay literal: `display: flex`, `position: fixed`, `auto`, zero, `100%`, off-screen transforms.
 
-Read `keel:packages/ds/src/css/theme.css` for the layer order, input pairs and semantic roles, and `keel:packages/ds/README.md` for component hooks. Use `../keel-ds-use/SKILL.md` to choose a control and `../keel-ds-contribute/SKILL.md` to add a pack or shared hook.
+The design system's tokens and their rules are its public contract: `keel:packages/ds/src/css/theme.css` defines every `--ui-*` token, and its header comment explains the palette, scopes and component hooks. `keel:packages/ds/README.md` explains the stylesheet entries and the named themes. Read the part you need before choosing a token.
 
 ## Tasks
 
@@ -24,6 +24,7 @@ Read `keel:packages/ds/src/css/theme.css` for the layer order, input pairs and s
 | Style a module, or add a custom property | `tokens-and-layers.md` |
 | Override a design-system component, or change density or palette in one area | `tokens-and-layers.md` |
 | Fix a `no-inline-theme-style` lint failure | `tokens-and-layers.md` |
+| Style an interactive `@keel/ds` widget (menu, combobox, dialog, tabs, tree) | `tokens-and-layers.md` |
 | Create or change an application theme | `themes.md` |
 
 ## Review checklist

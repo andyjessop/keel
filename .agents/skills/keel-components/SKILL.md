@@ -22,7 +22,7 @@ Use the platform `Intl` APIs to format dates and numbers. Don't add an i18n libr
 
 Declare components as `const` arrow functions with `FC` (`export const NoteList: FC = () => ...`). Biome's naming rule requires camelCase function declarations, and constants may be PascalCase.
 
-For a shared control, read `../keel-ds-use/SKILL.md`. Look up its subpath in `keel:packages/ds/package.json` and inspect the defining module for its props and events.
+For a shared control, read `../keel-ds-use/SKILL.md`. Look up its subpath in the export map, `keel:packages/ds/package.json`, and read the defining module (`keel:packages/ds/src/presentation/button.tsx` is a typical one) for its props and events. `keel:packages/ds/README.md` explains the layers, and `keel:apps/ds-catalogue` renders every control. Import each component from its own subpath, such as `@keel/ds/button`; the package has no root entry.
 
 ## Tasks
 

@@ -5,7 +5,7 @@ description: "Read this when building or changing a form in a Keel client, inclu
 
 # Forms
 
-Reuse the shared command field schemas for validation where the public contract and form field have the same meaning. Drafts may be incomplete while typing. Parse the complete command before submission, and let the server make the authoritative decision.
+Reuse the contract's field limits for validation where the public contract and the form field mean the same thing (the note form takes `NOTE_BODY_MAX` from `@keel-notes/contracts/notes`, and the sign-up form's password rule matches `signUpInput`). A form may be stricter than the server, as the note title's 80 characters are against the contract's 200, but never looser. Drafts may be incomplete while typing. Parse the complete command before submission, and let the server make the authoritative decision.
 
 ## When you need this
 

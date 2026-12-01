@@ -5,8 +5,7 @@ description: "Read this when designing how a Keel client remembers and responds 
 
 # State
 
-
-Model client-side phases with Redux reducers, including pending, refused and resynchronising where the UI distinguishes them. The Worker owns committed state. Keep XState in backend modules.
+Model client-side phases with Redux reducers, including pending, refused and resynchronising where the UI distinguishes them (the note editor's `noteSave` slice and the list's archive status in `keel:apps/notes/apps/web/src/modules/notes/redux/` are worked examples). The Worker owns committed state: the client's slice is a cache of what the server said plus the user's interaction in flight. XState is for backend modules, and no Keel example uses it yet. When a decision must survive a Worker restart and governs what the server may do, that belongs to the later `keel-backend-state` skill, which isn't installed yet.
 
 ## When you need this
 

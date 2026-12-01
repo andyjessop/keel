@@ -28,7 +28,7 @@ const receipt = { commandId: key, eventId: id, revision: 8 };
 assert.deepEqual(renameNoteRoute.responses[200].content["application/json"].schema.parse(receipt), receipt);
 assert.equal(renameToolResult({ ok: true, receipt }).isError, false);
 assert.equal(renameToolResult({ ok: false, refusal: { code: "revision_conflict" } }).isError, true);
-const p = { type: "urn:keel:problem:revision-conflict", title: "Conflicting revision", requestId: "req1", status: 409, code: "revision_conflict" };
+const p = { type: "about:blank", title: "Conflicting revision", requestId: "req1", status: 409, code: "revision_conflict" };
 assert.deepEqual(problems[409].parse(p), p);
 assert.equal(problems[403].safeParse(p).success, false);
 assert.equal(getTool.outputSchema.safeParse({ result: { ok: false, refusal: { code: "revision_conflict" } } }).success, false);

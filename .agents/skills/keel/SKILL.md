@@ -79,6 +79,9 @@ The notes example, `keel:apps/notes` (its client is `keel:apps/notes/apps/web`; 
 | Explain how something works, or find where it lives | This skill is enough. Read `overview.md` and `structure.md` as needed. |
 | Create a new Keel application | `../keel-start-app/SKILL.md` |
 | Add something a user can do or see, or change what an existing feature does | `../keel-build-feature/SKILL.md` |
+| Decide what the client and the Worker exchange: a request, result, refusal or shared schema | `../keel-contracts/SKILL.md` |
+| Save data on the Worker: tables, constraints, replay of a retried write, paging | `../keel-storage/SKILL.md` |
+| Sign-in, sessions, CSRF, or who may act on what | `../keel-auth/SKILL.md` |
 | Something behaves wrongly, shows the wrong data or error, or crashes | `../keel-fix-bug/SKILL.md` |
 | Only the look or layout changes, not behaviour | `../keel-change-presentation/SKILL.md` |
 | Add store tests to behaviour that has none | `../keel-add-tests/SKILL.md` |

@@ -9,7 +9,7 @@ React-local state is allowed only for interaction state that has no meaning outs
 - animation frame values
 - continuously sampled scroll position
 
-Inside the shared DS, a control can remember its private interaction phase, such as keyboard highlight or an in-flight clipboard write. See `../keel-ds-state-machines/SKILL.md`. In application code, put product decisions in the store: selected rows, expanded sections, open dialogs and which item they are for, active tabs, wizard steps, drafts, dirty flags, form values and validation, and the status of anything in flight. Filters, sorting, pagination and tabs that should be shareable go in the route query.
+Inside the shared design system, a control can remember its own private interaction phase, such as keyboard highlight or an in-flight clipboard write (`../keel-ds-state-machines/SKILL.md`). In application code, put product decisions in the store: selected rows, expanded sections, open dialogs and which item they are for, active tabs, wizard steps, drafts, dirty flags, form values and validation, and the status of anything in flight. Filters, sorting, pagination and tabs that should be shareable go in the route query.
 
 A quick test: if a store test, another component, or the user after a reload would care about the value, it isn't interaction state.
 
@@ -43,4 +43,4 @@ The store decides when the widget must reset (here, by bumping `resetEpoch`). Th
 
 ## Browser preferences
 
-Set the named pack on the document before first paint. The app can expose light, dark or auto and density as preferences. Choose one owner according to their lifetime. The Service Desk keeps its session settings in its own reducer. An app that persists a browser preference can use an app-prefixed storage key. Keep credentials out of localStorage.
+Appearance (light, dark or system) and the theme pack are browser preferences. They're attributes on `<html>`, saved in `localStorage` under keys prefixed with the app's name. They are deliberately not in the store. Read them with `useSyncExternalStore` against the attribute. Never store secrets or tokens in `localStorage`.

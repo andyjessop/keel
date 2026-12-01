@@ -13,7 +13,7 @@ Suppose you say, “I want a shared notebook for a small team.” The startup sk
 
 Ask the opening question, propose reasonable defaults, and follow up only where an answer would change the first slice. “The other person must see the edit before they respond” is a useful answer. The agent can turn that into a technical recommendation without asking the user to choose a database.
 
-Use your existing `align` flow to record the agreed behaviour and acceptance examples in its overview and PRD. For this stack I would add, for each material operation, who may perform it, where its authoritative state lives, what a retry does and how an agent can observe the result. The implementation consumes the agreed record. It should never need to conduct the same interview again. A generated app keeps a short map of its actual modules, data owners and product entry points for future work.
+Record the agreed behaviour and acceptance examples in the project's alignment record, its overview and PRD. For this stack add, for each material operation, who may perform it, where its authoritative state lives, what a retry does and how an agent can observe the result. The implementation consumes the agreed record. It should never need to conduct the same interview again. A generated app keeps a short map of its actual modules, data owners and product entry points for future work.
 
 ### Guide the conversation with a Wayfinder-style decision map
 

@@ -5,8 +5,7 @@ description: "Read this when a Keel operation can fail or be refused and you nee
 
 # User-facing errors
 
-
-Use `problem-details.md` at the Worker boundary. Follow the client rules below for the same public outcome.
+A failure starts as a domain refusal on the Worker, becomes a public problem document, and arrives in the client as a `RequestError`. `problem-details.md` covers the Worker's half of that path. The rest of this skill is the client's half, which turns the `RequestError` into the sentence a user reads.
 
 ## When you need this
 
@@ -20,7 +19,7 @@ Use this skill whenever a failure can reach the screen: a request fails, a route
 
 `@keel/core/errors` has one gate, `userFacingDetail(raw, fallback)`. It returns the server's text when it reads as a sentence, and the fallback when it looks like an internal label: all capitals (`REQUEST_FAILED`), a socket label (`LIVE_SOCKET_CLOSED:4004`), a known token (`unauthenticated`), or empty. Its implementation and tests are `keel:packages/core/src/errors.ts` and `errors.test.ts`.
 
-Request failures arrive as a `RequestError`, a plain object `{ status, code, detail, requestId }` (`../keel-endpoints/SKILL.md`). `detail` holds the server's own sentence from a problem document, and is empty for network failures, bad responses and anything else without one, so those always get the fallback.
+Request failures arrive as a `RequestError`, a plain object `{ status, code, detail, requestId }` (`../keel-endpoints/SKILL.md`). `detail` holds the server's own sentence from an `application/problem+json` document, and is empty for network failures, bad responses, error bodies of any other media type and anything else without one, so those always get the fallback. `isOutcomeUncertain(error)` says whether a failed mutation may still have happened (no reply, any 5xx or a timeout, an unreadable success). Such a failure is not a refusal: keep the user's draft and offer a retry (`../keel-endpoints/mutations.md`).
 
 Everything that puts error text into state goes through it:
 
@@ -47,7 +46,7 @@ When the server returns a request id, it may be shown beside the message as a re
 
 ## Not found is not an error
 
-A 404, or a live close with 4004, means the resource is gone. Route resolution reports it as `not-found` with resource-specific copy ("This note could not be found."), never as a load error.
+A 404, or a live close with 4004, means the resource is gone or not yours to see. Route resolution reports it as `not-found`, never as a load error. A failure with no reply is the opposite: it says nothing about the resource, so it is a load failure the user can retry, and never "not found" (K-09).
 
 ## Testing
 

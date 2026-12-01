@@ -7,12 +7,12 @@ All helpers come from `@keel/core/resolve`. Define requirements in the owning mo
 ```ts
 // src/requirements.ts
 import { createResolver, defineRequirements, type Resolver } from "@keel/core/resolve";
-import { noteExists, notesLoaded } from "./modules/notes/public.ts";
+import { noteLoaded, notesLoaded } from "./modules/notes/public.ts";
 import { signedIn } from "./modules/session/public.ts";
 
 export const requirements = defineRequirements<AppRoutes, AppRootState>({
-  notes: [signedIn, notesLoaded],
-  "notes.detail": [noteExists], // runs after signedIn and notesLoaded, inherited from "notes"
+  notes: [signedIn, notesLoaded], // notesLoaded is a prefetch: it never holds a route back
+  "notes.detail": [noteLoaded], // runs after signedIn and notesLoaded, inherited from "notes"
   newNote: [signedIn],
 });
 
@@ -25,7 +25,7 @@ Routes with no entry, and no parent with one, are ready as soon as they commit.
 ## `query`: the route needs this data loaded
 
 ```ts
-export const notesLoaded = query(notesApi.endpoints.liveNotes, {
+export const notesLoaded = query(notesApi.endpoints.listNotes, {
   message: "The notes could not be loaded.",
 });
 ```
@@ -34,17 +34,17 @@ It starts the query when the route commits and reports `pending` while it loads,
 
 The helpers infer the endpoint's argument and data types, so no type arguments are needed.
 
-## `exists`: the thing in the URL must be in its list
+## `exists`: the thing in the URL must be in a complete list
 
 ```ts
-export const noteExists = exists(notesApi.endpoints.liveNotes, {
-  id: (route) => route.params.noteId ?? "",
+export const tagExists = exists(tagsApi.endpoints.listTags, {
+  id: (route) => route.params.tagId ?? "",
   has: (list, id) => list.byId[id] !== undefined,
-  message: "This note could not be found.",
+  message: "This tag could not be found.",
 });
 ```
 
-It reports `failed` with reason `not-found` and `message` when the list has loaded and the item isn't in it. If the list itself fails to load, it reports that failure with `loadMessage` (or `message` when there's no `loadMessage`). It shares the list's subscription with `query` on the same endpoint, so the list loads once.
+Use it only when the list is complete and authoritative: everything the user can see is in it, with no paging and no filter. It reports `failed` with reason `not-found` and `message` when the list has loaded and the item isn't in it. If the list itself fails to load, it reports that failure with `loadMessage` (or `message` when there's no `loadMessage`). It shares the list's subscription with `query` on the same endpoint, so the list loads once. The notes example doesn't use it, because its list is paged.
 
 ## `prefetch`: start loading, but don't wait
 
@@ -58,10 +58,21 @@ It starts the query and holds it for the route's lifetime, but always reports `r
 
 ## `exists` or a detail `query`?
 
-Judge existence from a list when the route already has a complete authoritative one (K-09). If the route waited on the detail request instead, a slow or failing detail request would hold up or break the route, and a network failure would look like "not found". So:
+K-09: a complete authoritative list can settle existence, and nothing else can. A paged, filtered or otherwise partial list says nothing about what is outside the part loaded, so a note on page three would look missing. And the detail request can't be skipped just because it might fail: a network failure must never read as "not found". So:
 
-- **There is a complete authoritative list:** use `exists` against it, and `prefetch` the detail if the page needs more than the list has.
-- **There is no complete authoritative list:** use `query` on the detail endpoint. Its 404 becomes `not-found` automatically.
+- **There is a complete list:** use `exists` against it, and `prefetch` the detail if the page needs more than the list has.
+- **The list is partial, or there is none:** use `query` on the detail endpoint, which asks the server whether this person can read it. Its 404 becomes `not-found` (the server doesn't say whether the thing is missing or belongs to someone else, and the app must not guess). Any other failure, including no reply at all, becomes a load failure with reason `error` or `unavailable`, and the failed panel offers "Try again" (`rendering.md`).
+
+The notes example does the second, in `keel:apps/notes/apps/web/src/modules/notes/requirements.ts`. Its list is a `prefetch`, because a child route inherits its parent's requirements and a note's page must not wait on, or fail with, the list. The list page draws its own loading and failure from `selectNotesStatus` (with a "Try again" that loads the first page again), and the note's page needs only its own lookup:
+
+```ts
+export const notesLoaded = prefetch(notesApi.endpoints.listNotes);
+
+export const noteLoaded = query(notesApi.endpoints.getNote, {
+  arg: (route) => ({ noteId: route.params.noteId ?? "" }),
+  message: "The note could not be loaded.",
+});
+```
 
 ## A custom requirement
 

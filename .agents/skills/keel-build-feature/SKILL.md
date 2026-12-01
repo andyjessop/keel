@@ -7,11 +7,21 @@ description: "Read this when the user wants to add or change something people ca
 
 Read `../keel/SKILL.md` for the application’s pinned conventions.
 
-1. Reuse the agreed behaviour and run `../keel-plan-slice/SKILL.md`. Carry its success and refusal examples all the way to verification. Keep the same business noun across client, contracts and Worker.
+Use this whenever the user will be able to do or see something new, or something they can already do will work differently. It applies to new features and to extending existing ones. The order is fixed: the server's operation and contract first where the feature needs them, the client's store side proved by store tests next, and React last (K-14). Don't write components before the store tests pass.
+
+1. Reuse the agreed behaviour and run `../keel-plan-slice/SKILL.md`. Carry its success and refusal examples all the way to verification. Keep the same business noun across client, contracts and Worker. For substantial work, agree the plan with the user before building.
 2. Model the data and define or reuse `../keel-contracts/SKILL.md` before writing either end. Establish what an observer may see, the public shape of the result, who can commit it and which accepted and refused inputs will exercise the contract.
-3. Put the business decision in its domain operation with `../keel-modules/SKILL.md`, the storage guarantee in `../keel-storage/SKILL.md`, and establish actors with `../keel-auth/SKILL.md`. Bring in `../keel-backend-state/SKILL.md` or `../keel-events/SKILL.md` only if the planned lifecycle or publication needs it.
-4. Connect the actual entry using `../keel-endpoints/SKILL.md`, `../keel-live/SKILL.md` or `../keel-mcp/SKILL.md`. A second entry calls the same authorised operation. For a purely client feature reuse existing server behaviour.
-5. Build client behaviour store-first. Use `../keel-state/SKILL.md`, `../keel-routing/SKILL.md`, `../keel-requirements/SKILL.md`, `../keel-errors/SKILL.md` and `../keel-forms/SKILL.md` where touched. Exercise new success and failure branches through `../keel-store-tests/SKILL.md` before React. Add the screens using `../keel-components/SKILL.md`, `../keel-styling/SKILL.md` and `../keel-tables/SKILL.md` as needed.
-6. Use `../keel-verify/SKILL.md` to investigate the real journey. Correct material discrepancies. Reopen product alignment only if the promise changes. Finish with the client's observation, what persisted or was refused and any verification gap. When the evidence reveals a recurring convention use `../keel-propose-convention/SKILL.md`.
+3. Put the business decision in its domain operation with `../keel-modules/SKILL.md`, the storage guarantee in `../keel-storage/SKILL.md`, and establish actors with `../keel-auth/SKILL.md`. Two skills are not installed yet: `keel-backend-state` (a lifecycle that must survive a Worker restart) and `keel-events` (publishing facts through an outbox). Until they arrive, plan such a need with the user rather than improvising a pattern.
+4. Connect the actual entry using `../keel-endpoints/SKILL.md` or, for live data, `../keel-live/SKILL.md`. An MCP entry belongs to the later `keel-mcp` skill. A second entry calls the same authorised operation. For a purely client feature reuse existing server behaviour.
+5. Build client behaviour store-first. Use `../keel-state/SKILL.md`, `../keel-routing/SKILL.md`, `../keel-requirements/SKILL.md`, `../keel-errors/SKILL.md` and `../keel-forms/SKILL.md` where touched. Prove it with `../keel-store-tests/SKILL.md`: write every store test the plan named, including each failure, and see each one fail for the right reason before it passes. Run the whole store suite, so you know nothing else changed. Then add the screens using `../keel-components/SKILL.md`, `../keel-styling/SKILL.md` and `../keel-tables/SKILL.md` as needed.
+6. Use `../keel-verify/SKILL.md` to investigate the real journey, including at least one failure. Correct material discrepancies. Reopen product alignment only if the promise changes. Finish with the client's observation, what persisted or was refused and any verification gap. If the evidence reveals a recurring convention, say so to the user. Turning it into an amendment to these skills is the job of the later `keel-propose-convention` skill; until then, the change goes through `../keel-framework-change/SKILL.md` in the Keel repository.
 
 For a visible slice, use `../keel-ds-use/SKILL.md` to wire an existing control to the module. Exercise both the control and the authoritative response, including a refusal the user can recover from.
+
+## If the plan changes while building
+
+If the build shows the plan was wrong (the server's shape differs, or the owner should be another module), stop, update the plan, and tell the user what changed and why before continuing.
+
+## Done
+
+Done when every journey and failure in the plan has a passing check that was seen to fail, the journey works in the running app, and the evidence has been reported at the level reached.

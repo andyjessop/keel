@@ -5,8 +5,7 @@ description: "Read this when you need to decide where code belongs in a Keel app
 
 # Modules
 
-
-Read `layout-and-domain.md` for each runtime and `worker-wiring.md` for binding lifetimes. Implement the operation before adding a second handler. A route, socket or MCP handler establishes identity and validates wire data; the operation owns permission, idempotency, invariants, commit and durable effects. The sections below describe the client part of the same feature.
+Read `layout-and-domain.md` for each runtime and `worker-wiring.md` for binding lifetimes. Implement the operation before adding a second handler. A route, socket or MCP handler establishes identity and validates wire data; the operation owns permission, idempotency, invariants, commit and durable effects. The sections below describe the client part of the same feature. The real Worker modules are `keel:apps/notes/apps/worker/src/modules/notes/` and `keel:apps/notes/apps/worker/src/modules/session/`.
 
 ## When you need this
 
@@ -22,7 +21,9 @@ A module is one business area, such as "skills", "billing" or "session". Use thi
 
 | Task | Read |
 | --- | --- |
-| Create a module, or grow one into folders | `layout.md` |
+| Place code across the web client, the contracts package and the Worker | `layout-and-domain.md` |
+| Give a Worker operation its database, clock and ids | `worker-wiring.md` |
+| Create a client module, or grow one into folders | `layout.md` |
 | Fix a `module-layout` lint failure | `layout.md` |
 | Expose something to other modules, or use something from another module | `boundaries.md` |
 | Move code between modules, or fix a `module-boundaries` lint failure | `boundaries.md` |

@@ -51,7 +51,7 @@ export const pages = {
 // src/requirements.ts
 export const requirements = defineRequirements<AppRoutes, AppRootState>({
   notes: [signedIn, notesLoaded],
-  "notes.detail": [noteExists],
+  "notes.detail": [noteLoaded],
 });
 ```
 

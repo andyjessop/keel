@@ -4,10 +4,11 @@ import { OpenAPIHono, createRoute } from "@hono/zod-openapi";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { getNoteRoute, renameNoteRoute, sessionScheme, getTool, renameTool, renameToolResult } from "./src/notes/public.ts";
+import { getNoteRoute, renameNoteRoute, sessionScheme, csrfScheme, SESSION_COOKIE, getTool, renameTool, renameToolResult } from "./src/notes/public.ts";
 
 const app = new OpenAPIHono();
 app.openAPIRegistry.registerComponent("securitySchemes", "session", sessionScheme);
+app.openAPIRegistry.registerComponent("securitySchemes", "csrf", csrfScheme);
 for (const route of [getNoteRoute, renameNoteRoute]) {
   app.openAPIRegistry.registerPath(createRoute(route));
 }
@@ -21,8 +22,11 @@ const read = document.paths[getNoteRoute.path].get;
 const rename = document.paths[renameNoteRoute.path].post;
 assert.equal(read.operationId, getTool.name);
 assert.equal(rename.operationId, renameTool.name);
-assert.deepEqual(rename.security, [{ session: [] }]);
+assert.deepEqual(read.security, [{ session: [] }]);
+assert.deepEqual(rename.security, [{ session: [], csrf: [] }]);
 assert.equal(document.components.securitySchemes.session.in, "cookie");
+assert.equal(document.components.securitySchemes.session.name, SESSION_COOKIE);
+assert.equal(document.components.securitySchemes.csrf.in, "header");
 for (const [location, name] of [["path", "noteId"], ["header", "idempotency-key"], ["header", "x-csrf-token"]]) {
   assert.ok(rename.parameters.some(p => p.in === location && p.name === name && p.required));
 }
