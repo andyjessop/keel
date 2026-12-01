@@ -543,6 +543,16 @@
       "types": "./src/behaviours/separator/index.ts",
       "@workspace/source": "./src/behaviours/separator/index.ts",
       "default": "./src/behaviours/separator/index.ts"
+    },
+    "./behaviours/progress-bar": {
+      "types": "./src/behaviours/progress-bar/index.ts",
+      "@workspace/source": "./src/behaviours/progress-bar/index.ts",
+      "default": "./src/behaviours/progress-bar/index.ts"
+    },
+    "./elements/progress-bar": {
+      "types": "./src/elements/progress-bar.ts",
+      "@workspace/source": "./src/elements/progress-bar.ts",
+      "default": "./src/elements/progress-bar.ts"
     }
   },
   "files": [

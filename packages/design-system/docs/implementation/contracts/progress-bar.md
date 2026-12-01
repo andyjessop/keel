@@ -137,3 +137,8 @@ Evidence gaps:
 - **Formatting errors are not tested.** An invalid `formatOptions` (for example an unknown style) throws from `Intl` during the transition, and the element restores the last accepted snapshot. The meter has the same gap.
 - **Direction is not read.** The indicator reads no `dir`, so right-to-left fills are the host's job through the percentage property.
 - **Registration and suite gates are not run here.** The orchestrator runs `check:registration` and `check:suite` after it adds the package exports.
+
+## Orchestrator review (revision 1)
+
+- Decision 1 accepted: one carrier, a `div` with `role="progressbar"`, as the source renders (RAC ProgressBar); native `progress` cannot hold a non-zero minimum.
+- Accepted: no default accessible name or localised strings (the source has none at aadf9e27; useLabel only warns), meter's degenerate-range rules (brief line 52), and the brief-governed percentage property and children. The duplicated normalisation stays per family for now; a third value-display family would justify a shared helper.

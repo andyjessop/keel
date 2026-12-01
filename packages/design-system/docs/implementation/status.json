@@ -749,7 +749,7 @@
       "evidence": []
     },
     "progress-bar": {
-      "state": "running",
+      "state": "integrated",
       "taskId": null,
       "attemptId": "progress-bar-1",
       "contractSha256": null,
@@ -757,7 +757,7 @@
       "owner": "haiku-high worker",
       "dependencies": [],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "98dcd01",
       "integrationCommit": null,
       "evidence": []
     },
