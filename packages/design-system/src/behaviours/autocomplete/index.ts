@@ -8,9 +8,11 @@
  * rendered, so the collection's own navigation and successor rules apply.
  *
  * One flat machine owns the query:
- *   Q  idle | destroyed. Each input change, including composition input, becomes a
- *      cancelable request; an accepted request becomes the accepted query and
- *      reconciles the collection. Escape proposes an empty query.
+ *   Q  idle | composing | destroyed. A typed edit becomes a cancelable request; an
+ *      accepted request becomes the accepted query and reconciles the collection
+ *      once. Composition is held until its end (AUTOCOMPLETE-003, which the brief
+ *      governs over the source; RA 295-323 filters on every change). Escape proposes
+ *      an empty query.
  *
  * This module is importable without a DOM: nothing here touches `window`,
  * `document` or `HTMLElement` at the top level, and it registers nothing.
@@ -95,7 +97,7 @@ interface Proposal {
     readonly originalEvent?: Event;
 }
 
-type QState = 'idle' | 'destroyed';
+type QState = 'idle' | 'composing' | 'destroyed';
 
 interface QContext {
     /** The accepted query. The input shows it. */
@@ -105,7 +107,8 @@ interface QContext {
 }
 
 type QEvent =
-    | { type: 'INPUT'; value: string; inputType: string; event: Event }
+    | { type: 'INPUT'; value: string; inputType: string; composing: boolean; event: Event }
+    | { type: 'COMPOSITION_START' }
     | { type: 'COMPOSITION_END'; value: string; event: Event }
     | { type: 'CLEAR'; event: Event }
     | { type: 'REQUESTED'; id: number; cancelled: boolean }
@@ -121,15 +124,18 @@ type QEffect =
 type QStep = Step<QState, QContext, QEffect>;
 type QSnapshot = Snapshot<QState, QContext>;
 
-/**
- * Propose a new query. Composition input is proposed like any other input: the source filters on every change
- * during composition (RA useAutocomplete.ts 295-323). An unchanged value is ignored.
- */
+/** Propose a new query. An unchanged value is ignored. The proposal is answered later through REQUESTED. */
 function propose(s: QSnapshot, value: string, reason: AutocompleteInputReason, inputType: string, release: boolean, originalEvent?: Event): QStep {
     if (value === s.context.accepted) return ignore(s, 'query unchanged');
     const serial = s.context.serial + 1;
     const proposal: Proposal = { id: serial, value, reason, inputType, release, ...(originalEvent ? { originalEvent } : {}) };
     return accept('idle', { ...s.context, serial, pending: proposal }, { type: 'request', proposal });
+}
+
+/** The end of a composition is one proposal, whatever order the engine reports its events in. */
+function endComposition(s: QSnapshot, value: string, originalEvent: Event): QStep {
+    const step = propose(s, value, 'input', 'insertCompositionText', false, originalEvent);
+    return step.disposition.kind === 'accepted' ? step : accept('idle', s.context);
 }
 
 /** The host's answer to a proposal. A stale answer (for a superseded proposal) is ignored. */
@@ -155,15 +161,27 @@ function setQuery(s: QSnapshot, value: string): QStep {
 
 const query = defineMachine<QState, QContext, QEvent, QEffect>({
     id: 'autocomplete-query',
-    states: ['idle', 'destroyed'],
+    states: ['idle', 'composing', 'destroyed'],
     on: {
         idle: {
-            INPUT: (s, e) => propose(s, e.value, 'input', e.inputType, false, e.event),
-            COMPOSITION_END: (s, e) => propose(s, e.value, 'input', 'insertCompositionText', false, e.event),
+            INPUT: (s, e) => (e.composing ? accept('composing', s.context) : propose(s, e.value, 'input', e.inputType, false, e.event)),
+            COMPOSITION_START: (s) => accept('composing', s.context),
+            COMPOSITION_END: (s) => ignore(s, 'no composition in progress'),
             CLEAR: (s, e) => propose(s, '', 'escape', '', true, e.event),
             REQUESTED: (s, e) => answer(s, e.id, e.cancelled),
             SET: (s, e) => setQuery(s, e.value),
             REFRESH: (s) => accept('idle', s.context, { type: 'reconcile', query: s.context.accepted, inputType: '', release: false }),
+            DESTROY: (s) => accept('destroyed', s.context),
+        },
+        composing: {
+            // Typing during composition changes nothing: the text is not a query yet.
+            INPUT: (s, e) => (e.composing ? ignore(s, 'composition in progress') : endComposition(s, e.value, e.event)),
+            COMPOSITION_START: (s) => ignore(s, 'composition in progress'),
+            COMPOSITION_END: (s, e) => endComposition(s, e.value, e.event),
+            CLEAR: (s) => ignore(s, 'composition in progress'),
+            REQUESTED: (s, e) => answer(s, e.id, e.cancelled),
+            SET: (s) => ignore(s, 'composition in progress'),
+            REFRESH: (s) => ignore(s, 'composition in progress'),
             DESTROY: (s) => accept('destroyed', s.context),
         },
         destroyed: {},
@@ -335,7 +353,10 @@ export function attachAutocomplete(root: HTMLElement, initial: AutocompleteOptio
 
     life.listen(input, 'input', (event) => {
         const e = event as InputEvent;
-        owner.send({ type: 'INPUT', value: input.value, inputType: e.inputType ?? '', event });
+        owner.send({ type: 'INPUT', value: input.value, inputType: e.inputType ?? '', composing: e.isComposing === true, event });
+    });
+    life.listen(input, 'compositionstart', () => {
+        owner.send({ type: 'COMPOSITION_START' });
     });
     life.listen(input, 'compositionend', (event) => {
         owner.send({ type: 'COMPOSITION_END', value: input.value, event });

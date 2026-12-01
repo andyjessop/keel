@@ -94,20 +94,19 @@
       "AUTOCOMPLETE-014": 1,
       "AUTOCOMPLETE-101": 3
     },
-    "note": "AUTOCOMPLETE-101 is a contract addition (convention section 9). The menu half of AUTOCOMPLETE-008 is not covered."
+    "note": "AUTOCOMPLETE-101 is a contract addition (convention section 9). The menu half of AUTOCOMPLETE-008 is dropped and recorded as an orchestrator follow-up (Keel's menu family has no inline, non-overlay mode)."
   },
   "decisionsForOrchestrator": [
-    "Menu-bound actions are blocked, not implemented. attachMenu is an overlay (trigger and attachPopover popup) with no highlight or activation methods on MenuHandle. Choose: (a) drop the menu half of 008; or (b) commission an inline menu mode.",
-    "Brief AUTOCOMPLETE-003 says composition does not prematurely filter. The coordinator directed source parity (RA 295-323), so the brief line is not met. Decide whether to amend the brief.",
-    "Left and Right: the source clears aria-activedescendant (RA 435-441) but keeps the collection's focused key. Keel keeps both, because the listbox cannot keep the key without the attribute. Exact parity needs a listbox option; not proposed here.",
-    "Generation counter removed from the public API (lesson 3). AUTOCOMPLETE-009 now uses a host-held request tag in the test page.",
-    "Keep the explicit actions pin (contract decision 20): the element selects on Enter, but the autocomplete's virtual-activation path took the action path without it."
+    "Menu half of AUTOCOMPLETE-008 dropped, per ruling (a). Follow-up: Keel's menu family has no inline, non-overlay mode an autocomplete could bind to.",
+    "Composition held until compositionend, per the brief governing AUTOCOMPLETE-003 over RA 295-323. Recorded as a source difference (decision 13).",
+    "Left and Right keep the highlight; exact-parity gap (RA 435-441 clears aria-activedescendant but keeps the collection key) recorded, decision 9.",
+    "Actions pin kept, with the reason recorded (decision 20). Generation counter removed, accepted."
   ],
   "simulationsAndEvidenceGaps": [
     "Composition is simulated with dispatched CompositionEvent and InputEvent (sim-ime). No real input method was driven.",
     "The host search service is played by the test page (host), for AUTOCOMPLETE-009.",
-    "Not implemented: touch pointer behaviour, the 500 ms typed-forward delay, announcements (the source does not announce), screen reader evidence.",
-    "Menu not composed (blocked, see decisionsForOrchestrator)."
+    "Not implemented: touch pointer behaviour, the 500 ms typed-forward delay, announcements (the source makes none), screen reader evidence.",
+    "Menu-bound actions dropped (orchestrator follow-up)."
   ],
   "filesChanged": [
     "packages/design-system/src/behaviours/autocomplete/index.ts",
@@ -119,10 +118,11 @@
     "packages/design-system/docs/implementation/reports/autocomplete.json"
   ],
   "sharedFilesChanged": [],
-  "status": "implemented and locally integration-tested in three engines (48 cases each); not verified as a family; menu half blocked",
-  "contractRevision": 2,
+  "status": "implemented and locally integration-tested in three engines (48 cases each); not verified as a family; menu half dropped as an orchestrator follow-up",
+  "contractRevision": 3,
   "commits": [
     "f2d997c (revision 1)",
-    "pending (review revision: source parity, Escape, host-held request tags)"
+    "08a209a (revision 2)",
+    "pending (revision 3: composition hold restored, rulings recorded)"
   ]
 }

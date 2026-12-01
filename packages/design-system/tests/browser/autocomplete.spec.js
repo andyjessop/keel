@@ -252,7 +252,7 @@ test("AUTOCOMPLETE-002 (c) switching the control mode is refused and leaves the 
 // ---------------------------------------------------------------------------
 // AUTOCOMPLETE-003: composition is held until it ends, then reconciled once (sim-ime).
 // ---------------------------------------------------------------------------
-test("AUTOCOMPLETE-003 (a) (sim-ime) composition input is proposed and filtered as it changes, and highlights the first item", async () => {
+test("AUTOCOMPLETE-003 (a) (sim-ime) composition does not filter or request until it ends, then reconciles once", async () => {
   await mountAutocomplete(cfg());
   await input().focus();
   await page().evaluate(() => {
@@ -260,23 +260,27 @@ test("AUTOCOMPLETE-003 (a) (sim-ime) composition input is proposed and filtered 
     field.dispatchEvent(new CompositionEvent("compositionstart", { data: "" }));
     field.value = "a";
     field.dispatchEvent(new InputEvent("input", { data: "a", inputType: "insertCompositionText", isComposing: true }));
-  });
-  let state = await read();
-  expect(state.query).toBe("a");
-  expect(state.visible).toEqual(["apple", "apricot", "banana"]);
-  expect(state.activeKey).toBe("apple");
-  await page().evaluate(() => {
-    const field = document.querySelector("#fixture [data-ui-part='input']");
     field.value = "an";
     field.dispatchEvent(new InputEvent("input", { data: "n", inputType: "insertCompositionText", isComposing: true }));
   });
+  let state = await read();
+  expect(state.query).toBe("");
+  expect(state.visible).toEqual(["apple", "apricot", "banana", "cherry"]);
+  expect(state.activeKey).toBeNull();
+  expect((await calls()).length).toBe(4);
+  expect((await requests()).length).toBe(0);
+
+  await page().evaluate(() => {
+    document.querySelector("#fixture [data-ui-part='input']").dispatchEvent(new CompositionEvent("compositionend", { data: "an" }));
+  });
   state = await read();
   expect(state.query).toBe("an");
+  expect(state.inputText).toBe("an");
   expect(state.visible).toEqual(["banana"]);
   expect(state.activeKey).toBe("banana");
-  expect((await requests()).map((r) => [r.value, r.reason])).toEqual([["a", "input"], ["an", "input"]]);
-  // Four calls at attach, then four for each of the two proposals.
-  expect((await calls()).length).toBe(12);
+  expect((await requests()).map((r) => [r.value, r.reason])).toEqual([["an", "input"]]);
+  // Four calls at attach, and four for the single reconciliation.
+  expect((await calls()).length).toBe(8);
 });
 
 test("AUTOCOMPLETE-003 (b) (sim-ime) compositionend that repeats the accepted text makes no second request", async () => {

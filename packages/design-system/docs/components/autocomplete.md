@@ -51,7 +51,7 @@ With `disableVirtualFocus`, the input never sets `aria-activedescendant`. Tab mo
 
 ## Composition
 
-Input method composition is handled as it changes: each `input` event during composition is a query proposal, so the list filters as the user types. When composition ends, its final text is proposed once, and nothing happens if the text is already the query. Keys during composition are left to the input method.
+While an input method is composing, the query does not change: the list is not filtered and no request is made until composition ends. The end of composition is one request and one filter pass. A trailing `input` event that repeats the same text does nothing. Keys during composition are left to the input method. (The browser-side behaviour differs from React Aria, which filters on every change; the brief asks for the hold.)
 
 ## Events and state
 
