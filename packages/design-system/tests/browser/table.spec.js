@@ -5,10 +5,9 @@
 //   real          trusted Playwright input (keyboard, mouse).
 //   sim           SIMULATION: a synthetic DOM event dispatched from page code.
 //
-// Not covered by this file (see the contract's gap list): hierarchy (TABLE-008),
-// load more (TABLE-009), drag and drop (TABLE-010) and virtualisation (TABLE-011).
-// TABLE-002 covers row headers and removed columns only; spans and grouped
-// columns are a gap. TABLE-016 (full rerun) is a harness-level gap.
+// Not covered by this file (see the contract's gap list): drag and drop (TABLE-010)
+// and virtualisation (TABLE-011), which are passes 2 and 3. Hierarchy (TABLE-008) and
+// load more (TABLE-009) are covered in pass 1. TABLE-016 (full rerun) is a harness-level gap.
 import { expect, test } from '@playwright/test';
 import { componentFile } from './support/component-file.js';
 import { expectReleased } from './support/diagnostics.js';
@@ -35,6 +34,7 @@ function header(columns) {
         c.sortable ? 'data-ui-sortable' : '',
         c.min !== undefined ? `data-min-width="${c.min}"` : '',
         c.max !== undefined ? `data-max-width="${c.max}"` : '',
+        c.width !== undefined ? `data-width="${c.width}"` : '',
       ].filter(Boolean).join(' ');
       const resizer = c.resizable ? '<span data-ui-part="column-resizer">&nbsp;&nbsp;&nbsp;</span>' : '';
       return `<th ${attrs}>${c.label}${resizer}</th>`;
@@ -612,6 +612,219 @@ test('TABLE-007 a keyboard step commits the accepted width once, on the resizer,
   await press('ArrowRight');
   const commits = (await log('ui-value-commit')).map((e) => ({ key: e.detail.key, value: e.detail.value, reason: e.detail.reason }));
   expect(commits).toEqual([{ key: 'name', value: 110, reason: 'keyboard' }]);
+});
+
+// ---------------------------------------------------------------------------
+// Pass 1: spans, grouped headers, row actions and links, the disabled default, widths, hierarchy and load more.
+// ---------------------------------------------------------------------------
+const activeText = () => ev(() => document.activeElement?.textContent?.trim() ?? null);
+const focusSelector = (selector) => ev((s) => document.querySelector(s).focus(), selector);
+const recordActions = () =>
+  ev(() => {
+    const root = document.querySelector('#fixture ui-table');
+    window.__actions = [];
+    root.addEventListener('ui-action', (event) => window.__actions.push({ key: event.detail.key, reason: event.detail.reason, href: event.detail.href }));
+  });
+const recordExpansion = () =>
+  ev(() => {
+    const root = document.querySelector('#fixture ui-table');
+    window.__expansion = [];
+    root.addEventListener('ui-expanded-request', (event) => window.__expansion.push({ key: event.detail.key, value: event.detail.value }));
+  });
+const rowHidden = (key) => ev((k) => document.querySelector(`#fixture tr[data-ui-key="${k}"]`).hidden, key);
+const rowIsAttr = (key, name) => ev(([k, n]) => document.querySelector(`#fixture tr[data-ui-key="${k}"]`)?.getAttribute(n) ?? null, [key, name]);
+
+// Row 0 groups name and size under "Details" and holds "Meta" over kind. Alpha's second cell spans size and kind.
+const SPAN_MARKUP = `<ui-table selection-mode="none"><table data-ui-part="table" aria-label="Spans"><thead>
+<tr data-ui-part="header"><th scope="col" data-ui-part="column-group" colspan="2">Details</th><th scope="col" data-ui-part="column-group">Meta</th></tr>
+<tr data-ui-part="header"><th scope="col" data-ui-part="column" data-ui-key="name">Name</th><th scope="col" data-ui-part="column" data-ui-key="size">Size</th><th scope="col" data-ui-part="column" data-ui-key="kind">Kind</th></tr>
+</thead><tbody>
+<tr data-ui-part="row" data-ui-key="alpha"><th scope="row" data-ui-part="cell">Alpha</th><td colspan="2" data-ui-part="cell">spanning</td></tr>
+<tr data-ui-part="row" data-ui-key="beta"><th scope="row" data-ui-part="cell">Beta</th><td data-ui-part="cell">2 KB</td><td data-ui-part="cell">Image</td></tr>
+</tbody></table></ui-table>`;
+
+test('TABLE-002 ArrowDown from a column lands on the spanning cell that covers it, and ArrowLeft returns to the first cell', async () => {
+  await mount(SPAN_MARKUP);
+  await focusSelector('#fixture th[data-ui-key="kind"]');
+  await press('ArrowDown');
+  expect(await activeText()).toBe('spanning');
+  await press('ArrowLeft');
+  expect(await activeText()).toBe('Alpha');
+});
+
+test('TABLE-002 a grouped header moves to its group above and back down to the first column it covers', async () => {
+  await mount(SPAN_MARKUP);
+  await focusSelector('#fixture th[data-ui-key="size"]');
+  await press('ArrowUp');
+  expect(await activeText()).toBe('Details');
+  await press('ArrowUp');
+  expect(await activeText()).toBe('Details');
+  await press('ArrowDown');
+  expect(await activeText()).toBe('Name');
+});
+
+const ACTION_MARKUP = `<ui-table><table data-ui-part="table" aria-label="Actions"><thead><tr data-ui-part="header">${header(COLUMNS)}</tr></thead><tbody>
+<tr data-ui-part="row" data-ui-key="alpha" data-ui-action><th scope="row" data-ui-part="cell">Alpha</th><td data-ui-part="cell">1 KB</td><td data-ui-part="cell"><a data-ui-part="link" href="#alpha-doc">Open</a></td></tr>
+<tr data-ui-part="row" data-ui-key="beta"><th scope="row" data-ui-part="cell">Beta</th><td data-ui-part="cell">2 KB</td><td data-ui-part="cell">Image</td></tr>
+</tbody></table></ui-table>`;
+
+test('TABLE-003 Enter on a row that declares an action dispatches it with the row key and its link href', async () => {
+  await mount(ACTION_MARKUP);
+  await recordActions();
+  await focusCell('alpha', 0);
+  await press('Enter');
+  expect(await ev(() => window.__actions)).toEqual([{ key: 'alpha', reason: 'keyboard', href: '#alpha-doc' }]);
+});
+
+test('TABLE-003 a press on an embedded link keeps its own press and dispatches no row action', async () => {
+  await mount(ACTION_MARKUP);
+  await recordActions();
+  await click(page().locator('#fixture tr[data-ui-key="alpha"] a'));
+  expect(await ev(() => window.__actions)).toEqual([]);
+});
+
+test('TABLE-003 a pointer press on the row (not its link) dispatches the action with pointer reason', async () => {
+  await mount(ACTION_MARKUP);
+  await recordActions();
+  await click(rowCell('alpha', 1));
+  expect(await ev(() => window.__actions)).toEqual([{ key: 'alpha', reason: 'pointer', href: '#alpha-doc' }]);
+});
+
+test('TABLE-003 an absent disabledBehavior is selection: a disabled row stays focusable and refuses selection', async () => {
+  await mount(tableMarkup({ attrs: 'selection-mode="single"' }), { disabledKeys: ['beta'] });
+  await focusCell('alpha', 0);
+  await press('ArrowDown');
+  expect(await focusedCell()).toBe('beta:0');
+  await press(' ');
+  expect(await selectedKeys()).toEqual([]);
+});
+
+// Widths: a fraction, a percentage, and the source's default minimum of 75 pixels.
+test('TABLE-006 a percentage column takes its share of the table and two fractions split the rest two to one', async () => {
+  await mount(
+    tableMarkup({
+      columns: [
+        { key: 'name', label: 'Name', width: '2fr' },
+        { key: 'size', label: 'Size', width: '1fr' },
+        { key: 'kind', label: 'Kind', width: '30%' },
+      ],
+    }),
+  );
+  // The owned widths share the container, not the table box (cell padding widens the rendered table). The
+  // shares are checked on the widths the controller wrote, which add up to the container width.
+  const widths = await ev(() => {
+    const px = (k) => parseFloat(document.querySelector(`#fixture th[data-ui-key="${k}"]`).style.width);
+    return { name: px('name'), size: px('size'), kind: px('kind') };
+  });
+  const sum = widths.name + widths.size + widths.kind;
+  expect(sum).toBeGreaterThan(300);
+  expect(Math.abs(widths.kind / sum - 0.3)).toBeLessThan(0.01);
+  expect(Math.abs(widths.name / widths.size - 2)).toBeLessThan(0.05);
+});
+
+test('TABLE-006 with no declared minimum a keyboard shrink stops at the source default of 75 pixels', async () => {
+  await mount(
+    tableMarkup({
+      columns: [
+        { key: 'name', label: 'Name', resizable: true },
+        { key: 'size', label: 'Size' },
+        { key: 'kind', label: 'Kind' },
+      ],
+    }),
+    { defaultColumnWidths: [['name', 100]] },
+  );
+  await ev(() => document.querySelector('#fixture th[data-ui-key="name"] [data-ui-part="column-resizer"]').focus());
+  for (let i = 0; i < 4; i++) await press('ArrowLeft');
+  expect(await widthPx('name')).toBe(75);
+});
+
+// Hierarchy: a branch row with one child, and a leaf. The name column is the tree column.
+const TREE_MARKUP = `<ui-table selection-mode="multiple"><table data-ui-part="table" aria-label="Tree"><thead><tr data-ui-part="header"><th scope="col" data-ui-part="column" data-ui-key="name" data-ui-tree-column>Name</th><th scope="col" data-ui-part="column" data-ui-key="size">Size</th></tr></thead><tbody>
+<tr data-ui-part="row" data-ui-key="folder" data-ui-has-children><th scope="row" data-ui-part="cell">Folder</th><td data-ui-part="cell">-</td></tr>
+<tr data-ui-part="row" data-ui-key="a1" data-ui-parent="folder"><th scope="row" data-ui-part="cell">Child</th><td data-ui-part="cell">1 KB</td></tr>
+<tr data-ui-part="row" data-ui-key="leaf"><th scope="row" data-ui-part="cell">Leaf</th><td data-ui-part="cell">2 KB</td></tr>
+</tbody></table></ui-table>`;
+
+test('TABLE-008 a collapsed branch hides its child, ArrowRight expands it, and the child reports level 2 and its position', async () => {
+  await mount(TREE_MARKUP);
+  await recordExpansion();
+  expect(await rowHidden('a1')).toBe(true);
+  expect(await rowIsAttr('folder', 'aria-expanded')).toBe('false');
+  expect(await rowIsAttr('folder', 'aria-level')).toBe('1');
+  await focusSelector('#fixture tr[data-ui-key="folder"] > th');
+  await press('ArrowRight');
+  expect(await ev(() => window.__expansion)).toEqual([{ key: 'folder', value: true }]);
+  expect(await rowHidden('a1')).toBe(false);
+  expect(await rowIsAttr('folder', 'aria-expanded')).toBe('true');
+  expect(await rowIsAttr('a1', 'aria-level')).toBe('2');
+  expect(await rowIsAttr('a1', 'aria-posinset')).toBe('1');
+  expect(await rowIsAttr('a1', 'aria-setsize')).toBe('1');
+});
+
+test('TABLE-008 ArrowLeft on a child moves focus to its parent, and ArrowLeft on the expanded parent collapses it', async () => {
+  await mount(TREE_MARKUP, { defaultExpandedKeys: ['folder'] });
+  await focusCell('a1', 0);
+  await press('ArrowLeft');
+  expect(await focusedCell()).toBe('folder:0');
+  await press('ArrowLeft');
+  expect(await rowHidden('a1')).toBe(true);
+  expect(await rowIsAttr('folder', 'aria-expanded')).toBe('false');
+});
+
+test('TABLE-008 a collapsed branch keeps its selected descendant selected, independent of expansion', async () => {
+  await mount(TREE_MARKUP, { defaultExpandedKeys: ['folder'] });
+  await click(rowCell('a1', 1));
+  expect(await selectedKeys()).toEqual(['a1']);
+  await focusCell('folder', 0);
+  await press('ArrowLeft');
+  expect(await rowHidden('a1')).toBe(true);
+  expect(await selectedKeys()).toEqual(['a1']);
+});
+
+test('TABLE-008 a refused expansion request leaves the branch expanded and its child visible', async () => {
+  await mount(TREE_MARKUP, { defaultExpandedKeys: ['folder'] });
+  await ev(() => {
+    const root = document.querySelector('#fixture ui-table');
+    root.addEventListener('ui-expanded-request', (event) => event.preventDefault());
+  });
+  await focusCell('folder', 0);
+  await press('ArrowLeft');
+  expect(await rowIsAttr('folder', 'aria-expanded')).toBe('true');
+  expect(await rowHidden('a1')).toBe(false);
+});
+
+// Load more: a load-more row after the body rows. Its sentinel reports when it scrolls into view.
+function loadMarkup(direction = 'end') {
+  return `<ui-table selection-mode="none"><table data-ui-part="table" aria-label="Loads"><thead><tr data-ui-part="header">${header(COLUMNS)}</tr></thead><tbody>${body(ROWS)}<tr data-ui-part="load-more" data-ui-direction="${direction}"><td colspan="3">Loading more</td></tr></tbody></table></ui-table>`;
+}
+
+test('TABLE-009 a visible sentinel requests one load, a report while loading is suppressed, and the load re-arms when it finishes', async () => {
+  // The recorder is attached in the same step as the mount. The sentinel's first report arrives on the next frame,
+  // and a listener added after it would miss the first load request.
+  await suite.mount(loadMarkup(), async (fixture) => {
+    await fixture.evaluate((host) => {
+      window.__loads = [];
+      host.querySelector('ui-table').addEventListener('ui-load-more', (event) => window.__loads.push(event.detail));
+    });
+  });
+  await page().waitForFunction(() => window.__loads.length === 1);
+  await ev(() => document.querySelector('#fixture ui-table').setAttribute('loading', ''));
+  expect(await ev(() => document.querySelector('#fixture tr[data-ui-part="load-more"]').getAttribute('aria-busy'))).toBe('true');
+  await ev(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(null)))));
+  expect(await ev(() => window.__loads.length)).toBe(1);
+  await ev(() => document.querySelector('#fixture ui-table').removeAttribute('loading'));
+  await page().waitForFunction(() => window.__loads.length === 2);
+  expect(await ev(() => window.__loads)).toEqual([
+    { reason: 'sentinel', direction: 'end' },
+    { reason: 'sentinel', direction: 'end' },
+  ]);
+});
+
+test('TABLE-009 the load-more row is not a navigation target: ArrowDown from the last body row stays put', async () => {
+  await mount(loadMarkup());
+  await focusCell('gamma', 0);
+  await press('ArrowDown');
+  expect(await focusedCell()).toBe('gamma:0');
 });
 
 // ---------------------------------------------------------------------------

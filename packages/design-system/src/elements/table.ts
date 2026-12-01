@@ -17,9 +17,25 @@ export class TableElement extends UiElement<TableOptions, TableHandle> {
         'escape-key-behavior': { key: 'escapeKeyBehavior', type: { enum: ['clearSelection', 'none'] } },
         'keyboard-navigation-behavior': { key: 'keyboardNavigationBehavior', type: { enum: ['arrow', 'tab'] } },
         'disallow-empty-selection': { key: 'disallowEmptySelection', type: 'boolean' },
+        loading: { key: 'loading', type: 'boolean' },
+        'scroll-offset': { key: 'scrollOffset', type: 'number' },
     } as const;
     /** Attributes the controller does not write, whose change must reconcile the parts. */
-    static override observedSubtreeAttributes = ['data-ui-key', 'data-ui-part', 'data-ui-sortable', 'data-ui-disabled', 'data-min-width', 'data-max-width'];
+    static override observedSubtreeAttributes = [
+        'data-ui-key',
+        'data-ui-part',
+        'data-ui-sortable',
+        'data-ui-disabled',
+        'data-ui-parent',
+        'data-ui-has-children',
+        'data-ui-level',
+        'data-ui-action',
+        'data-ui-tree-column',
+        'data-ui-direction',
+        'data-width',
+        'data-min-width',
+        'data-max-width',
+    ];
 
     protected readonly family = 'table';
 
@@ -55,6 +71,10 @@ export class TableElement extends UiElement<TableOptions, TableHandle> {
                     });
                 }
             },
+            onExpandedRequest: (request) => emit(this, 'ui-expanded-request', request),
+            onExpandedChange: (change) => emit(this, 'ui-expanded-change', change),
+            onAction: (detail) => emit(this, 'ui-action', detail),
+            onLoadMore: (detail) => emit(this, 'ui-load-more', detail),
         };
     }
     /** The resizer of the column with this key. The controller owns the element; events are dispatched on it. */
@@ -64,9 +84,12 @@ export class TableElement extends UiElement<TableOptions, TableHandle> {
         );
         return resizer ?? this;
     }
-    /** Uncontrolled selection survives disconnect and reconnect. */
+    /** Uncontrolled selection and expansion survive disconnect and reconnect. */
     protected override preserve(handle: TableHandle, options: TableOptions): Partial<TableOptions> {
-        return options.selectedKeys === undefined ? { defaultSelectedKeys: handle.selectedKeys } : {};
+        const kept: Partial<TableOptions> = {};
+        if (options.selectedKeys === undefined) kept.defaultSelectedKeys = handle.selectedKeys;
+        if (options.expandedKeys === undefined) kept.defaultExpandedKeys = [...handle.expandedKeys];
+        return kept;
     }
 
     focusKey(key: string | null, cell?: number): boolean {
@@ -80,6 +103,9 @@ export class TableElement extends UiElement<TableOptions, TableHandle> {
     }
     get sortDescriptor() {
         return this.handle?.sortDescriptor ?? null;
+    }
+    get expandedKeys(): ReadonlySet<string> {
+        return this.handle?.expandedKeys ?? new Set<string>();
     }
 }
 

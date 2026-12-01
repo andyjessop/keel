@@ -1,24 +1,31 @@
 /**
- * The Table controller (contract `table`, phase A): an interactive grid laid
- * over a native `<table>` that the host renders. The host owns row order and
- * content. The controller owns focus (one tab stop, arrow navigation), row
- * selection, sort requests, and column resizing. Each of those is requested
- * through callbacks (direct attachment) or DOM events (the element adapter)
- * and applied only when accepted.
+ * The Table controller (contract `table`). An interactive grid laid over a native `<table>`
+ * that the host renders. The host owns row order, row content and the rows' hierarchy. The
+ * controller owns the roving focus, row selection, sort requests, expansion of branch rows,
+ * column widths and column resizing, and the load-more sentinel. Each of those runs as a flat
+ * machine (see `machine.ts`, lesson 10). A machine transition decides, and its effects run here.
+ * Anything an effect needs from the DOM comes back as an event.
  *
  * Markup the controller reads (all parts are `data-ui-part` values):
- *   header row  `[data-ui-part="header"]`           a `tr` in `thead`
- *   column      `[data-ui-part="column"][data-ui-key]`  a header `th`; `data-ui-sortable` makes it sortable;
- *               `data-min-width` / `data-max-width` bound a resize in CSS pixels
- *   resizer     `[data-ui-part="column-resizer"]`   inside a column header
- *   row         `[data-ui-part="row"][data-ui-key]` a body `tr`
- *   cell        `[data-ui-part="cell"]`             a body `td` or `th`
+ *   header rows     `thead tr[data-ui-part="header"]`, one or more, outermost first
+ *   column          `th[data-ui-part="column"][data-ui-key]`: a leaf header. `data-ui-sortable` makes it sortable;
+ *                   `data-width` declares its size (`120`, `'30%'` or `'2fr'`); `data-min-width` and `data-max-width`
+ *                   bound a resize; `data-ui-tree-column` marks the tree column
+ *   column group    `th[data-ui-part="column-group"]`: a header spanning several columns (`colspan`), no key
+ *   column-resizer  `[data-ui-part="column-resizer"]` inside a column header
+ *   row             `tr[data-ui-part="row"][data-ui-key]`: a body row. Optional `data-ui-parent` (the parent row's key),
+ *                   `data-ui-has-children` (a branch, even with children not loaded), `data-ui-level` (depth, when the
+ *                   parent is not rendered) and `data-ui-action` (activating the row dispatches an action)
+ *   cell            `[data-ui-part="cell"]`: a body `td` or `th`; `colspan` spans columns
+ *   link            `a[data-ui-part="link"][href]` inside a cell: keeps its own press and keys
+ *   load-more       `tr[data-ui-part="load-more"]` in the body; `data-ui-direction="start"` for a load at the top
  */
 import {
     applySelection,
     clearSelection,
     extendSelection,
     isSelected,
+    itemDisabled,
     scanCollection,
     selectAll,
     selectionDetail,
@@ -29,18 +36,65 @@ import {
     type SelectionResult,
     toSelection,
 } from '../../internal/collection';
-import { boundaryOf, lifetime, optionalPart, owned, part } from '../../internal/controller';
-import { directionOf, moveForKey, moveIndex, textLabel } from '../../internal/navigation';
+import { boundaryOf, lifetime, owned, part } from '../../internal/controller';
+import { createOwner, type MachineOwner } from '../../internal/machine';
+import { directionOf, moveForKey, textLabel } from '../../internal/navigation';
 import { attachPress, type PressHandle, type PressOptions } from '../../internal/press';
 import type { Scope } from '../../internal/scope';
+import { observeSentinel } from '../../internal/sentinel';
 import { projectExtension, projectTokens } from '../../internal/state';
+import {
+    type ColumnSize,
+    calculateColumnSizes,
+    DEFAULT_MIN_WIDTH,
+    DEFAULT_WIDTH,
+    getMaxWidth,
+    getMinWidth,
+    type LayoutColumn,
+    resizeWidths,
+} from './layout';
+import {
+    cellCovering,
+    hiddenRows,
+    type GridCell,
+    type GridRow,
+    navigate,
+    parentRow,
+    type Pos,
+    typeaheadTarget,
+} from './model';
+import {
+    type ExpansionEffect,
+    type ExpansionEvent,
+    expansionMachine,
+    type LoaderContext,
+    type LoaderEffect,
+    type LoaderEvent,
+    type LoaderState,
+    loaderMachine,
+    type NavContext,
+    type NavEffect,
+    navigationMachine,
+    type ResizeEffect,
+    type Bounds,
+    type ResizeEvent,
+    resizeMachine,
+    type SelectionEffect,
+    type SelectionEvent,
+    type SelectionProposal,
+    selectionMachine,
+    type SortEffect,
+    type SortEvent,
+    sortMachine,
+} from './machine';
 import type {
+    ActionDetail,
     ColumnResizeDetail,
+    LoadMoreDetail,
     PressReason,
     ResizeReason,
     SelectionReason,
     SortDescriptor,
-    SortDirection,
     SortReason,
     TableHandle,
     TableKey,
@@ -52,35 +106,39 @@ export type * from './types';
 const ROW = '[data-ui-part="row"]';
 const HEADER = '[data-ui-part="header"]';
 const COLUMN = '[data-ui-part="column"]';
+const GROUP = '[data-ui-part="column-group"]';
 const RESIZER = '[data-ui-part="column-resizer"]';
 const CELL = '[data-ui-part="cell"]';
-const FOCUSABLE = `${COLUMN}, ${RESIZER}, ${CELL}`;
-/** Controls that keep their own keys and presses (decision: embedded controls are not row presses). */
+const LOAD_MORE = '[data-ui-part="load-more"]';
+const FOCUSABLE = `${COLUMN}, ${GROUP}, ${RESIZER}, ${CELL}`;
+/** Controls that keep their own keys and presses. A link is one of them. */
 const INTERACTIVE = 'input, textarea, select, button, a[href], [contenteditable]:not([contenteditable="false"]), [data-ui-part="link"]';
-/** One keyboard resize step, in CSS pixels. */
-const RESIZE_STEP = 10;
 /** Rows moved by PageUp and PageDown. */
 const PAGE = 10;
 
-interface GridRow {
-    /** The row key, or `null` for the header row. */
-    readonly key: string | null;
+/** A leaf column header in the last scan: its key, element, first ordinal and span. */
+interface Leaf {
+    readonly key: string;
     readonly el: HTMLElement;
-    /** Focus targets in order: body cells, or header columns and their resizers. */
-    readonly cells: HTMLElement[];
-    /** Disabled for selection, focus or both, as the disabledBehavior decides. */
-    readonly disabled: boolean;
-    /** Whether arrow and page moves may land on this row. `disabledBehavior: selection` keeps a disabled row focusable. */
-    readonly focusable: boolean;
+    readonly start: number;
+    readonly span: number;
+    readonly tree: boolean;
+}
+/** One scan of the DOM: the navigable rows, the leaf columns and the load-more rows. */
+interface Scan {
+    readonly rows: GridRow[];
+    readonly leaves: Leaf[];
+    readonly loaders: HTMLElement[];
+    readonly treeColumn: boolean;
 }
 
-interface Drag {
-    readonly key: string;
-    readonly column: HTMLElement;
-    readonly pointerId: number;
-    readonly startX: number;
-    readonly startWidth: number;
-    width: number;
+const EMPTY_SCAN: Scan = { rows: [], leaves: [], loaders: [], treeColumn: false };
+
+type LoaderOwner = MachineOwner<LoaderState, LoaderContext, LoaderEvent>;
+/** One load-more row: its loader owner, and the sentinel observation the loader currently holds. */
+interface LoaderEntry {
+    readonly owner: LoaderOwner;
+    scope: Scope | null;
 }
 
 function keyText(value: TableKey): string {
@@ -111,8 +169,10 @@ function acceptsPress(el: HTMLElement, event: Event): boolean {
     return !(control && el.contains(control));
 }
 
-function clamp(value: number, min: number, max: number): number {
-    return Math.min(max, Math.max(min, value));
+/** A declared size: a bare number is pixels, anything else (`30%`, `2fr`) is kept as written. */
+function declaredSize(value: string | null): ColumnSize | undefined {
+    if (value === null || value.trim() === '') return undefined;
+    return /^\d+(\.\d+)?$/.test(value.trim()) ? Number(value) : value.trim();
 }
 
 export function attachTable(root: HTMLElement, initial: TableOptions = {}): TableHandle {
@@ -123,18 +183,32 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
     let options: TableOptions = { ...initial };
     let uncontrolledSelection: Selection = keySelection(initial.defaultSelectedKeys) ?? new Set<string>();
     let uncontrolledSort: SortDescriptor | null = initial.defaultSortDescriptor ?? null;
-    const uncontrolledWidths = new Map<string, number>(initial.defaultColumnWidths ?? []);
+    let uncontrolledWidths = new Map<string, ColumnSize>(initial.defaultColumnWidths ?? []);
+    let uncontrolledExpanded = new Set<string>([...(initial.defaultExpandedKeys ?? [])].map(keyText));
 
     /** Range anchor and most recent end for shift selection. */
     let anchor: string | null = null;
     let cursor: string | null = null;
-    /** The focused position by row key (identity, not index) and cell index. `key` null is the header row. */
-    let focus: { key: string | null; cell: number } = { key: null, cell: 0 };
-    let lastFocused: HTMLElement | null = null;
-    /** True while focus is inside the grid. Cleared only by an explicit move out or a click outside. */
-    let focusWasInside = false;
-    let drag: Drag | null = null;
+    /** The most recent scan, used by handles and by effects that run between scans. */
+    let scanned: Scan = EMPTY_SCAN;
+    /** The pixel widths the last layout wrote, the bounds that layout gave each column, and the layout inputs. */
+    let lastPx = new Map<string, number>();
+    let layoutBounds = new Map<string, Bounds>();
+    let lastLayout: LayoutColumn[] = [];
+    /** The host width the last layout was made for. */
+    let layoutWidth = Number.NaN;
+    let styled = new Set<HTMLElement>();
+    /** The uncontrolled widths before a pointer drag, so a cancelled drag can restore them. */
+    let dragOrigin = new Map<string, ColumnSize>();
+    /** The element of the drag in progress, set by the pointer listener before the machine starts it. */
+    let dragColumn: HTMLElement | null = null;
+    let dragResizer: HTMLElement | null = null;
+    const hiddenWritten = new Set<HTMLElement>();
     const presses = new Map<HTMLElement, { press: PressHandle; scope: Scope }>();
+    const loaders = new Map<HTMLElement, LoaderEntry>();
+
+    let search = '';
+    let cancelSearch: (() => void) | null = null;
 
     const selectionMode = () => options.selectionMode ?? 'none';
     const selectionOn = () => selectionMode() !== 'none';
@@ -150,8 +224,14 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
     function sortOf(): SortDescriptor | null {
         return options.sortDescriptor !== undefined ? options.sortDescriptor : uncontrolledSort;
     }
-    function effectiveWidths(): ReadonlyMap<string, number> {
+    function expandedSet(): Set<string> {
+        return options.expandedKeys !== undefined ? new Set([...options.expandedKeys].map(keyText)) : uncontrolledExpanded;
+    }
+    function effectiveWidths(): ReadonlyMap<string, ColumnSize> {
         return options.columnWidths !== undefined ? new Map(options.columnWidths) : uncontrolledWidths;
+    }
+    function defaultWidths(): Map<string, ColumnSize> {
+        return new Map(options.defaultColumnWidths ?? []);
     }
     function policy(): SelectionPolicy {
         return {
@@ -161,43 +241,148 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
             disabledKeys: disabledSet(),
         };
     }
+    /** The disabled behaviour. Absent means `selection`, the runtime value the pinned source uses (useTableState.ts:147). */
+    function disabledBehavior(): 'all' | 'selection' {
+        return options.disabledBehavior ?? 'selection';
+    }
 
-    /** Rows in document order. Throws CollectionError for a missing or duplicate key. */
-    function rowItems(): CollectionItem[] {
-        return scanCollection(root, ROW);
-    }
-    function rowDisabled(item: CollectionItem, disabled: Set<string>): boolean {
-        return item.disabled || disabled.has(item.key);
-    }
-    /** Header row first, then body rows. Header columns carry their keys. */
-    function gridRows(): GridRow[] {
+    // -----------------------------------------------------------------------
+    // Scan: read the DOM once and build plain rows, cells and leaves.
+    // -----------------------------------------------------------------------
+
+    function scanDom(): Scan {
         const disabled = disabledSet();
-        const rows: GridRow[] = [];
-        const header = optionalPart<HTMLElement>(root, 'header');
-        if (header) {
-            // Resizers are not arrow-navigation targets: they are native tab stops (see applyRoving).
-            const cells = owned<HTMLElement>(header, COLUMN);
-            for (const cell of cells) {
-                if (cell.matches(COLUMN) && !cell.getAttribute('data-ui-key')) {
-                    throw new Error('table column requires a non-empty data-ui-key');
-                }
+        const expanded = expandedSet();
+        const leaves: Leaf[] = [];
+        const headerCells: GridCell[][] = [];
+        const headers = owned<HTMLElement>(root, HEADER);
+        headers.forEach((tr, index) => {
+            const cells: GridCell[] = [];
+            let cursor = 0;
+            for (const child of Array.from(tr.children)) {
+                if (!(child instanceof HTMLElement) || !child.matches(`${COLUMN}, ${GROUP}`)) continue;
+                const span = (child as HTMLTableCellElement).colSpan || 1;
+                const isColumn = child.matches(COLUMN);
+                const key = isColumn ? child.getAttribute('data-ui-key') : null;
+                if (isColumn && !key) throw new Error('table column requires a non-empty data-ui-key');
+                if (isColumn && key) leaves.push({ key, el: child, start: cursor, span, tree: child.hasAttribute('data-ui-tree-column') });
+                cells.push({ el: child, start: cursor, span, column: key, tree: false, text: textLabel(child) });
+                cursor += span;
             }
-            rows.push({ key: null, el: header, cells, disabled: false, focusable: true });
-        }
-        for (const item of rowItems()) {
-            rows.push({
+            headerCells[index] = cells;
+        });
+        leaves.sort((a, b) => a.start - b.start);
+        const treeLeaf = leaves.find((leaf) => leaf.tree);
+        const treeStart = treeLeaf?.start ?? null;
+
+        const items: CollectionItem[] = scanCollection(root, ROW);
+        const entries = items.map((item) => {
+            const el = item.element;
+            const parentAttr = el.getAttribute('data-ui-parent');
+            return {
                 key: item.key,
-                el: item.element,
-                cells: owned<HTMLElement>(item.element, CELL),
-                disabled: rowDisabled(item, disabled),
-                focusable: !(rowDisabled(item, disabled) && (options.disabledBehavior ?? 'all') === 'all'),
+                el,
+                parent: parentAttr && parentAttr !== '' ? parentAttr : null,
+                branchAttr: el.hasAttribute('data-ui-has-children'),
+                disabled: itemDisabled(el) || disabled.has(item.key),
+                levelAttr: Number(el.getAttribute('data-ui-level')),
+            };
+        });
+        const hasChildKeys = new Set(entries.map((entry) => entry.parent).filter((parent): parent is string => parent !== null));
+        const hidden = hiddenRows(entries.map((entry) => ({ key: entry.key, parent: entry.parent, expanded: expanded.has(entry.key) })));
+        // Depth: a root row is level 1. A child is one level below its parent when the parent is rendered. When it is
+        // not (its children are lazy), `data-ui-level` says where it sits, or else it is level 2.
+        const byKey = new Map(entries.map((entry) => [entry.key, entry]));
+        const levelOf = new Map<string, number>();
+        const depthOf = (key: string, guard: Set<string>): number => {
+            const known = levelOf.get(key);
+            if (known !== undefined) return known;
+            const entry = byKey.get(key);
+            const explicit = entry && Number.isFinite(entry.levelAttr) && entry.levelAttr > 0 ? entry.levelAttr : null;
+            let level: number;
+            if (!entry || entry.parent === null) level = explicit ?? 1;
+            else if (guard.has(entry.parent)) level = 2;
+            else if (byKey.has(entry.parent)) level = depthOf(entry.parent, new Set([...guard, entry.parent])) + 1;
+            else level = explicit ?? 2;
+            levelOf.set(key, level);
+            return level;
+        };
+        for (const entry of entries) depthOf(entry.key, new Set([entry.key]));
+        const bodyRows: GridRow[] = [];
+        for (const entry of entries) {
+            const hasChildren = entry.branchAttr || hasChildKeys.has(entry.key);
+            const isHidden = hidden.has(entry.key);
+            const cells: GridCell[] = [];
+            let cursor = 0;
+            for (const cell of owned<HTMLElement>(entry.el, CELL)) {
+                const span = (cell as HTMLTableCellElement).colSpan || 1;
+                cells.push({ el: cell, start: cursor, span, column: null, tree: treeStart !== null && cursor === treeStart, text: textLabel(cell) });
+                cursor += span;
+            }
+            const disabledRow = entry.disabled;
+            bodyRows.push({
+                id: entry.key,
+                key: entry.key,
+                el: entry.el,
+                header: false,
+                cells,
+                disabled: disabledRow,
+                focusable: !isHidden && !(disabledRow && disabledBehavior() === 'all'),
+                parent: entry.parent,
+                hasChildren,
+                level: levelOf.get(entry.key) ?? 1,
+                expanded: expanded.has(entry.key),
+                hidden: isHidden,
             });
         }
-        return rows;
+        const headerRows: GridRow[] = headers.map((tr, index) => ({
+            id: `header:${index}`,
+            key: null,
+            el: tr,
+            header: true,
+            cells: headerCells[index] ?? [],
+            disabled: false,
+            focusable: true,
+            parent: null,
+            hasChildren: false,
+            level: 1,
+            expanded: false,
+            hidden: false,
+        }));
+        return {
+            rows: [...headerRows, ...bodyRows],
+            leaves,
+            loaders: owned<HTMLElement>(root, LOAD_MORE),
+            treeColumn: treeStart !== null,
+        };
     }
-    function columnsOf(rows: GridRow[]): HTMLElement[] {
-        const header = rows.find((row) => row.key === null);
-        return header ? header.cells.filter((cell) => cell.matches(COLUMN)) : [];
+
+    // -----------------------------------------------------------------------
+    // Lookups over a scan.
+    // -----------------------------------------------------------------------
+
+    /** The row and cell index of a focus target. A resizer belongs to its column's cell. */
+    function positionOf(el: HTMLElement, scan: Scan): Pos | null {
+        const target = el.matches(RESIZER) ? (el.closest<HTMLElement>(COLUMN) ?? el) : el;
+        for (let r = 0; r < scan.rows.length; r++) {
+            const row = scan.rows[r];
+            if (!row) continue;
+            const c = row.cells.findIndex((cell) => cell.el === target);
+            if (c >= 0) return { row: r, cell: c };
+        }
+        return null;
+    }
+    function rowById(id: string, scan: Scan): GridRow | undefined {
+        return scan.rows.find((row) => row.id === id);
+    }
+    /** Where the roving focus should sit: the remembered row and column, else the first header cell. */
+    function focusTarget(scan: Scan): HTMLElement | null {
+        const remembered = navOwner.snapshot.context;
+        const found = remembered.id !== null ? rowById(remembered.id, scan) : undefined;
+        const row = found?.focusable ? found : scan.rows.find((candidate) => candidate.header && candidate.focusable);
+        if (!row) return null;
+        const index = row === found ? cellCovering(row, remembered.ordinal) : 0;
+        return row.cells[index]?.el ?? null;
     }
 
     /** The focus target that `event.target` is, when it belongs to this grid. */
@@ -205,90 +390,231 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
         if (!(target instanceof HTMLElement) || !target.matches(FOCUSABLE)) return null;
         return boundaryOf(target, root) === root ? target : null;
     }
-    function positionOf(el: HTMLElement, rows: GridRow[]): { r: number; c: number } | null {
-        const rowEl = el.closest(ROW) ?? el.closest(HEADER);
-        const r = rows.findIndex((row) => row.el === rowEl);
-        if (r < 0) return null;
-        const c = rows[r]?.cells.indexOf(el) ?? -1;
-        return c < 0 ? null : { r, c };
+
+    function leafEl(key: string, scan: Scan): HTMLElement | undefined {
+        return scan.leaves.find((leaf) => leaf.key === key)?.el;
+    }
+
+    // -----------------------------------------------------------------------
+    // Widths: the layout effect and the resize requests.
+    // -----------------------------------------------------------------------
+
+    /**
+     * The element whose content width the columns share: the nearest block box at or above the host. The host is
+     * inline by default and the table's own box follows the column widths written into it, so neither can be the basis.
+     */
+    function containerElement(): HTMLElement {
+        for (let el: HTMLElement | null = root; el; el = el.parentElement) {
+            const display = getComputedStyle(el).display;
+            if (display !== 'inline' && display !== 'contents') return el;
+        }
+        return root;
+    }
+    function containerWidth(): number {
+        const el = containerElement();
+        const css = getComputedStyle(el);
+        return el.clientWidth - Number.parseFloat(css.paddingLeft) - Number.parseFloat(css.paddingRight);
+    }
+
+    function applyLayout(scan: Scan): void {
+        if (!life.alive || scan.leaves.length === 0) return;
+        const available = containerWidth();
+        // A container that is not rendered has no width to share out. Keep the last layout until it is.
+        if (available <= 0) return;
+        layoutWidth = available;
+        const columns: LayoutColumn[] = scan.leaves.map((leaf) => ({
+            key: leaf.key,
+            defaultWidth: declaredSize(leaf.el.getAttribute('data-width')),
+            minWidth: declaredSize(leaf.el.getAttribute('data-min-width')),
+            maxWidth: declaredSize(leaf.el.getAttribute('data-max-width')),
+        }));
+        const sizes = calculateColumnSizes(available, columns, effectiveWidths(), () => DEFAULT_WIDTH, () => DEFAULT_MIN_WIDTH);
+        lastLayout = columns;
+        const next = new Map<string, number>();
+        const bounds = new Map<string, Bounds>();
+        scan.leaves.forEach((leaf, index) => {
+            const px = sizes[index] ?? 0;
+            const column = columns[index];
+            next.set(leaf.key, px);
+            bounds.set(leaf.key, {
+                min: getMinWidth(column?.minWidth ?? DEFAULT_MIN_WIDTH, available),
+                max: getMaxWidth(column?.maxWidth, available),
+            });
+            life.style(leaf.el, 'width', `${px}px`);
+            styled.add(leaf.el);
+        });
+        const present = new Set(scan.leaves.map((leaf) => leaf.el));
+        for (const el of [...styled]) {
+            if (present.has(el)) continue;
+            life.restoreStyles(el, ['width']);
+            styled.delete(el);
+        }
+        lastPx = next;
+        layoutBounds = bounds;
+    }
+
+    function resizeDetail(phase: 'start' | 'resize' | 'end', key: string, reason: ResizeReason): ColumnResizeDetail {
+        return { phase, widths: new Map(lastPx), key, reason };
     }
 
     /**
-     * The column ordinal a focus target sits in. A body cell's ordinal is its
-     * index. A header column's is the count of columns before it, and a resizer
-     * belongs to the column before it, so vertical moves keep the same column.
+     * Ask for one width. A refused request writes nothing. An accepted one is stored when uncontrolled, with
+     * the source's resize rule (TableColumnLayout.resizeColumnWidth): columns to the left freeze at their pixels,
+     * the resized column takes the width and columns to the right keep their declared size.
      */
-    function ordinalOf(row: GridRow, c: number): number {
-        if (row.key !== null) return c;
-        let columns = 0;
-        for (let i = 0; i < c; i++) if (row.cells[i]?.matches(COLUMN)) columns++;
-        return row.cells[c]?.matches(RESIZER) ? columns - 1 : columns;
-    }
-    function indexForOrdinal(row: GridRow, ordinal: number): number {
-        if (row.key !== null) return Math.min(ordinal, row.cells.length - 1);
-        let columns = -1;
-        let last = 0;
-        for (let i = 0; i < row.cells.length; i++) {
-            if (!row.cells[i]?.matches(COLUMN)) continue;
-            columns++;
-            last = i;
-            if (columns === ordinal) return i;
+    function requestWidth(key: string, width: number, reason: ResizeReason): boolean {
+        if (options.onColumnResizeRequest?.({ key, width, reason }) === false) return false;
+        if (options.columnWidths === undefined) {
+            const bounds = layoutBounds.get(key) ?? { min: 0, max: Number.POSITIVE_INFINITY };
+            const declared = (column: LayoutColumn): ColumnSize => defaultWidths().get(column.key) ?? column.defaultWidth ?? DEFAULT_WIDTH;
+            uncontrolledWidths = new Map(resizeWidths(lastLayout, lastPx, key, width, bounds, declared));
         }
-        return last;
+        applyLayout(scanned);
+        return true;
     }
 
-    /** Focus target for the stored position: the same row key if present, else the header column. */
-    function focusTarget(rows: GridRow[]): HTMLElement | null {
-        const found = rows.find((row) => row.key === focus.key && row.focusable);
-        const row = found ?? rows.find((candidate) => candidate.key === null) ?? rows.find((candidate) => candidate.focusable);
-        if (!row) return null;
-        const index = Math.min(found ? focus.cell : 0, row.cells.length - 1);
-        return row.cells[index] ?? null;
+    // -----------------------------------------------------------------------
+    // Machine owners. Each effect runs here; any DOM fact it needs is read and sent back as an event.
+    // -----------------------------------------------------------------------
+
+    const navOwner = createOwner(navigationMachine, { state: 'outside', context: { id: null, ordinal: 0 } as NavContext }, {
+        owner: 'table',
+        run: (effect: NavEffect) => runNavigation(effect),
+    });
+    const selectionOwner = createOwner(selectionMachine, { state: 'idle', context: {} }, {
+        owner: 'table',
+        run: (effect: SelectionEffect) => commitSelection(effect),
+    });
+    const sortOwner = createOwner(sortMachine, { state: 'idle', context: {} }, {
+        owner: 'table',
+        run: (effect: SortEffect) => commitSort(effect),
+    });
+    const resizeOwner = createOwner(resizeMachine, { state: 'idle', context: { column: null, pointerId: null, startX: 0, startWidth: 0, width: 0, sign: 1, bounds: { min: 0, max: Number.POSITIVE_INFINITY } } }, {
+        owner: 'table',
+        run: (effect: ResizeEffect) => runResize(effect),
+    });
+    const expansionOwner = createOwner(expansionMachine, { state: 'idle', context: {} }, {
+        owner: 'table',
+        run: (effect: ExpansionEffect) => commitExpansion(effect),
+    });
+
+    function runNavigation(effect: NavEffect): void {
+        if (effect.type === 'release') return;
+        const scan = scanDom();
+        if (effect.type === 'roving') {
+            applyRoving(scan);
+            return;
+        }
+        const row = rowById(effect.id, scan) ?? scan.rows.find((candidate) => candidate.header && candidate.focusable);
+        const cell = row?.cells[cellCovering(row, effect.ordinal)];
+        cell?.el.focus();
     }
 
-    function selectableFn(rows: CollectionItem[]): (key: string) => boolean {
-        const byKey = new Map(rows.map((row) => [row.key, row]));
-        const disabled = disabledSet();
-        return (key) => {
-            const row = byKey.get(key);
-            return !!row && !rowDisabled(row, disabled);
-        };
-    }
-
-    function commitSelection(
-        next: SelectionResult,
-        reason: SelectionReason,
-        originalEvent: Event | undefined,
-        nextAnchor: string | null,
-        nextCursor: string | null,
-    ): void {
-        if (!next.changed) return;
-        const value = selectionDetail(next.selection, rowItems().map((row) => row.key));
-        if (options.onSelectionChange?.({ value, reason, originalEvent }) === false) return;
-        if (options.selectedKeys === undefined) uncontrolledSelection = next.selection;
-        anchor = nextAnchor;
-        cursor = nextCursor;
-        options.onSelectionCommit?.({ value, reason });
+    function commitSelection(effect: SelectionEffect): void {
+        const { proposal, reason, event } = effect;
+        if (options.onSelectionChange?.({ value: proposal.value, reason, originalEvent: event }) === false) return;
+        if (options.selectedKeys === undefined) uncontrolledSelection = proposal.selection as Selection;
+        anchor = proposal.anchor;
+        cursor = proposal.cursor;
+        options.onSelectionCommit?.({ value: proposal.value, reason });
         reconcile();
     }
 
+    function commitSort(effect: SortEffect): void {
+        if (options.onSortRequest?.({ value: effect.value, reason: effect.reason, originalEvent: effect.event }) === false) return;
+        if (options.sortDescriptor === undefined) uncontrolledSort = effect.value;
+        reconcile();
+    }
+
+    function commitExpansion(effect: ExpansionEffect): void {
+        if (options.onExpandedRequest?.({ key: effect.key, value: effect.expanded, reason: effect.reason }) === false) return;
+        if (options.expandedKeys === undefined) {
+            if (effect.expanded) uncontrolledExpanded.add(effect.key);
+            else uncontrolledExpanded.delete(effect.key);
+        }
+        options.onExpandedChange?.({ key: effect.key, value: effect.expanded, reason: effect.reason });
+        reconcile();
+    }
+
+    function runResize(effect: ResizeEffect): void {
+        switch (effect.type) {
+            case 'resizeStep': {
+                const scanNow = scanDom();
+                scanned = scanNow;
+                options.onColumnResize?.(resizeDetail('start', effect.column, 'keyboard'));
+                if (requestWidth(effect.column, effect.width, 'keyboard')) options.onColumnResize?.(resizeDetail('resize', effect.column, 'keyboard'));
+                options.onColumnResize?.(resizeDetail('end', effect.column, 'keyboard'));
+                return;
+            }
+            case 'begin': {
+                if (dragColumn && dragResizer) {
+                    dragOrigin = new Map(uncontrolledWidths);
+                    life.capture(dragResizer, effect.pointerId);
+                    projectExtension(life, dragColumn, 'data-ui-resizing', 'true');
+                }
+                options.onColumnResize?.(resizeDetail('start', effect.column, 'pointer'));
+                return;
+            }
+            case 'request': {
+                const ok = requestWidth(effect.column, effect.width, 'pointer');
+                resizeOwner.send({ type: 'RESULT', width: effect.width, accepted: ok });
+                if (ok) options.onColumnResize?.(resizeDetail('resize', effect.column, 'pointer'));
+                return;
+            }
+            case 'finish': {
+                if (effect.cancel && effect.width !== effect.startWidth) {
+                    if (options.columnWidths === undefined) uncontrolledWidths = new Map(dragOrigin);
+                    applyLayout(scanned);
+                }
+                if (dragColumn) projectExtension(life, dragColumn, 'data-ui-resizing', null);
+                dragColumn = null;
+                dragResizer = null;
+                options.onColumnResize?.(resizeDetail('end', effect.column, 'pointer'));
+                return;
+            }
+            case 'release':
+                return;
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Selection, sort and expansion requests (the controller computes, the machine gates).
+    // -----------------------------------------------------------------------
+
+    function orderOf(): string[] {
+        return scanned.rows.filter((row) => !row.header).map((row) => row.key as string);
+    }
+    function proposeSelection(next: SelectionResult, reason: SelectionReason, event: Event | undefined, nextAnchor: string | null, nextCursor: string | null): void {
+        const proposal: SelectionProposal = {
+            selection: next.selection,
+            anchor: nextAnchor,
+            cursor: nextCursor,
+            value: selectionDetail(next.selection, orderOf()),
+        };
+        const message: SelectionEvent = { type: 'CHANGE', proposal, reason, changed: next.changed, event };
+        selectionOwner.send(message);
+    }
+
     /** Select one row. Shift extends a range in multiple mode; toggle or replace follow `selectionBehavior`. */
-    function activateRow(element: HTMLElement, reason: SelectionReason, gesture: 'toggle' | 'replace' | 'extend', event?: Event): void {
-        if (!selectionOn()) return;
+    function selectRow(element: HTMLElement, reason: SelectionReason, gesture: 'toggle' | 'replace' | 'extend', event?: Event): void {
         const key = element.getAttribute('data-ui-key');
         if (key === null) return;
-        const rows = rowItems();
-        const selectable = selectableFn(rows);
+        const rows = scanCollection(root, ROW);
+        const disabled = disabledSet();
+        const selectable = (k: string) => {
+            const row = rows.find((candidate) => candidate.key === k);
+            return !!row && !(row.disabled || disabled.has(k));
+        };
         if (!selectable(key)) return;
         const order = rows.map((row) => row.key);
         const current = currentSelection();
         if (gesture === 'extend' && multiple()) {
             const range: RangeResult = extendSelection(policy(), current, anchor, cursor, key, order, selectable);
-            commitSelection(range, reason, event, range.anchor, key);
+            proposeSelection(range, reason, event, range.anchor, key);
             return;
         }
         const result = applySelection(policy(), current, anchor, key, gesture, order, selectable);
-        commitSelection(result, reason, event, key, key);
+        proposeSelection(result, reason, event, key, key);
     }
 
     function gestureFor(event: MouseEvent | undefined): 'toggle' | 'replace' | 'extend' {
@@ -297,130 +623,99 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
         return 'replace';
     }
 
+    /** A body row's activation: a selection in a selection mode, else its action when the row declares one. */
+    function activateRow(element: HTMLElement, reason: PressReason, gesture: 'toggle' | 'replace' | 'extend', event?: Event): void {
+        if (selectionOn()) {
+            selectRow(element, reason, gesture, event);
+            return;
+        }
+        if (!element.hasAttribute('data-ui-action')) return;
+        const key = element.getAttribute('data-ui-key');
+        if (key === null || itemDisabled(element) || disabledSet().has(key)) return;
+        const keyboard = event as KeyboardEvent | undefined;
+        const detail: ActionDetail = {
+            key,
+            reason,
+            element,
+            href: element.querySelector<HTMLAnchorElement>('a[data-ui-part="link"]')?.getAttribute('href') ?? null,
+            shiftKey: !!keyboard?.shiftKey,
+            ctrlKey: !!keyboard?.ctrlKey,
+            metaKey: !!keyboard?.metaKey,
+            altKey: !!keyboard?.altKey,
+            originalEvent: event,
+        };
+        options.onAction?.(detail);
+    }
+
     function sortable(column: HTMLElement): boolean {
         return column.hasAttribute('data-ui-sortable');
     }
     function sortColumn(column: HTMLElement, reason: SortReason, event?: Event): void {
-        if (!sortable(column)) return;
         const key = column.getAttribute('data-ui-key') ?? '';
-        const current = sortOf();
-        const direction: SortDirection = current?.column === key && current.direction === 'ascending' ? 'descending' : 'ascending';
-        const value: SortDescriptor = { column: key, direction };
-        if (options.onSortRequest?.({ value, reason, originalEvent: event }) === false) return;
-        if (options.sortDescriptor === undefined) uncontrolledSort = value;
-        reconcile();
+        const message: SortEvent = { type: 'SORT', column: key, sortable: sortable(column), current: sortOf(), reason, event };
+        sortOwner.send(message);
     }
 
-    function boundsOf(column: HTMLElement): { min: number; max: number } {
-        const min = column.getAttribute('data-min-width');
-        const max = column.getAttribute('data-max-width');
-        return {
-            min: min !== null && Number.isFinite(Number(min)) ? Number(min) : 0,
-            max: max !== null && Number.isFinite(Number(max)) ? Number(max) : Number.POSITIVE_INFINITY,
-        };
-    }
-    function widthOf(column: HTMLElement): number {
-        return effectiveWidths().get(column.getAttribute('data-ui-key') ?? '') ?? column.getBoundingClientRect().width;
-    }
-    function resizeDetail(phase: 'start' | 'resize' | 'end', rows: GridRow[], key?: string, reason?: ResizeReason): ColumnResizeDetail {
-        const widths = new Map<string, number>();
-        for (const column of columnsOf(rows)) {
-            widths.set(column.getAttribute('data-ui-key') ?? '', widthOf(column));
-        }
-        return { phase, widths, key, reason };
-    }
-    /**
-     * Ask for one width. A refused request writes nothing. An accepted one is
-     * stored when uncontrolled; when controlled, the host stores it and the
-     * next reconcile writes it.
-     */
-    function requestWidth(column: HTMLElement, width: number, reason: ResizeReason): boolean {
-        const key = column.getAttribute('data-ui-key') ?? '';
-        if (options.onColumnResizeRequest?.({ key, width, reason }) === false) return false;
-        if (options.columnWidths === undefined) uncontrolledWidths.set(key, width);
-        applyWidths();
-        return true;
-    }
-    /** Write the owned `width` of every column the width map names; restore the rest. */
-    function applyWidths(): void {
-        const widths = effectiveWidths();
-        for (const column of columnsOf(gridRows())) {
-            const width = widths.get(column.getAttribute('data-ui-key') ?? '');
-            if (width === undefined) life.restoreStyles(column, ['width']);
-            else life.style(column, 'width', `${width}px`);
-        }
-    }
-    function resizeByKey(column: HTMLElement, key: 'ArrowLeft' | 'ArrowRight'): void {
-        const rows = gridRows();
-        const { min, max } = boundsOf(column);
-        const start = widthOf(column);
-        const grow = moveForKey(key, 'horizontal', directionOf(root)) === 'next';
-        const next = clamp(start + (grow ? RESIZE_STEP : -RESIZE_STEP), min, max);
-        if (next === start) return;
-        const columnKey = column.getAttribute('data-ui-key') ?? '';
-        options.onColumnResize?.(resizeDetail('start', rows, columnKey, 'keyboard'));
-        if (requestWidth(column, next, 'keyboard')) options.onColumnResize?.(resizeDetail('resize', rows, columnKey, 'keyboard'));
-        options.onColumnResize?.(resizeDetail('end', rows, columnKey, 'keyboard'));
-    }
-    function endDrag(cancel: boolean): void {
-        const finished = drag;
-        if (!finished) return;
-        drag = null;
-        if (cancel && finished.width !== finished.startWidth) {
-            if (options.columnWidths === undefined) uncontrolledWidths.set(finished.key, finished.startWidth);
-            applyWidths();
-        }
-        projectExtension(life, finished.column, 'data-ui-resizing', null);
-        options.onColumnResize?.(resizeDetail('end', gridRows(), finished.key, 'pointer'));
+    /** Toggle one branch row through machine X. A leaf or an unchanged state is ignored there. */
+    function toggleRow(key: string, expanded: boolean, reason: PressReason): void {
+        const row = scanned.rows.find((candidate) => candidate.key === key);
+        const message: ExpansionEvent = { type: 'TOGGLE', key, expanded, current: expandedSet().has(key), hasChildren: row?.hasChildren ?? false, reason };
+        expansionOwner.send(message);
     }
 
-    /** Typeahead: printable keys within one second form a search. Matches the first cell text of a body row (TableKeyboardDelegate.getKeyForSearch, lines 157-211). */
-    let search = '';
-    let cancelSearch: (() => void) | null = null;
-    function typeahead(target: HTMLElement, key: string, rows: GridRow[]): boolean {
+    // -----------------------------------------------------------------------
+    // Keyboard.
+    // -----------------------------------------------------------------------
+
+    function typeahead(target: HTMLElement, key: string, scan: Scan): boolean {
         cancelSearch?.();
         search += key.toLowerCase();
         cancelSearch = life.timeout(() => {
             search = '';
             cancelSearch = null;
         }, 1000);
-        const pos = positionOf(target, rows);
-        const fromRow = pos?.r ?? 0;
-        // One repeated character moves to the next match; a longer search starts at the current row.
-        const offset = search.length === 1 ? 1 : 0;
-        for (let step = 0; step < rows.length; step++) {
-            const row = rows[(fromRow + offset + step) % rows.length];
-            const headerCell = row?.cells[0];
-            if (!row || row.key === null || !row.focusable || !headerCell) continue;
-            if (!textLabel(headerCell).toLowerCase().startsWith(search)) continue;
-            const destination = row.cells[Math.min(pos?.c ?? 0, row.cells.length - 1)];
-            destination?.focus();
-            return destination !== undefined;
-        }
-        return false;
+        const pos = positionOf(target, scan);
+        const fromRow = pos?.row ?? 0;
+        // A fresh single letter starts from the row after the current one; a longer search starts at the current row.
+        const index = typeaheadTarget(scan.rows, fromRow, search, search.length === 1);
+        const row = scan.rows[index];
+        if (!row) return false;
+        const fromOrdinal = scan.rows[fromRow]?.cells[pos?.cell ?? 0]?.start ?? 0;
+        const cell = row.cells[cellCovering(row, fromOrdinal)];
+        if (!cell) return false;
+        navOwner.send({ type: 'MOVE', id: row.id, ordinal: cell.start });
+        return true;
     }
 
-    /** Apply one keyboard command on a focused body cell or header. Returns true when the key was used. */
-    function handleKey(target: HTMLElement, event: KeyboardEvent, rows: GridRow[]): boolean {
+    function resizeStep(column: HTMLElement, key: 'ArrowLeft' | 'ArrowRight', scan: Scan): void {
+        const name = column.getAttribute('data-ui-key') ?? '';
+        const bounds = layoutBounds.get(name) ?? { min: 0, max: Number.POSITIVE_INFINITY };
+        const from = lastPx.get(name) ?? column.getBoundingClientRect().width;
+        const grow = moveForKey(key, 'horizontal', directionOf(root)) === 'next';
+        const message: ResizeEvent = { type: 'STEP', column: name, from, grow, bounds };
+        scanned = scan;
+        resizeOwner.send(message);
+    }
+
+    /** Apply one keyboard command on a focused cell or header. Returns true when the key was used. */
+    function handleKey(target: HTMLElement, event: KeyboardEvent, scan: Scan): boolean {
         const key = event.key;
-        if (target.matches(RESIZER) && (key === 'ArrowLeft' || key === 'ArrowRight')) {
-            const column = target.closest<HTMLElement>(COLUMN);
-            if (column) resizeByKey(column, key);
-            return true;
-        }
-        // Vertical moves and Home/End from a resizer start from its column header.
         if (target.matches(RESIZER)) {
             const column = target.closest<HTMLElement>(COLUMN);
             if (!column) return false;
-            return handleKey(column, event, rows);
+            if (key === 'ArrowLeft' || key === 'ArrowRight') {
+                resizeStep(column, key, scan);
+                return true;
+            }
+            return handleKey(column, event, scan);
         }
         if (key === 'Escape' && (options.escapeKeyBehavior ?? 'clearSelection') === 'clearSelection' && selectionOn()) {
             const result = clearSelection(policy(), currentSelection());
-            commitSelection(result, 'escape', event, null, null);
+            proposeSelection(result, 'escape', event, null, null);
             return result.changed;
         }
         if ((event.ctrlKey || event.metaKey) && key.toLowerCase() === 'a' && multiple()) {
-            commitSelection(selectAll(policy(), currentSelection()), 'select-all', event, null, null);
+            proposeSelection(selectAll(policy(), currentSelection()), 'select-all', event, null, null);
             return true;
         }
         if (key === ' ' || key === 'Enter') {
@@ -428,7 +723,7 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
                 sortColumn(target, 'keyboard', event);
                 return true;
             }
-            const row = target.closest<HTMLElement>(ROW);
+            const row = target.closest<HTMLElement>('[data-ui-part="row"]');
             if (row) {
                 activateRow(row, 'keyboard', 'toggle', event);
                 return true;
@@ -436,96 +731,116 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
             return false;
         }
         if (navigationTab()) return false;
-        if (key.length === 1 && key !== ' ' && !event.ctrlKey && !event.metaKey) return typeahead(target, key, rows);
-        return moveFocus(target, key, event, rows);
+        const pos = positionOf(target, scan);
+        const from = pos ? scan.rows[pos.row] : undefined;
+        // Expansion keys act on the tree column of a branch row (useTableRow.ts:98-130). Other cases fall through to navigation.
+        if (scan.treeColumn && from && from.key !== null && pos && from.cells[pos.cell]?.tree) {
+            const rtl = directionOf(root) === 'rtl';
+            const expandKey = rtl ? 'ArrowLeft' : 'ArrowRight';
+            const collapseKey = rtl ? 'ArrowRight' : 'ArrowLeft';
+            if (key === expandKey && from.hasChildren && !from.expanded) {
+                toggleRow(from.key, true, 'keyboard');
+                return true;
+            }
+            if (key === collapseKey) {
+                if (from.hasChildren && from.expanded) {
+                    toggleRow(from.key, false, 'keyboard');
+                    return true;
+                }
+                const parent = parentRow(scan.rows, from);
+                if (!from.expanded && parent >= 0 && from.level > 1) {
+                    const target = scan.rows[parent];
+                    const treeCell = target?.cells.find((cell) => cell.tree) ?? target?.cells[0];
+                    if (target && treeCell) navOwner.send({ type: 'MOVE', id: target.id, ordinal: treeCell.start });
+                    return true;
+                }
+            }
+        }
+        if (key.length === 1 && key !== ' ' && !event.ctrlKey && !event.metaKey) return typeahead(target, key, scan);
+        return moveFocus(target, key, event, scan);
     }
 
     /** Move focus by arrows, Home/End, Ctrl+Home/End and PageUp/PageDown. RTL flips horizontal arrows. */
-    function moveFocus(target: HTMLElement, key: string, event: KeyboardEvent, rows: GridRow[]): boolean {
-        const pos = positionOf(target, rows);
+    function moveFocus(target: HTMLElement, key: string, event: KeyboardEvent, scan: Scan): boolean {
+        const pos = positionOf(target, scan);
         if (!pos) return false;
-        const from = rows[pos.r];
-        if (!from) return false;
-        const direction = directionOf(root);
-        const available = (index: number) => rows[index]?.focusable === true;
-        const vertical = moveForKey(key, 'vertical', direction);
-        const horizontal = moveForKey(key, 'horizontal', direction);
-        const ordinal = ordinalOf(from, pos.c);
-        let row = pos.r;
-        let cell = pos.c;
-        if (key === 'Home' || key === 'End') {
-            if (event.ctrlKey || event.metaKey) {
-                const first = moveIndex(rows.length, -1, 'first', available);
-                const last = moveIndex(rows.length, -1, 'last', available);
-                row = key === 'Home' ? first : last;
-                if (row < 0) return false;
-                cell = key === 'Home' ? 0 : (rows[row]?.cells.length ?? 1) - 1;
-            } else {
-                cell = key === 'Home' ? 0 : from.cells.length - 1;
-            }
-        } else if (key === 'PageDown' || key === 'PageUp') {
-            row = moveIndex(rows.length, pos.r, key === 'PageDown' ? 'pageNext' : 'pagePrevious', available, { page: PAGE });
-            if (row < 0) return false;
-            const target = rows[row];
-            if (!target) return false;
-            cell = indexForOrdinal(target, ordinal);
-        } else if (vertical === 'next' || vertical === 'previous') {
-            row = moveIndex(rows.length, pos.r, vertical, available);
-            if (row < 0) return false;
-            const target = rows[row];
-            if (!target) return false;
-            cell = indexForOrdinal(target, ordinal);
-        } else if (horizontal === 'next' || horizontal === 'previous') {
-            cell = moveIndex(from.cells.length, pos.c, horizontal, () => true);
-            if (cell < 0) return false;
-        } else {
-            return false;
-        }
-        const destination = rows[row]?.cells[cell];
+        const destination = navigate(scan.rows, pos, key, { ctrl: event.ctrlKey || event.metaKey, direction: directionOf(root), page: PAGE });
         if (!destination) return false;
+        const row = scan.rows[destination.row];
+        const cell = row?.cells[destination.cell];
+        if (!row || !cell) return false;
         event.preventDefault();
-        destination.focus();
+        navOwner.send({ type: 'MOVE', id: row.id, ordinal: cell.start });
         return true;
     }
 
-    function resolveFocusPosition(el: HTMLElement, rows: GridRow[]): void {
-        const pos = positionOf(el, rows);
-        if (pos) focus = { key: rows[pos.r]?.key ?? null, cell: pos.c };
-    }
+    // -----------------------------------------------------------------------
+    // Projection: the DOM writes every accepted scan implies.
+    // -----------------------------------------------------------------------
 
-    /** One tab stop: the focused cell has tabindex 0, the others -1. Tab mode makes every enabled cell a tab stop. */
-    function applyRoving(rows: GridRow[]): void {
-        const target = navigationTab() ? null : focusTarget(rows);
-        for (const row of rows) {
+    function applyRoving(scan: Scan): void {
+        const target = navigationTab() ? null : focusTarget(scan);
+        for (const row of scan.rows) {
             for (const cell of row.cells) {
-                const value = navigationTab() ? (row.disabled ? '-1' : '0') : cell === target ? '0' : '-1';
-                life.attr(cell, 'tabindex', value);
+                const value = navigationTab() ? (row.disabled || row.hidden ? '-1' : '0') : cell.el === target ? '0' : '-1';
+                life.attr(cell.el, 'tabindex', value);
             }
             // A column resizer is a native tab stop of its own, outside the arrow path.
-            if (row.key === null) for (const resizer of owned<HTMLElement>(row.el, RESIZER)) life.attr(resizer, 'tabindex', '0');
+            if (row.header) for (const resizer of owned<HTMLElement>(row.el, RESIZER)) life.attr(resizer, 'tabindex', '0');
         }
     }
 
-    function pressOptions(el: HTMLElement): PressOptions {
-        return {
-            accepts: (event) => acceptsPress(el, event),
-            onActivate: ({ pointerType, originalEvent }) => {
-                const event = originalEvent;
-                if (el.matches(COLUMN)) sortColumn(el, reasonOf(pointerType), event);
-                else activateRow(el, reasonOf(pointerType), gestureFor(event), event);
-            },
-        };
-    }
-    /** One press per row and per sortable header column; presses for removed elements are released. */
-    function syncPresses(rows: GridRow[]): void {
-        const wanted = new Set<HTMLElement>();
-        for (const row of rows) {
-            if (row.key === null) {
-                for (const cell of row.cells) if (cell.matches(COLUMN) && sortable(cell)) wanted.add(cell);
-            } else {
-                wanted.add(row.el);
+    function project(scan: Scan): void {
+        const selection = currentSelection();
+        const sort = sortOf();
+        const selecting = selectionOn();
+        life.attr(table, 'role', scan.treeColumn ? 'treegrid' : 'grid');
+        life.attr(table, 'aria-multiselectable', selecting && multiple() ? 'true' : null);
+        const bodyRows = scan.rows.filter((row) => !row.header);
+        for (const row of scan.rows) {
+            if (row.header) {
+                life.attr(row.el, 'role', 'row');
+                for (const cell of row.cells) {
+                    life.attr(cell.el, 'role', 'columnheader');
+                    if (cell.column === null) {
+                        life.attr(cell.el, 'aria-sort', null);
+                        continue;
+                    }
+                    const isSortable = cell.el.hasAttribute('data-ui-sortable');
+                    // A sortable column that is not the sorted one reports aria-sort none (useTableColumnHeader.ts:93-95).
+                    life.attr(cell.el, 'aria-sort', isSortable ? (sort?.column === cell.column ? sort.direction : 'none') : null);
+                    projectExtension(life, cell.el, 'data-ui-resizing', dragColumn === cell.el ? 'true' : null);
+                }
+                continue;
+            }
+            const selected = selecting && isSelected(selection, row.key as string);
+            life.attr(row.el, 'role', 'row');
+            life.attr(row.el, 'aria-selected', selecting ? (selected ? 'true' : 'false') : null);
+            projectTokens(life, row.el, [selected && 'selected', row.disabled && 'disabled']);
+            life.attr(row.el, 'aria-expanded', row.hasChildren ? (row.expanded ? 'true' : 'false') : null);
+            life.attr(row.el, 'aria-level', scan.treeColumn ? String(row.level) : null);
+            const siblings = bodyRows.filter((candidate) => candidate.parent === row.parent);
+            const position = siblings.indexOf(row) + 1;
+            life.attr(row.el, 'aria-posinset', scan.treeColumn ? String(position) : null);
+            life.attr(row.el, 'aria-setsize', scan.treeColumn ? String(siblings.length) : null);
+            if (row.hidden) {
+                life.attr(row.el, 'hidden', '');
+                hiddenWritten.add(row.el);
+            } else if (hiddenWritten.has(row.el)) {
+                life.attr(row.el, 'hidden', null);
+                hiddenWritten.delete(row.el);
+            }
+            for (const cell of row.cells) {
+                const rowHeader = cell.el.localName === 'th' && cell.el.getAttribute('scope') === 'row';
+                life.attr(cell.el, 'role', rowHeader ? 'rowheader' : 'gridcell');
             }
         }
+    }
+
+    function syncPresses(scan: Scan): void {
+        const wanted = new Set<HTMLElement>();
+        for (const leaf of scan.leaves) if (sortable(leaf.el)) wanted.add(leaf.el);
+        for (const row of scan.rows) if (!row.header) wanted.add(row.el);
         for (const [el, bound] of presses) {
             if (wanted.has(el)) continue;
             bound.press.destroy();
@@ -543,128 +858,187 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
         }
     }
 
-    /** Projections and ownership, reapplied after every change. */
-    function project(rows: GridRow[]): void {
-        const selection = currentSelection();
-        const sort = sortOf();
-        const selecting = selectionOn();
-        life.attr(table, 'role', 'grid');
-        life.attr(table, 'aria-multiselectable', selecting && multiple() ? 'true' : null);
-        for (const row of rows) {
-            if (row.key === null) {
-                life.attr(row.el, 'role', 'row');
-                for (const cell of row.cells) {
-                    if (cell.matches(COLUMN)) {
-                        const key = cell.getAttribute('data-ui-key') ?? '';
-                        life.attr(cell, 'role', 'columnheader');
-                        // A sortable column that is not the sorted one reports aria-sort none (useTableColumnHeader.ts:93-95).
-                life.attr(cell, 'aria-sort', sortable(cell) ? (sort?.column === key ? sort.direction : 'none') : null);
-                        projectExtension(life, cell, 'data-ui-resizing', drag?.column === cell ? 'true' : null);
-                    } else {
-                        life.attr(cell, 'role', 'separator');
-                        life.attr(cell, 'aria-orientation', 'vertical');
-                    }
-                }
-                continue;
+    function pressOptions(el: HTMLElement): PressOptions {
+        return {
+            accepts: (event) => acceptsPress(el, event),
+            onActivate: ({ pointerType, originalEvent }) => {
+                const event = originalEvent;
+                if (el.matches(COLUMN)) sortColumn(el, reasonOf(pointerType), event);
+                else activateRow(el, reasonOf(pointerType), gestureFor(event as MouseEvent | undefined), event);
+            },
+        };
+    }
+
+    /** One loader per load-more row (grid-list's loader machine, `loaderMachine`). */
+    function syncLoaders(scan: Scan): void {
+        const present = new Set(scan.loaders);
+        for (const [el, entry] of loaders) {
+            if (present.has(el)) continue;
+            entry.scope?.destroy();
+            entry.owner.send({ type: 'DESTROY' });
+            entry.owner.stop();
+            loaders.delete(el);
+        }
+        const signature = scan.rows.map((row) => row.id).join('\n');
+        for (const el of scan.loaders) {
+            let entry = loaders.get(el);
+            if (!entry) {
+                // Effects run only after the entry is stored below, so the closure reads it through `slot`.
+                const slot: { entry?: LoaderEntry } = {};
+                const owner: LoaderOwner = createOwner(
+                    loaderMachine,
+                    { state: 'off', context: { loading: false, scrollOffset: 1, epoch: 0, signature: '', element: false, visible: false } },
+                    {
+                        owner: 'table',
+                        run: (effect: LoaderEffect) => {
+                            if (slot.entry) runLoader(el, slot.entry, effect);
+                        },
+                    },
+                );
+                entry = { owner, scope: null };
+                slot.entry = entry;
+                loaders.set(el, entry);
+                owner.send({ type: 'ELEMENT', present: true });
             }
-            const selected = selecting && isSelected(selection, row.key);
-            life.attr(row.el, 'role', 'row');
-            life.attr(row.el, 'aria-selected', selecting ? (selected ? 'true' : 'false') : null);
-            projectTokens(life, row.el, [selected && 'selected', row.disabled && 'disabled']);
-            for (const cell of row.cells) {
-                const rowHeader = cell.localName === 'th' && cell.getAttribute('scope') === 'row';
-                life.attr(cell, 'role', rowHeader ? 'rowheader' : 'gridcell');
+            entry.owner.send({ type: 'OPTIONS', loading: options.loading === true, scrollOffset: options.scrollOffset ?? 1 });
+            entry.owner.send({ type: 'KEYS', signature });
+            life.attr(el, 'aria-busy', options.loading === true ? 'true' : null);
+        }
+    }
+
+    function runLoader(el: HTMLElement, entry: LoaderEntry, effect: LoaderEffect): void {
+        switch (effect.type) {
+            case 'observe': {
+                entry.scope?.destroy();
+                const scope = life.child('table-sentinel');
+                const epoch = entry.owner.snapshot.context.epoch;
+                entry.scope = scope;
+                observeSentinel(scope, el, {
+                    scrollOffset: entry.owner.snapshot.context.scrollOffset,
+                    onChange: (visible) => entry.owner.send({ type: 'INTERSECT', visible, epoch }),
+                });
+                return;
             }
+            case 'unobserve':
+                entry.scope?.destroy();
+                entry.scope = null;
+                return;
+            case 'emit': {
+                const detail: LoadMoreDetail = { reason: 'sentinel', direction: el.getAttribute('data-ui-direction') === 'start' ? 'start' : 'end' };
+                options.onLoadMore?.(detail);
+                return;
+            }
+            case 'release':
+                return;
         }
     }
 
     /** Re-read the DOM and bring every owned write up to date. Safe to call at any time. */
     function reconcile(): void {
         if (!life.alive) return;
-        const rows = gridRows();
-        for (const column of columnsOf(rows)) {
-            if (!column.getAttribute('data-ui-key')) throw new Error('table column requires a non-empty data-ui-key');
-        }
-        project(rows);
-        syncPresses(rows);
-        applyWidths();
-        applyRoving(rows);
-        // A host reorder or removal can take DOM focus with it. Put focus back on the same row key.
+        const scan = scanDom();
+        scanned = scan;
+        project(scan);
+        syncPresses(scan);
+        syncLoaders(scan);
+        applyLayout(scan);
+        applyRoving(scan);
+        // A host reorder or removal can take focus with it. Put focus back on the same row identity.
         const active = doc.activeElement;
-        if (focusWasInside && (active === null || active === doc.body)) {
-            focusTarget(gridRows())?.focus({ preventScroll: true });
-        }
+        if (active === null || active === doc.body) navOwner.send({ type: 'RESTORE' });
     }
+
+    // -----------------------------------------------------------------------
+    // Listeners.
+    // -----------------------------------------------------------------------
 
     life.listen(root, 'focusin', (event) => {
         const el = focusableOwned(event.target);
         if (!el) return;
-        lastFocused = el;
-        focusWasInside = true;
-        resolveFocusPosition(el, gridRows());
-        applyRoving(gridRows());
+        const scan = scanDom();
+        const pos = positionOf(el, scan);
+        const row = pos ? scan.rows[pos.row] : undefined;
+        const cell = row?.cells[pos?.cell ?? 0];
+        if (!row || !cell) return;
+        navOwner.send({ type: 'FOCUS', id: row.id, ordinal: cell.start });
+        applyRoving(scan);
     });
     life.listen(root, 'focusout', (event) => {
         const next = (event as FocusEvent).relatedTarget;
         // Moving focus to an element outside the grid ends the session. A focused cell that a
         // host removes or moves fires no such move, so the reorder can still restore focus.
-        if (next instanceof Element && !root.contains(next)) focusWasInside = false;
+        if (next instanceof Element && !root.contains(next)) navOwner.send({ type: 'LEAVE' });
     });
     life.listen(doc, 'pointerdown', (event) => {
-        if (!(event.target instanceof Node) || !root.contains(event.target)) focusWasInside = false;
+        if (!(event.target instanceof Node) || !root.contains(event.target)) navOwner.send({ type: 'LEAVE' });
     });
     life.listen(root, 'keydown', (event) => {
         const target = focusableOwned(event.target);
         const key = event as KeyboardEvent;
         if (!target || key.isComposing || key.altKey) return;
-        const rows = gridRows();
-        if (handleKey(target, key, rows)) key.preventDefault();
+        if (handleKey(target, key, scanDom())) key.preventDefault();
     });
     life.listen(root, 'pointerdown', (event) => {
         const pointer = event as PointerEvent;
         const resizer = pointer.target instanceof Element ? pointer.target.closest<HTMLElement>(RESIZER) : null;
-        if (!resizer || boundaryOf(resizer, root) !== root || pointer.button !== 0 || drag) return;
+        if (!resizer || boundaryOf(resizer, root) !== root || pointer.button !== 0) return;
         const column = resizer.closest<HTMLElement>(COLUMN);
-        if (!column) return;
-        const rows = gridRows();
-        const startWidth = widthOf(column);
-        drag = {
-            key: column.getAttribute('data-ui-key') ?? '',
-            column,
+        const name = column?.getAttribute('data-ui-key') ?? null;
+        if (!column || name === null) return;
+        dragColumn = column;
+        dragResizer = resizer;
+        const bounds = layoutBounds.get(name) ?? { min: 0, max: Number.POSITIVE_INFINITY };
+        const message: ResizeEvent = {
+            type: 'START',
+            column: name,
             pointerId: pointer.pointerId,
             startX: pointer.clientX,
-            startWidth,
-            width: startWidth,
+            startWidth: lastPx.get(name) ?? resizer.getBoundingClientRect().width,
+            sign: directionOf(root) === 'rtl' ? -1 : 1,
+            bounds,
         };
-        life.capture(resizer, pointer.pointerId);
-        projectExtension(life, column, 'data-ui-resizing', 'true');
-        options.onColumnResize?.(resizeDetail('start', rows, drag.key, 'pointer'));
+        resizeOwner.send(message);
+        if (resizeOwner.snapshot.state !== 'dragging') {
+            dragColumn = null;
+            dragResizer = null;
+        }
     });
     life.listen(root, 'pointermove', (event) => {
         const pointer = event as PointerEvent;
-        if (!drag || pointer.pointerId !== drag.pointerId) return;
-        const { min, max } = boundsOf(drag.column);
-        const sign = directionOf(root) === 'rtl' ? -1 : 1;
-        const next = clamp(drag.startWidth + (pointer.clientX - drag.startX) * sign, min, max);
-        if (next === drag.width) return;
-        if (!requestWidth(drag.column, next, 'pointer')) return;
-        drag.width = next;
-        options.onColumnResize?.(resizeDetail('resize', gridRows(), drag.key, 'pointer'));
+        if (resizeOwner.snapshot.state !== 'dragging') return;
+        resizeOwner.send({ type: 'MOVE', pointerId: pointer.pointerId, clientX: pointer.clientX });
     });
     life.listen(root, 'pointerup', (event) => {
-        if (drag && (event as PointerEvent).pointerId === drag.pointerId) endDrag(false);
+        if (resizeOwner.snapshot.state === 'dragging') resizeOwner.send({ type: 'END', pointerId: (event as PointerEvent).pointerId, cancel: false });
     });
     life.listen(root, 'pointercancel', (event) => {
-        if (drag && (event as PointerEvent).pointerId === drag.pointerId) endDrag(true);
+        if (resizeOwner.snapshot.state === 'dragging') resizeOwner.send({ type: 'END', pointerId: (event as PointerEvent).pointerId, cancel: true });
     });
     life.defer(() => {
-        drag = null;
-        focusWasInside = false;
+        // Teardown: stop every owner so no machine outlives the controller. No notice is sent while tearing down.
+        navOwner.stop();
+        selectionOwner.stop();
+        sortOwner.stop();
+        resizeOwner.stop();
+        expansionOwner.stop();
+        for (const entry of loaders.values()) {
+            entry.scope?.destroy();
+            entry.owner.stop();
+        }
+        loaders.clear();
     });
 
     const observer = new MutationObserver(() => reconcile());
     observer.observe(root, { childList: true, subtree: true });
     life.observe(observer);
+    // The container's width is shared out among the columns, so a change of width lays them out again. The
+    // container is observed rather than the table: the table's own width follows the column widths written into it,
+    // and observing it would feed the layout back into itself.
+    const sizer = new ResizeObserver(() => {
+        if (containerWidth() !== layoutWidth) applyLayout(scanned);
+    });
+    sizer.observe(containerElement());
+    life.observe(sizer);
 
     reconcile();
 
@@ -680,14 +1054,16 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
             life.destroy();
         },
         focusKey(key, cell = 0) {
-            const row = gridRows().find((candidate) => candidate.key === key);
-            const el = row?.cells[cell];
+            const scan = scanDom();
+            const row = scan.rows.find((candidate) => (key === null ? candidate.header : candidate.key === key));
+            const el = row?.cells[cell]?.el ?? row?.cells[0]?.el;
             if (!el) return false;
             el.focus();
             return doc.activeElement === el;
         },
         get focusedKey() {
-            return focus.key;
+            const id = navOwner.snapshot.context.id;
+            return id === null || id.startsWith('header:') ? null : id;
         },
         get selectedKeys() {
             return currentSelection();
@@ -698,6 +1074,10 @@ export function attachTable(root: HTMLElement, initial: TableOptions = {}): Tabl
         get columnWidths() {
             return new Map(effectiveWidths());
         },
+        get expandedKeys() {
+            return new Set(expandedSet());
+        },
     };
     return handle;
 }
+

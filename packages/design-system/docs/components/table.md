@@ -44,11 +44,13 @@ Do not put `style` attributes in the markup for widths. The component writes `wi
 | `selectedKeys` / `defaultSelectedKeys` | | none | Controlled or uncontrolled selection, as keys or `'all'` |
 | `selectionBehavior` | `selection-behavior` | `toggle` | Plain press toggles a row, or replaces the selection with `replace` |
 | `disabledKeys` | | none | Rows that cannot be selected |
-| `disabledBehavior` | `disabled-behavior` | `all` | `all` also removes the row from keyboard navigation; `selection` keeps it focusable |
+| `disabledBehavior` | `disabled-behavior` | `selection` | `selection` keeps a disabled row focusable and only refuses selection; `all` also removes the row from keyboard navigation. The default is the runtime value of the pinned source (`useTableState.ts:147`), not its JSDoc annotation |
 | `escapeKeyBehavior` | `escape-key-behavior` | `clearSelection` | Escape clears the selection, or does nothing with `none` |
 | `keyboardNavigationBehavior` | `keyboard-navigation-behavior` | `arrow` | `tab` leaves arrows to the browser |
 | `sortDescriptor` / `defaultSortDescriptor` | | none | `{column, direction}`; `null` is controlled and unsorted |
-| `columnWidths` / `defaultColumnWidths` | | none | Width per column key, as a `Map` or an entry array |
+| `columnWidths` / `defaultColumnWidths` | | none | Size per column key, as a `Map` or an entry array. A size is pixels (`120`), a percentage of the container (`'30%'`) or a flexible share (`'2fr'`). A column with no size is `1fr` |
+| `expandedKeys` / `defaultExpandedKeys` | | none | Expanded branch rows. A branch is a row with `data-ui-has-children`; its children carry `data-ui-parent` |
+| `loading` / `scrollOffset` | `loading` / `scroll-offset` | `false` / `1` | While `loading`, a load-more row sends no new request. `ui-load-more` fires when a row's sentinel comes into view |
 
 Keyboard use: arrows move between cells and rows. Home and End move within a row, and Ctrl (or Meta on macOS) with Home or End moves to the corners. PageUp and PageDown move ten rows. Space or Enter selects the focused row or sorts the focused column. Arrow keys inside an input in a cell edit that input and do not move the grid.
 
