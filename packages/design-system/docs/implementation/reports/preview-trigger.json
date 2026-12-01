@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "familyId": "preview-trigger",
+  "attemptId": "preview-trigger-1",
+  "status": "implemented; blocked on shared press.ts defect (C-1); Firefox and WebKit not run",
+  "verified": false,
+  "branch": "comp/preview-trigger",
+  "baseCommit": "8ab4491bb174b2450d209e65566fff5c3001b8a9",
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "contract": "packages/design-system/docs/implementation/contracts/preview-trigger.md",
+  "paths": [
+    "packages/design-system/src/behaviours/preview-trigger/",
+    "packages/design-system/src/elements/preview-trigger.ts",
+    "packages/design-system/tests/browser/preview-trigger.spec.js",
+    "packages/design-system/docs/components/preview-trigger.md",
+    "packages/design-system/docs/implementation/contracts/preview-trigger.md",
+    "packages/design-system/docs/implementation/reports/preview-trigger.json"
+  ],
+  "commands": [
+    { "command": "npm run build:browser", "cwd": "packages/design-system", "exitStatus": 0 },
+    { "command": "npx tsc -p tsconfig.json --noEmit", "cwd": "packages/design-system", "exitStatus": 0 },
+    { "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/preview-trigger/ src/elements/preview-trigger.ts tests/browser/preview-trigger.spec.js", "cwd": "packages/design-system", "exitStatus": 0 },
+    { "command": "KEEL_TEST_PORT=43232 KEEL_TEST_OUTPUT=test-results/preview-trigger npx playwright test -c playwright.config.js tests/browser/preview-trigger.spec.js --workers=1 --project=chromium", "cwd": "packages/design-system", "exitStatus": 1, "result": "46 passed, 1 failed (47 cases)" }
+  ],
+  "engines": {
+    "chromium": { "passed": 46, "failed": 1, "total": 47, "failing": ["PREVIEW-TRIGGER-004 (e)"] },
+    "firefox": { "run": false, "reason": "Not run: the brief allows Firefox and WebKit only once Chromium is clean." },
+    "webkit": { "run": false, "reason": "Not run: the brief allows Firefox and WebKit only once Chromium is clean." }
+  },
+  "matrix": {
+    "total": 47,
+    "perRequirement": {
+      "PREVIEW-TRIGGER-001": 5,
+      "PREVIEW-TRIGGER-002": 3,
+      "PREVIEW-TRIGGER-003": 5,
+      "PREVIEW-TRIGGER-004": 6,
+      "PREVIEW-TRIGGER-005": 5,
+      "PREVIEW-TRIGGER-006": 4,
+      "PREVIEW-TRIGGER-007": 2,
+      "PREVIEW-TRIGGER-008": 3,
+      "PREVIEW-TRIGGER-009": 5,
+      "PREVIEW-TRIGGER-010": 3,
+      "PREVIEW-TRIGGER-011": 3,
+      "PREVIEW-TRIGGER-012": 3
+    }
+  },
+  "decisions": [
+    "D-1 Popover composition with triggerAction none, triggerAttributes false, triggerType preview, nonModal true",
+    "D-2 Trigger ARIA: aria-haspopup dialog, aria-expanded and aria-controls from actual visibility, aria-describedby through life.tokens",
+    "D-3 Popup role dialog and tabindex -1 when absent (Popover.tsx lines 297 to 306, 368 to 369)",
+    "D-4 Defaults delay 600 and closeDelay 200 (source)",
+    "D-7 Warm-up through the per-document warmup service (K03), shared with tooltips as the source shares it",
+    "D-8 Touch long press 500 ms through the press service longPress option, focus moves into the popup",
+    "D-9 Safe area ported from useSafeArea.ts (pure module safe-area.ts)",
+    "D-10 Hidden long-press description kept inside the root; 34 locales ported in strings.ts",
+    "D-11 Escape closes at once, suppresses reopening until the holding interaction ends",
+    "D-16 Controlled intent and cancelable ui-open-request follow tooltip",
+    "D-17 No new event name or state token; reuses ui-open-request, ui-open-change and data-ui-trigger preview"
+  ],
+  "contractIssues": [
+    {
+      "id": "C-1",
+      "blocking": true,
+      "file": "packages/design-system/src/internal/press.ts",
+      "summary": "longPressed is not cleared by pointerup, so the next click (keyboard or assistive activation) after a long press is suppressed. Source clears its click suppression 100 ms after pointerup (useLongPress.ts lines 121 to 131).",
+      "proposal": "Clear longPressed on KEY_DOWN, and 100 ms after POINTER_UP or POINTER_CANCEL through a child timer in the press scope.",
+      "evidence": "PREVIEW-TRIGGER-004 (e) fails; control 004 (f) passes."
+    }
+  ],
+  "sourceDifferences": [
+    "P-1 Trigger -webkit-touch-callout and -webkit-user-drag not written (brief forbids appearance; decision needed)",
+    "P-2 Hidden description kept inside the root, not appended to document.body",
+    "P-3 Warm-up scoped per document (K03), not page-global",
+    "P-4 A long press on an already-open preview discards its focus request; the source keeps it pending",
+    "P-5 iOS emulated mouse events after touch are not filtered; not measured",
+    "P-6 Ancestor scroll closes through the grace, not at once"
+  ],
+  "evidenceGaps": [
+    "Touch long press is driven with synthetic PointerEvents; the shared helpers drive only the mouse.",
+    "Firefox and WebKit not run.",
+    "No iOS engine; callout and emulated mouse behaviour not measured.",
+    "Popover modal behaviour not exercised (nonModal always true here)."
+  ]
+}
