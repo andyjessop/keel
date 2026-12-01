@@ -1094,7 +1094,7 @@
       "evidence": []
     },
     "toolbar": {
-      "state": "running",
+      "state": "integrated",
       "taskId": null,
       "attemptId": "toolbar-1",
       "contractSha256": null,
@@ -1102,7 +1102,7 @@
       "owner": "haiku-high worker",
       "dependencies": [],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "f80f38e",
       "integrationCommit": null,
       "evidence": []
     },

@@ -553,6 +553,16 @@
       "types": "./src/elements/progress-bar.ts",
       "@workspace/source": "./src/elements/progress-bar.ts",
       "default": "./src/elements/progress-bar.ts"
+    },
+    "./behaviours/toolbar": {
+      "types": "./src/behaviours/toolbar/index.ts",
+      "@workspace/source": "./src/behaviours/toolbar/index.ts",
+      "default": "./src/behaviours/toolbar/index.ts"
+    },
+    "./elements/toolbar": {
+      "types": "./src/elements/toolbar.ts",
+      "@workspace/source": "./src/elements/toolbar.ts",
+      "default": "./src/elements/toolbar.ts"
     }
   },
   "files": [

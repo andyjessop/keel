@@ -157,3 +157,8 @@ Evidence gaps:
 - Nested toolbar detection is tested only when the outer toolbar has attached first. Attaching in the reverse order is not tested.
 - The engine fact row (TOOLBAR-002 (d)) uses buttons. WebKit's behaviour is recorded as measured on macOS only.
 - Verification level: local browser integration (the built element and behaviour bundles, served by the harness, driven by Playwright in three engines). Not a deployed or app-level end-to-end test.
+
+## Orchestrator review (revision 1)
+
+- Accepted: arrow keys walk focusable descendants with no roving tab index (useToolbar.ts 72-122), no Home or End (the source has none; TOOLBAR-001 (d)), text-entry keys kept (brief line 49), focus recovery on child removal (brief), RTL from the computed direction, `data-ui-orientation` (D-015).
+- Item 7 accepted as a recorded difference: the source drops `aria-labelledby` when `aria-label` is given (useToolbar.ts 154); Keel leaves host naming alone, so hosts give one naming attribute.
