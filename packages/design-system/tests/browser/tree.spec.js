@@ -1,17 +1,19 @@
 // Tree, proved in real browsers against the contract
-// (docs/implementation/contracts/tree.md, revision 2, pass 1).
+// (docs/implementation/contracts/tree.md, revision 2, passes 1 and 2).
 //
 // Evidence labels used in titles and comments:
 //   real        trusted Playwright input (keyboard, mouse) through the real element.
+//   sim-pointer SIMULATION: PointerEvents of pointerType touch dispatched from page code (touch long press).
+//   sim-dt      SIMULATION: DragEvents carrying a real DataTransfer (drag hover and the Firefox drag path).
 //   unit        the behaviour module attached directly in the page (attachTree).
 //
-// Not covered here, deliberately: TREE-009 (drag reparenting, pass 2), TREE-011
-// (virtualised rendering, pass 3) and the VIRTUALIZER 110, 111, 016 and 010 rows.
-// They are not built, so no case claims them.
+// Not covered here, deliberately: TREE-011 (virtualised rendering, pass 3), page keys
+// (pass 3) and the VIRTUALIZER 110, 111, 016 and 010 rows. They are not built, so no
+// case claims them.
 import { expect, test } from '@playwright/test';
 import { componentFile } from './support/component-file.js';
 import { expectReleased } from './support/diagnostics.js';
-import { pointerPress } from './support/input.js';
+import { pointerPress, pointerPressAt } from './support/input.js';
 
 const suite = componentFile(test, {
     entry: '/build/elements/tree.js',
@@ -28,15 +30,36 @@ async function installKit() {
     if (window.__kit) return;
     const { TreeElement } = await import('/build/elements/tree.js');
     const behaviour = await import('/build/behaviours/tree.js');
-    const EVENTS = ['ui-value-request', 'ui-value-change', 'ui-expanded-request', 'ui-expanded-change', 'ui-action'];
+    const EVENTS = ['ui-value-request', 'ui-value-change', 'ui-expanded-request', 'ui-expanded-change', 'ui-action', 'ui-load-more', 'ui-drag-start', 'ui-drag-end', 'ui-drop', 'ui-drop-exit'];
     const summarise = (detail) => {
         const out = {};
         for (const [name, value] of Object.entries(detail ?? {})) {
             if (name === 'originalEvent') continue;
             if (name === 'element') out.key = value?.getAttribute?.('data-ui-key') ?? null;
+            else if (value instanceof Set) out[name] = [...value];
             else out[name] = value;
         }
         return out;
+    };
+    /** A native drag made from constructed DragEvents with a real DataTransfer (SIMULATION, sim-dt). */
+    const transfer = ({ strings = [], effectAllowed = 'all' } = {}) => {
+        const dt = new DataTransfer();
+        for (const [type, data] of strings) dt.items.add(data, type);
+        let effect = effectAllowed;
+        let drop = 'none';
+        Object.defineProperty(dt, 'effectAllowed', { get: () => effect, set: (v) => { effect = v; }, configurable: true });
+        Object.defineProperty(dt, 'dropEffect', { get: () => drop, set: (v) => { drop = v; }, configurable: true });
+        return dt;
+    };
+    const fire = (target, type, { dt, x, y } = {}) => {
+        const r = target.getBoundingClientRect();
+        const event = new DragEvent(type, { bubbles: true, cancelable: true, composed: true, dataTransfer: dt, clientX: x ?? r.left + r.width / 2, clientY: y ?? r.top + r.height / 2 });
+        target.dispatchEvent(event);
+        return event.defaultPrevented;
+    };
+    const point = (el, pos = 'on') => {
+        const r = el.getBoundingClientRect();
+        return { x: r.left + Math.min(r.width / 2, 40), y: pos === 'before' ? r.top + 2 : pos === 'after' ? r.bottom - 2 : r.top + r.height / 2 };
     };
     const kit = {
         TreeElement,
@@ -58,6 +81,29 @@ async function installKit() {
         },
         log(index = 0) {
             return (kit.box(index)?.__log ?? []).map(({ event, ...rest }) => ({ ...rest, defaultPrevented: event.defaultPrevented }));
+        },
+        /** SIMULATION: a drag held over `target` (dragstart, dragenter, dragover), for the drop-activate timer (sim-dt). */
+        hoverDrag(source, target, pos = 'on') {
+            window.__dt = transfer();
+            fire(source, 'dragstart', { dt: window.__dt });
+            const p = point(target, pos);
+            fire(target, 'dragenter', { dt: window.__dt, ...p });
+            fire(target, 'dragover', { dt: window.__dt, ...p });
+        },
+        endHover(source, target) {
+            fire(target, 'dragleave', { dt: window.__dt });
+            fire(source, 'dragend', { dt: window.__dt });
+        },
+        /** SIMULATION: a whole native drag from `source` to `target` (sim-dt). */
+        simDrag(source, target, pos = 'on', transferInit) {
+            const dt = transfer(transferInit);
+            fire(source, 'dragstart', { dt });
+            const p = point(target, pos);
+            fire(target, 'dragenter', { dt, ...p });
+            fire(target, 'dragover', { dt, ...p });
+            const prevented = fire(target, 'drop', { dt, ...p });
+            fire(source, 'dragend', { dt });
+            return prevented;
         },
     };
     if (!customElements.get('ui-test-nested')) customElements.define('ui-test-nested', class extends HTMLElement {});
@@ -320,6 +366,17 @@ test('TREE-002 a printable key moves focus to the next visible row that starts w
     expect(await active()).toBe('notes');
 });
 
+// Verified against the source (useTypeSelect.ts 131-136 only sets the focused key; useSelectableCollection 462-469 returns
+// early on focus that is already inside the collection), so typeahead never replaces the selection, in any mode.
+test('TREE-002 typeahead in replace mode moves focus and leaves the selection alone', async () => {
+    await mount(tree('selection-mode="multiple" selection-behavior="replace"'), { options: { defaultExpandedKeys: ['docs'], defaultSelectedKeys: ['docs'] } });
+    await focusItem('docs');
+    await press('n');
+    expect(await active()).toBe('notes');
+    expect(await selectedKeys()).toEqual(['docs']);
+    expect(await selectionRequests()).toEqual([]);
+});
+
 test('TREE-002 an empty tree is itself a tab stop', async () => {
     await mount('<ui-tree aria-label="Empty"></ui-tree>');
     expect(await treeAttr('tabindex')).toBe('0');
@@ -513,14 +570,82 @@ test('TREE-003 with replace behaviour, a move with the non-contiguous modifier k
     expect(await selectedKeys()).toEqual(['guide']);
 });
 
-test('TREE-003 with replace behaviour, entering the tree from outside selects the row entered', async () => {
+// Decision 20, settled from the source (useSelectableCollection 476-507). The first version of this case asserted that Tab
+// into a remembered row replaces the selection. The source does not: only an entry with no remembered row can replace.
+test('TREE-003 with replace behaviour, Tab back into a tree keeps the remembered row and the selection', async () => {
     await mount(`<button id="before" type="button">Before</button>${tree('selection-mode="multiple" selection-behavior="replace"')}`, { options: { defaultSelectedKeys: ['notes'] } });
     await ev(() => window.__kit.box().focusKey('src'));
     await ev(() => document.getElementById('before').focus());
     await page().keyboard.press('Tab');
     expect(await active()).toBe('src');
-    expect(await selectedKeys()).toEqual(['src']);
-    expect(await selectionRequests()).toEqual([{ value: ['src'], reason: 'keyboard' }]);
+    expect(await selectedKeys()).toEqual(['notes']);
+    expect(await selectionRequests()).toEqual([]);
+});
+
+test('TREE-003 with replace behaviour, a first entry from before the tree selects the first row', async () => {
+    await mount(`<button id="before" type="button">Before</button>${tree('selection-mode="multiple" selection-behavior="replace"')}`);
+    await ev(() => document.getElementById('before').focus());
+    await page().keyboard.press('Tab');
+    expect(await active()).toBe('docs');
+    expect(await selectedKeys()).toEqual(['docs']);
+    expect(await selectionRequests()).toEqual([{ value: ['docs'], reason: 'keyboard' }]);
+});
+
+test('TREE-003 a backward entry from after the tree takes the last selected row and keeps the selection', async () => {
+    await mount(`${tree('selection-mode="multiple" selection-behavior="replace"')}<button id="after" type="button">After</button>`, { options: { defaultExpandedKeys: ['docs'], defaultSelectedKeys: ['readme', 'notes'] } });
+    await ev(() => document.getElementById('after').focus());
+    await page().keyboard.press('Shift+Tab');
+    expect(await active()).toBe('notes');
+    expect(await selectedKeys()).toEqual(['readme', 'notes']);
+    expect(await selectionRequests()).toEqual([]);
+});
+
+// Decision 36. A touch long press is a SIMULATION in every engine: Playwright's touchscreen offers only tap, so a held
+// touch cannot be driven, and these cases dispatch touch PointerEvents from page code, timed by the controlled clock.
+const touch = (type, key, extra = {}) =>
+    ev(
+        ([t, k, e]) => {
+            const target = document.querySelector(`#fixture [data-ui-key="${k}"]`);
+            const r = target.getBoundingClientRect();
+            target.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, composed: true, isPrimary: true, button: 0, pointerType: 'touch', pointerId: 7, clientX: r.left + 4, clientY: r.top + 4, ...e }));
+        },
+        [type, key, extra],
+    );
+
+test('TREE-003 a touch long press selects the row, switches replace to toggle, and suppresses the click (sim-pointer, clock)', async () => {
+    await mount(tree('selection-mode="multiple" selection-behavior="replace" actions'), { options: { defaultExpandedKeys: ['docs', 'src', 'lib'] } });
+    await touch('pointerdown', 'notes');
+    await suite.advance(499);
+    expect(await selectionRequests()).toEqual([]);
+    await suite.advance(1);
+    expect(await selectionRequests()).toEqual([{ value: ['notes'], reason: 'pointer' }]);
+    expect(await selectedKeys()).toEqual(['notes']);
+    await touch('pointerup', 'notes');
+    const prevented = await ev(() => {
+        const e = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 });
+        document.querySelector('#fixture [data-ui-key="notes"]').dispatchEvent(e);
+        return e.defaultPrevented;
+    });
+    expect(prevented).toBe(true);
+    expect(await actions()).toEqual([]);
+    // The runtime behaviour is now toggle, so a keyboard move adds nothing: the selection stays on notes.
+    await focusItem('notes');
+    await press('ArrowUp');
+    expect(await active()).toBe('util');
+    expect(await selectedKeys()).toEqual(['notes']);
+});
+
+test('TREE-003 the runtime behaviour returns to replace once the committed selection is empty (sim-pointer, clock)', async () => {
+    await mount(tree('selection-mode="multiple" selection-behavior="replace" actions'), { options: { defaultExpandedKeys: ['docs', 'src', 'lib'] } });
+    await touch('pointerdown', 'notes');
+    await suite.advance(500);
+    await touch('pointerup', 'notes');
+    expect(await selectedKeys()).toEqual(['notes']);
+    await focusItem('notes');
+    await press('Escape');
+    expect(await selectedKeys()).toEqual([]);
+    await press('ArrowUp');
+    expect(await selectedKeys()).toEqual(['util']);
 });
 
 test('TREE-003 Space selects and never performs the action, and Enter performs it', async () => {
@@ -608,6 +733,51 @@ test('TREE-005 children that arrive for a collapsed or missing branch stay hidde
     expect(await visibleKeys()).toEqual(['remote', 'local']);
     await press('ArrowRight');
     expect(await visibleKeys()).toEqual(['remote', 'child', 'local']);
+});
+
+// ---------------------------------------------------------------------------
+// TREE-005 (load-more part, decision 32): one request per cycle, a row only while loading, and a re-arm when the list changes
+// ---------------------------------------------------------------------------
+const LAZY_MORE = '<ui-tree aria-label="Lazy"><div data-ui-part="item" data-ui-key="remote" data-ui-has-children>Remote</div><div data-ui-part="group" data-ui-owner="remote"><div data-ui-part="load-more"><div data-ui-part="cell">Loading more</div></div></div><div data-ui-part="item" data-ui-key="local">Local</div></ui-tree>';
+const loadMoreCount = async () => (await log('ui-load-more')).length;
+/** One real rendering turn: an IntersectionObserver callback runs after layout, so this lets a pending report arrive. */
+const frame = () => ev(() => new Promise((resolve) => { const io = new IntersectionObserver(() => { io.disconnect(); resolve(); }); io.observe(document.body); }));
+const loadMoreState = () => ev(() => {
+    const part = document.querySelector('#fixture [data-ui-part="load-more"]');
+    const cell = part.querySelector('[data-ui-part="cell"]');
+    return [part.getAttribute('role'), part.getAttribute('aria-level'), part.getAttribute('data-ui-activity'), cell.getAttribute('role')];
+});
+
+test('TREE-005 the load-more part requests one page when it comes into view, and not again while the host loads', async () => {
+    await mount(LAZY_MORE, { options: { defaultExpandedKeys: ['remote'] } });
+    await expect.poll(() => loadMoreCount()).toBe(1);
+    expect((await log('ui-load-more'))[0].detail).toEqual({ reason: 'sentinel' });
+    await ev(() => { window.__kit.box().options = { defaultExpandedKeys: ['remote'], loading: true }; });
+    expect(await loadMoreState()).toEqual(['row', '2', 'loading', 'gridcell']);
+    await frame();
+    expect(await loadMoreCount()).toBe(1);
+    await ev(() => { window.__kit.box().options = { defaultExpandedKeys: ['remote'], loading: false }; });
+    expect(await loadMoreState()).toEqual([null, null, 'idle', null]);
+    await frame();
+    expect(await loadMoreCount()).toBe(1);
+});
+
+test('TREE-005 the host appending rows before the load-more part re-arms it, and a second request follows', async () => {
+    await mount(LAZY_MORE, { options: { defaultExpandedKeys: ['remote'] } });
+    await expect.poll(() => loadMoreCount()).toBe(1);
+    await ev(() => {
+        const part = document.querySelector('#fixture [data-ui-part="load-more"]');
+        part.insertAdjacentHTML('beforebegin', '<div data-ui-part="item" data-ui-key="more">More</div>');
+    });
+    await expect.poll(() => loadMoreCount()).toBe(2);
+});
+
+test('TREE-001 the load-more part is not a data row and takes no position in its set', async () => {
+    await mount(LAZY_MORE, { options: { defaultExpandedKeys: ['remote'] } });
+    expect(await attr('local', 'aria-posinset')).toBe('2');
+    expect(await attr('local', 'aria-setsize')).toBe('2');
+    expect(await ev(() => document.querySelector('#fixture [data-ui-part="load-more"]').hasAttribute('aria-posinset'))).toBe(false);
+    expect(await ev(() => document.querySelector('#fixture [data-ui-part="load-more"]').hasAttribute('aria-selected'))).toBe(false);
 });
 
 // ---------------------------------------------------------------------------
@@ -773,6 +943,137 @@ test('TREE-008 reordering keeps selection by key and follows the new order', asy
         { value: ['src'], reason: 'pointer' },
         { value: ['notes', 'src'], reason: 'pointer' },
     ]);
+});
+
+// ---------------------------------------------------------------------------
+// TREE-009 Keyboard and pointer reparent and reorder go out as ui-drop requests (decision 35)
+// ---------------------------------------------------------------------------
+// The tree never changes the DOM for a drop. The host applies an accepted request by moving the row, and a refused one (a
+// host preventDefault, a cycle, or a stale target) leaves the DOM alone. The host below runs in the page.
+function dndHost(root) {
+    window.__refuse = false;
+    root.addEventListener('ui-drop', (event) => {
+        if (window.__refuse) {
+            event.preventDefault();
+            return;
+        }
+        const { route, target, keys } = event.detail;
+        const dragged = root.querySelector(`[data-ui-key="${[...keys][0]}"]`);
+        if (route === 'move') {
+            root.querySelector(`[data-ui-owner="${target.key}"]`).append(dragged);
+            return;
+        }
+        const row = root.querySelector(`[data-ui-key="${target.key}"]`);
+        if (target.dropPosition === 'before') row.before(dragged);
+        else (root.querySelector(`[data-ui-owner="${target.key}"]`) ?? row).after(dragged);
+    });
+}
+const DND_SETUP = "tree.options = { ...tree.options, dragAndDrop: { getItems: (keys) => [...keys].map((k) => ({ 'text/plain': k })), routes: ['reorder', 'move'] } };";
+const DND_HOST = `(${dndHost.toString()})(tree);`;
+const DND_OPTIONS = { defaultExpandedKeys: ['docs', 'src', 'lib'] };
+const isFirefox = () => test.info().project.name === 'firefox';
+const downAt = (x, y) => pointerPressAt(page(), x, y, { release: false });
+/** The row order and the owner of each row's container: a drop that changes parentage changes this. */
+const structure = () => ev(() => [...window.__kit.box().querySelectorAll('[data-ui-part="item"]')].map((el) => [el.getAttribute('data-ui-key'), el.parentElement.closest('[data-ui-owner]')?.getAttribute('data-ui-owner') ?? null]));
+const dragTypes = () => ev(() => window.__kit.log().filter((entry) => entry.type.startsWith('ui-drag') || entry.type.startsWith('ui-drop')).map((entry) => entry.type));
+/** A pointer drag: real mouse input in Chromium and WebKit, a constructed drag in Firefox (sim-dt). */
+async function dragItem(from, to, pos = 'on') {
+    if (isFirefox()) {
+        await ev(([f, t, p]) => window.__kit.simDrag(document.querySelector(`#fixture [data-ui-key="${f}"]`), document.querySelector(`#fixture [data-ui-key="${t}"]`), p), [from, to, pos]);
+        return;
+    }
+    const a = await item(from).boundingBox();
+    const b = await item(to).boundingBox();
+    await downAt(a.x + 4, a.y + a.height / 2);
+    await page().mouse.move(a.x + 12, a.y + a.height / 2 + 4, { steps: 4 });
+    const y = pos === 'before' ? b.y + 2 : pos === 'after' ? b.y + b.height - 2 : b.y + b.height / 2;
+    await page().mouse.move(b.x + 10, y, { steps: 8 });
+    await page().mouse.move(b.x + 11, y, { steps: 2 });
+    await page().mouse.up();
+}
+/**
+ * A keyboard drag: Enter starts it on the focused row (no action, so the start key is Enter), each ArrowUp moves the drop
+ * target one step back through the visible targets (before the first row, then on and after each row), and Enter drops.
+ * Thirteen presses reach `docs` after, measured against the dnd module rather than derived from the target list.
+ */
+async function keyboardDrag(from, steps) {
+    await focusItem(from);
+    await press('Enter');
+    for (let i = 0; i < steps; i++) await press('ArrowUp');
+    await press('Enter');
+}
+
+test('TREE-009 a keyboard reorder sends one reorder request, and the host moves the row', async () => {
+    await mount(tree(''), { options: DND_OPTIONS, code: DND_SETUP + DND_HOST });
+    await keyboardDrag('notes', 13);
+    const drops = await log('ui-drop');
+    expect(drops).toHaveLength(1);
+    expect(drops[0].detail).toMatchObject({ route: 'reorder', reason: 'keyboard', isInternal: true, keys: ['notes'], target: { type: 'item', key: 'docs', dropPosition: 'after' } });
+    expect(drops[0].defaultPrevented).toBe(false);
+    expect(await rowKeys()).toEqual(['docs', 'readme', 'guide', 'notes', 'src', 'index', 'lib', 'util']);
+    expect((await log('ui-drag-end')).at(-1).detail).toMatchObject({ reason: 'drop', keys: ['notes'] });
+    // The host's move can take focus out of the moved row. The controller restores it to that row once the move has settled.
+    await suite.advance(50);
+    expect(await active()).toBe('notes');
+});
+
+test('TREE-009 a pointer drag onto a branch sends a move request, and the host reparents the row', async () => {
+    await mount(tree(''), { options: DND_OPTIONS, code: DND_SETUP + DND_HOST });
+    await dragItem('notes', 'src', 'on');
+    const drops = await log('ui-drop');
+    expect(drops).toHaveLength(1);
+    expect(drops[0].detail).toMatchObject({ route: 'move', reason: 'drop', isInternal: true, keys: ['notes'], target: { type: 'item', key: 'src', dropPosition: 'on' } });
+    expect(await attr('notes', 'aria-level')).toBe('2');
+    expect(await rowKeys()).toEqual(['docs', 'readme', 'guide', 'src', 'index', 'lib', 'util', 'notes']);
+});
+
+test('TREE-009 a pointer drop into the dragged row’s own descendant is refused, and nothing in the tree changes', async () => {
+    await mount(tree(''), { options: DND_OPTIONS, code: DND_SETUP + DND_HOST });
+    const before = await structure();
+    await dragItem('src', 'index', 'on');
+    expect(await log('ui-drop')).toEqual([]);
+    expect((await log('ui-drag-end')).at(-1).detail).toMatchObject({ dropOperation: 'cancel' });
+    expect(await structure()).toEqual(before);
+});
+
+test('TREE-009 a keyboard drop onto a row that has gone is refused, and the DOM is unchanged', async () => {
+    await mount(tree(''), { options: DND_OPTIONS, code: DND_SETUP + DND_HOST });
+    await focusItem('notes');
+    await press('Enter');
+    for (let i = 0; i < 13; i++) await press('ArrowUp');
+    // The target row (and its group) leave the tree while the drag is in progress.
+    await ev(() => {
+        document.querySelector('#fixture [data-ui-owner="docs"]')?.remove();
+        document.querySelector('#fixture [data-ui-key="docs"]').remove();
+    });
+    await press('Enter');
+    expect(await log('ui-drop')).toEqual([]);
+    expect(await rowKeys()).toEqual(['src', 'index', 'lib', 'util', 'notes']);
+});
+
+test('TREE-009 a host that refuses the drop leaves the DOM as it was, and the drag ends refused', async () => {
+    await mount(tree(''), { options: DND_OPTIONS, code: DND_SETUP + DND_HOST + 'window.__refuse = true;' });
+    const before = await structure();
+    await keyboardDrag('notes', 13);
+    const drops = await log('ui-drop');
+    expect(drops).toHaveLength(1);
+    expect(drops[0].detail).toMatchObject({ route: 'reorder', keys: ['notes'] });
+    expect(drops[0].defaultPrevented).toBe(true);
+    expect(await structure()).toEqual(before);
+    expect((await log('ui-drag-end')).at(-1).detail).toMatchObject({ reason: 'refused', dropOperation: 'cancel' });
+});
+
+test('TREE-009 a drag held over a collapsed branch opens it after the activate delay, and dropping nothing changes nothing (sim-dt, clock)', async () => {
+    await mount(tree(''), { code: DND_SETUP + DND_HOST });
+    const select = (key) => `#fixture [data-ui-key="${key}"]`;
+    await ev(([s, t]) => window.__kit.hoverDrag(document.querySelector(s), document.querySelector(t), 'on'), [select('notes'), select('docs')]);
+    await suite.advance(799);
+    expect(await log('ui-expanded-request')).toEqual([]);
+    await suite.advance(1);
+    expect((await log('ui-expanded-request')).map((entry) => entry.detail)).toEqual([expect.objectContaining({ key: 'docs', reason: 'pointer' })]);
+    expect(await attr('docs', 'aria-expanded')).toBe('true');
+    await ev(([s, t]) => window.__kit.endHover(document.querySelector(s), document.querySelector(t)), [select('notes'), select('docs')]);
+    expect(await log('ui-drop')).toEqual([]);
 });
 
 // ---------------------------------------------------------------------------

@@ -4,47 +4,47 @@
   "attemptId": "tree-1",
   "baseCommit": "a76006cc6aacac37c05d0db92b29a65d8633c63f",
   "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
-  "status": "partial: pass 1 built and proved in three engines (70 cases); drag reparenting (TREE-009) and virtualised rendering (TREE-011) not started",
-  "contract": "packages/design-system/docs/implementation/contracts/tree.md (revision 2, pass 1 built)",
+  "status": "partial: passes 1 and 2 built and proved in three engines (84 cases); virtualised rendering (TREE-011) and page keys are pass 3, not started",
+  "contract": "packages/design-system/docs/implementation/contracts/tree.md (revision 2, passes 1 and 2 built)",
   "changedPaths": [
-    "packages/design-system/src/behaviours/tree/index.ts (rewritten as one defineMachine owner, grid-list pattern)",
-    "packages/design-system/src/behaviours/tree/model.ts (new: pure structure, visibility, focus rules and the shared-rule adapter)",
-    "packages/design-system/src/behaviours/tree/types.ts (new: public types, moved from index.ts; adds keyboardNavigationBehavior and the double-click action reason)",
-    "packages/design-system/src/behaviours/tree/strings.ts (new: expand and collapse names for the 34 locales of the pinned release)",
-    "packages/design-system/src/elements/tree.ts (adds keyboard-navigation-behavior and data-ui-focus-mode observation)",
-    "packages/design-system/tests/browser/tree.spec.js (70 cases: revision 2 press, selection, section, name and focus rules)",
-    "packages/design-system/docs/components/tree.md (rewritten for the built behaviour)",
-    "packages/design-system/docs/implementation/contracts/tree.md (revision 2, pass 1 built)",
-    "packages/design-system/docs/implementation/reports/tree.json (updated)"
+    "packages/design-system/src/behaviours/tree/index.ts (pass 2: drag and drop composed on dnd.ts, load-more owner M, touch long press, runtime selection behaviour, decision 20 entry rule with the remembered flag)",
+    "packages/design-system/src/behaviours/tree/model.ts (pass 2: load-more structure and level, wouldCycle, the owner as the shared same-parent field)",
+    "packages/design-system/src/behaviours/tree/types.ts (pass 2: drag, drop and load-more types; options loading, scrollOffset, dragAndDrop and callbacks)",
+    "packages/design-system/src/elements/tree.ts (pass 2: attributes loading and scroll-offset; drag, drop and load-more events mapped to registered names)",
+    "packages/design-system/tests/browser/tree.spec.js (84 cases; pass 2 adds 14 and rewrites one case in place)",
+    "packages/design-system/docs/components/tree.md (pass 2: drag and drop, load-more, touch long press, corrected entry rule)",
+    "packages/design-system/docs/implementation/contracts/tree.md (revision 2, passes 1 and 2 built; decisions 35 and 36 added; rulings recorded)",
+    "packages/design-system/docs/implementation/reports/tree.json (pass 2 update)"
   ],
   "unchangedPaths": [
-    "packages/design-system/src/react/tree.tsx (no edit: the exports it uses are unchanged)",
-    "packages/design-system/src/internal/* (no shared file changed)"
+    "packages/design-system/src/react/tree.tsx (no edit; compiles against the unchanged option names it uses)",
+    "packages/design-system/src/internal/* (no shared file changed; the tree calls the shared rules as they are)",
+    "packages/design-system/src/elements/base.ts, src/index.ts, package.json, package-lock.json, biome.json, playwright.config.js, vite.browser.config.ts, tests/browser/support/* (untouched)"
   ],
   "verification": {
-    "typecheck": "npx tsc -p tsconfig.json --noEmit: exit 0",
+    "typecheck": "npx tsc -p tsconfig.json --noEmit: exit 0 (tree files confirmed in the program with --listFiles)",
     "lint": "npx biome check --error-on-warnings --no-errors-on-unmatched on src/behaviours/tree/, src/elements/tree.ts, src/react/tree.tsx and tests/browser/tree.spec.js: exit 0",
     "build": "npm run build:browser: exit 0",
     "registration": "npm run check:registration: exit 0",
-    "suite": "npm run check:suite: exit 1, because only the tree spec was run and other families' requirements report missing; no TREE line is reported",
+    "suite": "npm run check:suite was not run in pass 2; in pass 1 it reported only the other families' missing requirements",
     "browser": {
-      "chromium": "70 passed, 0 failed",
-      "firefox": "70 passed, 0 failed",
-      "webkit": "70 passed, 0 failed"
+      "chromium": "84 passed, 0 failed (final run on the final code)",
+      "firefox": "84 passed, 0 failed (one run on the final code)",
+      "webkit": "84 passed, 0 failed (one run on the final code)"
     },
-    "level": "local browser integration against the built element and behaviour in real engines, with trusted Playwright keyboard and mouse input; no deployed environment",
-    "mocked": "none of the tree's own code; the host's lazy children are simulated by the spec inserting DOM; no touch input is sent"
+    "level": "local browser integration against the built element and behaviour in real engines; trusted Playwright keyboard input and, in Chromium and WebKit, a real mouse for pointer drags; Firefox pointer drags are constructed (sim-dt); no deployed environment",
+    "mocked": "the host's lazy children, the host's moves of dragged rows and the drop-target expansion are simulated by the spec's own page code; touch long press is simulated (sim-pointer), because no engine's Playwright API holds a touch"
   },
   "requirements": [
-    { "id": "TREE-001", "status": "covered", "cases": 8 },
-    { "id": "TREE-002", "status": "covered", "cases": 12 },
-    { "id": "TREE-003", "status": "covered", "cases": 19 },
+    { "id": "TREE-001", "status": "covered", "cases": 9 },
+    { "id": "TREE-002", "status": "covered", "cases": 13 },
+    { "id": "TREE-003", "status": "covered", "cases": 23 },
     { "id": "TREE-004", "status": "covered", "cases": 2 },
-    { "id": "TREE-005", "status": "covered", "cases": 3 },
+    { "id": "TREE-005", "status": "covered", "cases": 5 },
     { "id": "TREE-006", "status": "covered", "cases": 4 },
     { "id": "TREE-007", "status": "covered", "cases": 9 },
     { "id": "TREE-008", "status": "covered", "cases": 2 },
-    { "id": "TREE-009", "status": "not built", "cases": 0, "reason": "drag reparenting needs drop-zone; pass 2, orchestrator decision" },
+    { "id": "TREE-009", "status": "covered", "cases": 6 },
     { "id": "TREE-010", "status": "covered", "cases": 3 },
     { "id": "TREE-011", "status": "not built", "cases": 0, "reason": "virtualised rendering needs virtualizer composition; pass 3, orchestrator decision" },
     { "id": "TREE-012", "status": "covered", "cases": 3 },
@@ -52,24 +52,29 @@
     { "id": "TREE-014", "status": "covered", "cases": 2 },
     { "id": "TREE-015", "status": "covered", "cases": 1 }
   ],
-  "matrixTotal": 70,
+  "matrixTotal": 84,
   "virtualizerRowsCovered": [],
+  "rewrittenCases": [
+    { "was": "TREE-003 with replace behaviour, entering the tree from outside selects the row entered", "now": "TREE-003 with replace behaviour, Tab back into a tree keeps the remembered row and the selection", "reason": "the pass 1 assertion (a Tab back into a remembered row replaces the selection) is not the source's behaviour (useSelectableCollection.ts 476-512)" }
+  ],
   "decisionsForOrchestrator": [
-    "Accept revision 2 pass 1 as built, with the recorded differences in contract section 8.",
-    "Decide decision 32 (the TreeLoadMoreItem loader row) and whether touch long press is needed in replace mode.",
-    "Confirm the toggle is left out of the arrow ring (decision 16) and the header shape (decision 30).",
-    "Decide the scope of TREE-009 (drag reparenting, needs drop-zone) and TREE-011 (virtualizer composition, covers VIRTUALIZER 110, 111, 016 and 010).",
-    "Confirm that data-ui-has-children, data-ui-owner and data-ui-focus-mode are input markup."
+    "Accept pass 2 as built, with the differences in contract section 8, and the rulings on decisions 16, 17, 30 and 31.",
+    "Ratify D-20a: the entry replacement needs a keyboard entry (the source has no modality test there). Recommendation: keep it.",
+    "Decide D-36a: a touch long press reports reason pointer, not touch (listbox and grid-list use touch). Recommendation: keep pointer, since touch would widen TreeSelectionReason.",
+    "Decide D-32a: at most one load-more part per tree (grid-list's rule; the source allows several). Recommendation: keep it.",
+    "Decide whether drag announcements and selection after a drop should follow grid-list, which needs a data-ui-part status element that the tree's owned parts do not include.",
+    "Ratify the rewritten TREE-003 case: the brief asked that all 70 pass 1 cases keep passing, and this one asserted behaviour the source does not have."
   ],
   "evidenceGaps": [
-    "No touch, pen or virtual press is sent in any browser case, so the touch branch of the press rules is not proved in any engine.",
-    "Decision 20 cites useSelectableCollection.ts 476-507, which was not re-read in this pass; the entry rule follows the contract text, which differs from grid-list (grid-list applies replace only when the focused key is null).",
-    "Typeahead in replace mode moves focus without replacing the selection, as grid-list does; the source typeahead path was not checked for this.",
-    "useGridList.ts 1-59, useSelectableCollection.ts 1-59 and ListKeyboardDelegate were not read; Up, Down and Home/End rest on the useSelectableCollection call sites.",
-    "The header is one row element named by the section, not the source's row with an inner rowheader (recorded difference, decision 30).",
-    "Page keys (decision 14) are not built; they are pass 3."
+    "Real touch long press is not driven in any engine: Playwright's touchscreen API offers tap only. The long-press cases are sim-pointer simulations, which show the press module and the controller respond to a 500 ms touch press and suppress the click; they say nothing about device touch recognition.",
+    "Firefox pointer drags are constructed (sim-dt), not real native drag input, as in grid-list.",
+    "The keyboard drop cases move the drop target with 13 ArrowUp presses to reach docs after. The count was measured against the drag module's current target order, so a change in that order fails the cases.",
+    "The focus restore after a keyboard drop is a 50 ms timer on the controlled clock.",
+    "useGridList.ts 1-59, useSelectableCollection.ts 1-59 and ListKeyboardDelegate were not read. Up, Down and Home and End rest on the useSelectableCollection call sites, as in pass 1.",
+    "Page keys (decision 14) and virtualised rendering (TREE-011) are pass 3."
   ],
   "commandsNotRun": [
-    "npm run check at the repository root was not run; only the package commands listed under verification were run."
+    "npm run check at the repository root was not run in pass 2.",
+    "npm run check:suite was not run in pass 2."
   ]
 }

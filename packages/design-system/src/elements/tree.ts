@@ -1,9 +1,14 @@
 import {
     attachTree,
     type TreeActionDetail,
+    type TreeDragEnd,
+    type TreeDragMove,
+    type TreeDragStart,
+    type TreeDropRequest,
     type TreeExpansionChange,
     type TreeExpansionRequest,
     type TreeHandle,
+    type TreeLoadMoreDetail,
     type TreeOptions,
     type TreeSelectionChange,
     type TreeSelectionRequest,
@@ -23,6 +28,8 @@ export class TreeElement extends UiElement<TreeOptions, TreeHandle> {
         'disallow-empty-selection': { key: 'disallowEmptySelection', type: 'boolean' },
         'keyboard-navigation-behavior': { key: 'keyboardNavigationBehavior', type: { enum: ['arrow', 'tab'] } },
         actions: { key: 'actions', type: 'boolean' },
+        loading: { key: 'loading', type: 'boolean' },
+        'scroll-offset': { key: 'scrollOffset', type: 'number' },
     } as const;
     static override observedSubtreeAttributes = ['data-ui-owner', 'data-ui-has-children', 'data-ui-disabled', 'data-ui-focus-mode', 'aria-disabled', 'data-ui-text'];
 
@@ -52,6 +59,29 @@ export class TreeElement extends UiElement<TreeOptions, TreeHandle> {
             onAction: (detail: TreeActionDetail) => {
                 emit(detail.element, 'ui-action', detail);
             },
+            onLoadMore: (detail: TreeLoadMoreDetail) => {
+                emit(this, 'ui-load-more', detail);
+            },
+            onDragStart: (detail: TreeDragStart) => emit(detail.element, 'ui-drag-start', detail),
+            onDragMove: (detail: TreeDragMove) => {
+                emit(detail.element, 'ui-drag-move', detail);
+            },
+            onDragEnd: (detail: TreeDragEnd) => {
+                emit(detail.element, 'ui-drag-end', detail);
+            },
+            onDropEnter: (detail) => {
+                emit(this, 'ui-drop-enter', detail);
+            },
+            onDropMove: (detail) => {
+                emit(this, 'ui-drop-move', detail);
+            },
+            onDropExit: (detail) => {
+                emit(this, 'ui-drop-exit', detail);
+            },
+            onDropActivate: (detail) => {
+                emit(this, 'ui-drop-activate', detail);
+            },
+            onDrop: (request: TreeDropRequest) => emit(this, 'ui-drop', request),
         };
     }
     /** Uncontrolled selection and expansion survive disconnect and reconnect. */

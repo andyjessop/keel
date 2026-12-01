@@ -1,8 +1,8 @@
 # Tree
 
-`ui-tree` turns a host-rendered, nested list of items into an accessible tree grid: arrow-key navigation over the rows that are visible, expansion and collapse by key, single or multiple selection with Shift and Mod+A, typeahead, row actions, sections with headers, and disabled rows. The host owns the data and the markup. The tree owns the ARIA roles and states, the single tab stop, the visibility of each group, and the three value channels (selection, expansion and actions). It never fetches children, reorders rows or reparents anything. Expanding a branch is a request the host may answer by inserting the children.
+`ui-tree` turns a host-rendered, nested list of items into an accessible tree grid: arrow-key navigation over the rows that are visible, expansion and collapse by key, single or multiple selection with Shift and Mod+A, typeahead, row actions, sections with headers, disabled rows, keyboard and pointer drag and drop, and a load-more part for lazily loaded children. The host owns the data and the markup. The tree owns the ARIA roles and states, the single tab stop, the visibility of each group, and the value channels (selection, expansion, actions and drops). It never fetches children and never moves a row itself. Expanding a branch, reaching the load-more part and dropping a row are all requests the host answers, and the host makes the change.
 
-Only the behaviour listed here is built. Drag and drop reparenting, virtualised rendering, page keys and the loader row are not built yet. Every example comes from a fixture in `tests/browser/tree.spec.js`, which runs in Chromium, Firefox and WebKit.
+Virtualised rendering and page keys are not built yet. Every example comes from a fixture in `tests/browser/tree.spec.js`, which runs in Chromium, Firefox and WebKit.
 
 ## Markup
 
@@ -29,6 +29,8 @@ A section is a `data-ui-part="section"` that holds its own items. Put a `data-ui
 
 A row with `data-ui-focus-mode="child"` passes focus to its first tabbable child when it takes focus, which suits a row that holds its own button or link.
 
+A load-more part is `<div data-ui-part="load-more"><div data-ui-part="cell">Loading more</div></div>`. Put it in the group of the branch it extends, or at the top level. A tree has at most one. It is not a row, so it takes no position in its set.
+
 ## Options and attributes
 
 | Attribute | Option | Default |
@@ -39,8 +41,10 @@ A row with `data-ui-focus-mode="child"` passes focus to its first tabbable child
 | `disallow-empty-selection` | `disallowEmptySelection` | off |
 | `keyboard-navigation-behavior` | `keyboardNavigationBehavior`: `arrow`, `tab` | `arrow` |
 | `actions` | `actions`: a primary action fires `ui-action` | off |
+| `loading` | `loading`: the host's load is in flight, so the load-more part shows its row | off |
+| `scroll-offset` | `scrollOffset`: how many viewport heights before the load-more part the load is requested | `1` |
 
-Selection and expansion are each either controlled or uncontrolled. `selectedKeys` and `expandedKeys` are controlled, and `defaultSelectedKeys` and `defaultExpandedKeys` are uncontrolled. Which mode applies is fixed when the tree attaches. Assigning `.options` replaces the whole snapshot, so an omitted field goes back to its default.
+Selection and expansion are each either controlled or uncontrolled. `selectedKeys` and `expandedKeys` are controlled, and `defaultSelectedKeys` and `defaultExpandedKeys` are uncontrolled. Which mode applies is fixed when the tree attaches. Assigning `.options` replaces the whole snapshot, so an omitted field goes back to its default. `dragAndDrop` is set through `.options` as well, since it holds functions.
 
 ## Actions and selection on a press
 
@@ -50,7 +54,25 @@ With `actions` set, or with `selection-mode="none"` on a branch, a row can act a
 - Enter performs the primary action when the row has one. Space selects the row and never performs the action.
 - In `selection-behavior="replace"` with `selection-mode="multiple"`, a double-click on a row performs its secondary action, and the action arrives as `ui-action` with reason `double-click`.
 
-A touch press that the shared rules treat as an action is part of the rule set, but no browser test sends touch input yet.
+A touch long press on a row that has an action and allows selection selects the row after 500 ms, as a toggle. From then on the tree selects by toggling, even in `replace` mode, until the committed selection is empty again. The click that ends the press does nothing. A native drag that starts from a long press is refused, so the press stays a selection. Only simulated touch presses exercise this in the test file, because no engine's Playwright API can hold a real touch.
+
+## Drag and drop
+
+Set `dragAndDrop` on the element, for example `tree.options = { ...tree.options, dragAndDrop: { getItems: (keys) => [...keys].map((key) => ({ 'text/plain': key })), routes: ['reorder', 'move'] } }`. `getItems(keys)` returns the data each dragged row carries. `routes` lists the requests this host handles: `reorder` (a row moves among its siblings), `move` (a row moves to be a child of another row), `insert`, `rootDrop`, `itemDrop` and `drop`. A drop with no handler for its route is refused.
+
+A row can be dragged with the mouse, or from the keyboard. Enter starts a keyboard drag on a row with no action, and Alt+Enter starts one on a row with an action or a branch. Up and Down move the drop target, Enter drops and Escape cancels. A drag carries the whole selection when the dragged row is selected, and only that row otherwise.
+
+A drop fires `ui-drop` on the tree with `{route, target, keys, isInternal, reason, dropOperation}`. `target` is `{type: 'item', key, dropPosition}` (`before`, `on` or `after`) or the root. The route is worked out from the drop: a drop next to a row whose parent is the same as the dragged row's is `reorder`, and a drop onto a row, or next to a row with a different parent, is `move`. Call `preventDefault()` to refuse the drop.
+
+The tree never changes the DOM for a drop. The host moves the row, or leaves it where it is. Two drops are refused without an event reaching the host: a drop onto a row that has gone from the tree, and a drop that would put a row inside its own descendant. A keyboard drop that the host accepts leaves focus on the moved row.
+
+Hovering a dragged item over a collapsed branch for a moment (the drop module's activate delay, 800 ms) sends `ui-expanded-request` with reason `pointer`, so the branch can load its children before the drop.
+
+## Lazy children and the load-more part
+
+A branch with `data-ui-has-children` and no group is loaded by the host. When the user expands it, `ui-expanded-request` tells the host, and the host inserts the group.
+
+The load-more part fires `ui-load-more` with `{reason: 'sentinel'}` when it scrolls into view, starting `scroll-offset` viewport heights early. It fires once per cycle. After it fires, it stays quiet until the list changes (rows are added or removed before it) or the host toggles `loading`, so a persistently visible part does not keep requesting. While `loading` is `true` and the part has content, the part shows as a row with `aria-level` and a gridcell, so a screen reader announces a loading row. The row goes when `loading` is `false`.
 
 ## Events
 
@@ -61,20 +83,25 @@ A touch press that the shared rules treat as an action is part of the rule set, 
 | `ui-expanded-request` | `{value, key, reason, originalEvent}`: the next expanded keys, `reason` is `pointer` or `keyboard` | yes |
 | `ui-expanded-change` | `{value, key, reason}` after an accepted uncontrolled expansion only | no |
 | `ui-action` | `{key, reason, element}`, dispatched on the row; `reason` is `pointer`, `keyboard` or `double-click` | no |
+| `ui-load-more` | `{reason: 'sentinel'}` | no |
+| `ui-drag-start` | `{key, element, keys, modality, x, y}`, dispatched on the row | yes |
+| `ui-drag-end` | `{key, element, keys, dropOperation, reason, modality}`, dispatched on the row | no |
+| `ui-drop` | `{route, target, keys, isInternal, reason, dropOperation, value}` | yes |
+| `ui-drop-enter`, `ui-drop-move`, `ui-drop-exit`, `ui-drop-activate` | the drop target's position details | no |
 
-Calling `preventDefault()` on a request refuses it. A refused request changes nothing.
+Calling `preventDefault()` on a request, or on `ui-drop`, refuses it. A refused request changes nothing.
 
 ## Keyboard
 
 Focus is on one row at a time, and that row is the only one with `tabindex="0"`. The tree itself is a tab stop only when no row holds focus, so an empty tree can still take focus.
 
-Down and Up move to the next and previous visible row, without wrapping. Home and End go to the first and last visible row. Right expands a collapsed branch, and on an expanded branch it moves into its first visible child. Left collapses an expanded branch, and otherwise moves to the parent row. These two keys swap in right-to-left text. Enter and Space act on the focused row as described above. Escape clears the selection unless `disallowEmptySelection` is set. Shift with a move, or Shift-click, extends the selection from the anchor in multiple mode. Mod+A selects every visible selectable row in multiple mode, and it leaves out hidden and disabled rows. A printable key moves focus to the next visible row whose label starts with it.
+Down and Up move to the next and previous visible row, without wrapping. Home and End go to the first and last visible row. Right expands a collapsed branch, and on an expanded branch it moves into its first visible child. Left collapses an expanded branch, and otherwise moves to the parent row. These two keys swap in right-to-left text. Enter and Space act on the focused row as described above. Escape clears the selection unless `disallowEmptySelection` is set. Shift with a move, or Shift-click, extends the selection from the anchor in multiple mode. Mod+A selects every visible selectable row in multiple mode, and it leaves out hidden and disabled rows. A printable key moves focus to the next visible row whose label starts with it, and it moves focus without changing the selection, even in `replace` mode.
 
 In `arrow` mode, Right and Left move across a row's own focusable content, such as buttons, and return to the row at the forward end. Up and Down pressed on that content move to the next or previous row. In `tab` mode the content keeps every key, including Tab, and the row keeps only its own keys.
 
-With `selection-behavior="replace"`, a keyboard move selects the row it lands on, unless a non-contiguous modifier is held (Control elsewhere, Alt on Apple platforms). Entering the tree from outside, by keyboard, selects the row entered when that row is not selected.
+With `selection-behavior="replace"`, a keyboard move selects the row it lands on, unless a non-contiguous modifier is held (Control elsewhere, Alt on Apple platforms). Focus that comes back into the tree by Tab goes to the row it was on, and leaves the selection alone. Only the first keyboard entry into a tree, before any row has been focused, can change the selection: it selects the first selected row, or the first row when nothing is selected. Shift+Tab from after the tree enters on the last selected row instead.
 
-## Expansion and lazy children
+## Expansion and focus
 
 Expanding a branch sends `ui-expanded-request`. The host may then insert the branch's children as a group. A group that arrives for a branch that is collapsed, or for an owner that is no longer in the tree, stays hidden. When a focused row is about to be hidden by a collapse, focus moves to its branch first. Selection and expansion are kept by key, so the host can remove a branch and put it back, or reorder rows, without losing them.
 
@@ -88,4 +115,4 @@ The element exposes `focusKey(key)`, which returns `false` when the row is not v
 
 ## What is not built
 
-Drag and drop reparenting (pass 2), virtualised rendering through the virtualizer (pass 3), page keys, the loader row for lazy children, and touch long press to switch a row into selection mode are not built. The contract at `docs/implementation/contracts/tree.md` lists each of them and records how the built parts differ from the source.
+Virtualised rendering through the virtualizer and page keys are not built yet. Drag handles are not built: the row is the drag source. Drag announcements have no live region, and a drop does not select the moved rows. The contract at `docs/implementation/contracts/tree.md` lists each of these and records how the built parts differ from the source.

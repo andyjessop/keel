@@ -10,14 +10,19 @@
 import type { SelectionBehavior, SelectionMode } from '../../internal/collection';
 import type { ModelEntry, ModelSnapshot, PolicyContext } from '../../internal/collection-model';
 import { boundaryOf, isInstanceRoot } from '../../internal/controller';
+import type { DropTarget } from '../../internal/dnd';
 import { tabbables } from '../../internal/overlay';
-import type { TreeOptions } from './types';
+import type { TreeDragAndDrop, TreeOptions } from './types';
 
 export const ITEM = '[data-ui-part="item"]';
 export const GROUP = '[data-ui-part="group"]';
 export const SECTION = '[data-ui-part="section"]';
 export const HEADER = '[data-ui-part="header"]';
 export const TOGGLE = '[data-ui-part="toggle"]';
+/** The load-more part (decision 32). At most one per tree, as grid-list's single-flight rule. */
+export const LOAD_MORE = '[data-ui-part="load-more"]';
+/** The content cell inside the load-more part, the same part grid-list uses. */
+export const CELL = '[data-ui-part="cell"]';
 
 /** One row in document order. `owner` is the key of the item whose group holds it. */
 export interface TreeRow {
@@ -51,6 +56,8 @@ export interface Structure {
     readonly groups: readonly TreeGroup[];
     readonly groupByOwner: ReadonlyMap<string, TreeGroup>;
     readonly sections: readonly TreeSection[];
+    /** The load-more part, or null. It is not a row: it has no key and is not navigable. */
+    readonly loadMore: HTMLElement | null;
 }
 
 /** The structure plus everything derived from it and the expanded keys. */
@@ -73,6 +80,9 @@ export interface Norm {
     readonly defaultSelectedKeys: ReadonlySet<string>;
     readonly expandedKeys: ReadonlySet<string> | undefined;
     readonly defaultExpandedKeys: ReadonlySet<string>;
+    readonly loading: boolean;
+    readonly scrollOffset: number;
+    readonly dragAndDrop: TreeDragAndDrop | undefined;
     readonly raw: TreeOptions;
 }
 
@@ -88,6 +98,9 @@ export function normalise(raw: TreeOptions): Norm {
         defaultSelectedKeys: new Set(raw.defaultSelectedKeys ?? []),
         expandedKeys: raw.expandedKeys === undefined ? undefined : new Set(raw.expandedKeys),
         defaultExpandedKeys: new Set(raw.defaultExpandedKeys ?? []),
+        loading: raw.loading ?? false,
+        scrollOffset: raw.scrollOffset ?? 1,
+        dragAndDrop: raw.dragAndDrop,
         raw,
     };
 }
@@ -136,7 +149,9 @@ export function readStructure(
         const headers = owned<HTMLElement>(el, HEADER).filter((header) => header.closest(SECTION) === el);
         return { el, header: headers[0] ?? null };
     });
-    return { rows, byKey, groups, groupByOwner, sections };
+    const loads = owned<HTMLElement>(root, LOAD_MORE);
+    if (loads.length > 1) throw fail('A tree has at most one load-more part');
+    return { rows, byKey, groups, groupByOwner, sections, loadMore: loads[0] ?? null };
 }
 
 /** Decision 2: a row is visible when every ancestor is present and expanded. Cycles and missing owners are hidden. */
@@ -234,7 +249,9 @@ export function modelSnapshot(d: Derived, selectionMode: SelectionMode, actions:
         const rendered = isVisible(d, row.key);
         // A branch with no action of its own toggles its expansion when activated (decision 8).
         const hasActionAttribute = !actions && selectionMode === 'none' && isBranch(d, row.key);
-        byKey.set(row.key, { key: row.key, hostDisabled: row.disabled, section: null, rendered, isLink: false, hasActionAttribute });
+        // The shared drop rules ask whether dragged items share a parent. For a tree the parent is the owning row,
+        // which the shared model's `section` field carries here (decision 35).
+        byKey.set(row.key, { key: row.key, hostDisabled: row.disabled, section: row.owner, rendered, isLink: false, hasActionAttribute });
         if (rendered) order.push(row.key);
     }
     return { byKey, fullOrder: order, order };
@@ -282,6 +299,31 @@ export function reconcileFocus(focused: string | null, d: Derived, navigable: (k
 /** The first visible child of `key` that can take focus, in document order. */
 export function firstVisibleChild(d: Derived, key: string, navigable: (key: string) => boolean): TreeRow | null {
     return d.structure.rows.find((row) => row.owner === key && isVisible(d, row.key) && navigable(row.key)) ?? null;
+}
+
+/**
+ * Decision 35: a drop that would make a dragged row its own ancestor is refused. Dropping onto a dragged row, or onto
+ * one of its descendants, is a cycle. A drop placed beside a dragged row is not a cycle: the shared rule treats it as a
+ * harmless no-op, as the source does. The new parent of a before or after drop is the target's owner, so the walk
+ * starts there and reports a cycle only when that owner is a dragged row or sits under one.
+ */
+export function wouldCycle(d: Derived, target: DropTarget, keys: ReadonlySet<string> | null): boolean {
+    if (target.type !== 'item' || !keys || keys.size === 0) return false;
+    if (target.dropPosition === 'on' && keys.has(target.key)) return true;
+    let key: string | null = target.dropPosition === 'on' ? target.key : (d.structure.byKey.get(target.key)?.owner ?? null);
+    const seen = new Set<string>();
+    while (key !== null && !seen.has(key)) {
+        if (keys.has(key)) return true;
+        seen.add(key);
+        key = d.structure.byKey.get(key)?.owner ?? null;
+    }
+    return false;
+}
+
+/** The level of a load-more part: one below the row whose group holds it, or level 1 at the top of the tree (decision 1). */
+export function loadMoreLevel(d: Derived, el: HTMLElement): number {
+    const owner = el.parentElement?.closest<HTMLElement>(GROUP)?.getAttribute('data-ui-owner') ?? null;
+    return owner && d.structure.byKey.has(owner) ? levelOf(d, owner) + 1 : 1;
 }
 
 const RING_SELECTOR =

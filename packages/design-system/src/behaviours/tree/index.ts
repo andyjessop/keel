@@ -21,31 +21,53 @@
  * adds what is specific to it: visibility, the lazy-children rule, and the arrow
  * ring inside a row.
  */
-import { CollectionError, type Selection, type SelectionMode } from '../../internal/collection';
+import { CollectionError, type Selection, type SelectionBehavior, type SelectionMode } from '../../internal/collection';
 import {
     clearAfter,
+    dropTargetAtPoint,
+    dropTargets,
+    eligibleDropOperation,
     interpretPress,
     isInert,
     isSelectable,
     isSelected,
     itemPolicy,
     type Modifiers,
+    NO_MODIFIERS,
     type PointerKind,
     type PolicyContext,
     type PressConfig,
     resolveSelect,
+    sameParent,
     selectAllAfter,
     selectionAfter,
     type SelectionState,
 } from '../../internal/collection-model';
 import { boundaryOf, generateId, type LifetimeControls, lifetime, owned } from '../../internal/controller';
+import {
+    type DragSourceHandle,
+    type DragSourceSpec,
+    type DropHandlers,
+    type DropRoute,
+    type DropTarget,
+    type DropTargetHandle,
+    type DropTargetSpec,
+    dndMessagesFor,
+    formatMessage,
+    observeDragSession,
+    registerDragSource,
+    registerDropTarget,
+    routeDrop,
+} from '../../internal/dnd';
 import { localeOf } from '../../internal/locale';
 import { observeModality } from '../../internal/modality';
 import { accept, createOwner, defineMachine, type MachineOwner, ignore, reject, type Snapshot, type Step } from '../../internal/machine';
 import { attachPress, type ActivationDetail, type PressDetail, type PressHandle } from '../../internal/press';
+import { observeSentinel, type SentinelHandle } from '../../internal/sentinel';
 import { createTypeahead, directionOf, isControlModifier, isNonContiguousModifier, textLabel } from '../../internal/navigation';
 import { projectTokens } from '../../internal/state';
 import {
+    CELL,
     classifyTarget,
     controlOwnsKey,
     derive,
@@ -56,6 +78,7 @@ import {
     isVisible,
     ITEM,
     levelOf,
+    loadMoreLevel,
     modelSnapshot,
     normalise,
     type Norm,
@@ -68,6 +91,8 @@ import {
     TOGGLE,
     type TreeRow,
     ringItems,
+    visibleRows,
+    wouldCycle,
 } from './model';
 import { treeStringsFor } from './strings';
 import type {
@@ -87,6 +112,9 @@ export type * from './types';
 
 /** Decision 11: the source press rules with no press-up path, since the tree has no `shouldSelectOnPressUp`. */
 const PRESS: PressConfig = { pressUp: false, differentOrigin: false };
+
+/** The `input` types that hold text, whose native text drags belong to the browser (decision 35). */
+const TEXT_INPUT_TYPES = ['', 'text', 'search', 'email', 'url', 'tel', 'password'];
 
 // ---------------------------------------------------------------------------
 // The machine
@@ -117,6 +145,17 @@ interface TContext {
     readonly expanded: ReadonlySet<string>;
     readonly derived: Derived;
     readonly focusedKey: string | null;
+    /**
+     * Whether a row has been focused, navigated to or typed to since attachment. The source's `focusedKey` is null
+     * until then, and its first keyboard entry follows the entry rule of decision 20. Keel's `focusedKey` already holds
+     * a default row, so this flag stands in for the source's null.
+     */
+    readonly remembered: boolean;
+    /**
+     * The selection behaviour in force. It starts as the option. A touch long press switches it to `toggle`, and it
+     * returns to `replace` once the committed selection is empty (decision 36, source useMultipleSelectionState 92-112).
+     */
+    readonly behavior: SelectionBehavior;
     /** The row a press started on, and whether that row had a primary action then (decision 11). */
     readonly pressStart: { readonly key: string; readonly hadPrimary: boolean } | null;
     readonly selectionRequest: SelectionRequest | null;
@@ -128,11 +167,12 @@ type TEvent =
     | { type: 'UPDATE'; options: Norm }
     | { type: 'REFRESH' }
     | { type: 'COLLECTION'; structure: Structure; activeInside: boolean }
-    | { type: 'FOCUS_IN'; target: 'root' | 'row' | 'child'; key: string | null; keyboard: boolean }
+    | { type: 'FOCUS_IN'; target: 'root' | 'row' | 'child'; key: string | null; keyboard: boolean; backward: boolean }
     | { type: 'FOCUS_OUT'; leaving: boolean }
     | { type: 'PRESS_START'; key: string; pointerType: PointerKind; keyName: string | undefined; mods: Modifiers }
     | { type: 'PRESS_KEY'; key: string; keyName: string; mods: Modifiers; event?: Event }
     | { type: 'PRESS_CLICK'; key: string; pointerType: PointerKind; mods: Modifiers; event?: Event }
+    | { type: 'LONG_PRESS'; key: string }
     | { type: 'DOUBLE_CLICK'; key: string; mods: Modifiers; event?: Event }
     | { type: 'TOGGLE'; key: string; reason: TreeExpansionReason; event?: Event }
     | { type: 'EXPAND'; key: string; expand: boolean; reason: TreeExpansionReason; event?: Event }
@@ -147,7 +187,6 @@ type TEvent =
 
 type TEffect =
     | { type: 'scan' }
-    | { type: 'bind' }
     | { type: 'focus'; key: string; preventScroll: boolean }
     | { type: 'selectionRequest'; serial: number; value: string[]; reason: TreeSelectionReason; event?: Event }
     | { type: 'selectionCommit'; value: string[]; reason: TreeSelectionReason }
@@ -161,9 +200,13 @@ type TStep = Step<TState, TContext, TEffect>;
 
 const treeMachineId = 'tree';
 
-/** The policy the shared rules see now, built from the derived structure, so it matches what the controller last read. */
+/** The policy the shared rules see now, built from the derived structure and the runtime selection behaviour. */
+function policyFor(options: Norm, behavior: SelectionBehavior, selection: SelectionState, derived: Derived): PolicyContext {
+    return { ...policyOf(options, selection.selection, modelSnapshot(derived, options.selectionMode, options.actions)), behavior };
+}
+
 function pcOf(c: TContext): PolicyContext {
-    return policyOf(c.options, c.selection.selection, modelSnapshot(c.derived, c.options.selectionMode, c.options.actions));
+    return policyFor(c.options, c.behavior, c.selection, c.derived);
 }
 
 function navigableIn(pc: PolicyContext, key: string): boolean {
@@ -177,12 +220,26 @@ function navigableKeys(c: TContext): string[] {
     return pc.snapshot.order.filter((key) => navigableIn(pc, key));
 }
 
-/** The key that focus enters on: the focused row when still navigable, else the first selected one, else the first one. */
-function entryKey(c: TContext): string | null {
+/**
+ * The row focus enters on, when the tree itself was focused (decision 20). A remembered focused row is entered as it
+ * was. Otherwise a forward entry takes the first selected row, or the first row, and a backward entry (Shift+Tab from
+ * after the tree) takes the last selected row, or the last row. The source reads `firstSelectedKey` and
+ * `lastSelectedKey` in collection order (react-stately SelectionManager.ts 186-208).
+ */
+function entryKey(c: TContext, backward: boolean): string | null {
     const pc = pcOf(c);
-    if (c.focusedKey !== null && navigableIn(pc, c.focusedKey)) return c.focusedKey;
+    if (c.remembered && c.focusedKey !== null && navigableIn(pc, c.focusedKey)) return c.focusedKey;
     const keys = navigableKeys(c);
-    return keys.find((key) => isSelected(pc, key)) ?? keys[0] ?? null;
+    const selected = keys.filter((key) => isSelected(pc, key));
+    if (backward) return selected.at(-1) ?? keys.at(-1) ?? null;
+    return selected[0] ?? keys[0] ?? null;
+}
+
+/** Decision 36: once the committed selection is empty, a `toggle` made by a touch long press returns to the option's `replace`. */
+function settleBehavior(c: TContext): TContext {
+    const selection = c.selection.selection;
+    const empty = selection !== 'all' && selection.size === 0;
+    return c.options.selectionBehavior === 'replace' && c.behavior === 'toggle' && empty ? { ...c, behavior: 'replace' } : c;
 }
 
 function sameKeys(a: Selection, b: Selection): boolean {
@@ -201,7 +258,7 @@ function orderValue(c: TContext, selection: Selection): string[] {
 /** Recompute visibility and focus for a structure and an expanded set (decision 27). */
 function rederive(c: TContext, structure: Structure, expanded: ReadonlySet<string>): TContext {
     const derived = derive(structure, expanded);
-    const pc = policyOf(c.options, c.selection.selection, modelSnapshot(derived, c.options.selectionMode, c.options.actions));
+    const pc = policyFor(c.options, c.behavior, c.selection, derived);
     const focusedKey = reconcileFocus(
         c.focusedKey,
         derived,
@@ -252,6 +309,22 @@ function primary(s: TSnapshot, c: TContext, key: string, reason: 'pointer' | 'ke
     return accept<TState, TContext, TEffect>(s.state, c, effect);
 }
 
+/**
+ * Enter the tree on `key` (decision 20). Only a keyboard entry with nothing remembered may replace the selection, and only
+ * with a row that is not selected (source useSelectableCollection 476-507). A pointer, a remembered row or a focus that
+ * stays inside the tree keeps the selection. The row is remembered either way, and focus is moved to it.
+ */
+function enterWith(c: TContext, key: string, keyboard: boolean): TStep {
+    const pc = pcOf(c);
+    const next: TContext = { ...c, focusedKey: key, remembered: true };
+    const focus: TEffect = { type: 'focus', key, preventScroll: false };
+    const firstEntry = keyboard && !c.remembered;
+    if (firstEntry && c.behavior === 'replace' && !isSelected(pc, key)) {
+        return requestSelection('focused', next, selectionAfter(pc, c.selection, key, 'replace'), 'keyboard', undefined, focus);
+    }
+    return accept<TState, TContext, TEffect>('focused', next, focus);
+}
+
 const treeMachine = defineMachine<TState, TContext, TEvent, TEffect>({
     id: treeMachineId,
     states: ['idle', 'focused', 'destroyed'],
@@ -261,16 +334,29 @@ const treeMachine = defineMachine<TState, TContext, TEvent, TEffect>({
         UPDATE: (s, e) => {
             const c = s.context;
             const o = e.options;
-            let next: TContext = { ...c, options: o };
+            // A changed selection-behaviour option resets the runtime value to it (source useMultipleSelectionState 105-112).
+            let next: TContext = { ...c, options: o, behavior: o.selectionBehavior !== c.options.selectionBehavior ? o.selectionBehavior : c.behavior };
             if (c.controlledSelection) next = { ...next, selection: { selection: o.selectedKeys ?? new Set<string>(), anchor: null, current: null } };
             if (o.selectionMode !== c.options.selectionMode) next = { ...next, selection: { ...next.selection, anchor: null, current: null } };
             const expanded = c.controlledExpansion ? (o.expandedKeys ?? new Set<string>()) : c.expanded;
-            return accept<TState, TContext, TEffect>(s.state, rederive(next, next.derived.structure, expanded), { type: 'scan' });
+            return accept<TState, TContext, TEffect>(s.state, settleBehavior(rederive(next, next.derived.structure, expanded)), { type: 'scan' });
         },
         REFRESH: (s) => accept<TState, TContext, TEffect>(s.state, s.context, { type: 'scan' }),
         COLLECTION: (s, e) => {
             const next = rederive(s.context, e.structure, s.context.expanded);
-            return accept<TState, TContext, TEffect>(e.activeInside ? 'focused' : 'idle', next, { type: 'bind' });
+            return accept<TState, TContext, TEffect>(e.activeInside ? 'focused' : 'idle', next);
+        },
+        /**
+         * Decision 36: a touch long press selects the row as a touch toggle, and switches the selection behaviour to
+         * `toggle` even if the host refuses the request (source useSelectableItem 422-433). The press module has already
+         * suppressed the click that ends the press.
+         */
+        LONG_PRESS: (s, e) => {
+            const c = s.context;
+            if (!itemPolicy(pcOf(c), e.key).longPressEnabled) return ignore(s, 'long press is not enabled for this row');
+            const base: TContext = { ...c, behavior: 'toggle' };
+            const next = resolveSelect(pcOf(base), base.selection, e.key, 'touch', NO_MODIFIERS, false);
+            return requestSelection(s.state, base, next, 'pointer', undefined);
         },
         FOCUS_OUT: (s, e) => {
             if (s.state !== 'focused') return ignore(s, 'not focused');
@@ -282,23 +368,19 @@ const treeMachine = defineMachine<TState, TContext, TEvent, TEffect>({
             const pc = pcOf(c);
             if (e.target === 'root') {
                 if (s.state === 'focused') return ignore(s, 'already focused');
-                const key = entryKey(c);
-                if (key === null) return accept<TState, TContext, TEffect>('focused', c);
-                const next: TContext = { ...c, focusedKey: key };
-                const focus: TEffect = { type: 'focus', key, preventScroll: false };
-                // Decision 20: entering the tree from outside replaces the selection with a row that is not selected.
-                if (c.options.selectionBehavior === 'replace' && e.keyboard && !isSelected(pc, key)) {
-                    return requestSelection('focused', next, selectionAfter(pc, c.selection, key, 'replace'), 'keyboard', undefined, focus);
-                }
-                return accept<TState, TContext, TEffect>('focused', next, focus);
+                const key = entryKey(c, e.backward);
+                if (key === null) return accept<TState, TContext, TEffect>('focused', { ...c, remembered: true });
+                return enterWith(c, key, e.keyboard);
             }
             if (e.key === null || !navigableIn(pc, e.key)) return ignore(s, 'not navigable');
-            const key = e.key;
-            const next: TContext = { ...c, focusedKey: key };
-            if (s.state !== 'focused' && e.keyboard && c.options.selectionBehavior === 'replace' && !isSelected(pc, key)) {
-                return requestSelection('focused', next, selectionAfter(pc, c.selection, key, 'replace'), 'keyboard', undefined);
+            // A keyboard entry onto a row, with nothing remembered, is the source's first entry: the roving row Keel holds
+            // as the tab stop is the row the source would enter on, and a backward entry goes to the last selected row.
+            if (s.state !== 'focused' && e.keyboard && e.target === 'row' && !c.remembered) {
+                const key = entryKey(c, e.backward);
+                if (key !== null) return enterWith(c, key, e.keyboard);
             }
-            return accept<TState, TContext, TEffect>('focused', next);
+            // Any other focus (a pointer, a child, or a remembered row) keeps the selection and remembers the row.
+            return accept<TState, TContext, TEffect>('focused', { ...c, focusedKey: e.key, remembered: true });
         },
         PRESS_START: (s, e) => {
             const c = s.context;
@@ -340,7 +422,7 @@ const treeMachine = defineMachine<TState, TContext, TEvent, TEffect>({
             if (e.target === null) return ignore(s, 'no target');
             const pc = pcOf(c);
             if (!navigableIn(pc, e.target)) return ignore(s, 'not navigable');
-            const replace = c.options.selectionBehavior === 'replace';
+            const replace = c.behavior === 'replace';
             const multiple = c.options.selectionMode === 'multiple';
             let next = c.selection;
             if (e.homeEnd) {
@@ -348,12 +430,12 @@ const treeMachine = defineMachine<TState, TContext, TEvent, TEffect>({
                 else if (replace) next = selectionAfter(pc, next, e.target, 'replace');
             } else if (e.mods.shiftKey && multiple) next = selectionAfter(pc, next, e.target, 'extend');
             else if (replace && !isNonContiguousModifier(e.mods)) next = selectionAfter(pc, next, e.target, 'replace');
-            const moved: TContext = { ...c, focusedKey: e.target };
+            const moved: TContext = { ...c, focusedKey: e.target, remembered: true };
             return requestSelection(s.state, moved, next, 'keyboard', undefined, { type: 'focus', key: e.target, preventScroll: false });
         },
         TYPE: (s, e) => {
             if (e.target === null) return ignore(s, 'no match');
-            return accept<TState, TContext, TEffect>(s.state, { ...s.context, focusedKey: e.target }, { type: 'focus', key: e.target, preventScroll: false });
+            return accept<TState, TContext, TEffect>(s.state, { ...s.context, focusedKey: e.target, remembered: true }, { type: 'focus', key: e.target, preventScroll: false });
         },
         SELECT_ALL: (s) => {
             const c = s.context;
@@ -374,7 +456,7 @@ const treeMachine = defineMachine<TState, TContext, TEvent, TEffect>({
         FOCUS_KEY: (s, e) => {
             const c = s.context;
             if (!navigableIn(pcOf(c), e.key)) return reject(s, 'not focusable');
-            return accept<TState, TContext, TEffect>('focused', { ...c, focusedKey: e.key }, { type: 'focus', key: e.key, preventScroll: e.preventScroll });
+            return accept<TState, TContext, TEffect>('focused', { ...c, focusedKey: e.key, remembered: true }, { type: 'focus', key: e.key, preventScroll: e.preventScroll });
         },
         REQUEST_DONE: (s, e) => {
             const c = s.context;
@@ -382,7 +464,7 @@ const treeMachine = defineMachine<TState, TContext, TEvent, TEffect>({
             if (!req || req.serial !== e.serial) return ignore(s, 'stale request');
             // Controlled: the host owns the value and sends it back through `update`. Uncontrolled: an accepted request commits.
             if (!e.accepted || c.controlledSelection) return accept<TState, TContext, TEffect>(s.state, { ...c, selectionRequest: null });
-            const next: TContext = { ...c, selection: req.next, selectionRequest: null };
+            const next: TContext = settleBehavior({ ...c, selection: req.next, selectionRequest: null });
             return accept<TState, TContext, TEffect>(s.state, next, { type: 'selectionCommit', value: req.value, reason: req.reason });
         },
         EXPAND_DONE: (s, e) => {
@@ -391,9 +473,81 @@ const treeMachine = defineMachine<TState, TContext, TEvent, TEffect>({
             if (!req || req.serial !== e.serial) return ignore(s, 'stale request');
             if (!e.accepted || c.controlledExpansion) return accept<TState, TContext, TEffect>(s.state, { ...c, expansionRequest: null });
             const next: TContext = { ...rederive(c, c.derived.structure, req.next), expansionRequest: null };
-            return accept<TState, TContext, TEffect>(s.state, next, { type: 'expansionCommit', value: [...req.next], key: req.key, reason: req.reason }, { type: 'bind' });
+            return accept<TState, TContext, TEffect>(s.state, next, { type: 'expansionCommit', value: [...req.next], key: req.key, reason: req.reason });
         },
     },
+});
+
+// ---------------------------------------------------------------------------
+// Machine M: the load-more sentinel (decision 32)
+// ---------------------------------------------------------------------------
+
+// The single-flight rule of grid-list's machine M: one request per cycle, ended when the host's load settles or the list changes.
+type MState = 'off' | 'armed' | 'requested' | 'destroyed';
+interface MContext {
+    readonly element: HTMLElement | null;
+    readonly loading: boolean;
+    readonly scrollOffset: number;
+    readonly level: number;
+    readonly epoch: number;
+    readonly visible: boolean;
+    readonly signature: string;
+}
+type MEvent =
+    | { type: 'PART'; element: HTMLElement | null }
+    | { type: 'OPTIONS'; loading: boolean; scrollOffset: number; level: number }
+    | { type: 'KEYS'; signature: string }
+    | { type: 'INTERSECT'; visible: boolean; epoch: number }
+    | { type: 'DESTROY' };
+type MEffect = { type: 'observe' } | { type: 'unobserve'; element: HTMLElement | null } | { type: 'emit' } | { type: 'release' };
+
+const loaderMachine = defineMachine<MState, MContext, MEvent, MEffect>({
+    id: 'tree-loader',
+    states: ['off', 'armed', 'requested', 'destroyed'],
+    any: {
+        DESTROY: (s) => (s.state === 'destroyed' ? ignore(s, 'destroyed') : accept<MState, MContext, MEffect>('destroyed', { ...s.context, element: null }, { type: 'unobserve', element: s.context.element }, { type: 'release' })),
+        INTERSECT: (s, e) => {
+            if (s.state === 'destroyed') return ignore(s, 'destroyed');
+            if (s.state === 'off' || e.epoch !== s.context.epoch) return ignore(s, 'stale report');
+            const c = s.context;
+            if (s.state === 'armed') {
+                if (!e.visible) return accept<MState, MContext, MEffect>('armed', { ...c, visible: false });
+                if (c.loading) return ignore({ state: s.state, context: { ...c, visible: true } }, 'the host load is in flight');
+                return accept<MState, MContext, MEffect>('requested', { ...c, visible: true }, { type: 'emit' });
+            }
+            if (e.visible) return ignore(s, 'a cycle is open');
+            return c.loading ? ignore(s, 'the host load is in flight') : accept<MState, MContext, MEffect>('armed', { ...c, visible: false });
+        },
+        OPTIONS: (s, e) => {
+            if (s.state === 'destroyed') return ignore(s, 'destroyed');
+            const c = s.context;
+            const effects: MEffect[] = [];
+            let state = s.state;
+            let epoch = c.epoch;
+            if (c.loading && !e.loading && state === 'requested') state = 'armed';
+            if (e.scrollOffset !== c.scrollOffset && state !== 'off') {
+                epoch += 1;
+                effects.push({ type: 'observe' });
+            }
+            if (state === s.state && e.loading === c.loading && e.scrollOffset === c.scrollOffset && e.level === c.level) return ignore(s, 'unchanged');
+            return accept<MState, MContext, MEffect>(state, { ...c, loading: e.loading, scrollOffset: e.scrollOffset, level: e.level, epoch }, ...effects);
+        },
+        KEYS: (s, e) => {
+            if (s.state === 'destroyed') return ignore(s, 'destroyed');
+            const c = s.context;
+            if (e.signature === c.signature) return ignore(s, 'nothing changed');
+            if (s.state === 'off') return accept<MState, MContext, MEffect>('off', { ...c, signature: e.signature });
+            return accept<MState, MContext, MEffect>('armed', { ...c, signature: e.signature, epoch: c.epoch + 1 }, { type: 'observe' });
+        },
+        PART: (s, e) => {
+            if (s.state === 'destroyed') return ignore(s, 'destroyed');
+            const c = s.context;
+            if (e.element === c.element) return ignore(s, 'same sentinel');
+            if (e.element === null) return accept<MState, MContext, MEffect>('off', { ...c, element: null, visible: false }, { type: 'unobserve', element: c.element });
+            return accept<MState, MContext, MEffect>('armed', { ...c, element: e.element, epoch: c.epoch + 1, visible: false }, { type: 'unobserve', element: c.element }, { type: 'observe' });
+        },
+    },
+    on: {},
 });
 
 // ---------------------------------------------------------------------------
@@ -404,7 +558,12 @@ interface Binding {
     readonly element: HTMLElement;
     readonly scope: ReturnType<LifetimeControls['child']>;
     press: PressHandle | null;
+    /** The press options this binding was last given: pressable, and whether a touch long press is armed. */
+    sig: string;
 }
+
+/** The long-press threshold of the source's useLongPress (500 ms). */
+const LONG_PRESS_MS = 500;
 
 function reportFailure(root: HTMLElement, error: unknown): void {
     const view = root.ownerDocument.defaultView;
@@ -435,6 +594,15 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
     /** Whether the last input was a key, for keyboard focus entry and toggle reasons (the shared modality service). */
     const modality = observeModality(life, doc);
     let lastPointer = '';
+    /** True while a touch press on a row with a long press armed is in progress (decision 36): its native drag is refused. */
+    let touchArmed = false;
+    /** Drag sources by row key, and the one drop target of the tree (decision 35). */
+    const sources = new Map<string, { element: HTMLElement; handle: DragSourceHandle; sig: string }>();
+    let targetHandle: DropTargetHandle | null = null;
+    let targetSig = '';
+    const dragSession = observeDragSession(life, doc);
+    /** The load-more sentinel observer (decision 32). Created and destroyed by the loader owner. */
+    let sentinel: SentinelHandle | null = null;
 
     const ctx = (): TContext => tree.snapshot.context;
     const modsOf = (e: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; altKey: boolean }): Modifiers => ({
@@ -575,7 +743,11 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
         }
     }
 
-    /** Create, update or remove each row's press (decision 11 and 24: presses that start in a control are the control's). */
+    /**
+     * Create, update or remove each row's press (decision 11 and 24: presses that start in a control are the control's).
+     * Runs after every accepted change, since a row's long press depends on the selection and the behaviour in force.
+     * A press is updated only when its pressable state or long-press arming changes, so a press in progress is not disturbed.
+     */
     function bindRows(c: TContext): void {
         const pc = pcOf(c);
         for (const [key, binding] of [...bindings]) {
@@ -591,29 +763,250 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
             const policy = itemPolicy(pc, key);
             let binding = bindings.get(key);
             if (!binding) {
-                binding = { element: el, scope: life.child(`row:${key}`), press: null };
+                binding = { element: el, scope: life.child(`row:${key}`), press: null, sig: '' };
                 bindings.set(key, binding);
             }
+            const sig = `${policy.pressable}|${policy.longPressEnabled}`;
+            if (binding.sig === sig) continue;
+            binding.sig = sig;
+            if (!policy.pressable) {
+                binding.press?.destroy();
+                binding.press = null;
+                continue;
+            }
+            // Decision 36: the long press exists only when the row has an action and allows selection, as the source's `longPressEnabled`.
             const options = {
                 accepts: (event: Event): boolean => {
                     const kind = classifyTarget(event.target, el).kind;
                     return event instanceof KeyboardEvent ? kind === 'row' : kind === 'row' || kind === 'content';
                 },
                 onPhase: (d: PressDetail): void => {
-                    if (d.phase === 'start') tree.send({ type: 'PRESS_START', key, pointerType: d.pointerType, keyName: d.key, mods: modsOf(d) });
+                    if (d.phase === 'start') {
+                        touchArmed = d.pointerType === 'touch' && itemPolicy(pcOf(ctx()), key).longPressEnabled;
+                        tree.send({ type: 'PRESS_START', key, pointerType: d.pointerType, keyName: d.key, mods: modsOf(d) });
+                    } else if (d.phase === 'end') touchArmed = false;
                     else if (d.phase === 'up' && d.pointerType === 'keyboard') tree.send({ type: 'PRESS_KEY', key, keyName: d.key ?? '', mods: modsOf(d) });
                 },
                 onActivate: (d: ActivationDetail): void => {
                     tree.send({ type: 'PRESS_CLICK', key, pointerType: d.pointerType, mods: modsOf(d.originalEvent), event: d.originalEvent });
                 },
+                ...(policy.longPressEnabled ? { longPress: { pointerTypes: ['touch' as PointerKind], threshold: LONG_PRESS_MS, onLongPress: () => tree.send({ type: 'LONG_PRESS', key }) } } : {}),
             };
-            if (policy.pressable && !binding.press) binding.press = attachPress(el, binding.scope, options);
-            else if (policy.pressable && binding.press) binding.press.update(options);
-            else if (!policy.pressable && binding.press) {
-                binding.press.destroy();
-                binding.press = null;
+            if (!binding.press) binding.press = attachPress(el, binding.scope, options);
+            else binding.press.update(options);
+        }
+    }
+
+    /** The keys a drag from `key` carries: the selection when the row is selected, otherwise the row alone (source useDraggableCollection). */
+    function keysForDrag(c: TContext, key: string): ReadonlySet<string> {
+        const p = pcOf(c);
+        if (!isSelected(p, key)) return new Set([key]);
+        return new Set(c.derived.structure.rows.map((row) => row.key).filter((k) => isVisible(c.derived, k) && isSelected(p, k)));
+    }
+
+    /** The visible rows in document order: the keys drop targets and the drag handles range over. */
+    function visibleOrder(c: TContext): string[] {
+        return visibleRows(c.derived).map((row) => row.key);
+    }
+
+    /** Whether the row for `key` is in this tree now, visible and attached (decision 35: a stale target is refused). */
+    function presentNow(c: TContext, key: string): boolean {
+        const row = c.derived.structure.byKey.get(key);
+        return !!row && isVisible(c.derived, key) && root.contains(row.el);
+    }
+
+    /** Register, update or remove the drag sources and the drop target to match the current options and rows (decision 35). */
+    function reconcileDnd(c: TContext): void {
+        const dnd = c.options.dragAndDrop;
+        const draggable = !!dnd && typeof dnd.getItems === 'function' && !dnd.disabled;
+        const pc = pcOf(c);
+        // A row is draggable while it is visible and not disabled, as a row that cannot be pressed cannot be dragged.
+        const rows = draggable ? c.derived.structure.rows.filter((row) => isVisible(c.derived, row.key) && !isInert(pc, row.key)) : [];
+        const wanted = new Set(rows.map((row) => row.key));
+        for (const [key, source] of [...sources]) {
+            const row = c.derived.structure.byKey.get(key);
+            if (!wanted.has(key) || !row || row.el !== source.element) {
+                source.handle.destroy();
+                sources.delete(key);
             }
         }
+        for (const row of rows) {
+            const { el, key } = row;
+            const startKeys = itemPolicy(pc, key).hasAction ? 'Alt+Enter' : 'Enter';
+            const existing = sources.get(key);
+            if (existing && existing.sig === startKeys) continue;
+            const spec: DragSourceSpec = {
+                element: el,
+                disabled: !!dnd?.disabled,
+                getItems: () => (ctx().options.dragAndDrop?.getItems ? [...(ctx().options.dragAndDrop?.getItems?.(keysForDrag(ctx(), key)) ?? [])] : []),
+                ...(dnd?.getAllowedDropOperations ? { getAllowedDropOperations: () => [...(ctx().options.dragAndDrop?.getAllowedDropOperations?.() ?? ['move', 'copy', 'link'])] } : {}),
+                keys: () => keysForDrag(ctx(), key),
+                collection: root,
+                draggedElements: () => [...keysForDrag(ctx(), key)].map((k) => ctx().derived.structure.byKey.get(k)?.el).filter((x): x is HTMLElement => !!x),
+                startKeys,
+                onDragStart: (detail) => ctx().options.raw.onDragStart?.({ ...detail, key, element: el, keys: detail.keys ?? keysForDrag(ctx(), key) }),
+                onDragMove: (detail) => ctx().options.raw.onDragMove?.({ ...detail, key, element: el, keys: detail.keys ?? keysForDrag(ctx(), key) }),
+                onDragEnd: (detail) => ctx().options.raw.onDragEnd?.({ ...detail, key, element: el, keys: detail.keys ?? new Set([key]) }),
+            };
+            if (existing) {
+                existing.handle.update(spec);
+                existing.sig = startKeys;
+            } else sources.set(key, { element: el, handle: registerDragSource(life, spec), sig: startKeys });
+        }
+        const routes = dnd?.routes ?? [];
+        if (dnd && routes.length > 0) {
+            const sig = `${dnd.disabled}|${dnd.acceptedDragTypes === 'all' ? 'all' : String(dnd.acceptedDragTypes)}|${dnd.dropActivateDelay}|${Boolean(dnd.shouldAcceptItemDrop)}`;
+            if (!targetHandle) {
+                targetHandle = registerDropTarget(life, targetSpec());
+                targetSig = sig;
+            } else if (targetSig !== sig) {
+                targetHandle.update(targetSpec());
+                targetSig = sig;
+            }
+        } else if (targetHandle) {
+            targetHandle.destroy();
+            targetHandle = null;
+            targetSig = '';
+        }
+    }
+
+    /** The label a drop target is announced with, from the shared drag and drop messages (decision 35). */
+    function labelFor(target: DropTarget): string {
+        const c = ctx();
+        const m = dndMessagesFor(localeOf(root), undefined);
+        const locale = localeOf(root);
+        const text = (k: string): string => textLabel(c.derived.structure.byKey.get(k)?.el as HTMLElement) || k;
+        if (target.type === 'root') return m.dropOnRoot;
+        const order = visibleOrder(c);
+        const at = order.indexOf(target.key);
+        if (target.dropPosition === 'on') return formatMessage(m.dropOnItem, { itemText: text(target.key) }, locale);
+        if (target.dropPosition === 'before') {
+            const previous = at > 0 ? (order[at - 1] as string) : null;
+            return previous === null
+                ? formatMessage(m.insertBefore, { itemText: text(target.key) }, locale)
+                : formatMessage(m.insertBetween, { beforeItemText: text(previous), afterItemText: text(target.key) }, locale);
+        }
+        const next = at >= 0 && at < order.length - 1 ? (order[at + 1] as string) : null;
+        return next === null
+            ? formatMessage(m.insertAfter, { itemText: text(target.key) }, locale)
+            : formatMessage(m.insertBetween, { beforeItemText: text(target.key), afterItemText: text(next) }, locale);
+    }
+
+    /** The drop target spec for the tree root (decision 35). The shared module owns the drag session; the tree owns eligibility and the request. */
+    function targetSpec(): DropTargetSpec {
+        const c = ctx();
+        const dnd = c.options.dragAndDrop;
+        const dropCtx = () => ({ dragAndDrop: ctx().options.dragAndDrop, snapshot: pcOf(ctx()).snapshot });
+        const raw = () => ctx().options.raw;
+        return {
+            element: root,
+            disabled: !!dnd?.disabled,
+            acceptedDragTypes: dnd?.acceptedDragTypes ?? 'all',
+            getDropOperation: (types, allowed, target) => {
+                const info = dragSession();
+                const internal = info.active && !!info.source && root.contains(info.source);
+                const keys = internal ? info.keys : null;
+                // Decision 35: a cycle is never eligible, whatever the routes say.
+                if (wouldCycle(ctx().derived, target, keys)) return 'cancel';
+                return eligibleDropOperation(dropCtx(), types, allowed, target, { isInternal: internal, keys });
+            },
+            ...(dnd?.shouldAcceptItemDrop ? { acceptsItemDrop: (target, types) => ctx().options.dragAndDrop?.shouldAcceptItemDrop?.(target, types) ?? true } : {}),
+            ...(dnd?.dropActivateDelay !== undefined ? { dropActivateDelay: dnd.dropActivateDelay } : {}),
+            collection: {
+                targets: () => dropTargets(visibleOrder(ctx())),
+                has: (t) => t.type === 'root' || presentNow(ctx(), t.key),
+                reveal: (t) => (t.type === 'root' ? root : (ctx().derived.structure.byKey.get(t.key)?.el ?? null)),
+                label: labelFor,
+                orientation: 'vertical',
+                targetAtPoint: (x, y, isValid) => {
+                    const cc = ctx();
+                    const target = dropTargetAtPoint(
+                        visibleOrder(cc),
+                        (k) => cc.derived.structure.byKey.get(k)?.el?.getBoundingClientRect() ?? null,
+                        x,
+                        y,
+                        isValid,
+                        'stack',
+                        'vertical',
+                        directionOf(root),
+                    );
+                    if (isValid(target)) return target;
+                    return isValid({ type: 'root' }) ? { type: 'root' } : null;
+                },
+                initialTarget: (_types, isValid) => {
+                    // The source's keyboard entry: after the focused row, or after the last selected row (useDroppableCollection).
+                    const cc = ctx();
+                    const p = pcOf(cc);
+                    const order = visibleOrder(cc);
+                    let key = cc.focusedKey;
+                    let position: 'before' | 'after' = 'after';
+                    if (key !== null && isSelected(p, key)) {
+                        const selected = order.filter((k) => isSelected(p, k));
+                        if (selected.length > 1 && selected[0] === key) position = 'before';
+                        else key = selected.at(-1) ?? key;
+                    }
+                    if (key === null) key = order.filter((k) => isSelected(p, k)).at(-1) ?? null;
+                    if (key === null) return null;
+                    const target: DropTarget = { type: 'item', key, dropPosition: position };
+                    return isValid(target) ? target : null;
+                },
+            },
+            onDropEnter: (detail) => raw().onDropEnter?.(detail),
+            onDropMove: (detail) => raw().onDropMove?.(detail),
+            onDropExit: (detail) => raw().onDropExit?.(detail),
+            onDropActivate: (detail) => {
+                expandOnDropHover(detail.target);
+                raw().onDropActivate?.(detail);
+            },
+            onDrop: (incoming) => {
+                const cc = ctx();
+                const info = dragSession();
+                const internal = info.active && !!info.source && root.contains(info.source);
+                const request = internal && !incoming.isInternal ? { ...incoming, isInternal: true, keys: info.keys } : incoming;
+                // Decision 35: a stale target, or a cycle, is refused before the host hears of it. The tree changes no DOM.
+                if (request.target.type === 'item' && !presentNow(cc, request.target.key)) return false;
+                if (wouldCycle(cc.derived, request.target, request.keys)) return false;
+                const handlers: DropHandlers = {};
+                const noop = (): void => undefined;
+                const names: Record<DropRoute, keyof DropHandlers> = { drop: 'onDrop', reorder: 'onReorder', move: 'onMove', insert: 'onInsert', itemDrop: 'onItemDrop', rootDrop: 'onRootDrop' };
+                for (const route of cc.options.dragAndDrop?.routes ?? []) handlers[names[route]] = noop;
+                const parent = request.target.type === 'item' ? sameParent(pcOf(cc).snapshot, request.target, request.keys) : true;
+                const route = routeDrop(request, handlers, parent);
+                if (route === null) return false;
+                const verdict = raw().onDrop?.({ ...request, route }) !== false;
+                if (verdict && info.mode === 'keyboard') restoreFocusAfterDrop(request.keys);
+                return verdict;
+            },
+        };
+    }
+
+    /**
+     * After a keyboard drop, focus should stay with the dragged row. The drag module moves focus to the drop target, and the
+     * host's move can take it out of the tree, so once the move has had a turn the first dragged row takes focus back, if it
+     * is still in the tree. This follows grid-list, which hands focus to the moved item.
+     */
+    function restoreFocusAfterDrop(keys: ReadonlySet<string> | null): void {
+        const first = keys ? [...keys][0] : undefined;
+        if (first === undefined) return;
+        life.timeout(() => {
+            if (presentNow(ctx(), first)) tree.send({ type: 'FOCUS_KEY', key: first, preventScroll: false });
+        }, 50);
+    }
+
+    /** Decision 35: a collapsed branch under a dragged item opens, as the source's onDropActivate does. */
+    function expandOnDropHover(target: DropTarget): void {
+        if (target.type !== 'item' || target.dropPosition !== 'on') return;
+        const c = ctx();
+        if (!isBranch(c.derived, target.key) || c.expanded.has(target.key)) return;
+        const info = dragSession();
+        tree.send({ type: 'EXPAND', key: target.key, expand: true, reason: info.modality === 'keyboard' ? 'keyboard' : 'pointer' });
+    }
+
+    /** Machine M, the load-more sentinel (decision 32): grid-list's single-flight loader, applied to the tree. */
+    function syncLoader(c: TContext): void {
+        loader.send({ type: 'PART', element: c.derived.structure.loadMore });
+        loader.send({ type: 'OPTIONS', loading: c.options.loading, scrollOffset: c.options.scrollOffset, level: c.derived.structure.loadMore ? loadMoreLevel(c.derived, c.derived.structure.loadMore) : 1 });
+        loader.send({ type: 'KEYS', signature: visibleOrder(c).join('\u0001') });
     }
 
     function releaseAll(): void {
@@ -622,6 +1015,12 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
             binding.scope.destroy();
         }
         bindings.clear();
+        for (const source of sources.values()) source.handle.destroy();
+        sources.clear();
+        targetHandle?.destroy();
+        targetHandle = null;
+        loader.send({ type: 'DESTROY' });
+        loader.stop();
         tree.stop();
         life.destroy();
     }
@@ -649,6 +1048,8 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
                 expanded: first.expandedKeys ?? first.defaultExpandedKeys,
                 derived: derive(structure, first.expandedKeys ?? first.defaultExpandedKeys),
                 focusedKey: null,
+                remembered: false,
+                behavior: first.selectionBehavior,
                 pressStart: null,
                 selectionRequest: null,
                 expansionRequest: null,
@@ -661,15 +1062,15 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
                 if (next.state === 'destroyed') return;
                 handOffFocus(next.context);
                 project(next.context);
+                bindRows(next.context);
+                reconcileDnd(next.context);
+                syncLoader(next.context);
             },
             run(effect, self) {
                 const c = self.snapshot.context;
                 switch (effect.type) {
                     case 'scan':
                         scan();
-                        return;
-                    case 'bind':
-                        bindRows(c);
                         return;
                     case 'focus':
                         focusRow(effect.key, effect.preventScroll);
@@ -714,6 +1115,60 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
         },
     );
 
+    // -- machine M: the load-more part ------------------------------------------------
+    const loader: MachineOwner<MState, MContext, MEvent> = createOwner(
+        loaderMachine,
+        { state: 'off', context: { element: null, loading: false, scrollOffset: 1, level: 1, epoch: 0, visible: false, signature: '' } },
+        {
+            owner: 'tree',
+            commit(next) {
+                const el = next.context.element;
+                if (!el || next.state === 'destroyed') return;
+                life.attr(el, 'data-ui-activity', next.context.loading ? 'loading' : 'idle');
+                // The row shows only while the host loads and the part has content (decision 32, as grid-list 6.12).
+                const content = (el.textContent ?? '').trim() !== '' || el.children.length > 0;
+                const cell = owned<HTMLElement>(el, CELL)[0];
+                if (next.context.loading && content) {
+                    life.attr(el, 'role', 'row');
+                    life.attr(el, 'aria-level', String(next.context.level));
+                    if (cell) life.attr(cell, 'role', 'gridcell');
+                } else {
+                    life.restoreAttrs(el, ['role', 'aria-level']);
+                    if (cell) life.restoreAttrs(cell, ['role']);
+                }
+            },
+            run(effect) {
+                const c = loader.snapshot.context;
+                switch (effect.type) {
+                    case 'observe': {
+                        sentinel?.destroy();
+                        sentinel = null;
+                        if (!c.element) return;
+                        const epoch = c.epoch;
+                        sentinel = observeSentinel(life, c.element, { scrollOffset: c.scrollOffset, onChange: (visible) => loader.send({ type: 'INTERSECT', visible, epoch }) });
+                        return;
+                    }
+                    case 'unobserve':
+                        sentinel?.destroy();
+                        sentinel = null;
+                        if (effect.element) {
+                            life.restoreAttrs(effect.element, ['data-ui-activity', 'role', 'aria-level']);
+                            const cell = owned<HTMLElement>(effect.element, CELL)[0];
+                            if (cell) life.restoreAttrs(cell, ['role']);
+                        }
+                        return;
+                    case 'emit':
+                        ctx().options.raw.onLoadMore?.({ reason: 'sentinel' });
+                        return;
+                    case 'release':
+                        sentinel?.destroy();
+                        sentinel = null;
+                        return;
+                }
+            },
+        },
+    );
+
     // -- DOM listeners: read the page and report to the machine ------------------------
     life.listen(
         root,
@@ -727,21 +1182,42 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
     life.listen(root, 'focusin', (event) => {
         const e = event as FocusEvent;
         const keyboard = modality() === 'keyboard';
+        const related = e.relatedTarget as Node | null;
+        // The source's entry rule reads whether focus came from after the collection (useSelectableCollection 500-504).
+        const backward = related !== null && !!(root.compareDocumentPosition(related) & Node.DOCUMENT_POSITION_FOLLOWING);
         if (e.target === root) {
-            tree.send({ type: 'FOCUS_IN', target: 'root', key: null, keyboard });
+            tree.send({ type: 'FOCUS_IN', target: 'root', key: null, keyboard, backward });
             return;
         }
         const row = e.target instanceof Element ? rowOfNode(e.target) : null;
         if (!row) return;
         if (e.target === row.el) {
-            const related = e.relatedTarget as Node | null;
-            tree.send({ type: 'FOCUS_IN', target: 'row', key: row.key, keyboard });
+            tree.send({ type: 'FOCUS_IN', target: 'row', key: row.key, keyboard, backward });
             // A child-focus row (decision 13) passes focus on to its first tabbable child.
             if (row.focusChild && !(related && row.el.contains(related))) tabbableChildren(row.el)[0]?.focus({ preventScroll: true });
             return;
         }
-        tree.send({ type: 'FOCUS_IN', target: 'child', key: row.key, keyboard });
+        tree.send({ type: 'FOCUS_IN', target: 'child', key: row.key, keyboard, backward });
     });
+
+    // Decision 36 and the text rule of grid-list: a native drag from a touch long press is refused, and a text drag from an
+    // input inside a row belongs to the browser, so the row's drag source does not see it.
+    life.listen(
+        root,
+        'dragstart',
+        (event) => {
+            if (touchArmed && lastPointer === 'touch') {
+                event.preventDefault();
+                return;
+            }
+            const target = event.target;
+            const row = target instanceof Element && target !== root ? rowOfNode(target) : null;
+            if (!row || target === row.el || !(target instanceof HTMLElement)) return;
+            const textEntry = target instanceof HTMLTextAreaElement || (target instanceof HTMLInputElement && TEXT_INPUT_TYPES.includes(target.type)) || target.isContentEditable;
+            if (textEntry) event.stopPropagation();
+        },
+        true,
+    );
 
     life.listen(root, 'focusout', (event) => {
         const related = (event as FocusEvent).relatedTarget as Node | null;

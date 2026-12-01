@@ -5,6 +5,23 @@
  */
 import type { SelectionBehavior, SelectionMode } from '../../internal/collection';
 import type { ChangeHandler, Controller } from '../../internal/controller';
+import type {
+    DragEndDetail,
+    DragItem,
+    DragMoveDetail,
+    DragStartDetail,
+    DragType,
+    DragTypes,
+    DropActivateDetail,
+    DropEnterDetail,
+    DropExitDetail,
+    DropMoveDetail,
+    DropOperation,
+    DropRequest,
+    DropRoute,
+    DropTarget,
+    ItemDropTarget,
+} from '../../internal/dnd';
 
 export type TreeDisabledBehavior = 'all' | 'selection';
 export type TreeKeyboardNavigationBehavior = 'arrow' | 'tab';
@@ -45,6 +62,44 @@ export interface TreeActionDetail {
     element: HTMLElement;
 }
 
+/** Keyboard and pointer drag and drop of rows (contract decision 35). The host applies the change. */
+export interface TreeDragAndDrop {
+    /** The items a drag of `keys` carries. A function, and not `disabled`, makes the rows draggable. */
+    getItems?: (keys: ReadonlySet<string>) => readonly DragItem[];
+    getAllowedDropOperations?: () => readonly DropOperation[];
+    /** The request kinds the host handles. A drop with no handler for its route is refused. */
+    routes?: readonly DropRoute[];
+    acceptedDragTypes?: 'all' | readonly DragType[];
+    getDropOperation?: (types: DragTypes, allowed: readonly DropOperation[], target: DropTarget) => DropOperation;
+    shouldAcceptItemDrop?: (target: ItemDropTarget, types: DragTypes) => boolean;
+    dropActivateDelay?: number;
+    disabled?: boolean;
+}
+
+export interface TreeDragStart extends DragStartDetail {
+    key: string;
+    element: HTMLElement;
+    keys: ReadonlySet<string>;
+}
+export interface TreeDragMove extends DragMoveDetail {
+    key: string;
+    element: HTMLElement;
+    keys: ReadonlySet<string>;
+}
+export interface TreeDragEnd extends DragEndDetail {
+    key: string;
+    element: HTMLElement;
+    keys: ReadonlySet<string>;
+}
+/** `route` is the request kind the drop resolved to, or null when no handler took it. */
+export interface TreeDropRequest extends DropRequest {
+    route: DropRoute | null;
+}
+
+export interface TreeLoadMoreDetail {
+    reason: 'sentinel';
+}
+
 export interface TreeOptions {
     selectionMode?: SelectionMode;
     selectionBehavior?: SelectionBehavior;
@@ -60,11 +115,27 @@ export interface TreeOptions {
     defaultExpandedKeys?: readonly string[];
     /** Activation of a row fires `onAction` (contract decision 17). */
     actions?: boolean;
+    /** Keyboard and pointer drag and drop (decision 35). */
+    dragAndDrop?: TreeDragAndDrop;
+    /** The host's load is in flight: the load-more part shows its row while this is true (decision 32). */
+    loading?: boolean;
+    /** How far before the load-more part, in viewport heights, the load is requested. The source default is 1. */
+    scrollOffset?: number;
     onSelectionChange?: ChangeHandler<TreeSelectionRequest>;
     onSelectionCommit?: (change: TreeSelectionChange) => void;
     onExpandedChange?: ChangeHandler<TreeExpansionRequest>;
     onExpandedCommit?: (change: TreeExpansionChange) => void;
     onAction?: (detail: TreeActionDetail) => void;
+    onDragStart?: (detail: TreeDragStart) => boolean | void;
+    onDragMove?: (detail: TreeDragMove) => void;
+    onDragEnd?: (detail: TreeDragEnd) => void;
+    onDropEnter?: (detail: DropEnterDetail) => void;
+    onDropMove?: (detail: DropMoveDetail) => void;
+    onDropExit?: (detail: DropExitDetail) => void;
+    onDropActivate?: (detail: DropActivateDetail) => void;
+    /** Return false to refuse the drop. The tree never changes the DOM for a drop; the host does. */
+    onDrop?: (request: TreeDropRequest) => boolean | void;
+    onLoadMore?: (detail: TreeLoadMoreDetail) => void;
 }
 
 export interface TreeHandle extends Controller<TreeOptions> {
