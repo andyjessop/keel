@@ -160,3 +160,7 @@ Evidence gaps:
 - **Visual parity.** The ring, gradient and thumb look are not verified. Only geometry and behaviour are.
 - **Pointer 360.** The hue 360 that a press just under 360 degrees stores is not asserted directly. It follows from the keyboard wrap and the model's exact-360 rule, which are tested.
 - **Nested composition.** The nested component in case 009 is an unregistered `ui-color-area` (only its markup is used), not a registered colour area.
+
+## Orchestrator review (revision 1)
+
+- Accepted: SD-W1 (radii validated), SD-W2 (no track appearance, shared rules), SD-W3 (the thumb stays a sibling of the track, as the brief's markup shows; a pure move of the track is picked up at the next pointer move or `refresh()`), SD-W4, SD-W5 (brief-governed restart on a host-replaced colour), SD-W6, SD-W7 and SD-W8 (a ResizeObserver re-places the sibling thumb, needed by SD-W3). No RTL mirroring, as in the source.

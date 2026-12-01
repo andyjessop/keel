@@ -265,7 +265,7 @@
       "evidence": []
     },
     "color-wheel": {
-      "state": "running",
+      "state": "integrated",
       "taskId": null,
       "attemptId": "color-wheel-1",
       "contractSha256": null,
@@ -276,7 +276,7 @@
         "color-swatch"
       ],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "2669b2a",
       "integrationCommit": null,
       "evidence": []
     },
