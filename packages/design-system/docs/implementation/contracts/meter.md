@@ -145,3 +145,7 @@ Evidence gaps:
 - A `lang` change on an ancestor is not observed; `refresh()` is needed.
 - The meter was not tested with `dir` changes; it reads no direction.
 
+
+## Orchestrator review (revision 1)
+
+- Accepted as brief-governed (brief lines 23 and 50): the native `meter` carrier, the degenerate-range normalisation with no NaN or Infinity in DOM or text, no ARIA value attributes beside the native ones, and `--ui-meter-percentage`. aria-valuetext exposure needs an assistive-technology check.

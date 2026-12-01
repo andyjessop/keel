@@ -508,6 +508,36 @@
       "types": "./src/elements/color-wheel.ts",
       "@workspace/source": "./src/elements/color-wheel.ts",
       "default": "./src/elements/color-wheel.ts"
+    },
+    "./behaviours/navigation-tree": {
+      "types": "./src/behaviours/navigation-tree/index.ts",
+      "@workspace/source": "./src/behaviours/navigation-tree/index.ts",
+      "default": "./src/behaviours/navigation-tree/index.ts"
+    },
+    "./elements/navigation-tree": {
+      "types": "./src/elements/navigation-tree.ts",
+      "@workspace/source": "./src/elements/navigation-tree.ts",
+      "default": "./src/elements/navigation-tree.ts"
+    },
+    "./behaviours/date-range-picker": {
+      "types": "./src/behaviours/date-range-picker/index.ts",
+      "@workspace/source": "./src/behaviours/date-range-picker/index.ts",
+      "default": "./src/behaviours/date-range-picker/index.ts"
+    },
+    "./elements/date-range-picker": {
+      "types": "./src/elements/date-range-picker.ts",
+      "@workspace/source": "./src/elements/date-range-picker.ts",
+      "default": "./src/elements/date-range-picker.ts"
+    },
+    "./behaviours/meter": {
+      "types": "./src/behaviours/meter/index.ts",
+      "@workspace/source": "./src/behaviours/meter/index.ts",
+      "default": "./src/behaviours/meter/index.ts"
+    },
+    "./elements/meter": {
+      "types": "./src/elements/meter.ts",
+      "@workspace/source": "./src/elements/meter.ts",
+      "default": "./src/elements/meter.ts"
     }
   },
   "files": [

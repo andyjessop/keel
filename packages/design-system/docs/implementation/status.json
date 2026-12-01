@@ -351,7 +351,7 @@
       "phase": "verified"
     },
     "date-range-picker": {
-      "state": "running",
+      "state": "integrated",
       "taskId": null,
       "attemptId": "date-range-picker-1",
       "contractSha256": null,
@@ -364,7 +364,7 @@
         "range-calendar"
       ],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "09dbb30",
       "integrationCommit": null,
       "evidence": []
     },
@@ -607,7 +607,7 @@
       "implementationBase": "b2da0f8"
     },
     "meter": {
-      "state": "running",
+      "state": "integrated",
       "taskId": null,
       "attemptId": "meter-1",
       "contractSha256": null,
@@ -615,7 +615,7 @@
       "owner": "haiku-high worker",
       "dependencies": [],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "5ef83e0",
       "integrationCommit": null,
       "evidence": []
     },
@@ -648,7 +648,7 @@
       "notes": "Revision 2: text corrections R2-1 and R2-2 (no behaviour change). Spec routes pointer input through shared helpers (modal-2)."
     },
     "navigation-tree": {
-      "state": "running",
+      "state": "integrated",
       "taskId": null,
       "attemptId": "navigation-tree-1",
       "contractSha256": null,
@@ -659,7 +659,7 @@
         "tree"
       ],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "c4429cc",
       "integrationCommit": null,
       "evidence": []
     },

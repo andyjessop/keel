@@ -217,3 +217,7 @@ Dates and times are a bounded set of forms (calendar date, zoned date-time, date
 4. **Popover `aria-haspopup`.** The popover writes no `aria-haspopup` for dialog popups (`popover/index.ts` 140-142). The date picker's trigger has the same gap against source line 212. Recommend that the date picker adopt the picker's write, and that the popover's rule be revisited.
 5. **Strings.** The range strings (`startDate`, `endDate`, `selectedRangeDescription`, `calendar`) are imported from `../date-picker/strings`, and the reversed message is a new local table (`strings.ts`, stately intl). Moving the 34-locale table into a shared module would avoid the cross-family import; not done here.
 6. **SD-R5 and SD-R8.** Confirm that passing `minValue`, `maxValue` and `required` to each date field, rather than only to validation, is the intended composition.
+
+## Orchestrator review (revision 1)
+
+- Accepted: D-R4 (`calendarCommitBehavior`, additive), CI-1 (`data-ui-trigger` reports `date-picker`), SD-10 (no modal, as date-picker), the range strings imported from date-picker, SD-R5 and SD-R8. Approved change to date-picker: its trigger writes `aria-haspopup="dialog"` (useDatePicker.ts 191).
