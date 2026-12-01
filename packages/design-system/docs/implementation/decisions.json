@@ -740,6 +740,16 @@
       "affects": [
         "all"
       ]
+    },
+    {
+      "id": "D-074",
+      "title": "A long press stops suppressing clicks after a key press or 100 ms after release",
+      "decision": "src/internal/press.ts clears its long-press click suppression on a key press at once, and 100 ms after pointer up or cancel through a timeout owned by the press scope (cancelled on destroy), as useLongPress.ts 121-131 does at aadf9e27. Before this, a touch long press left the flag set, so the next keyboard or assistive activation was swallowed. FOUNDATION-051 fails on the old code and passes with the fix. Found by preview-trigger (PREVIEW-TRIGGER-004 (e)); button, link and foundation specs rerun in three engines.",
+      "authority": "orchestrator",
+      "kind": "shared-service",
+      "affects": [
+        "all families using press.ts"
+      ]
     }
   ]
 }

@@ -593,6 +593,16 @@
       "types": "./src/elements/color-picker.ts",
       "@workspace/source": "./src/elements/color-picker.ts",
       "default": "./src/elements/color-picker.ts"
+    },
+    "./behaviours/preview-trigger": {
+      "types": "./src/behaviours/preview-trigger/index.ts",
+      "@workspace/source": "./src/behaviours/preview-trigger/index.ts",
+      "default": "./src/behaviours/preview-trigger/index.ts"
+    },
+    "./elements/preview-trigger": {
+      "types": "./src/elements/preview-trigger.ts",
+      "@workspace/source": "./src/elements/preview-trigger.ts",
+      "default": "./src/elements/preview-trigger.ts"
     }
   },
   "files": [

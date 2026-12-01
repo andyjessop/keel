@@ -734,7 +734,7 @@
       "implementationBase": "039dae5"
     },
     "preview-trigger": {
-      "state": "running",
+      "state": "integrated",
       "taskId": null,
       "attemptId": "preview-trigger-1",
       "contractSha256": null,
@@ -744,7 +744,7 @@
         "popover"
       ],
       "allowedPaths": [],
-      "resultCommit": null,
+      "resultCommit": "16037a0",
       "integrationCommit": null,
       "evidence": []
     },

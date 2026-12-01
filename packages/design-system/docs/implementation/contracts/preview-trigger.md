@@ -199,3 +199,8 @@ The matrix states its total as the number of Playwright cases, which is the coun
 **E-1 WebKit does not Tab onto links (native, recorded).** On macOS, WebKit's Tab moves past a link (`<a href>`) rather than onto it. The spec's `tabTo` helper therefore focuses the trigger by script after the Tab keypress has set keyboard modality, and it asserts the same focused element in every engine. Chromium and Firefox reach the link with Tab. The popover contract's engine fact 8 records the same WebKit behaviour.
 
 **E-2 Firefox fires pointerenter under a stationary pointer (test setup, recorded).** When a node appears under a pointer that has not moved, Firefox dispatches `pointerenter` on it, and Chromium does not. Cases that reinsert or replace a trigger move the pointer away first, so each engine starts from the same state.
+
+## Orchestrator review (revision 1)
+
+- Approved shared change recorded as D-074 (press.ts long-press suppression cleared on a key press and 100 ms after release, useLongPress.ts 121-131).
+- Accepted: D-1 (popover composition), D-3, D-4 (source delays 600 and 200), D-7 (per-document warm-up), P-2 (the long-press description inside the root), P-3, D-17. P-1 (`-webkit-touch-callout`, `-webkit-user-drag`) is a difference owned by host CSS; no engine here measures it.
