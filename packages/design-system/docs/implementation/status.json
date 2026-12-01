@@ -734,12 +734,12 @@
       "implementationBase": "039dae5"
     },
     "preview-trigger": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "preview-trigger-1",
       "contractSha256": null,
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "popover"
       ],
