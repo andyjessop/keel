@@ -448,6 +448,36 @@
       "types": "./src/elements/date-picker.ts",
       "@workspace/source": "./src/elements/date-picker.ts",
       "default": "./src/elements/date-picker.ts"
+    },
+    "./behaviours/color-field": {
+      "types": "./src/behaviours/color-field/index.ts",
+      "@workspace/source": "./src/behaviours/color-field/index.ts",
+      "default": "./src/behaviours/color-field/index.ts"
+    },
+    "./elements/color-field": {
+      "types": "./src/elements/color-field.ts",
+      "@workspace/source": "./src/elements/color-field.ts",
+      "default": "./src/elements/color-field.ts"
+    },
+    "./behaviours/breadcrumbs": {
+      "types": "./src/behaviours/breadcrumbs/index.ts",
+      "@workspace/source": "./src/behaviours/breadcrumbs/index.ts",
+      "default": "./src/behaviours/breadcrumbs/index.ts"
+    },
+    "./elements/breadcrumbs": {
+      "types": "./src/elements/breadcrumbs.ts",
+      "@workspace/source": "./src/elements/breadcrumbs.ts",
+      "default": "./src/elements/breadcrumbs.ts"
+    },
+    "./behaviours/color-slider": {
+      "types": "./src/behaviours/color-slider/index.ts",
+      "@workspace/source": "./src/behaviours/color-slider/index.ts",
+      "default": "./src/behaviours/color-slider/index.ts"
+    },
+    "./elements/color-slider": {
+      "types": "./src/elements/color-slider.ts",
+      "@workspace/source": "./src/elements/color-slider.ts",
+      "default": "./src/elements/color-slider.ts"
     }
   },
   "files": [

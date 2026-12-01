@@ -128,3 +128,7 @@ Evidence gaps:
 - **Host re-rendering** a crumb's node (`innerHTML` of the whole trail) loses focus with the old node. That is the host's act; the controller never moves focus. Only in-place updates are tested for focus.
 - **Locale tags** beyond the table are checked only for the fallback rules. The `zh-HK` result (`zh-CN`) is the source's own result, not verified against a human reader.
 - **Not run in this pass:** `check:registration`, `check:suite` and the root `npm run check`. The brief excludes the root check; the package exports entries (`package.json`) and `src/index.ts` are the orchestrator's.
+
+## Orchestrator review (revision 1)
+
+- Accepted: the label on the `nav` (brief governs; source puts it on the `ol`), the 34 ported locales with the nearest `lang` (K19), host-marked disabled crumbs (brief-governed), `aria-current` only on the last crumb, the activation detail (D-046 vocabulary), the part names from the assignment, and the duplicate-key message from the shared scanner. Navigation is D-071 through the composed links.

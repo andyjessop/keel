@@ -188,3 +188,7 @@ Evidence gaps (not tested or not verified in this phase):
 - A nested composition is one case (an outer track containing an inner slider). Deeper nesting and two instances in a shared form are not tested.
 - No React adapter, by the brief.
 - `npm run check` was not run, as instructed; the other families' specs were not run.
+
+## Orchestrator review (revision 1)
+
+- Accepted: colour-slider is a second user of the colour-swatch CI-4 two-way `aria-label` exception; reuse of `slider/model.ts` and `internal/color.ts` without the slider machine (channel page size and mid-drag cancel differ); SD-6 (brief-governed cancel on a configuration change); SD-4; SD-1 and SD-2 (no gradient; `--ui-color-slider-preview`, as colour-area D-2).

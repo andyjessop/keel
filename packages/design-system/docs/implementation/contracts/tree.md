@@ -261,3 +261,10 @@ The pending-frame precondition in cases 11 and 12 reads the resource ledger's `f
 **Pass 3: virtualised rendering (TREE-011, decision 37), page keys (decision 14), one load-more part per branch (D-32a), the status part (decision 35) and the touch reason (D-36a). Built.** The merge of `components/implementation` into `comp/tree` (lessons 8 and 10, and the shared press helper's eight redelivery attempts) came first, and the existing 84 cases pass on it. Verification: 101 cases. Chromium ran 101 of 101 on the final code, Firefox 101 of 101 and WebKit 101 of 101, each as one run of the spec on the final code. Firefox was run once before its focus-scroll fix (decision 37, D-37d), which failed two cases, and once after it. Biome and `tsc` pass on the tree paths.
 
 **Not started, outside pass 3.** `renderEmptyState` (section 8).
+
+## Orchestrator review (pass 3)
+
+- Ratified: decision 37 (`source` option with a host-attached virtualizer, as listbox and grid-list), D-32a and D-32b (one load-more part per branch, per-part single flight), D-36a (touch long press reports `touch`; TreeSelectionReason widened to the D-046 vocabulary), the optional host `status` part for drag announcements, and the additive `onLoadMore(detail, part)`, `ui-load-more` on the part and optional `TreeSource.retain` and `layout`.
+- D-36b: a primary action from a touch press reports `touch`, consistent with D-046. D-32c: no loading announcement unless the source makes one; none is ported.
+- `renderEmptyState` is a React render prop; in Keel the host renders empty-state markup, and TREE-001 covers the empty tree.
+- Tree no longer imports the legacy `src/elements/lifecycle.ts`, `src/elements/register.ts` or `src/internal/position.ts`; they can be removed once toast is migrated.

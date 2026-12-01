@@ -175,3 +175,8 @@ Total: 6 + 4 + 5 + 8 + 6 + 3 + 4 + 4 + 2 + 2 + 2 + 2 + 2 + 3 = **53**.
 - **E-6** Cancellation during repeated adjustment (brief, COLOR-FIELD-005) has no repeat to cancel: the source `ColorField` renders no steppers and key repeat is the browser's. The case covers a refused key step instead.
 - **E-7** Blur announcements are not asserted, and step announcements in channel mode are not made (SD-6).
 - **E-8** Touch-only behaviour is not covered. The spec uses `hasTouch` in the harness but asserts no touch path.
+
+## Orchestrator review (revision 1)
+
+- Accepted: CF-01 (channel mode composes number-field on the same root), CF-03/SD-4 (one hidden numeric value, number-field N-01), CF-04/SD-8, CF-05 (brief-governed TypeError for unsupported host colours), en-US channel names (colour-swatch CI-2).
+- CF-02 accepted as a recorded source difference and evidence gap: channel-mode keyboard steps are not announced, because number-field exposes no announcement hook. Adding one is a number-field change, not done here.
