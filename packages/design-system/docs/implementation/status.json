@@ -249,12 +249,12 @@
       "implementationBase": "2257bb8"
     },
     "color-swatch-picker": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "color-swatch-picker-1",
       "contractSha256": null,
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "color-swatch",
         "listbox"
@@ -265,12 +265,12 @@
       "evidence": []
     },
     "color-wheel": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "color-wheel-1",
       "contractSha256": null,
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "color-area",
         "color-swatch"
@@ -351,12 +351,12 @@
       "phase": "verified"
     },
     "date-range-picker": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "date-range-picker-1",
       "contractSha256": null,
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "date-field",
         "modal",
@@ -648,12 +648,12 @@
       "notes": "Revision 2: text corrections R2-1 and R2-2 (no behaviour change). Spec routes pointer input through shared helpers (modal-2)."
     },
     "navigation-tree": {
-      "state": "pending",
+      "state": "running",
       "taskId": null,
-      "attemptId": null,
+      "attemptId": "navigation-tree-1",
       "contractSha256": null,
       "baseCommit": null,
-      "owner": null,
+      "owner": "haiku-high worker",
       "dependencies": [
         "link",
         "tree"
