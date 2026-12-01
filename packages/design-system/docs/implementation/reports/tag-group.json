@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "familyId": "tag-group",
+  "attemptId": "tag-group-1",
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "contract": "packages/design-system/docs/implementation/contracts/tag-group.md",
+  "contractState": "drafting",
+  "implementation": {
+    "behaviour": "packages/design-system/src/behaviours/tag-group/index.ts",
+    "types": "packages/design-system/src/behaviours/tag-group/types.ts",
+    "strings": "packages/design-system/src/behaviours/tag-group/strings.ts",
+    "element": "packages/design-system/src/elements/tag-group.ts",
+    "spec": "packages/design-system/tests/browser/tag-group.spec.js",
+    "docs": "packages/design-system/docs/components/tag-group.md"
+  },
+  "commands": [
+    { "command": "npm run build:browser", "exit": 0 },
+    { "command": "npx tsc -p tsconfig.json --noEmit", "exit": 0 },
+    { "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/tag-group src/elements/tag-group.ts tests/browser/tag-group.spec.js", "exit": 0 },
+    { "command": "KEEL_TEST_PORT=43244 ... npx playwright test tests/browser/tag-group.spec.js --workers=1 --project=chromium", "exit": 0, "passed": 45, "failed": 0 },
+    { "command": "KEEL_TEST_PORT=43244 ... npx playwright test tests/browser/tag-group.spec.js --workers=1 --project=firefox", "exit": 0, "passed": 45, "failed": 0 },
+    { "command": "KEEL_TEST_PORT=43244 ... npx playwright test tests/browser/tag-group.spec.js --workers=1 --project=webkit", "exit": 0, "passed": 45, "failed": 0 }
+  ],
+  "matrix": {
+    "total": 45,
+    "perRequirement": {
+      "TAG-GROUP-001": 6,
+      "TAG-GROUP-002": 4,
+      "TAG-GROUP-003": 2,
+      "TAG-GROUP-004": 2,
+      "TAG-GROUP-005": 4,
+      "TAG-GROUP-006": 4,
+      "TAG-GROUP-007": 3,
+      "TAG-GROUP-008": 2,
+      "TAG-GROUP-009": 2,
+      "TAG-GROUP-010": 6,
+      "TAG-GROUP-011": 4,
+      "TAG-GROUP-012": 3,
+      "TAG-GROUP-013": 3
+    }
+  },
+  "registeredEventsUsed": ["ui-value-request", "ui-value-change", "ui-remove-request", "ui-navigate-request"],
+  "newRegisteredNames": [],
+  "sharedFilesChanged": [],
+  "decisionsForOrchestrator": [
+    "Record source differences D-A to D-E from the contract section 8 (no gridcell wrapper, selection keys requested as present, controlled selection not pruned, explicit allows-removing, ui-navigate-request for same-origin links).",
+    "Confirm that ui-navigate-request on same-origin link activation follows D-071 as intended for a component family.",
+    "Confirm that the removal hint is a controller-owned hidden span appended to the host (decision 16)."
+  ],
+  "evidenceGaps": [
+    "No assistive-technology reading of the accessible description of the removal hint.",
+    "Typeahead, Home, End, PageUp, PageDown, RTL, Ctrl+A and Escape are implemented without matrix cases.",
+    "Hover, pressed, shouldSelectOnPressUp, onAction, errorMessage not implemented.",
+    "Component harness only (local integration with real input in three engines); no application or deployed flow."
+  ],
+  "verification": "Local browser integration of the component through the built element entrypoint, real keyboard and pointer input, in Chromium, Firefox and WebKit. Not verified as a deployed user flow."
+}
