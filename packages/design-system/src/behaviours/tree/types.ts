@@ -25,7 +25,8 @@ import type {
 
 export type TreeDisabledBehavior = 'all' | 'selection';
 export type TreeKeyboardNavigationBehavior = 'arrow' | 'tab';
-export type TreeSelectionReason = 'pointer' | 'keyboard' | 'escape';
+/** `touch` is the reason of a touch long press (decision 36, ruling D-36a): the shared reason vocabulary has it. */
+export type TreeSelectionReason = 'pointer' | 'keyboard' | 'escape' | 'touch';
 export type TreeExpansionReason = 'pointer' | 'keyboard';
 /** `double-click` is the secondary action of a row in replace mode (decision 17). */
 export type TreeActionReason = 'pointer' | 'keyboard' | 'double-click';
@@ -100,6 +101,48 @@ export interface TreeLoadMoreDetail {
     reason: 'sentinel';
 }
 
+/**
+ * One row of a virtualised tree's source (decision 37). `entries()` lists every row in document order, mounted or not, and
+ * the tree derives visibility from `parentKey` and the expanded keys. `hasChildren` marks a branch whose children are not in
+ * the list yet (a lazy branch).
+ */
+export interface TreeSourceEntry {
+    readonly key: string;
+    readonly textValue: string;
+    readonly parentKey: string | null;
+    readonly disabled?: boolean;
+    readonly hasChildren?: boolean;
+}
+
+/** A rectangle in the layout's own coordinates. */
+export interface TreeRect {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
+
+/** The layout the page keys measure with (decision 14). The virtualizer handle satisfies it, and it answers for unmounted keys. */
+export interface TreeLayout {
+    rectOf(key: string): TreeRect | null;
+    visibleRect(): TreeRect;
+    contentSize(): { readonly width: number; readonly height: number };
+}
+
+/**
+ * The model of a virtualised tree (decision 37). The host mounts the visible rows with a virtualizer on the same root and
+ * passes this object as the tree's `source`. The tree never mounts rows itself.
+ */
+export interface TreeSource {
+    entries(): readonly TreeSourceEntry[];
+    /** Mount `key` if needed, scroll it into view, and return its element, or null when the key is not visible. */
+    reveal(key: string): HTMLElement | null;
+    /** Keep these keys mounted while they are outside the visible window (the focused row). */
+    retain?(keys: readonly string[]): void;
+    /** Layout rectangles for page keys. Without it, page keys measure only mounted rows. */
+    layout?: TreeLayout;
+}
+
 export interface TreeOptions {
     selectionMode?: SelectionMode;
     selectionBehavior?: SelectionBehavior;
@@ -110,6 +153,8 @@ export interface TreeOptions {
     /** Controlled selection. Fixed for the attachment. */
     selectedKeys?: readonly string[];
     defaultSelectedKeys?: readonly string[];
+    /** A virtualised model (decision 37). Omitted for a tree whose rows are all in the DOM. */
+    source?: TreeSource;
     /** Controlled expansion. Fixed for the attachment. */
     expandedKeys?: readonly string[];
     defaultExpandedKeys?: readonly string[];
@@ -135,7 +180,8 @@ export interface TreeOptions {
     onDropActivate?: (detail: DropActivateDetail) => void;
     /** Return false to refuse the drop. The tree never changes the DOM for a drop; the host does. */
     onDrop?: (request: TreeDropRequest) => boolean | void;
-    onLoadMore?: (detail: TreeLoadMoreDetail) => void;
+    /** `part` is the load-more part that asked, so a host can tell which branch it belongs to (decision 32, D-32a). */
+    onLoadMore?: (detail: TreeLoadMoreDetail, part: HTMLElement) => void;
 }
 
 export interface TreeHandle extends Controller<TreeOptions> {

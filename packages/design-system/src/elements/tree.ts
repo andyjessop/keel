@@ -59,8 +59,9 @@ export class TreeElement extends UiElement<TreeOptions, TreeHandle> {
             onAction: (detail: TreeActionDetail) => {
                 emit(detail.element, 'ui-action', detail);
             },
-            onLoadMore: (detail: TreeLoadMoreDetail) => {
-                emit(this, 'ui-load-more', detail);
+            // The event's target is the load-more part that asked, so a host can tell which branch it belongs to (D-32a).
+            onLoadMore: (detail: TreeLoadMoreDetail, part: HTMLElement) => {
+                emit(part, 'ui-load-more', detail);
             },
             onDragStart: (detail: TreeDragStart) => emit(detail.element, 'ui-drag-start', detail),
             onDragMove: (detail: TreeDragMove) => {

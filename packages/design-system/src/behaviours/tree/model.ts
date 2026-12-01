@@ -12,7 +12,7 @@ import type { ModelEntry, ModelSnapshot, PolicyContext } from '../../internal/co
 import { boundaryOf, isInstanceRoot } from '../../internal/controller';
 import type { DropTarget } from '../../internal/dnd';
 import { tabbables } from '../../internal/overlay';
-import type { TreeDragAndDrop, TreeOptions } from './types';
+import type { TreeDragAndDrop, TreeLayout, TreeOptions, TreeRect, TreeSource, TreeSourceEntry } from './types';
 
 export const ITEM = '[data-ui-part="item"]';
 export const GROUP = '[data-ui-part="group"]';
@@ -23,15 +23,20 @@ export const TOGGLE = '[data-ui-part="toggle"]';
 export const LOAD_MORE = '[data-ui-part="load-more"]';
 /** The content cell inside the load-more part, the same part grid-list uses. */
 export const CELL = '[data-ui-part="cell"]';
+/** The optional status part: a host-supplied element the announcer writes into. The tree never creates a live region (decision 35). */
+export const STATUS = '[data-ui-part="status"]';
 
 /** One row in document order. `owner` is the key of the item whose group holds it. */
 export interface TreeRow {
     readonly key: string;
-    readonly el: HTMLElement;
-    /** Null at the top level, the group's `data-ui-owner` otherwise ('' when that attribute is empty). */
+    /** The row's element, or null when a virtualised row is not mounted. */
+    readonly el: HTMLElement | null;
+    /** Null at the top level, the group's `data-ui-owner` otherwise ('' when that attribute is empty). In a source, the entry's `parentKey`. */
     readonly owner: string | null;
-    /** The element that holds this row as a sibling: the tree, a group or a section. Positions are counted within it. */
-    readonly container: Element;
+    /** The sibling set the row belongs to: its group or section element in the DOM, or its parent key in a source. Positions are counted within it. */
+    readonly container: unknown;
+    /** The entry's text in a source, which is what a row's label is when it is not mounted. */
+    readonly text: string | null;
     /** `disabled`, `aria-disabled="true"` or `data-ui-disabled` on the host row. */
     readonly disabled: boolean;
     /** `data-ui-has-children`: an unloaded branch with no group yet. */
@@ -50,15 +55,24 @@ export interface TreeSection {
     readonly header: HTMLElement | null;
 }
 
+/** A load-more part (decision 32) and the owner whose group holds it, or null for the top of the tree (decision D-32a). */
+export interface TreeLoadMore {
+    readonly el: HTMLElement;
+    readonly owner: string | null;
+}
+
 export interface Structure {
     readonly rows: readonly TreeRow[];
     readonly byKey: ReadonlyMap<string, TreeRow>;
     readonly groups: readonly TreeGroup[];
     readonly groupByOwner: ReadonlyMap<string, TreeGroup>;
     readonly sections: readonly TreeSection[];
-    /** The load-more part, or null. It is not a row: it has no key and is not navigable. */
-    readonly loadMore: HTMLElement | null;
+    /** The load-more parts, at most one per owner. They are not rows: they have no key and are not navigable. */
+    readonly loadMores: readonly TreeLoadMore[];
 }
+
+/** The virtual sibling set of every top-level row in a source, and of each parent's children. */
+const SOURCE_ROOT = '\u0000root';
 
 /** The structure plus everything derived from it and the expanded keys. */
 export interface Derived {
@@ -83,6 +97,8 @@ export interface Norm {
     readonly loading: boolean;
     readonly scrollOffset: number;
     readonly dragAndDrop: TreeDragAndDrop | undefined;
+    /** The virtualised model, or undefined for a tree whose rows are all in the DOM (decision 37). */
+    readonly source: TreeSource | undefined;
     readonly raw: TreeOptions;
 }
 
@@ -101,6 +117,7 @@ export function normalise(raw: TreeOptions): Norm {
         loading: raw.loading ?? false,
         scrollOffset: raw.scrollOffset ?? 1,
         dragAndDrop: raw.dragAndDrop,
+        source: raw.source,
         raw,
     };
 }
@@ -128,6 +145,7 @@ export function readStructure(
             el,
             owner,
             container: el.parentElement ?? root,
+            text: null,
             disabled: isDisabledElement(el),
             hasChildren: el.hasAttribute('data-ui-has-children'),
             focusChild: el.getAttribute('data-ui-focus-mode') === 'child',
@@ -149,9 +167,70 @@ export function readStructure(
         const headers = owned<HTMLElement>(el, HEADER).filter((header) => header.closest(SECTION) === el);
         return { el, header: headers[0] ?? null };
     });
-    const loads = owned<HTMLElement>(root, LOAD_MORE);
-    if (loads.length > 1) throw fail('A tree has at most one load-more part');
-    return { rows, byKey, groups, groupByOwner, sections, loadMore: loads[0] ?? null };
+    const loadMores = loadMoresOf(root, owned, fail, (el) => {
+        const group = el.parentElement?.closest<HTMLElement>(GROUP) ?? null;
+        return group && root.contains(group) && boundaryOf(group, root) === root ? (group.getAttribute('data-ui-owner') ?? '') : null;
+    });
+    return { rows, byKey, groups, groupByOwner, sections, loadMores };
+}
+
+/**
+ * The structure of a virtualised tree (decision 37). Rows come from the source's entries. A row's element is looked up among the
+ * mounted items, and is null while the row is not mounted. Groups and sections are DOM concepts that a virtualised tree does not
+ * have, so those lists are empty. Positions are counted among the entries that share a parent, in the order the source lists them.
+ */
+export function readSourceStructure(
+    root: HTMLElement,
+    entries: readonly TreeSourceEntry[],
+    owned: <T extends HTMLElement>(root: HTMLElement, selector: string) => T[],
+    fail: (text: string) => Error,
+): Structure {
+    const mounted = new Map<string, HTMLElement>();
+    for (const el of owned<HTMLElement>(root, ITEM)) {
+        const key = el.getAttribute('data-ui-key');
+        if (key && !mounted.has(key)) mounted.set(key, el);
+    }
+    const parents = new Set<string>();
+    for (const entry of entries) if (entry.parentKey !== null) parents.add(entry.parentKey);
+    const rows: TreeRow[] = [];
+    const byKey = new Map<string, TreeRow>();
+    for (const entry of entries) {
+        if (!entry.key) throw fail('Tree source entries require a non-empty key');
+        if (byKey.has(entry.key)) throw fail(`Duplicate tree key ${entry.key}`);
+        const el = mounted.get(entry.key) ?? null;
+        const row: TreeRow = {
+            key: entry.key,
+            el,
+            owner: entry.parentKey,
+            container: entry.parentKey ?? SOURCE_ROOT,
+            text: entry.textValue,
+            disabled: entry.disabled === true,
+            hasChildren: entry.hasChildren === true || parents.has(entry.key),
+            focusChild: el?.getAttribute('data-ui-focus-mode') === 'child',
+        };
+        rows.push(row);
+        byKey.set(entry.key, row);
+    }
+    const loadMores = loadMoresOf(root, owned, fail, () => null);
+    return { rows, byKey, groups: [], groupByOwner: new Map(), sections: [], loadMores };
+}
+
+/** The load-more parts of `root`, at most one per owner (decision D-32a). `ownerOf` names the owner of each part. */
+function loadMoresOf(
+    root: HTMLElement,
+    owned: <T extends HTMLElement>(root: HTMLElement, selector: string) => T[],
+    fail: (text: string) => Error,
+    ownerOf: (el: HTMLElement) => string | null,
+): TreeLoadMore[] {
+    const seen = new Set<string | null>();
+    const out: TreeLoadMore[] = [];
+    for (const el of owned<HTMLElement>(root, LOAD_MORE)) {
+        const owner = ownerOf(el);
+        if (seen.has(owner)) throw fail(owner === null ? 'A tree has at most one top-level load-more part' : `Branch ${owner} has more than one load-more part`);
+        seen.add(owner);
+        out.push({ el, owner });
+    }
+    return out;
 }
 
 /** Decision 2: a row is visible when every ancestor is present and expanded. Cycles and missing owners are hidden. */
@@ -207,8 +286,8 @@ export function levelOf(d: Derived, key: string): number {
 }
 
 /** Rows grouped by their container, in document order: the sibling sets of decision 1. */
-export function siblingSets(d: Derived): Map<Element, TreeRow[]> {
-    const sets = new Map<Element, TreeRow[]>();
+export function siblingSets(d: Derived): Map<unknown, TreeRow[]> {
+    const sets = new Map<unknown, TreeRow[]>();
     for (const row of d.structure.rows) {
         const list = sets.get(row.container) ?? [];
         list.push(row);
@@ -324,6 +403,66 @@ export function wouldCycle(d: Derived, target: DropTarget, keys: ReadonlySet<str
 export function loadMoreLevel(d: Derived, el: HTMLElement): number {
     const owner = el.parentElement?.closest<HTMLElement>(GROUP)?.getAttribute('data-ui-owner') ?? null;
     return owner && d.structure.byKey.has(owner) ? levelOf(d, owner) + 1 : 1;
+}
+
+/**
+ * Page keys (decision 14), ported from React Aria's `ListKeyboardDelegate.getKeyPageBelow` and `getKeyPageAbove`
+ * (react-aria/src/selection/ListKeyboardDelegate.ts 290-365), with `isReversed` (173-192) and the vertical `getKeyBelow` and
+ * `getKeyAbove` (194-216). `order` is the navigable visible keys in order, so the source's "next key that is not disabled" is the
+ * next entry of `order`. `layout` gives rectangles, so a key that is not mounted still has an extent (VIRTUALIZER-110). `scrollable`
+ * is the source's `isScrollable(menu)` test (react-aria/src/utils/isScrollable.ts 9-31): a collection that does not scroll pages to
+ * its ends. Returns null when the source would return null: the start key has no rectangle, or is not in `order`.
+ */
+export function pageKey(from: string, down: boolean, order: readonly string[], layout: TreeLayout, scrollable: boolean): string | null {
+    const index = order.indexOf(from);
+    if (index === -1) return null;
+    const itemRect = layout.rectOf(from);
+    if (!itemRect) return null;
+    const first = order[0] ?? null;
+    const last = order.at(-1) ?? null;
+    /** The next (or previous) navigable key in order, or null at the end. */
+    const step = (key: string, forward: boolean): string | null => {
+        const at = order.indexOf(key);
+        if (at === -1) return null;
+        return order[forward ? at + 1 : at - 1] ?? null;
+    };
+    /** isReversed (ListKeyboardDelegate 173-192): the next key sits above this one. Compared on layout tops, as the source compares DOM tops. */
+    const reversedAt = (key: string): boolean => {
+        const at = order.indexOf(key);
+        const current = layout.rectOf(key);
+        const next = order[at + 1];
+        if (at !== -1 && next !== undefined) {
+            const nextRect = layout.rectOf(next);
+            return !!current && !!nextRect && current.y > nextRect.y;
+        }
+        const previous = at > 0 ? order[at - 1] : undefined;
+        if (previous !== undefined) {
+            const previousRect = layout.rectOf(previous);
+            return !!previousRect && !!current && previousRect.y > current.y;
+        }
+        return false;
+    };
+    const reversed = reversedAt(from);
+    if (!scrollable) return down ? last : first;
+    const keyBelow = (key: string): string | null => (reversedAt(key) ? step(key, false) : step(key, true));
+    const keyAbove = (key: string): string | null => (reversedAt(key) ? step(key, true) : step(key, false));
+    const visible = layout.visibleRect();
+    let current: string | null = from;
+    let rect: TreeRect | null = itemRect;
+    if (down) {
+        const pageY = Math.min(layout.contentSize().height, itemRect.y - itemRect.height + visible.height);
+        while (rect && rect.y < pageY && current !== null) {
+            current = keyBelow(current);
+            rect = current === null ? null : layout.rectOf(current);
+        }
+        return current ?? (reversed ? first : last);
+    }
+    const pageY = reversed ? itemRect.y - visible.height : Math.max(0, itemRect.y + itemRect.height - visible.height);
+    while (rect && rect.y > pageY && current !== null) {
+        current = keyAbove(current);
+        rect = current === null ? null : layout.rectOf(current);
+    }
+    return current ?? (reversed ? last : first);
 }
 
 const RING_SELECTOR =

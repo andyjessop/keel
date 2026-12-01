@@ -20,6 +20,12 @@
  * selection gestures, select-all and clear) and `internal/collection.ts`. The tree
  * adds what is specific to it: visibility, the lazy-children rule, and the arrow
  * ring inside a row.
+ *
+ * A virtualised tree (decision 37) is the same controller with a different structure
+ * source. Its rows come from `source.entries()`, and a row's element is whatever a
+ * virtualizer has mounted under the root, or null. The controller asks the source to
+ * reveal a row before it focuses it, keeps the focused row mounted, and reads the DOM
+ * again when the mounted rows change.
  */
 import { CollectionError, type Selection, type SelectionBehavior, type SelectionMode } from '../../internal/collection';
 import {
@@ -52,6 +58,8 @@ import {
     type DropTarget,
     type DropTargetHandle,
     type DropTargetSpec,
+    type DndAnnouncer,
+    type DndMessages,
     dndMessagesFor,
     formatMessage,
     observeDragSession,
@@ -66,6 +74,7 @@ import { attachPress, type ActivationDetail, type PressDetail, type PressHandle 
 import { observeSentinel, type SentinelHandle } from '../../internal/sentinel';
 import { createTypeahead, directionOf, isControlModifier, isNonContiguousModifier, textLabel } from '../../internal/navigation';
 import { projectTokens } from '../../internal/state';
+import { createAnnouncer } from '../../internal/announce';
 import {
     CELL,
     classifyTarget,
@@ -82,11 +91,15 @@ import {
     modelSnapshot,
     normalise,
     type Norm,
+    pageKey,
     policyOf,
+    readSourceStructure,
     readStructure,
     reconcileFocus,
     siblingSets,
+    STATUS,
     type Structure,
+    type TreeLoadMore,
     tabbableChildren,
     TOGGLE,
     type TreeRow,
@@ -106,6 +119,7 @@ import type {
     TreeSelectionChange,
     TreeSelectionReason,
     TreeSelectionRequest,
+    TreeSource,
 } from './types';
 
 export type * from './types';
@@ -121,6 +135,28 @@ const TEXT_INPUT_TYPES = ['', 'text', 'search', 'email', 'url', 'tel', 'password
 // ---------------------------------------------------------------------------
 
 type TState = 'idle' | 'focused' | 'destroyed';
+
+/** The label a row is announced and typed with: its element's text when mounted, else the source's text (decision 37). */
+function labelOf(row: TreeRow | undefined): string {
+    if (!row) return '';
+    return row.el ? textLabel(row.el) : (row.text ?? '');
+}
+
+/** Source's `isScrollable` (react-aria/src/utils/isScrollable.ts 9-31) for the tree root, which is never the document element. */
+function isScrollableNode(node: HTMLElement, view: Window | null): boolean {
+    if (!view) return false;
+    const style = view.getComputedStyle(node);
+    return /(auto|scroll)/.test(style.overflow + style.overflowX + style.overflowY);
+}
+
+/**
+ * The structure a tree reads: from its source when it has one, otherwise from the DOM. Throws the shared collection error for a
+ * missing or duplicate key.
+ */
+function readTree(root: HTMLElement, source: TreeSource | undefined): Structure {
+    const fail = (text: string) => new CollectionError(text);
+    return source ? readSourceStructure(root, source.entries(), owned, fail) : readStructure(root, owned, fail);
+}
 type TSnapshot = Snapshot<TState, TContext>;
 
 interface SelectionRequest {
@@ -356,7 +392,8 @@ const treeMachine = defineMachine<TState, TContext, TEvent, TEffect>({
             if (!itemPolicy(pcOf(c), e.key).longPressEnabled) return ignore(s, 'long press is not enabled for this row');
             const base: TContext = { ...c, behavior: 'toggle' };
             const next = resolveSelect(pcOf(base), base.selection, e.key, 'touch', NO_MODIFIERS, false);
-            return requestSelection(s.state, base, next, 'pointer', undefined);
+            // Ruling D-36a: the reason is `touch`, as the source's touch toggle and the listbox and grid list report it.
+            return requestSelection(s.state, base, next, 'touch', undefined);
         },
         FOCUS_OUT: (s, e) => {
             if (s.state !== 'focused') return ignore(s, 'not focused');
@@ -579,7 +616,7 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
 
     let structure: Structure;
     try {
-        structure = readStructure(root, owned, (text) => new CollectionError(text));
+        structure = readTree(root, first.source);
     } catch (error: unknown) {
         life.destroy();
         throw error;
@@ -601,8 +638,13 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
     let targetHandle: DropTargetHandle | null = null;
     let targetSig = '';
     const dragSession = observeDragSession(life, doc);
-    /** The load-more sentinel observer (decision 32). Created and destroyed by the loader owner. */
-    let sentinel: SentinelHandle | null = null;
+    /** The load-more part owners, one per owner key (decision 32 and D-32a). Created and stopped as the parts come and go. */
+    const loaders = new Map<string, MachineOwner<MState, MContext, MEvent>>();
+    /** The status part announcements are written into, and the announcer that writes it (decision 35). */
+    let announcer: DndAnnouncer | null = null;
+    let announcerEl: HTMLElement | null = null;
+    /** The virtual-rows observer: rescans when the rows mounted in a virtualised tree change (decision 37). */
+    let mountObserver: MutationObserver | null = null;
 
     const ctx = (): TContext => tree.snapshot.context;
     const modsOf = (e: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; altKey: boolean }): Modifiers => ({
@@ -617,16 +659,38 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
         return el.id;
     }
 
-    /** The row whose element is `node` or contains it, or null when the node is outside this tree's own rows. */
-    function rowOfNode(node: Element): TreeRow | null {
+    /**
+     * The row whose element is `node` or contains it, or null when the node is outside this tree's own rows. A mounted row the
+     * structure has not seen yet (a row the source just revealed) is accepted, and its element is taken from the node.
+     */
+    function rowOfNode(node: Element): TreeRow & { el: HTMLElement } | null {
         for (let el: Element | null = node; el && el !== root; el = el.parentElement) {
             if (!(el instanceof HTMLElement) || !el.matches(ITEM)) continue;
             if (boundaryOf(el, root) !== root) return null;
             const key = el.getAttribute('data-ui-key');
             const row = key ? ctx().derived.structure.byKey.get(key) : undefined;
-            return row && row.el === el ? row : null;
+            if (!row) return null;
+            if (row.el === el) return row as TreeRow & { el: HTMLElement };
+            if (row.el === null && ctx().options.source) return { ...row, el };
+            return null;
         }
         return null;
+    }
+
+    /**
+     * The element of a row (decision 37). A virtualised tree asks its source to reveal the row every time: the source mounts it if
+     * needed, and scrolls the nearest edge into view, and does nothing when the row is already in view. A DOM tree has the element.
+     */
+    function elementOf(key: string): HTMLElement | null {
+        const row = ctx().derived.structure.byKey.get(key);
+        if (!row) return null;
+        const source = ctx().options.source;
+        if (!source) return row.el;
+        const el = source.reveal(key);
+        // A row mounted in this task has no tabindex until the structure is read again, and a div without one cannot take focus.
+        // The tree owns the roving tabindex, so it writes the value the next projection would write for a row that is not the stop.
+        if (el && !el.hasAttribute('tabindex')) life.attr(el, 'tabindex', '-1');
+        return el;
     }
 
     /** The visible navigable keys from `from` in the given direction, without wrapping (decision 14). */
@@ -645,7 +709,7 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
      * Arrow mode inside a row (decision 16): Right or Left moves across the row's content, returning to
      * the row at the forward end and wrapping to the last item at the backward end, as the source does.
      */
-    function moveWithin(row: TreeRow, from: HTMLElement, forward: boolean): void {
+    function moveWithin(row: TreeRow & { el: HTMLElement }, from: HTMLElement, forward: boolean): void {
         const items = ringItems(row.el);
         if (from === row.el) {
             (forward ? items[0] : items.at(-1))?.focus();
@@ -657,20 +721,54 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
         else (index > 0 ? items[index - 1] : items.at(-1))?.focus();
     }
 
-    /** Focus a row. A child-focus row hands focus to its first tabbable child (decision 13). */
+    /**
+     * Focus a row. A child-focus row hands focus to its first tabbable child (decision 13). In a virtualised tree the source has
+     * already scrolled the row into view, so the browser's own scroll on focus is suppressed: engines align that scroll differently
+     * (Firefox centres the element), and the virtualizer's nearest-edge position is the one that counts.
+     */
     function focusRow(key: string, preventScroll: boolean): void {
         const row = ctx().derived.structure.byKey.get(key);
         if (!row) return;
+        const el = elementOf(key);
+        if (!el) return;
+        const skip = preventScroll || !!ctx().options.source;
         const active = doc.activeElement;
-        if (active instanceof Node && active !== row.el && row.el.contains(active)) return;
+        if (active instanceof Node && active !== el && el.contains(active)) return;
         if (row.focusChild) {
-            const target = tabbableChildren(row.el)[0];
+            const target = tabbableChildren(el)[0];
             if (target) {
-                target.focus({ preventScroll });
+                target.focus({ preventScroll: skip });
                 return;
             }
         }
-        row.el.focus({ preventScroll });
+        el.focus({ preventScroll: skip });
+    }
+
+    /** The key a page key moves to from `key` (decision 14). */
+    function pageTargetFrom(key: string, down: boolean): string | null {
+        const c = ctx();
+        const layout = c.options.source?.layout ?? domLayout();
+        return pageKey(key, down, navigableKeys(c), layout, isScrollableNode(root, doc.defaultView));
+    }
+
+    /** The page layout of a DOM tree: the source's DOMLayoutDelegate (react-aria/src/selection/DOMLayoutDelegate.ts 23-60). */
+    function domLayout() {
+        return {
+            rectOf(key: string) {
+                const el = ctx().derived.structure.byKey.get(key)?.el;
+                if (!el) return null;
+                const box = root.getBoundingClientRect();
+                const item = el.getBoundingClientRect();
+                return {
+                    x: item.left - box.left - root.clientLeft + root.scrollLeft,
+                    y: item.top - box.top - root.clientTop + root.scrollTop,
+                    width: item.width,
+                    height: item.height,
+                };
+            },
+            visibleRect: () => ({ x: root.scrollLeft, y: root.scrollTop, width: root.clientWidth, height: root.clientHeight }),
+            contentSize: () => ({ width: root.scrollWidth, height: root.scrollHeight }),
+        };
     }
 
     /**
@@ -683,7 +781,7 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
         const row = rowOfNode(active);
         if (!row || isVisible(c.derived, row.key)) return;
         const target = c.focusedKey === null ? undefined : c.derived.structure.byKey.get(c.focusedKey);
-        if (target && isVisible(c.derived, target.key)) target.el.focus({ preventScroll: true });
+        if (target && isVisible(c.derived, target.key)) focusRow(target.key, true);
     }
 
     /** Write the owned ARIA, roving tabindex, tokens, `hidden` and names for an accepted state. */
@@ -696,9 +794,17 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
         life.attr(root, 'aria-multiselectable', mode === 'multiple' ? 'true' : null);
         // Decision 22: the tree is a tab stop only when no row holds the roving stop.
         life.attr(root, 'tabindex', c.focusedKey === null ? '0' : '-1');
+        // A virtualised tree reports its size, as the source does when `isVirtualized` (useGridList.ts 206-209). The count is the visible rows.
+        if (c.options.source) {
+            life.attr(root, 'aria-rowcount', String(visibleRows(d).length));
+            life.attr(root, 'aria-colcount', '1');
+        } else life.restoreAttrs(root, ['aria-rowcount', 'aria-colcount']);
         const siblings = siblingSets(d);
         for (const row of d.structure.rows) {
-            const { el, key } = row;
+            const { key } = row;
+            // A row that is not mounted has no element to write to. Its positions are written when it mounts (decision 37).
+            const el = row.el;
+            if (!el) continue;
             const branch = isBranch(d, key);
             const expanded = c.expanded.has(key);
             const selected = isSelected(pc, key);
@@ -759,7 +865,9 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
             }
         }
         for (const row of c.derived.structure.rows) {
-            const { el, key } = row;
+            const { key } = row;
+            const el = row.el;
+            if (!el) continue;
             const policy = itemPolicy(pc, key);
             let binding = bindings.get(key);
             if (!binding) {
@@ -809,10 +917,10 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
         return visibleRows(c.derived).map((row) => row.key);
     }
 
-    /** Whether the row for `key` is in this tree now, visible and attached (decision 35: a stale target is refused). */
+    /** Whether the row for `key` is in this tree now, visible and attached (decision 35: a stale target is refused). An unmounted row is not attached. */
     function presentNow(c: TContext, key: string): boolean {
         const row = c.derived.structure.byKey.get(key);
-        return !!row && isVisible(c.derived, key) && root.contains(row.el);
+        return !!row && isVisible(c.derived, key) && !!row.el && root.contains(row.el);
     }
 
     /** Register, update or remove the drag sources and the drop target to match the current options and rows (decision 35). */
@@ -821,7 +929,9 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
         const draggable = !!dnd && typeof dnd.getItems === 'function' && !dnd.disabled;
         const pc = pcOf(c);
         // A row is draggable while it is visible and not disabled, as a row that cannot be pressed cannot be dragged.
-        const rows = draggable ? c.derived.structure.rows.filter((row) => isVisible(c.derived, row.key) && !isInert(pc, row.key)) : [];
+        const rows = draggable
+            ? c.derived.structure.rows.filter((row): row is TreeRow & { el: HTMLElement } => isVisible(c.derived, row.key) && !isInert(pc, row.key) && row.el !== null)
+            : [];
         const wanted = new Set(rows.map((row) => row.key));
         for (const [key, source] of [...sources]) {
             const row = c.derived.structure.byKey.get(key);
@@ -833,11 +943,19 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
         for (const row of rows) {
             const { el, key } = row;
             const startKeys = itemPolicy(pc, key).hasAction ? 'Alt+Enter' : 'Enter';
+            // A drag of several rows is described with the count, as grid list does (its sourceSpec 1503-1511). The tree has no handle.
+            const count = keysForDrag(ctx(), key).size;
+            const sig = `${startKeys}|${announcer ? 1 : 0}|${count > 1 ? count : 0}`;
             const existing = sources.get(key);
-            if (existing && existing.sig === startKeys) continue;
+            if (existing && existing.sig === sig) continue;
+            const messages = dndMessagesFor(localeOf(root), undefined);
+            const messageOverrides: Partial<DndMessages> =
+                count > 1 ? { dragDescriptionKeyboard: formatMessage(messages.dragSelectedKeyboard, { count }, localeOf(root)), dragDescriptionKeyboardAlt: formatMessage(messages.dragSelectedKeyboardAlt, { count }, localeOf(root)) } : {};
             const spec: DragSourceSpec = {
                 element: el,
                 disabled: !!dnd?.disabled,
+                ...(announcer ? { announcer } : {}),
+                messages: messageOverrides,
                 getItems: () => (ctx().options.dragAndDrop?.getItems ? [...(ctx().options.dragAndDrop?.getItems?.(keysForDrag(ctx(), key)) ?? [])] : []),
                 ...(dnd?.getAllowedDropOperations ? { getAllowedDropOperations: () => [...(ctx().options.dragAndDrop?.getAllowedDropOperations?.() ?? ['move', 'copy', 'link'])] } : {}),
                 keys: () => keysForDrag(ctx(), key),
@@ -850,12 +968,12 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
             };
             if (existing) {
                 existing.handle.update(spec);
-                existing.sig = startKeys;
-            } else sources.set(key, { element: el, handle: registerDragSource(life, spec), sig: startKeys });
+                existing.sig = sig;
+            } else sources.set(key, { element: el, handle: registerDragSource(life, spec), sig });
         }
         const routes = dnd?.routes ?? [];
         if (dnd && routes.length > 0) {
-            const sig = `${dnd.disabled}|${dnd.acceptedDragTypes === 'all' ? 'all' : String(dnd.acceptedDragTypes)}|${dnd.dropActivateDelay}|${Boolean(dnd.shouldAcceptItemDrop)}`;
+            const sig = `${dnd.disabled}|${dnd.acceptedDragTypes === 'all' ? 'all' : String(dnd.acceptedDragTypes)}|${dnd.dropActivateDelay}|${Boolean(dnd.shouldAcceptItemDrop)}|${announcer ? 1 : 0}`;
             if (!targetHandle) {
                 targetHandle = registerDropTarget(life, targetSpec());
                 targetSig = sig;
@@ -875,7 +993,7 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
         const c = ctx();
         const m = dndMessagesFor(localeOf(root), undefined);
         const locale = localeOf(root);
-        const text = (k: string): string => textLabel(c.derived.structure.byKey.get(k)?.el as HTMLElement) || k;
+        const text = (k: string): string => labelOf(c.derived.structure.byKey.get(k)) || k;
         if (target.type === 'root') return m.dropOnRoot;
         const order = visibleOrder(c);
         const at = order.indexOf(target.key);
@@ -901,6 +1019,7 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
         return {
             element: root,
             disabled: !!dnd?.disabled,
+            ...(announcer ? { announcer } : {}),
             acceptedDragTypes: dnd?.acceptedDragTypes ?? 'all',
             getDropOperation: (types, allowed, target) => {
                 const info = dragSession();
@@ -915,7 +1034,7 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
             collection: {
                 targets: () => dropTargets(visibleOrder(ctx())),
                 has: (t) => t.type === 'root' || presentNow(ctx(), t.key),
-                reveal: (t) => (t.type === 'root' ? root : (ctx().derived.structure.byKey.get(t.key)?.el ?? null)),
+                reveal: (t) => (t.type === 'root' ? root : (elementOf(t.key) ?? null)),
                 label: labelFor,
                 orientation: 'vertical',
                 targetAtPoint: (x, y, isValid) => {
@@ -1002,40 +1121,6 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
         tree.send({ type: 'EXPAND', key: target.key, expand: true, reason: info.modality === 'keyboard' ? 'keyboard' : 'pointer' });
     }
 
-    /** Machine M, the load-more sentinel (decision 32): grid-list's single-flight loader, applied to the tree. */
-    function syncLoader(c: TContext): void {
-        loader.send({ type: 'PART', element: c.derived.structure.loadMore });
-        loader.send({ type: 'OPTIONS', loading: c.options.loading, scrollOffset: c.options.scrollOffset, level: c.derived.structure.loadMore ? loadMoreLevel(c.derived, c.derived.structure.loadMore) : 1 });
-        loader.send({ type: 'KEYS', signature: visibleOrder(c).join('\u0001') });
-    }
-
-    function releaseAll(): void {
-        for (const binding of bindings.values()) {
-            binding.press?.destroy();
-            binding.scope.destroy();
-        }
-        bindings.clear();
-        for (const source of sources.values()) source.handle.destroy();
-        sources.clear();
-        targetHandle?.destroy();
-        targetHandle = null;
-        loader.send({ type: 'DESTROY' });
-        loader.stop();
-        tree.stop();
-        life.destroy();
-    }
-
-    /** Re-read the page. A read that fails is reported, and the last good structure stays in place. */
-    function scan(): void {
-        try {
-            const next = readStructure(root, owned, (text) => new CollectionError(text));
-            const activeInside = doc.activeElement !== null && root.contains(doc.activeElement);
-            tree.send({ type: 'COLLECTION', structure: next, activeInside });
-        } catch (error: unknown) {
-            reportFailure(root, error);
-        }
-    }
-
     const tree: MachineOwner<TState, TContext, TEvent> = createOwner(
         treeMachine,
         {
@@ -1060,11 +1145,14 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
             owner: 'tree',
             commit(next) {
                 if (next.state === 'destroyed') return;
+                syncAnnouncer();
+                syncRetained(next.context);
+                syncMountObserver(next.context);
                 handOffFocus(next.context);
                 project(next.context);
                 bindRows(next.context);
                 reconcileDnd(next.context);
-                syncLoader(next.context);
+                syncLoaders(next.context);
             },
             run(effect, self) {
                 const c = self.snapshot.context;
@@ -1098,9 +1186,9 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
                         return;
                     }
                     case 'action': {
-                        const row = c.derived.structure.byKey.get(effect.key);
-                        if (!row) return;
-                        const detail: TreeActionDetail = { key: effect.key, reason: effect.reason, element: row.el };
+                        const element = c.derived.structure.byKey.get(effect.key)?.el;
+                        if (!element) return;
+                        const detail: TreeActionDetail = { key: effect.key, reason: effect.reason, element };
                         c.options.raw.onAction?.(detail);
                         return;
                     }
@@ -1115,59 +1203,156 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
         },
     );
 
-    // -- machine M: the load-more part ------------------------------------------------
-    const loader: MachineOwner<MState, MContext, MEvent> = createOwner(
-        loaderMachine,
-        { state: 'off', context: { element: null, loading: false, scrollOffset: 1, level: 1, epoch: 0, visible: false, signature: '' } },
-        {
-            owner: 'tree',
-            commit(next) {
-                const el = next.context.element;
-                if (!el || next.state === 'destroyed') return;
-                life.attr(el, 'data-ui-activity', next.context.loading ? 'loading' : 'idle');
-                // The row shows only while the host loads and the part has content (decision 32, as grid-list 6.12).
-                const content = (el.textContent ?? '').trim() !== '' || el.children.length > 0;
-                const cell = owned<HTMLElement>(el, CELL)[0];
-                if (next.context.loading && content) {
-                    life.attr(el, 'role', 'row');
-                    life.attr(el, 'aria-level', String(next.context.level));
-                    if (cell) life.attr(cell, 'role', 'gridcell');
-                } else {
-                    life.restoreAttrs(el, ['role', 'aria-level']);
-                    if (cell) life.restoreAttrs(cell, ['role']);
-                }
-            },
-            run(effect) {
-                const c = loader.snapshot.context;
-                switch (effect.type) {
-                    case 'observe': {
-                        sentinel?.destroy();
-                        sentinel = null;
-                        if (!c.element) return;
-                        const epoch = c.epoch;
-                        sentinel = observeSentinel(life, c.element, { scrollOffset: c.scrollOffset, onChange: (visible) => loader.send({ type: 'INTERSECT', visible, epoch }) });
-                        return;
+    // -- machine M: one owner per load-more part (decision 32, D-32a) ------------------
+    /** A loader owner for one load-more part. Each part keeps grid-list's single-flight rule for itself. */
+    function makeLoader(): MachineOwner<MState, MContext, MEvent> {
+        let sentinel: SentinelHandle | null = null;
+        const owner: MachineOwner<MState, MContext, MEvent> = createOwner(
+            loaderMachine,
+            { state: 'off', context: { element: null, loading: false, scrollOffset: 1, level: 1, epoch: 0, visible: false, signature: '' } },
+            {
+                owner: 'tree',
+                commit(next) {
+                    const el = next.context.element;
+                    if (!el || next.state === 'destroyed') return;
+                    life.attr(el, 'data-ui-activity', next.context.loading ? 'loading' : 'idle');
+                    // The row shows only while the host loads and the part has content (decision 32, as grid-list 6.12).
+                    const content = (el.textContent ?? '').trim() !== '' || el.children.length > 0;
+                    const cell = owned<HTMLElement>(el, CELL)[0];
+                    if (next.context.loading && content) {
+                        life.attr(el, 'role', 'row');
+                        life.attr(el, 'aria-level', String(next.context.level));
+                        if (cell) life.attr(cell, 'role', 'gridcell');
+                    } else {
+                        life.restoreAttrs(el, ['role', 'aria-level']);
+                        if (cell) life.restoreAttrs(cell, ['role']);
                     }
-                    case 'unobserve':
-                        sentinel?.destroy();
-                        sentinel = null;
-                        if (effect.element) {
-                            life.restoreAttrs(effect.element, ['data-ui-activity', 'role', 'aria-level']);
-                            const cell = owned<HTMLElement>(effect.element, CELL)[0];
-                            if (cell) life.restoreAttrs(cell, ['role']);
+                },
+                run(effect) {
+                    const c = owner.snapshot.context;
+                    switch (effect.type) {
+                        case 'observe': {
+                            sentinel?.destroy();
+                            sentinel = null;
+                            if (!c.element) return;
+                            const epoch = c.epoch;
+                            sentinel = observeSentinel(life, c.element, { scrollOffset: c.scrollOffset, onChange: (visible) => owner.send({ type: 'INTERSECT', visible, epoch }) });
+                            return;
                         }
-                        return;
-                    case 'emit':
-                        ctx().options.raw.onLoadMore?.({ reason: 'sentinel' });
-                        return;
-                    case 'release':
-                        sentinel?.destroy();
-                        sentinel = null;
-                        return;
-                }
+                        case 'unobserve':
+                            sentinel?.destroy();
+                            sentinel = null;
+                            if (effect.element) {
+                                life.restoreAttrs(effect.element, ['data-ui-activity', 'role', 'aria-level']);
+                                const cell = owned<HTMLElement>(effect.element, CELL)[0];
+                                if (cell) life.restoreAttrs(cell, ['role']);
+                            }
+                            return;
+                        case 'emit':
+                            if (c.element) ctx().options.raw.onLoadMore?.({ reason: 'sentinel' }, c.element);
+                            return;
+                        case 'release':
+                            sentinel?.destroy();
+                            sentinel = null;
+                            return;
+                    }
+                },
             },
-        },
-    );
+        );
+        return owner;
+    }
+
+    /** The loader owners follow the load-more parts of the structure: one per owner key, created and stopped as the parts come and go. */
+    function syncLoaders(c: TContext): void {
+        const signature = visibleOrder(c).join('\u0001');
+        const wanted = new Map<string, TreeLoadMore>();
+        for (const part of c.derived.structure.loadMores) wanted.set(part.owner ?? '', part);
+        for (const [key, owner] of [...loaders]) {
+            if (wanted.has(key)) continue;
+            owner.send({ type: 'PART', element: null });
+            owner.send({ type: 'DESTROY' });
+            owner.stop();
+            loaders.delete(key);
+        }
+        for (const [key, part] of wanted) {
+            let owner = loaders.get(key);
+            if (!owner) {
+                owner = makeLoader();
+                loaders.set(key, owner);
+            }
+            owner.send({ type: 'PART', element: part.el });
+            owner.send({ type: 'OPTIONS', loading: c.options.loading, scrollOffset: c.options.scrollOffset, level: loadMoreLevel(c.derived, part.el) });
+            owner.send({ type: 'KEYS', signature });
+        }
+    }
+
+    /** The status part, and the announcer that writes into it (decision 35). The tree never creates a live region. */
+    function syncAnnouncer(): void {
+        const el = owned<HTMLElement>(root, STATUS)[0] ?? null;
+        if (el === announcerEl) return;
+        if (announcerEl) life.restoreAttrs(announcerEl, ['role', 'aria-live', 'aria-atomic']);
+        announcerEl = el;
+        announcer = el ? Object.assign(createAnnouncer(life, el), { region: el }) : null;
+    }
+
+    /**
+     * The source's retained keys: the focused row stays mounted while the window moves (decision 37, VIRTUALIZER-111). It is
+     * re-applied on every commit, so a virtualizer that is attached after the tree still learns which row to keep.
+     */
+    function syncRetained(c: TContext): void {
+        const source = c.options.source;
+        if (!source?.retain) return;
+        source.retain(c.focusedKey === null ? [] : [c.focusedKey]);
+    }
+
+    /** Observe the mounts of a virtualised tree, so a row the virtualizer mounts or unmounts is read on the next task (decision 37). */
+    function syncMountObserver(c: TContext): void {
+        if (!c.options.source) {
+            mountObserver?.disconnect();
+            mountObserver = null;
+            return;
+        }
+        if (mountObserver) return;
+        const observer = new MutationObserver(() => {
+            if (tree.alive && ctx().options.source) scan();
+        });
+        life.observe(observer);
+        observer.observe(root, { childList: true, subtree: true });
+        mountObserver = observer;
+    }
+
+    function releaseAll(): void {
+        for (const binding of bindings.values()) {
+            binding.press?.destroy();
+            binding.scope.destroy();
+        }
+        bindings.clear();
+        for (const source of sources.values()) source.handle.destroy();
+        sources.clear();
+        targetHandle?.destroy();
+        targetHandle = null;
+        for (const owner of loaders.values()) {
+            owner.send({ type: 'DESTROY' });
+            owner.stop();
+        }
+        loaders.clear();
+        mountObserver?.disconnect();
+        mountObserver = null;
+        announcer = null;
+        tree.stop();
+        life.destroy();
+    }
+
+    /** Re-read the page. A read that fails is reported, and the last good structure stays in place. */
+    function scan(): void {
+        try {
+            const next = readTree(root, ctx().options.source);
+            const activeInside = doc.activeElement !== null && root.contains(doc.activeElement);
+            tree.send({ type: 'COLLECTION', structure: next, activeInside });
+        } catch (error: unknown) {
+            reportFailure(root, error);
+        }
+    }
 
     // -- DOM listeners: read the page and report to the machine ------------------------
     life.listen(
@@ -1258,6 +1443,16 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
         tree.send({ type: 'DOUBLE_CLICK', key: row.key, mods: modsOf(event as MouseEvent), event });
     });
 
+    /**
+     * Page keys (decision 14): the row a page key lands on is requested like an arrow move, so Shift extends the selection and the
+     * replace behaviour selects it. Nothing happens when the layout has no extent for the start row (the source returns null there).
+     */
+    function pageMove(from: string, down: boolean, e: KeyboardEvent): void {
+        const target = pageTargetFrom(from, down);
+        if (target === null) return;
+        tree.send({ type: 'NAVIGATE', target, homeEnd: false, mods: modsOf(e) });
+    }
+
     life.listen(root, 'keydown', (event) => {
         const e = event as KeyboardEvent;
         if (e.isComposing || e.keyCode === 229) return;
@@ -1273,7 +1468,7 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
         };
 
         // Where the key came from: the tree itself, a row, or a control inside a row.
-        let row: TreeRow | null = null;
+        let row: (TreeRow & { el: HTMLElement }) | null = null;
         let control: HTMLElement | null = null;
         let fromChild = false;
         if (e.target !== root) {
@@ -1291,6 +1486,11 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
         if (fromChild && row && control) {
             // Tab mode leaves a row's keys to its content. Arrow mode leaves the control the keys it owns.
             if (!arrow || controlOwnsKey(control, e, arrow)) return;
+            if (key === 'PageDown' || key === 'PageUp') {
+                consume();
+                pageMove(row.key, key === 'PageDown', e);
+                return;
+            }
             if (key === 'ArrowLeft' || key === 'ArrowRight') {
                 consume();
                 moveWithin(row, e.target as HTMLElement, key === expandKey);
@@ -1321,7 +1521,7 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
                     const child = firstVisibleChild(d, row.key, (k) => navigableIn(pc, k));
                     if (child) {
                         consume();
-                        child.el.focus();
+                        focusRow(child.key, false);
                         return;
                     }
                 }
@@ -1341,7 +1541,7 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
                 const parent = row.owner === null ? undefined : d.structure.byKey.get(row.owner);
                 if (parent && navigableIn(pc, parent.key)) {
                     consume();
-                    parent.el.focus();
+                    focusRow(parent.key, false);
                     return;
                 }
                 if (arrow) {
@@ -1352,6 +1552,11 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
             }
         }
 
+        if (row && !fromChild && (key === 'PageDown' || key === 'PageUp')) {
+            consume();
+            pageMove(row.key, key === 'PageDown', e);
+            return;
+        }
         // Vertical and end keys move between rows, from the row or the tree itself. A child's own vertical keys were handled above.
         const vertical = key === 'ArrowUp' || key === 'ArrowDown';
         const end = key === 'Home' || key === 'End';
@@ -1376,7 +1581,7 @@ export function attachTree(root: HTMLElement, initial: TreeOptions = {}): TreeHa
         if (key.length === 1 && key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
             // Typeahead (decision 15) over the visible navigable rows.
             const keys = navigableKeys(c);
-            const labels = keys.map((k) => textLabel(c.derived.structure.byKey.get(k)?.el as HTMLElement));
+            const labels = keys.map((k) => labelOf(c.derived.structure.byKey.get(k)));
             const hit = typeahead.search(key, labels, row ? keys.indexOf(row.key) : -1, () => true);
             if (hit !== -1) {
                 consume();

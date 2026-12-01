@@ -7,19 +7,27 @@
 //   sim-dt      SIMULATION: DragEvents carrying a real DataTransfer (drag hover and the Firefox drag path).
 //   unit        the behaviour module attached directly in the page (attachTree).
 //
-// Not covered here, deliberately: TREE-011 (virtualised rendering, pass 3), page keys
-// (pass 3) and the VIRTUALIZER 110, 111, 016 and 010 rows. They are not built, so no
-// case claims them.
+// Pass 3 (contract revision 2, section 9): virtualised rendering (TREE-011, a virtualizer on the tree root with a
+// source, decision 37), page keys (decision 14), per-branch load-more parts (D-32a) and the status part (decision 35).
+// The VIRTUALIZER 110, 111, 016 and 010 rows are mapped to TREE-011 cases in section 7 of the contract.
 import { expect, test } from '@playwright/test';
 import { componentFile } from './support/component-file.js';
-import { expectReleased } from './support/diagnostics.js';
+import { expectReleased, readResources } from './support/diagnostics.js';
 import { pointerPress, pointerPressAt } from './support/input.js';
 
 const suite = componentFile(test, {
     entry: '/build/elements/tree.js',
     tags: ['ui-tree'],
     controlledClock: true,
-    styleOwnership: [],
+    // A virtualised tree is styled by its virtualizer (functional geometry only, as the virtualizer spec allows).
+    styleOwnership: [
+        { selector: 'ui-tree, [data-ui-root]', properties: ['display', 'overflow-x', 'overflow-y', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'width', 'height'] },
+        { selector: '[data-ui-part="render-region"]', properties: ['position', 'width', 'height'] },
+        {
+            selector: '[data-ui-key]',
+            properties: ['position', 'display', 'top', 'left', 'right', 'width', 'height', 'overflow-x', 'overflow-y', 'z-index', 'opacity', 'transform', 'contain'],
+        },
+    ],
     verifyReleased: expectReleased,
 });
 
@@ -618,7 +626,7 @@ test('TREE-003 a touch long press selects the row, switches replace to toggle, a
     await suite.advance(499);
     expect(await selectionRequests()).toEqual([]);
     await suite.advance(1);
-    expect(await selectionRequests()).toEqual([{ value: ['notes'], reason: 'pointer' }]);
+    expect(await selectionRequests()).toEqual([{ value: ['notes'], reason: 'touch' }]);
     expect(await selectedKeys()).toEqual(['notes']);
     await touch('pointerup', 'notes');
     const prevented = await ev(() => {
@@ -1224,4 +1232,365 @@ test('TREE-015 a repeated mount starts from the baseline', async () => {
     expect(await selectedKeys()).toEqual([]);
     expect(await attr('docs', 'aria-expanded')).toBe('false');
     expect(await log('ui-value-request')).toEqual([]);
+});
+
+// ---------------------------------------------------------------------------
+// Pass 3: virtualised trees (TREE-011), page keys, per-branch load-more and the status part.
+// ---------------------------------------------------------------------------
+
+/**
+ * Page-side harness for a virtualised tree (decision 37). The host owns the rows and the expansion, mounts the visible rows with
+ * an attached virtualizer on the tree's root, and gives the tree a source over the same rows. The virtualizer's model is the
+ * visible rows as flat entries, rebuilt only when the list or the expansion changes.
+ */
+async function installVirtual() {
+    if (window.__vt) return;
+    const virtualizer = await import('/build/behaviours/virtualizer.js');
+    const vt = { virtualizer, handle: null, entries: [], expanded: new Set(), version: 0, cache: null, config: null, tree: null };
+    const model = () => {
+        const sig = `${vt.version}|${[...vt.expanded].join('\u0001')}`;
+        if (vt.cache?.sig === sig) return vt.cache.list;
+        const index = new Map(vt.entries.map((entry) => [entry.key, entry]));
+        const shown = (entry) => {
+            for (let parent = entry.parentKey; parent !== null; parent = index.get(parent)?.parentKey ?? null) {
+                if (!vt.expanded.has(parent) || !index.has(parent)) return false;
+            }
+            return true;
+        };
+        const list = vt.entries
+            .filter(shown)
+            .map((entry, i) => ({ key: entry.key, type: 'item', parentKey: null, level: 0, index: i, textValue: entry.textValue }));
+        vt.cache = { sig, list };
+        return list;
+    };
+    const snapshot = (layout) => ({
+        layout,
+        model: { entries: model },
+        render(view, recycled) {
+            const el = recycled ?? document.createElement('div');
+            el.setAttribute('data-ui-part', 'item');
+            el.textContent = view.entry?.textValue ?? '';
+            return el;
+        },
+        update(view, el) {
+            el.textContent = view.entry?.textValue ?? '';
+        },
+        dispose() {},
+        viewportHeight: vt.config.viewportHeight,
+    });
+    // A layout with an estimate measures its rows, so a measurement frame follows the mount. A fixed size does not.
+    const layoutFor = () => (vt.config.estimatedRowSize ? new virtualizer.ListLayout({ estimatedRowSize: vt.config.estimatedRowSize }) : new virtualizer.ListLayout({ rowSize: vt.config.rowSize }));
+    vt.destroy = () => {
+        vt.handle?.destroy();
+        vt.handle = null;
+    };
+    vt.mount = (tree, config) => {
+        vt.destroy();
+        vt.tree = tree;
+        vt.config = { rowSize: 48, viewportHeight: 200, ...config };
+        vt.entries = config.entries;
+        vt.version = 0;
+        vt.cache = null;
+        vt.expanded = new Set(config.defaultExpandedKeys ?? []);
+        const region = tree.querySelector(':scope > [data-ui-part="render-region"]');
+        vt.handle = virtualizer.attachVirtualizer(region.parentElement, snapshot(layoutFor()));
+        // The source reads the handle at call time, so it stays valid across a layout replacement.
+        const source = {
+            entries: () => vt.entries,
+            reveal: (key) => vt.handle?.reveal(key) ?? null,
+            retain: (keys) => vt.handle?.retain(keys),
+            layout: {
+                rectOf: (key) => vt.handle?.rectOf(key) ?? null,
+                visibleRect: () => vt.handle.visibleRect(),
+                contentSize: () => vt.handle.contentSize(),
+            },
+        };
+        window.__kit.watch(tree);
+        // Expansion changed by the tree: the host's model follows it, and the virtualizer re-reads the model.
+        tree.addEventListener('ui-expanded-change', (event) => {
+            vt.expanded = new Set(event.detail.value);
+            vt.handle.refresh();
+        });
+        tree.options = {
+            source,
+            selectionMode: config.selectionMode ?? 'none',
+            ...(config.selectionBehavior ? { selectionBehavior: config.selectionBehavior } : {}),
+            ...(config.actions ? { actions: true } : {}),
+            defaultExpandedKeys: [...vt.expanded],
+        };
+        return vt.handle;
+    };
+    /** Model replacement (VIRTUALIZER-010): the host's list changes and both the virtualizer and the tree are told. */
+    vt.setEntries = (entries) => {
+        vt.entries = entries;
+        vt.version += 1;
+        vt.handle.refresh();
+        vt.tree.handle.refresh();
+    };
+    /** Layout replacement (VIRTUALIZER-010): a new layout object with the same entries. */
+    vt.setLayout = (rowSize) => {
+        vt.config = { ...vt.config, rowSize, estimatedRowSize: undefined };
+        vt.handle.update(snapshot(layoutFor()));
+    };
+    window.__vt = vt;
+}
+
+const flat = (count, prefix = 'item-') => Array.from({ length: count }, (_, index) => ({ key: `${prefix}${index}`, textValue: `Item ${index}`, parentKey: null }));
+/** Keys `item-from` to `item-to`, in order. */
+const keyRange = (from, to) => Array.from({ length: to - from + 1 }, (_, index) => `item-${from + index}`);
+const VIRTUAL_MARKUP = '<ui-tree id="vt" aria-label="Virtual files"><div data-ui-part="render-region"></div></ui-tree>';
+
+/** Mounts a virtualised tree with `config` (entries, rowSize, viewportHeight, selection options, defaultExpandedKeys). */
+async function vmount(config, markup = VIRTUAL_MARKUP) {
+    await suite.page.evaluate(installKit);
+    await suite.page.evaluate(installVirtual);
+    await suite.mount(markup);
+    await suite.page.evaluate((c) => window.__vt.mount(document.querySelector('#fixture ui-tree'), c), config);
+}
+/** Destroys the virtualizer and unmounts, which runs the release check. Every virtual case ends with this. */
+const vend = async () => {
+    await suite.page.evaluate(() => window.__vt.destroy());
+    await suite.unmount();
+};
+const vmounted = () => ev(() => window.__vt.handle.mountedKeys());
+const scrollTop = () => ev(() => document.querySelector('#fixture ui-tree').scrollTop);
+/** Scrolls the tree and waits for the browser's scroll event, which the virtualizer listens to. */
+const vscroll = (top) =>
+    ev(
+        (t) =>
+            new Promise((resolve) => {
+                const el = document.querySelector('#fixture ui-tree');
+                if (el.scrollTop === t) {
+                    resolve();
+                    return;
+                }
+                el.addEventListener('scroll', () => resolve(), { once: true });
+                el.scrollTop = t;
+            }),
+        top,
+    );
+/** Role, level, position and set size of a mounted row, in that order. */
+const rowShape = (key) => ev((k) => {
+    const el = document.querySelector(`#fixture [data-ui-key="${k}"]`);
+    return el ? [el.getAttribute('role'), el.getAttribute('aria-level'), el.getAttribute('aria-posinset'), el.getAttribute('aria-setsize')] : null;
+}, key);
+const rowText = (key) => ev((k) => document.querySelector(`#fixture [data-ui-key="${k}"]`)?.textContent ?? null, key);
+/** Frames the controlled clock has not yet run. A nonzero count means a measurement frame is pending. */
+const pendingFrames = async () => (await readResources(suite.page)).totals.frames;
+
+// ---------------------------------------------------------------------------
+// TREE-011 Virtualised rendering (decision 37; VIRTUALIZER 110, 111, 016 and 010 in the contract's mapping)
+// ---------------------------------------------------------------------------
+
+test('TREE-011 a virtualised tree mounts only its window and writes level, position and set size from the whole model', async () => {
+    await vmount({ entries: flat(1000) });
+    // 200px of viewport plus a third of it as overscan reaches 266.7px, and rows are 48px: rows 0 to 5 are mounted.
+    expect(await vmounted()).toEqual(keyRange(0, 5));
+    expect(await ev(() => document.querySelectorAll('#fixture [data-ui-part="item"]').length)).toBe(6);
+    expect(await ev(() => [document.querySelector('#fixture ui-tree').getAttribute('role'), document.querySelector('#fixture ui-tree').getAttribute('aria-rowcount'), document.querySelector('#fixture ui-tree').getAttribute('aria-colcount')])).toEqual(['treegrid', '1000', '1']);
+    for (let i = 0; i <= 5; i++) expect(await rowShape(`item-${i}`)).toEqual(['row', '1', String(i + 1), '1000']);
+    await vend();
+});
+
+test('TREE-011 a row recycled by scrolling keeps the level, position and text of its own key (VIRTUALIZER-110, recycling)', async () => {
+    await vmount({ entries: flat(1000) });
+    await vscroll(4800);
+    // The roving stop (item-0, the default focused row) is retained at the top, and the window is rows 99 to 105.
+    expect(await vmounted()).toEqual(['item-0', ...keyRange(99, 105)]);
+    for (const key of await vmounted()) {
+        const n = Number(key.slice(5));
+        expect(await rowShape(key), key).toEqual(['row', '1', String(n + 1), '1000']);
+        expect(await rowText(key), key).toBe(`Item ${n}`);
+    }
+    await vend();
+});
+
+test('TREE-011 a range across rows that are not mounted selects their keys in order (VIRTUALIZER-110, LISTBOX-112)', async () => {
+    await vmount({ entries: flat(1000), selectionMode: 'multiple' });
+    await clickItem('item-2');
+    await press(`${await controlKey()}+Shift+End`);
+    expect(await selectedKeys()).toEqual(keyRange(2, 999));
+    expect(await vmounted()).not.toContain('item-500');
+    expect(await active()).toBe('item-999');
+    await vend();
+});
+
+test('TREE-011 End reveals the last row, which is not mounted, and focuses it with its place in the whole set (VIRTUALIZER-110)', async () => {
+    await vmount({ entries: flat(1000) });
+    await focusItem('item-0');
+    await press('End');
+    expect(await active()).toBe('item-999');
+    expect(await rowShape('item-999')).toEqual(['row', '1', '1000', '1000']);
+    expect(await vmounted()).toContain('item-999');
+    await vend();
+});
+
+test('TREE-011 PageDown moves by layout extents to a row that is not mounted, and the focused row stays mounted (VIRTUALIZER-110, PageDown)', async () => {
+    await vmount({ entries: flat(1000) });
+    await focusItem('item-0');
+    await vscroll(24000);
+    // Row 0 is retained because it holds focus. Rows 1 to 4 are not mounted, and the target is found from their layout rectangles.
+    expect(await vmounted()).toContain('item-0');
+    expect(await vmounted()).not.toContain('item-4');
+    expect(await active()).toBe('item-0');
+    await press('PageDown');
+    expect(await active()).toBe('item-4');
+    expect(await scrollTop()).toBe(192);
+    await vend();
+});
+
+test('TREE-011 PageUp and PageDown from a mounted row go one viewport of layout extent each way (VIRTUALIZER-110)', async () => {
+    await vmount({ entries: flat(1000) });
+    await vscroll(9600);
+    await focusItem('item-200');
+    await press('PageUp');
+    expect(await active()).toBe('item-196');
+    expect(await scrollTop()).toBe(9408);
+    await press('PageDown');
+    expect(await active()).toBe('item-200');
+    expect(await scrollTop()).toBe(9448);
+    await vend();
+});
+
+test('TREE-011 ArrowDown reveals each next row in turn, across rows that are not mounted (VIRTUALIZER-111, arrows)', async () => {
+    await vmount({ entries: flat(1000) });
+    await focusItem('item-0');
+    for (let i = 0; i < 7; i++) await press('ArrowDown');
+    expect(await active()).toBe('item-7');
+    expect(await rowShape('item-7')).toEqual(['row', '1', '8', '1000']);
+    // Each move that leaves the viewport scrolls the nearest edge into view, so the last one puts row 7's bottom edge at the viewport's bottom.
+    expect(await scrollTop()).toBe(184);
+    await vend();
+});
+
+test('TREE-011 the focused row stays mounted and focused while the window scrolls it out, and navigation moves on from it (VIRTUALIZER-111, retained focus)', async () => {
+    await vmount({ entries: flat(1000) });
+    await focusItem('item-2');
+    await vscroll(9600);
+    expect(await vmounted()).toContain('item-2');
+    expect(await vmounted()).toContain('item-200');
+    expect(await active()).toBe('item-2');
+    expect(await ev(() => document.querySelector('#fixture [data-ui-key="item-2"]').getAttribute('tabindex'))).toBe('0');
+    await press('ArrowDown');
+    expect(await active()).toBe('item-3');
+    expect(await scrollTop()).toBe(144);
+    await vend();
+});
+
+test('TREE-011 expanding a branch mounts its children at the next level, and collapsing removes them (decision 37)', async () => {
+    const entries = [
+        { key: 'a', textValue: 'Alpha', parentKey: null, hasChildren: true },
+        { key: 'a1', textValue: 'Alpha one', parentKey: 'a' },
+        { key: 'a2', textValue: 'Alpha two', parentKey: 'a' },
+        { key: 'b', textValue: 'Beta', parentKey: null },
+    ];
+    await vmount({ entries });
+    expect(await vmounted()).toEqual(['a', 'b']);
+    await focusItem('a');
+    await press('ArrowRight');
+    expect(await vmounted()).toEqual(['a', 'a1', 'a2', 'b']);
+    expect(await rowShape('a1')).toEqual(['row', '2', '1', '2']);
+    expect(await ev(() => document.querySelector('#fixture [data-ui-key="a"]').getAttribute('aria-expanded'))).toBe('true');
+    await press('ArrowLeft');
+    expect(await vmounted()).toEqual(['a', 'b']);
+    await vend();
+});
+
+test('TREE-011 a repeated virtualised mount in one page returns to the resource baseline, in alternating sizes (VIRTUALIZER-016)', async () => {
+    const small = { entries: flat(3), viewportHeight: 200 };
+    const large = { entries: flat(30), viewportHeight: 120 };
+    for (const config of [small, large, small, large]) {
+        await vmount(config);
+        expect(await vmounted()).toContain('item-0');
+        await vend();
+    }
+});
+
+test('TREE-011 a model replacement made while a measurement frame is pending keeps the focused row and its place in the set (VIRTUALIZER-010)', async () => {
+    await vmount({ entries: flat(1000), estimatedRowSize: 30 });
+    await focusItem('item-3');
+    // The estimate differs from the rendered height, so a measurement frame is pending until the controlled clock runs it.
+    expect(await pendingFrames()).toBeGreaterThan(0);
+    await suite.page.evaluate(() => {
+        const inserted = [{ key: 'new-0', textValue: 'New 0', parentKey: null }, { key: 'new-1', textValue: 'New 1', parentKey: null }];
+        window.__vt.setEntries([...inserted, ...window.__vt.entries]);
+    });
+    await suite.advance(100);
+    expect(await active()).toBe('item-3');
+    expect(await rowShape('item-3')).toEqual(['row', '1', '6', '1002']);
+    await vend();
+});
+
+test('TREE-011 a layout replacement made while a measurement frame is pending keeps the rows and their places (VIRTUALIZER-010)', async () => {
+    await vmount({ entries: flat(1000), estimatedRowSize: 30 });
+    await focusItem('item-3');
+    expect(await pendingFrames()).toBeGreaterThan(0);
+    await suite.page.evaluate(() => window.__vt.setLayout(60));
+    await suite.advance(100);
+    expect(await active()).toBe('item-3');
+    expect(await rowShape('item-3')).toEqual(['row', '1', '4', '1000']);
+    expect(await vmounted()).toContain('item-3');
+    await vend();
+});
+
+test('TREE-011 rows appended to the model keep a selection made before them (VIRTUALIZER-110, loading more)', async () => {
+    await vmount({ entries: flat(20), selectionMode: 'multiple' });
+    await clickItem('item-1');
+    await suite.page.evaluate(() => window.__vt.setEntries([...window.__vt.entries, ...Array.from({ length: 10 }, (_, i) => ({ key: `more-${i}`, textValue: `More ${i}`, parentKey: null }))]));
+    expect(await selectedKeys()).toEqual(['item-1']);
+    expect(await ev(() => document.querySelector('#fixture [data-ui-key="item-1"]').getAttribute('aria-selected'))).toBe('true');
+    expect(await rowShape('item-1')).toEqual(['row', '1', '2', '30']);
+    await vend();
+});
+
+// ---------------------------------------------------------------------------
+// TREE-002 page keys in a tree that does not scroll (decision 14)
+// ---------------------------------------------------------------------------
+test('TREE-002 PageDown and PageUp go to the last and first visible rows of a tree that does not scroll (decision 14)', async () => {
+    await mount(tree(''), { options: DND_OPTIONS });
+    await focusItem('readme');
+    await press('PageDown');
+    expect(await active()).toBe('notes');
+    await press('PageUp');
+    expect(await active()).toBe('docs');
+});
+
+// ---------------------------------------------------------------------------
+// TREE-005 per-branch load-more parts (decision 32, ruling D-32a)
+// ---------------------------------------------------------------------------
+const TWO_LAZY = '<ui-tree aria-label="Lazy"><div data-ui-part="item" data-ui-key="remote-a" data-ui-has-children>A</div><div data-ui-part="group" data-ui-owner="remote-a"><div data-ui-part="load-more"><div data-ui-part="cell">Loading more</div></div></div><div data-ui-part="item" data-ui-key="remote-b" data-ui-has-children>B</div><div data-ui-part="group" data-ui-owner="remote-b"><div data-ui-part="load-more"><div data-ui-part="cell">Loading more</div></div></div></ui-tree>';
+/** The owner of the load-more part that each `ui-load-more` event came from, in the order they arrived. */
+const loadMoreOwners = () => ev(() => window.__kit.box().__log.filter((entry) => entry.type === 'ui-load-more').map((entry) => entry.event.target.parentElement.closest('[data-ui-owner]').getAttribute('data-ui-owner')));
+
+test('TREE-005 each branch has its own load-more part, and each part requests its page with its branch as the origin', async () => {
+    await mount(TWO_LAZY, { options: { defaultExpandedKeys: ['remote-a', 'remote-b'] } });
+    await expect.poll(() => loadMoreCount()).toBe(2);
+    expect((await loadMoreOwners()).sort()).toEqual(['remote-a', 'remote-b']);
+});
+
+test('TREE-005 a load-more part in a collapsed branch waits until its branch is expanded', async () => {
+    await mount(TWO_LAZY, { options: { defaultExpandedKeys: ['remote-a'] } });
+    await expect.poll(() => loadMoreCount()).toBe(1);
+    expect(await loadMoreOwners()).toEqual(['remote-a']);
+    await focusItem('remote-b');
+    await press('ArrowRight');
+    await expect.poll(() => loadMoreCount()).toBe(2);
+    expect(await loadMoreOwners()).toEqual(['remote-a', 'remote-b']);
+});
+
+// ---------------------------------------------------------------------------
+// TREE-009 drag messages go to the status part, and no live region is created (decision 35)
+// ---------------------------------------------------------------------------
+test('TREE-009 a keyboard drag announces through the host status part, and the tree creates no live region of its own', async () => {
+    await mount(`<ui-tree aria-label="Files">${INNER({})}<div data-ui-part="status"></div></ui-tree>`, {
+        options: DND_OPTIONS,
+        code: "tree.options = { ...tree.options, dragAndDrop: { getItems: (keys) => [...keys].map((k) => ({ 'text/plain': k })), routes: ['reorder'] } };",
+    });
+    await focusItem('notes');
+    await press('Enter');
+    expect(await ev(() => document.querySelector('#fixture [data-ui-part="status"]').textContent)).toBe(
+        'Started dragging. Press Tab to navigate to a drop target, then press Enter to drop, or press Escape to cancel.',
+    );
+    expect(await ev(() => [...document.querySelectorAll('[aria-live]')].map((el) => el.getAttribute('data-ui-part')))).toEqual(['status']);
+    await press('Escape');
 });
