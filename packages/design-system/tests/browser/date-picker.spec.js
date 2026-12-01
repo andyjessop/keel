@@ -579,6 +579,16 @@ test("DATE-PICKER-010 property values assigned before upgrade are applied on att
   expect(await valueOf()).toBe("2026-03-14");
 });
 
+test("DATE-PICKER-010 the trigger declares a dialog popup while attached and loses the declaration on destroy", async () => {
+  await mount({});
+  expect(await probe(() => document.getElementById("p-trigger").getAttribute("aria-haspopup"))).toBe("dialog");
+  await probe(() => {
+    window.__trigger = document.getElementById("p-trigger");
+    document.getElementById("p").remove();
+  });
+  expect(await probe(() => window.__trigger.hasAttribute("aria-haspopup"))).toBe(false);
+});
+
 /* ------------------------------------------------------------------ DATE-PICKER-011 options and parts */
 
 test("DATE-PICKER-011 replacing the options snapshot reverts omitted fields to their defaults", async () => {
