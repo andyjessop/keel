@@ -13,6 +13,7 @@ import {
     type DatePickerValueRequest,
     type DatePickerViewChange,
     type DatePickerRefresh,
+    type DatePickerOpenRequest,
 } from '../behaviours/date-picker';
 import type { DateValue } from '../internal/date';
 import { emit, register, UiElement } from './base';
@@ -58,6 +59,7 @@ export class UiDatePickerElement extends UiElement<DatePickerOptions, DatePicker
             onValueChange: (change: DatePickerValueChange) => {
                 emit(this, 'ui-value-change', change);
             },
+            onOpenRequest: (request: DatePickerOpenRequest) => emit(this, 'ui-open-request', request),
             onOpenChange: (open: boolean) => {
                 emit(this, 'ui-open-change', { open });
             },

@@ -31,10 +31,10 @@ const TODAY = "2026-01-01"; // controlledClock starts at 2026-01-01T12:00Z; the 
 
 /* ------------------------------------------------------------------ fixtures (markup only) */
 
-function picker({ id = "p", attrs = "", label = true, description = false, name = "date", generate = true } = {}) {
+function picker({ id = "p", attrs = "", label = true, description = false, name = "date", generate = true, lang = "en-US" } = {}) {
   return `
 <form id="${id}-form">
-<ui-date-picker id="${id}" lang="en-US" ${generate ? "generate-parts" : ""} ${attrs}>
+<ui-date-picker id="${id}" lang="${lang}" ${generate ? "generate-parts" : ""} ${attrs}>
   ${label ? `<span id="${id}-label" data-ui-part="label">Date</span>` : ""}
   <div data-ui-part="group">
     <div data-ui-part="field">
@@ -107,7 +107,7 @@ const countEvents = (name, id = "p") => probe(([i, n]) => {
   }
   return window.__events[key].length;
 }, [id, name]);
-const eventsOf = (name, id = "p") => probe(([i, n]) => (window.__events?.[`${i}:${n}`] ?? []).map((d) => ({ ...d, value: d.value ? d.value.toString() : d.value })), [id, name]);
+const eventsOf = (name, id = "p") => probe(([i, n]) => (window.__events?.[`${i}:${n}`] ?? []).map((d) => ({ ...d, value: d.value && typeof d.value === "object" ? d.value.toString() : d.value })), [id, name]);
 async function listen(name, id = "p") {
   await probe(([i, n]) => {
     window.__events = window.__events ?? {};
@@ -147,6 +147,42 @@ function before2(attrs) {
   return attrs.includes("2026-03-14") ? "2026-03-14" : null;
 }
 
+test("DATE-PICKER-001 a controlled open request the host refuses keeps the popup closed", async () => {
+  await mount({}, (fixture) => fixture.evaluate((root) => {
+    const el = root.querySelector("ui-date-picker");
+    el.options = { open: false };
+    el.addEventListener("ui-open-request", (e) => e.preventDefault());
+  }));
+  await listen("ui-open-request");
+  await pointerPress(page(), trigger());
+  await expect.poll(() => eventsOf("ui-open-request").then((events) => events.length)).toBe(1);
+  expect((await eventsOf("ui-open-request"))[0].value).toBe(true);
+  expect(await isOpen()).toBe(false);
+  expect(await probe(() => document.getElementById("p").open)).toBe(false);
+});
+
+test("DATE-PICKER-001 a controlled open request the host accepts opens the popup, and the host can close it", async () => {
+  await mount({}, (fixture) => fixture.evaluate((root) => {
+    const el = root.querySelector("ui-date-picker");
+    el.options = { open: false };
+    el.addEventListener("ui-open-request", (e) => {
+      e.target.options = { open: e.detail.value };
+    });
+  }));
+  await pointerPress(page(), trigger());
+  await awaitOpen();
+  expect(await probe(() => document.getElementById("p").open)).toBe(true);
+  await probe(() => document.getElementById("p").hide());
+  await expect(page().locator("#p-popup")).toBeHidden();
+});
+
+test("DATE-PICKER-001 default-open shows the popup at attachment and focuses the calendar date", async () => {
+  await mount({ attrs: 'default-open default-value="2026-03-14"' });
+  await awaitOpen();
+  await expect(cell("2026-03-14")).toBeFocused();
+  expect(await valueOf()).toBe("2026-03-14");
+});
+
 test("DATE-PICKER-001 Alt+ArrowDown in a segment opens the popup and leaves the value alone", async () => {
   await mount({ attrs: 'default-value="2026-03-14"' });
   await segment("day").focus();
@@ -156,12 +192,21 @@ test("DATE-PICKER-001 Alt+ArrowDown in a segment opens the popup and leaves the 
   expect(await valueOf()).toBe("2026-03-14");
 });
 
-test("DATE-PICKER-001 a press on the group background focuses the first segment of the trailing empty run (sim-mouse-group-press)", async () => {
+test("DATE-PICKER-001 a real press on the group background focuses the first segment of the trailing empty run", async () => {
   await mount({});
-  await probe(() => {
+  // A point inside the group's box that is neither a segment nor the trigger: the group's own background.
+  const point = await probe(() => {
     const group = document.querySelector('#p [data-ui-part="group"]');
-    group.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0 }));
+    const box = group.getBoundingClientRect();
+    const fractions = [0.98, 0.9, 0.75, 0.5];
+    for (const fy of fractions) for (const fx of fractions) {
+      const x = box.left + box.width * fx, y = box.top + box.height * fy;
+      if (document.elementFromPoint(x, y) === group) return { x, y };
+    }
+    return null;
   });
+  expect(point).not.toBeNull();
+  await pointerPressAt(page(), point.x, point.y);
   // All three segments are empty, so the run starts at month (useDatePickerGroup.ts 102-110 walks back over placeholders).
   expect(await activeKey()).toBe("segment:month");
   await expect(segment("month")).toBeFocused();
@@ -519,6 +564,13 @@ test("DATE-PICKER-010 the trigger is named by its own label and the picker label
   await expect(page().getByRole("group", { name: "Date" })).toHaveCount(1);
 });
 
+test("DATE-PICKER-010 a non-English locale uses its own strings for the trigger name and the selected-date description", async () => {
+  await mount({ attrs: 'default-value="2026-03-14"', description: true, lang: "de-DE" });
+  // The trigger's own name (Kalender) with the label (Date), and the German description sentence.
+  await expect(page().getByRole("button", { name: "Kalender Date" })).toHaveCount(1);
+  await expect.poll(() => probe(() => document.getElementById("p-desc").textContent)).toBe("Ausgewähltes Datum: 14. März 2026");
+});
+
 test("DATE-PICKER-010 property values assigned before upgrade are applied on attachment", async () => {
   await suite.mount(picker({}), (fixture) => fixture.evaluate((root) => {
     root.querySelector("ui-date-picker").options = { defaultValue: "2026-03-14" };
@@ -649,16 +701,41 @@ test("DATE-PICKER-014 destroy returns the description to the text it had before 
 
 /* ------------------------------------------------------------------ DATE-PICKER-015 repeatability */
 
-test("DATE-PICKER-015 the same open, select and close sequence repeats on one page without leftover state", async () => {
-  for (const attrs of ['default-value="2026-03-14"', ""]) {
-    await mount({ attrs });
+/* DATE-PICKER-015: two independent sequences, run on one page in a fixed order and in the reverse order. */
+const SEQUENCE = {
+  // A: pointer open, choose a date, the popup closes and focus returns to the trigger.
+  A: async () => {
+    await mount({ attrs: 'default-value="2026-03-14"' });
     await openWithPointer();
+    await pick("2026-03-20");
+    await expect(page().locator("#p-popup")).toBeHidden();
+    expect(await valueOf()).toBe("2026-03-20");
+    expect(await formValue()).toBe("2026-03-20");
+  },
+  // B: keyboard open on an empty picker, Escape closes it, and no value is written.
+  B: async () => {
+    await mount({});
+    await trigger().focus();
+    await page().keyboard.press("Enter");
+    await awaitOpen();
     await page().keyboard.press("Escape");
     await expect(page().locator("#p-popup")).toBeHidden();
-    await probe(() => document.getElementById("p").remove());
-  }
-  await mount({ attrs: 'default-value="2026-03-14"' });
-  await openWithPointer();
-  await pick("2026-03-20");
-  expect(await valueOf()).toBe("2026-03-20");
-});
+    expect(await valueOf()).toBe(null);
+    // An empty field submits an empty entry, not an absent one (date-field contract 6.1).
+    expect(await formValue()).toBe("");
+  },
+};
+for (const [name, order] of [
+  ["fixed order A, B, A, B", ["A", "B", "A", "B"]],
+  ["reverse order B, A, B, A", ["B", "A", "B", "A"]],
+]) {
+  test(`DATE-PICKER-015 ${name} on one page leaves no state from one sequence in the next`, async () => {
+    for (const step of order) {
+      await SEQUENCE[step]();
+      // The picker from the previous sequence is removed before the next one mounts (the harness fixture is reused).
+      await probe(() => document.getElementById("p")?.remove());
+      expect(await probe(() => document.querySelectorAll('#fixture [data-ui-root="date-picker"]').length)).toBe(0);
+    }
+  });
+}
+

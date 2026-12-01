@@ -67,6 +67,7 @@ Each decision says what Keel does, then the source it follows, then any differen
 - **D-16 Granularity (`useDatePickerState.ts` 105-108; `utils.ts` 285-291).** A value with a minute field is `minute` granularity, otherwise `day`. An explicit `granularity` option wins. A time-granular picker shows the time segments through the date field.
 - **D-17 Host rendering (calendar CA-01/CA-03, date-field A-6).** The picker forwards each child's `ui-view-change` as its own `ui-view-change` with `part: 'field' | 'calendar'` added to the detail. The host acknowledges with `refresh({viewRevision, part})`. Without `part`, `refresh()` refreshes every child. `generateParts` is forwarded to both children (default off).
 - **D-18 Not a native form participant of its own.** The date field's carrier is the only `name` (SD-3).
+- **D-19 Open state (`useDatePickerState.ts` 97, 223; `useOverlayTriggerState`; popover `open` and `onOpenRequest`).** A controlled `open` is passed to the popover, as select does. Each open or close the popover would make is a request, with `reason` from the popover's reason union (`trigger`, `command`, `escape`, `outside-press`, `native`). The element emits it as a cancelable `ui-open-request`; `preventDefault()` refuses it and the popup keeps its visibility. Control mode is fixed per attachment: an `update()` that switches it throws `TypeError`. `defaultOpen` shows the popup at attachment and focuses the calendar. Browser dismissal (Escape, outside press, native `hidePopover()`) is observed, not vetoed, as the popover contract (section 4) states.
 
 ## 4. API mapping
 
@@ -79,7 +80,8 @@ Each decision says what Keel does, then the source it follows, then any differen
 | `isDisabled`, `isReadOnly`, `isRequired`, `isInvalid` | `disabled`, `readOnly`, `required`, `invalid` | `disabled`, `readonly`, `required`, `invalid` | `disabled`, `readonly`, `invalid` tokens on the root | Read-only and disabled disable the trigger. |
 | `validate`, `validationBehavior` | same | `validation-behavior` | form family | To the field. |
 | `name`, `form`, `autoComplete` | not options | none | native | Host markup on the field's `value` carrier (SD-3). |
-| `isOpen`, `defaultOpen`, `setOpen`, `onOpenChange` | `defaultOpen`; `show(invoker?)`, `hide()`; `open` (readout); `ui-open-change` | `default-open` | `ui-open-change` `{open}` | No controlled `open`; SD-4. |
+| `isOpen` (controlled), `onOpenChange`, `onOpenRequest` | `open` (controlled iff defined at attachment); `ui-open-request` `{value, reason, originalEvent?}` (cancelable); `ui-open-change` `{open}` | none (`open` is an option, never an attribute) | `ui-open-request`, `ui-open-change` | D-19. |
+| `defaultOpen`, `setOpen` (commands) | `defaultOpen`; `show(invoker?)`, `hide()`; `open` (readout) | `default-open` | `ui-open-change` | D-19. |
 | `shouldCloseOnSelect` | `shouldCloseOnSelect` (boolean or callback) | `close-on-select` (presence; `false` only as an option) | none | D-4. |
 | `pageBehavior`, `firstDayOfWeek` | same | `page-behavior`, `first-day-of-week` | none | To the calendar. |
 | `locale`, `timeZone` | same | `locale`, `time-zone` | none | Default is the root's `lang`. |
@@ -141,11 +143,11 @@ Destroy stops both owners, detaches the calendar, and destroys the popover and t
 
 ## 7. Acceptance matrix
 
-44 cases, one per row, each title starting with its requirement ID. Loops produce the variants (empty and populated; pointer and keyboard; accepted and refused). Each case passed in Chromium, Firefox and WebKit, one Playwright worker, file run `date-picker.spec.js`.
+49 cases, one per row, each title starting with its requirement ID. Loops produce the variants (empty and populated; pointer and keyboard; accepted and refused). Each case passed in Chromium, Firefox and WebKit, one Playwright worker, file run `date-picker.spec.js`.
 
 | Requirement | Cases | What the cases cover |
 | --- | --- | --- |
-| DATE-PICKER-001 | 6 | Empty and populated, by pointer and by Enter; Alt+ArrowDown; group press focusing the first segment of the empty run. Value unchanged; focus on the right calendar date. |
+| DATE-PICKER-001 | 9 | Empty and populated, by pointer and by Enter; Alt+ArrowDown; a real press on the group background focusing the first segment of the empty run; controlled open refused by the host; controlled open accepted by the host, then closed by the host; `default-open` at attachment. Value unchanged; focus on the right calendar date. |
 | DATE-PICKER-002 | 4 | Popup choice updates field and form; field ArrowUp updates popup on reopen; controlled refusal keeps host value; controlled acceptance converges. |
 | DATE-PICKER-003 | 4 | Default closes; `shouldCloseOnSelect: false` stays open; callback read once per selection; host replacement during the callback. |
 | DATE-PICKER-004 | 4 | Escape returns focus; outside press closes and restores focus to the trigger (popover rule); `hide()` restores focus; native `hidePopover()` reports `ui-open-change` true then false. |
@@ -154,12 +156,12 @@ Destroy stops both owners, detaches the calendar, and destroys the popover and t
 | DATE-PICKER-007 | 4 | Host value replacement while open moves field, form and calendar selection; locale change keeps value; obsolete field acknowledgement ignored; time draft discarded on close with no value. |
 | DATE-PICKER-008 | 3 | Date-only submits `YYYY-MM-DD` and reset restores default; zoned value keeps its zone; submit event carries the value. |
 | DATE-PICKER-009 | 2 | No stylesheet, composed roots present; field renders only after the host acknowledges its descriptor. |
-| DATE-PICKER-010 | 2 | Accessible names (`Calendar Date`, group `Date`); options set before upgrade apply. |
+| DATE-PICKER-010 | 3 | Accessible names (`Calendar Date`, group `Date`); German locale names and description (`Kalender Date`, `Ausgewähltes Datum: 14. März 2026`); options set before upgrade apply. |
 | DATE-PICKER-011 | 3 | Options snapshot replacement reverts omitted fields; one selection gives one `ui-value-request`; label change and refresh rename the group and trigger. |
 | DATE-PICKER-012 | 1 | Controlled channel (the picker's value only): refusal, synchronous host acceptance, then an options replacement with no `ui-value-request`. The picker has no second value channel, so no other channel is marked not applicable. |
 | DATE-PICKER-013 | 1 | Disconnect while open, reconnect the same element, open and focus today. |
 | DATE-PICKER-014 | 3 | Two pickers keep values, IDs and events; destroy restores controller attributes and keeps later host writes; destroy returns the description text. |
-| DATE-PICKER-015 | 1 | The open, select and close sequence repeats on one page with no leftover state (repetition only; no alternate order, see 8.3). |
+| DATE-PICKER-015 | 2 | Two sequences (pointer selection; keyboard Enter then Escape) run on one page in the order A,B,A,B and in the reverse order B,A,B,A; each step leaves no picker behind (EG-3). |
 
 Browser harness checks (`componentFile`, `expectReleased`) ran in every case: no stray style, no unreleased resource, no uncaught error, no console error.
 
@@ -170,16 +172,16 @@ Browser harness checks (`componentFile`, `expectReleased`) ran in every case: no
 - **SD-1.** Trigger name is the source's `Calendar` (D-6). The brief's `Choose date` is not used.
 - **SD-2.** The date field's segment container has no name of its own. In the source, `fieldProps` names the group with the label (`useDatePicker.ts` 163-167). Here the picker's `group` carries `aria-labelledby` and the container is a nested `role="group"` without a name.
 - **SD-3.** No autofill-only hidden input. The source's `HiddenDateInput` sets `form=""` so it never submits (`HiddenDateInput.tsx` 113), and is for browser autofill only. Not reproduced; autofill of the picker's value is lost. The field's `value` carrier is the single form participant.
-- **SD-4.** No controlled `open` (`isOpen` with a veto). Mapped to commands (`show`, `hide`) and observation (`ui-open-change`), as the brief requires. A host cannot veto a browser dismissal, as the source's `onOpenChange` can.
+- **SD-4 (resolved, D-19).** Controlled `open` is implemented through the popover's `open` and `onOpenRequest`. Browser dismissal (Escape, outside press, native `hidePopover()`) is observed and cannot be vetoed: a residual difference from the source's `onOpenChange`, recorded here.
 - **SD-5.** `setTimeValue` / `selectTime` (`useDatePickerState.ts` 192-198) are not ported; `DatePicker.tsx` never calls them.
 - **SD-6.** Group press and arrows are simplified. Press timing is `mousedown` plus `preventDefault` (mouse) and `pointerup` (touch, pen) rather than `usePress`. Arrow navigation uses DOM order, not the source's bounding-rectangle search (`findNextSegment`) for right-to-left.
-- **SD-7.** Strings are English only (`en-US.json`). The other locales in the source are not ported. Every locale receives English.
+- **SD-7 (resolved).** All 34 locales of `intl/datepicker/*.json` at the pinned commit are ported verbatim into `strings.ts` (Apache-2.0 header). Lookup: exact tag, then language, then en-US.
 - **SD-8.** The description's date format is the source's default field set, built with `Intl.DateTimeFormat` directly, with `hour12` when `hourCycle` is set. Other field options are not forwarded.
 - **SD-9.** `autoFocus` (`DatePickerProps`) is not implemented, because the date field has no `autoFocus` option.
 - **SD-10.** `modal` (dialog family) is not composed. The source's `DatePicker` uses a `Popover` and a `Dialog` without a `ModalOverlay` (`DatePicker.tsx` 224-235). Its modal behaviour (focus containment, outside-content hiding, scroll lock) comes from `attachPopover` with `nonModal: false`. **Decision for the orchestrator.** The brief lists `modal` as a dependency; the source does not use it here.
 - **SD-11.** Calendar is attached per open, not for the picker's lifetime. Equivalent to RAC mounting the popover contents; observable only through the calendar's lifetime.
 - **SD-12.** A refused commit keeps a draft (V machine, `ANSWER` refused). The source has no refusal path; this follows the shared rule that a refusal leaves state unchanged.
-- **SD-13.** Outside press restores focus to the trigger. This is the popover contract's rule for focus on `document.body` at close (popover 5.3). I did not verify RAC's `FocusScope` behaviour at the pinned commit, so the source comparison here is not established.
+- **SD-13.** Outside press restores focus to the trigger. This is the popover contract's rule for focus on `document.body` at close (popover 5.3). Orchestrator-accepted: RAC Popover restores focus through `FocusScope`.
 - **SD-14.** Trigger press while open closes (`popovertarget` toggle). The source's trigger only sets open. A modal popover covers the page, so the trigger cannot be pressed while open; the difference is not reachable by pointer.
 - **SD-15.** `ui-view-change` detail gains `part` so a host can tell the field's descriptor from the calendar's. The event name and the `{view, revision, reason}` shape are unchanged. Orchestrator to confirm (8.4).
 - **SD-16.** `required` has no common state token, so the root does not project it. The field carries the requirement through `aria-required` and the form family. `invalid` is mirrored from the field's root token by a mutation observer.
@@ -189,8 +191,8 @@ Browser harness checks (`componentFile`, `expectReleased`) ran in every case: no
 ### 8.2 Evidence gaps (no passing case)
 
 - **EG-1.** Host-rendered calendar descriptors. The picker forwards calendar `ui-view-change` and accepts `refresh({part: 'calendar'})`, but the suite renders the calendar only with `generateParts`. The field's host-rendered path and its obsolete acknowledgement are covered; the calendar's are not.
-- **EG-2.** Other locales and their strings (SD-7). Only `en-US` strings were checked against the source.
-- **EG-3.** DATE-PICKER-015 repeats one sequence. The brief asks for a deterministic alternative order; that is not run.
+- **EG-2.** Locale strings are ported for all 34 locales, but only `de-DE` is asserted in a case (DATE-PICKER-010). The other 33 are copied from the source without a browser check.
+- **EG-3.** DATE-PICKER-015 runs two sequences in a fixed order and in the reverse order on one page. It does not run every permutation.
 - **EG-4.** Composition inside the dialog family's `attachDialog` and modal overlay. Only a native `<dialog>` is tested (DATE-PICKER-005).
 - **EG-5.** While the popup is open, `hideOutside` sets `aria-hidden` on the content outside it (it does not set `inert`). The outside press in the suite lands on the page background; a press on fixture content under the popup is covered by the popup, so that path is not exercised.
 - **EG-6.** AT (assistive technology) behaviour is not tested. Accessible names and relationships are read from the DOM.

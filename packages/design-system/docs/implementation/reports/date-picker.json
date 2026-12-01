@@ -7,17 +7,23 @@
   "contract": {
     "path": "packages/design-system/docs/implementation/contracts/date-picker.md",
     "revision": "worker draft, implemented; not frozen by the orchestrator",
-    "sha256": "05e7f0cdb6d202173bc2dba4251f18876750c12b209e84d9b713fda852b06521"
+    "sha256": "74b06e7af457b8e27b55d8ecbbd4168cd385e8d0d03809b04e8b7ded31149b05"
   },
   "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
-  "status": "implemented; 44 of 44 cases pass in Chromium, Firefox and WebKit (one Playwright worker per run). Not verified as a family: the orchestrator has not frozen the contract, the modal composition decision (SD-10) is open, and the evidence gaps in the contract (section 8.2) remain.",
+  "status": "implemented; 49 of 49 cases pass in Chromium, Firefox and WebKit (one Playwright worker per run). Not verified as a family: the orchestrator has not frozen the contract, the modal composition decision (SD-10) is open, and the evidence gaps in the contract (section 8.2) remain.",
   "tag": "ui-date-picker",
-  "composes": ["date-field", "popover", "calendar"],
-  "notComposed": ["modal (SD-10: the source's DatePicker uses Popover and Dialog, not ModalOverlay)"],
+  "composes": [
+    "date-field",
+    "popover",
+    "calendar"
+  ],
+  "notComposed": [
+    "modal (SD-10: the source's DatePicker uses Popover and Dialog, not ModalOverlay)"
+  ],
   "matrix": {
-    "totalCases": 44,
+    "totalCases": 49,
     "perRequirement": {
-      "DATE-PICKER-001": 6,
+      "DATE-PICKER-001": 9,
       "DATE-PICKER-002": 4,
       "DATE-PICKER-003": 4,
       "DATE-PICKER-004": 4,
@@ -26,22 +32,31 @@
       "DATE-PICKER-007": 4,
       "DATE-PICKER-008": 3,
       "DATE-PICKER-009": 2,
-      "DATE-PICKER-010": 2,
+      "DATE-PICKER-010": 3,
       "DATE-PICKER-011": 3,
       "DATE-PICKER-012": 1,
       "DATE-PICKER-013": 1,
       "DATE-PICKER-014": 3,
-      "DATE-PICKER-015": 1
+      "DATE-PICKER-015": 2
     }
   },
   "engines": {
-    "chromium": { "passed": 44, "failed": 0 },
-    "firefox": { "passed": 44, "failed": 0 },
-    "webkit": { "passed": 44, "failed": 0 }
+    "chromium": {
+      "passed": 49,
+      "failed": 0
+    },
+    "firefox": {
+      "passed": 49,
+      "failed": 0
+    },
+    "webkit": {
+      "passed": 49,
+      "failed": 0
+    }
   },
   "failingCases": [],
   "simulations": [
-    "DATE-PICKER-001 group press: the mousedown is dispatched as a synthetic event on the group (title marks it sim-mouse-group-press); the focus logic is exercised, the pointer path is not."
+    "none: the group-background press is real pointer input in all three engines"
   ],
   "commandsAndExitStatuses": {
     "npx tsc -p tsconfig.json --noEmit": 0,
@@ -51,7 +66,7 @@
     "same with --project=firefox": 0,
     "same with --project=webkit": 0
   },
-  "sourceDifferences": "SD-1 to SD-18 in the contract, section 8.1",
+  "sourceDifferences": "SD-1 to SD-18 in the contract, section 8.1; D-19 adds controlled open",
   "evidenceGaps": "EG-1 to EG-8 in the contract, section 8.2",
   "verificationLevel": "Browser integration of the composed parts in three engines, real pointer and keyboard input in most cases, with the documented exceptions. Not deployed; no assistive technology; no right-to-left run; the root npm run check was not run."
 }

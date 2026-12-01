@@ -18,10 +18,10 @@ import { projectTokens } from '../../internal/state';
 import { attachCalendar, type CalendarHandle, type CalendarOptions, type DayOfWeekName, type PageBehavior } from '../calendar';
 import { attachDateField, type DateFieldHandle, type DateFieldOptions, type ValueReason } from '../date-field';
 import { type DateValue, coerceDateValue, toCalendarDate } from '../../internal/date';
-import { attachPopover, type PopoverHandle, type PopoverOptions } from '../popover';
+import { attachPopover, type OpenReason, type PopoverHandle, type PopoverOptions } from '../popover';
 import { openMachine, valueMachine, type OContext, type OEffect, type OEvent, type OState, type VContext, type VEffect, type VEvent, type VState } from './machine';
 import { defaultGranularity, dateOf, hasTime, placeholderTime, type PickerGranularity } from './model';
-import { selectedDateSentence, stringFor } from './strings';
+import { selectedDateSentence, stringsFor } from './strings';
 
 export type PickerValueReason = ValueReason | 'select' | 'close';
 export interface DatePickerValueRequest {
@@ -37,10 +37,20 @@ export interface DatePickerValueChange {
 }
 export type DateInput = DateValue | string;
 
+/** A request to open or close the popup. `value` is the requested visibility, as the popover reports it. */
+export interface DatePickerOpenRequest {
+    value: boolean;
+    reason: OpenReason;
+    originalEvent?: Event;
+}
+
 export interface DatePickerOptions {
     value?: DateInput | null;
     defaultValue?: DateInput | null;
+    /** Controlled visibility intent (defined at attachment). Browser dismissal is not vetoable (popover contract 4). */
+    open?: boolean;
     defaultOpen?: boolean;
+    onOpenRequest?: (request: DatePickerOpenRequest) => boolean | void;
     shouldCloseOnSelect?: boolean | (() => boolean);
     placeholderValue?: DateInput | null;
     minValue?: DateInput | null;
@@ -154,6 +164,7 @@ export function attachDatePicker(root: HTMLElement, initial: DatePickerOptions =
     // ------------------------------------------------------------ state held outside the machines
     let opts: DatePickerOptions = initial;
     const controlled = initial.value !== undefined;
+    const openControlled = initial.open !== undefined;
     let alive = true;
     let fieldHandle!: DateFieldHandle;
     let popover!: PopoverHandle;
@@ -329,6 +340,7 @@ export function attachDatePicker(root: HTMLElement, initial: DatePickerOptions =
     }
 
     const popoverOptions = (): PopoverOptions => ({
+        ...(opts.open !== undefined ? { open: opts.open } : {}),
         disabled: disabledNow(),
         triggerType: 'date-picker',
         popupType: 'dialog',
@@ -339,6 +351,12 @@ export function attachDatePicker(root: HTMLElement, initial: DatePickerOptions =
         triggerAttributes: true,
         keyboardDismissDisabled: false,
         defaultOpen: opts.defaultOpen,
+        onOpenRequest: (request) => {
+            const detail: DatePickerOpenRequest = request.originalEvent
+                ? { value: request.value, reason: request.reason, originalEvent: request.originalEvent }
+                : { value: request.value, reason: request.reason };
+            return opts.onOpenRequest?.(detail) !== false;
+        },
         onOpenChange: (open) => {
             if (!alive) return;
             O.send({ type: open ? 'OPEN_OBSERVED' : 'CLOSE_OBSERVED' });
@@ -369,7 +387,7 @@ export function attachDatePicker(root: HTMLElement, initial: DatePickerOptions =
         }
         if (!trigger.id) life.attr(trigger, 'id', generateId(doc, 'date-picker'));
         if (!dialog.id) life.attr(dialog, 'id', generateId(doc, 'date-picker'));
-        if (!hostTriggerName) life.attr(trigger, 'aria-label', stringFor('calendar'));
+        if (!hostTriggerName) life.attr(trigger, 'aria-label', stringsFor(locale()).calendar);
         const labelIds = [label?.id];
         life.tokens(trigger, 'aria-labelledby', [trigger.id, ...labelIds]);
         life.tokens(dialog, 'aria-labelledby', [trigger.id, ...labelIds]);
@@ -385,7 +403,7 @@ export function attachDatePicker(root: HTMLElement, initial: DatePickerOptions =
     function descriptionText(): string {
         const value = V.snapshot.context.value;
         if (!value) return '';
-        return selectedDateSentence(formatDate(value));
+        return selectedDateSentence(locale(), formatDate(value));
     }
 
     function formatDate(value: DateValue): string {
@@ -489,6 +507,7 @@ export function attachDatePicker(root: HTMLElement, initial: DatePickerOptions =
     function update(next: DatePickerOptions): void {
         if (!alive) return;
         if ((next.value !== undefined) !== controlled) throw new TypeError('A date picker cannot switch between controlled and uncontrolled value');
+        if ((next.open !== undefined) !== openControlled) throw new TypeError('A date picker cannot switch between controlled and uncontrolled open state');
         opts = next;
         O.send({ type: 'CONFIG', disabled: disabledNow() });
         V.send({ type: 'EXTERNAL', value: controlled ? coerce(next.value) : undefined, granularity: granularity() });

@@ -54,6 +54,7 @@ picker.options = { value: "2026-03-20", shouldCloseOnSelect: false };
 | --- | --- | --- | --- |
 | `ui-value-request` | `{ value, iso, reason, originalEvent? }` | yes | A segment edit, a calendar choice, a reset or a close commit is about to change the value. `preventDefault()` refuses it. |
 | `ui-value-change` | `{ value, iso, reason }` | no | An accepted change has been made (uncontrolled pickers). |
+| `ui-open-request` | `{ value, reason, originalEvent? }` | yes | The popup is about to open or close. `preventDefault()` refuses it. Use `open` (below) to control it. |
 | `ui-open-change` | `{ open }` | no | The popup became visible or hidden. |
 | `ui-view-change` | `{ part, view, revision, reason }` | no | A child (`field` or `calendar`) has a new descriptor for the host to render. |
 
@@ -69,8 +70,10 @@ Choosing a date closes the popup and returns focus to the trigger, unless `shoul
 
 ## Methods and readouts
 
+To control the popup yourself, set `open` through the options. The picker then asks before opening or closing, through `ui-open-request`, and shows the popup only when you set `open: true`. Escape and an outside press still close the popup, and the picker only reports those. `defaultOpen` shows the popup when the picker attaches.
+
 `show(invoker?)` opens the popup and `hide()` closes it. `focus()` moves focus into the first segment. `value` is the accepted value and `open` says whether the popup is visible. `update(options)` replaces the whole options object, so an omitted option goes back to its default. `refresh()` re-reads the parts you have changed, and `refresh({ viewRevision, part })` acknowledges a descriptor you rendered.
 
 ## Limits
 
-The strings are English only. Other locales use the English wording of the selected date (`Selected Date: …`) and `Calendar` for the trigger name. The picker has no autofill-only input, so a browser's autofill does not fill it. It does not offer a time field of its own; a time value is typed into the segments.
+The strings come from the design system's ported set for 34 locales. A language without its own set falls back to its language, then to English. The picker has no autofill-only input, so a browser's autofill does not fill it. It does not offer a time field of its own; a time value is typed into the segments.
