@@ -294,11 +294,20 @@ test("COLOR-AREA-005 a disabled area ignores pointer presses and key steps", asy
 test("COLOR-AREA-005 a pointer cancel commits once with reason cancel and stops further moves", async () => {
   await suite.mount(areaMarkup({ defaultValue: "#808080" }), async (fixture) => fixture.evaluate(logEvents));
   const b = await boxOf("c", "area");
+  // Record the pointer that the controller actually captured, as SLIDER-005 does, so the simulated
+  // cancel reaches the capturing element with the tracked pointer id in every engine.
+  await page().evaluate(() => {
+    window.__capture = null;
+    document.addEventListener("gotpointercapture", (event) => { window.__capture = { target: event.target, id: event.pointerId }; }, true);
+  });
   await pointerPressAt(page(), b.x + b.width * 0.5, b.y + b.height * 0.5, { release: false });
   await page().mouse.move(b.x + b.width * 0.7, b.y + b.height * 0.5, { steps: 3 });
+  await expect.poll(() => page().evaluate(() => window.__capture !== null)).toBe(true);
   await page().evaluate(() => {
-    document.querySelector('[data-ui-part="area"]').dispatchEvent(new PointerEvent("pointercancel", { pointerId: 1, bubbles: true }));
+    const { target, id } = window.__capture;
+    target.dispatchEvent(new PointerEvent("pointercancel", { pointerId: id, bubbles: true, composed: true }));
   });
+  await expect.poll(async () => typed((await snapshot("c")).log, "ui-value-commit").length).toBe(1);
   const before = await snapshot("c");
   await page().mouse.move(b.x + b.width * 0.95, b.y + b.height * 0.1, { steps: 3 });
   await page().mouse.up();
