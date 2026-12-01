@@ -158,7 +158,7 @@
     "format": "biome format --write --no-errors-on-unmatched .",
     "lint": "biome check --error-on-warnings --no-errors-on-unmatched .",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm --prefix ../.. run test:components",
+    "test": "npm run test:components -w @keel/ds-catalogue",
     "dev": "vite --config vite.config.ts",
     "build": "vite build --config vite.config.ts"
   },

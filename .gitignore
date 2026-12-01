@@ -12,3 +12,5 @@ tmp/
 packages/design-system/docs/implementation/slices/
 packages/design-system/docs/implementation/assignments-*.json
 packages/design-system/test-results/
+.audit/
+__screenshots__/

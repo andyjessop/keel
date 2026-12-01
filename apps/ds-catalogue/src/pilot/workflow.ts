@@ -184,8 +184,8 @@ export function caseParams(query: Query): URLSearchParams {
     const params = new URLSearchParams({
         page: String(query.page), period: query.period, search: query.search, sort: query.sort, direction: query.direction,
     });
-    query.teams.forEach(team => params.append('team', team));
-    query.statuses.forEach(status => params.append('status', status));
+    query.teams.forEach(team => { params.append('team', team); });
+    query.statuses.forEach(status => { params.append('status', status); });
     return params;
 }
 

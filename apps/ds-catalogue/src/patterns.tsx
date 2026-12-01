@@ -986,7 +986,9 @@ function repaintOnSchemeChange(plot: UPlotInstance) {
     attributes: true,
     attributeFilter: ["data-ui-theme"],
   });
-  (plot.hooks.destroy ??= []).push(() => observer.disconnect());
+  const destroyHooks = plot.hooks.destroy ?? [];
+  plot.hooks.destroy = destroyHooks;
+  destroyHooks.push(() => observer.disconnect());
 }
 
 export const advanced = [

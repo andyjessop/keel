@@ -14,7 +14,8 @@
     "test": "playwright test",
     "test:components": "vitest run",
     "test:audit": "vitest run --config ../../docs/audits/state-conflicts/vitest.config.ts",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "test:engines": "playwright test --browser=all --workers=1 tests/service-desk.spec.ts && npm run test:audit"
   },
   "dependencies": {
     "@keel/ds": "*"
