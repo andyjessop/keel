@@ -166,7 +166,7 @@ The skills are Keel's documentation for agents, and they are written to be read 
 
 **Skills point at the code, not copies of it.** Where a skill needs an exact API or a complete example, it points at the file with a `keel:` path, such as `keel:packages/form/src/index.ts` or `keel:apps/notes/apps/web/src/store.ts`. A `keel:` path is a file in this repository at one exact commit, which the root skill's `keel-commit` records. In this repository that is `local`: the skills and the code are in the same commit, so they always match. When the skills are published to a skill library, the publish step records the commit they came from, and an agent reads `keel:` files at that commit and no other. Either way, the instructions an agent follows describe exactly the code it is running.
 
-**The skills are checked like code.** `npm run check:skills` validates every skill's frontmatter, every reference between skills, every `keel:` path and every rule number a skill cites, and confirms that every skill is reachable from the root.
+**The skills are checked like code.** `npm run check:skills` validates every skill's frontmatter, every reference between skills, every `keel:` path and every rule number a skill cites, and confirms that every skill is reachable from the root. `npm run check:examples` runs the executable examples inside skills (the timed-hold lifecycle in `keel-backend-state`, the notes contract in `keel-contracts` and the decision evaluator in `keel-plan-slice`), so a code shape a skill teaches can't quietly stop working.
 
 The skills are in `.agents/skills`, and `.claude/skills` links to them, so Claude Code, Codex and Cursor all find the same set.
 

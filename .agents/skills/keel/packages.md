@@ -40,7 +40,7 @@ The contracts workspace is browser-safe: it exports each feature's Zod values th
 | `@modelcontextprotocol/sdk` | Worker | The MCP server over Streamable HTTP. |
 | Wrangler and `@cloudflare/workers-types` | Worker | Local runtime, bindings (D1, R2, Queues, Durable Objects, cron) and their types. |
 | Zod 4 | Contracts, Worker, web | The one definition of each public shape. |
-| XState 5 | Worker, when a lifecycle needs it | The convention in `../keel-backend-state/SKILL.md`. No workspace in this repository uses it yet, so it is not in any `package.json`. |
+| XState 5 | Worker, when a lifecycle needs it | The convention in `../keel-backend-state/SKILL.md`. No app workspace uses it. The repository's root `package.json` has it as a dev dependency (exact version 5.33.4), for the executable example in `keel:.agents/skills/keel-backend-state/examples` that `npm run check:examples` runs. An app that adds a machine pins the same tested version in its Worker. |
 
 ## Third-party libraries
 

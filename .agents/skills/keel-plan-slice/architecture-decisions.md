@@ -1,6 +1,6 @@
 # Decisions to make from the data model
 
-Keel’s React and Redux client, Hono on Workers, Zod at boundaries and Drizzle for relational databases are framework decisions. Every app starts with explicit data ownership, separate shareable contracts and deep modules with small interfaces. Model an asynchronous lifecycle by default whenever its history changes what can happen next. Frontend state machines use ordinary Redux actions and reducers in Keel. XState is reserved for backend state machines, which no Keel example implements yet. The interview asks the user to settle product behaviour and uses those answers to apply these conventions. Apply each convention when the feature needs the capability.
+Keel’s React and Redux client, Hono on Workers, Zod at boundaries and Drizzle for relational databases are framework decisions. Every app starts with explicit data ownership, separate shareable contracts and deep modules with small interfaces. Model an asynchronous lifecycle by default whenever its history changes what can happen next. Frontend state machines use ordinary Redux actions and reducers in Keel. XState is reserved for backend state machines, and the maintained example of one is the timed hold in `../keel-backend-state/SKILL.md`. The interview asks the user to settle product behaviour and uses those answers to apply these conventions. Apply each convention when the feature needs the capability.
 
 ### Begin with the data model
 
