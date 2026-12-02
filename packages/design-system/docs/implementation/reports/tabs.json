@@ -1,0 +1,828 @@
+{
+  "schemaVersion": 1,
+  "familyId": "tabs",
+  "attemptId": "tabs-1",
+  "contractSha256": "bac72830a65b5ea980cf00dc590223d4f3738c89a5d7a63e72b9aab68af713f8",
+  "sharedRulesSha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851",
+  "baseCommit": "9a36016c8dfcaba480860f5a4f8887f9db0d65c9",
+  "integrationBaseCommit": "a9d6ae0 (components/implementation, contains the frozen tabs contract and D-052)",
+  "resultCommit": "15fda9016306d2e4520ef822c55ee67497357037 (implementation, spec and documentation; a following commit records this hash in the report only)",
+  "status": "review",
+  "changedPaths": [
+    "packages/design-system/src/behaviours/tabs/index.ts",
+    "packages/design-system/src/behaviours/tabs/machine.ts",
+    "packages/design-system/src/behaviours/tabs/model.ts",
+    "packages/design-system/src/behaviours/tabs/presence.ts",
+    "packages/design-system/src/behaviours/tabs/indicator.ts",
+    "packages/design-system/src/behaviours/tabs/types.ts",
+    "packages/design-system/src/elements/tabs.ts",
+    "packages/design-system/src/react/tabs.tsx",
+    "packages/design-system/tests/browser/tabs.spec.js",
+    "packages/design-system/docs/components/tabs.md",
+    "packages/design-system/docs/implementation/reports/tabs.json"
+  ],
+  "requirements": [
+    {
+      "id": "TABS-001",
+      "cases": [
+        "TABS-001 manual is the default: arrows move focus only",
+        "TABS-001 Enter activates the focused tab once",
+        "TABS-001 Space activates the focused tab once",
+        "TABS-001 a held Enter requests once",
+        "TABS-001 explicit manual behaves as the default (option)",
+        "TABS-001 explicit manual behaves as the default (attribute)",
+        "TABS-001 moving focus away and back emits nothing",
+        "TABS-001 activating the selected tab requests nothing",
+        "TABS-001 sequential entry lands on the tab stop (the selected tab)",
+        "TABS-001 sequential entry lands on the tab stop (after leaving from another tab)",
+        "TABS-001 controlled manual: navigation requests nothing, activation requests once"
+      ],
+      "caseCount": 11,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-002",
+      "cases": [
+        "TABS-002 automatic activation requests on navigation and commits",
+        "TABS-002 controlled refusal keeps selection and panels consistent",
+        "TABS-002 controlled acceptance after a delay",
+        "TABS-002 controlled acceptance inside the listener",
+        "TABS-002 cancelling an uncontrolled request keeps the selection",
+        "TABS-002 navigating onto the selected tab requests nothing",
+        "TABS-002 Home and End request the endpoints (Home)",
+        "TABS-002 Home and End request the endpoints (End)",
+        "TABS-002 wrapping navigation requests the wrapped tab",
+        "TABS-002 automatic activation skips disabled tabs",
+        "TABS-002 a click in automatic mode requests exactly once",
+        "TABS-002 programmatic focus does not request selection",
+        "TABS-002 automatic entry with no selection requests the entry tab",
+        "TABS-002 manual entry with no selection requests nothing",
+        "TABS-002 typeahead follows automatic activation"
+      ],
+      "caseCount": 15,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-003",
+      "cases": [
+        "TABS-003 horizontal LTR arrow mapping",
+        "TABS-003 horizontal RTL arrow mapping",
+        "TABS-003 vertical LTR answers to all four arrows",
+        "TABS-003 vertical RTL arrow mapping",
+        "TABS-003 Home and End select the document endpoints (horizontal ltr)",
+        "TABS-003 Home and End select the document endpoints (horizontal rtl)",
+        "TABS-003 Home and End select the document endpoints (vertical ltr)",
+        "TABS-003 Home and End select the document endpoints (vertical rtl)",
+        "TABS-003 focus wraps at the end by default",
+        "TABS-003 focus wraps at the start by default",
+        "TABS-003 focus stops at the ends without wrapping (ArrowRight)",
+        "TABS-003 focus stops at the ends without wrapping (ArrowLeft)",
+        "TABS-003 disabled tabs are skipped going forward",
+        "TABS-003 disabled tabs are skipped going backward",
+        "TABS-003 Home skips a disabled first tab",
+        "TABS-003 End skips a disabled last tab",
+        "TABS-003 with every tab disabled navigation does nothing",
+        "TABS-003 a single eligible tab does not move",
+        "TABS-003 direction is read when the key is pressed",
+        "TABS-003 changing orientation updates navigation and projections",
+        "TABS-003 modifier keys: Shift navigates",
+        "TABS-003 modifier keys: Ctrl, Meta and Alt do not navigate",
+        "TABS-003 Page and Escape keys are not handled",
+        "TABS-003 composing keys do not navigate"
+      ],
+      "caseCount": 24,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-004",
+      "cases": [
+        "TABS-004 no default selects the first tab",
+        "TABS-004 default value selects its tab (attribute)",
+        "TABS-004 default value selects its tab (option)",
+        "TABS-004 default value selects its tab (number)",
+        "TABS-004 an unknown default falls back to the first tab",
+        "TABS-004 a null default is no preference",
+        "TABS-004 the fallback skips disabled tabs",
+        "TABS-004 a disabled default stays selected",
+        "TABS-004 with every tab disabled the first tab is selected",
+        "TABS-004 a controlled value selects its tab",
+        "TABS-004 a null controlled value selects nothing",
+        "TABS-004 an unknown controlled value selects nothing",
+        "TABS-004 an empty value attribute selects nothing",
+        "TABS-004 a controlled disabled value stays selected",
+        "TABS-004 external value updates reconcile without events",
+        "TABS-004 defaultValue is ignored when controlled",
+        "TABS-004 update does not re-apply defaultValue",
+        "TABS-004 value precedence: option, then attribute, then later attribute change",
+        "TABS-004 numeric keys are strings",
+        "TABS-004 other value types throw a TypeError"
+      ],
+      "caseCount": 20,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-005",
+      "cases": [
+        "TABS-005 host ids are preserved and linked",
+        "TABS-005 missing ids are generated and unique",
+        "TABS-005 generated ids skip ids already in use",
+        "TABS-005 two tab sets with the same keys do not cross-wire",
+        "TABS-005 reordering keeps relationships and follows document order",
+        "TABS-005 removing a tab and its panel leaves the rest linked",
+        "TABS-005 a tab without its panel has no aria-controls",
+        "TABS-005 a panel added later is wired",
+        "TABS-005 a changed tab id is followed by its panel",
+        "TABS-005 renaming a key is a removal and an addition",
+        "TABS-005 a panel with no tab stays hidden and inert"
+      ],
+      "caseCount": 11,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-006",
+      "cases": [
+        "TABS-006 inactive panels are hidden and inert",
+        "TABS-006 inactive panels keep their local form values",
+        "TABS-006 a hidden panel's controls are submitted",
+        "TABS-006 native reset restores controls in inactive panels",
+        "TABS-006 inactive panels are excluded from sequential focus",
+        "TABS-006 an inert panel's control cannot be focused",
+        "TABS-006 a panel with no tabbable child is a tab stop",
+        "TABS-006 a panel with a tabbable child is not itself a tab stop (button)",
+        "TABS-006 a panel with a tabbable child is not itself a tab stop (input)",
+        "TABS-006 a panel with a tabbable child is not itself a tab stop (select)",
+        "TABS-006 a panel with a tabbable child is not itself a tab stop (textarea)",
+        "TABS-006 a panel with a tabbable child is not itself a tab stop (link)",
+        "TABS-006 a panel with a tabbable child is not itself a tab stop (contenteditable)",
+        "TABS-006 non-tabbable content leaves the panel as the tab stop (a disabled button)",
+        "TABS-006 non-tabbable content leaves the panel as the tab stop (a negative tabindex)",
+        "TABS-006 non-tabbable content leaves the panel as the tab stop (a hidden input)",
+        "TABS-006 non-tabbable content leaves the panel as the tab stop (an element inside [hidden])",
+        "TABS-006 the panel tab stop follows added and removed controls",
+        "TABS-006 a deselected panel gives its tabindex back (none authored)",
+        "TABS-006 a deselected panel gives its tabindex back (host authored)",
+        "TABS-006 a host-authored inert is never removed",
+        "TABS-006 a host-labelled panel keeps its label"
+      ],
+      "caseCount": 22,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-007",
+      "cases": [
+        "TABS-007 a host switch moves focus out of the outgoing panel first",
+        "TABS-007 clicking another tab from inside a panel",
+        "TABS-007 keyboard switching needs no recovery",
+        "TABS-007 recovery falls back to the tab stop",
+        "TABS-007 recovery never steals focus from outside",
+        "TABS-007 a focused tab keeps focus across a switch",
+        "TABS-007 recovery happens before the exit presence ends",
+        "TABS-007 a refused switch moves nothing",
+        "TABS-007 removing the selected tab from under focus"
+      ],
+      "caseCount": 9,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-008",
+      "cases": [
+        "TABS-008 a plain click requests once, acts once and navigates",
+        "TABS-008 ui-action carries the declared detail",
+        "TABS-008 request, change, then action",
+        "TABS-008 modified clicks act without selecting (Ctrl)",
+        "TABS-008 modified clicks act without selecting (Meta)",
+        "TABS-008 modified clicks act without selecting (Shift)",
+        "TABS-008 modified clicks act without selecting (Alt)",
+        "TABS-008 a blank-target link acts without selecting",
+        "TABS-008 a download link acts without selecting",
+        "TABS-008 Enter on a link tab activates once",
+        "TABS-008 Space on a link tab activates once",
+        "TABS-008 a held Space on a link tab activates once",
+        "TABS-008 activating the selected link requests nothing",
+        "TABS-008 automatic link tabs request on arrows and navigate on Enter",
+        "TABS-008 refusing selection does not stop navigation",
+        "TABS-008 a router can cancel the click from ui-action",
+        "TABS-008 a disabled link tab does nothing (pointer)",
+        "TABS-008 a disabled link tab does nothing (Enter)",
+        "TABS-008 link tabs keep their href and gain tab semantics",
+        "TABS-008 a middle click is not handled"
+      ],
+      "caseCount": 20,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-009",
+      "cases": [
+        "TABS-009 an exiting panel stays visible and inert until its animation ends",
+        "TABS-009 finishing the exit hides the panel",
+        "TABS-009 an entering panel carries the transition until its animation ends",
+        "TABS-009 selection never waits for animation",
+        "TABS-009 A to B to A cancels the exit of A",
+        "TABS-009 a stale exit completion cannot hide the re-selected panel",
+        "TABS-009 an A-B-C-B chain ends with only B shown (finishing abc)",
+        "TABS-009 an A-B-C-B chain ends with only B shown (finishing cba)",
+        "TABS-009 enter and exit may finish in either order (exit first)",
+        "TABS-009 enter and exit may finish in either order (entry first)",
+        "TABS-009 a cancelled animation completes the exit",
+        "TABS-009 infinite animations do not hold an exit",
+        "TABS-009 without animations the switch completes immediately",
+        "TABS-009 the exit waits for animations on descendants",
+        "TABS-009 a host update during an exit starts a new commit",
+        "TABS-009 a late animation finish after removal changes nothing",
+        "TABS-009 a refused request starts no presence",
+        "TABS-009 the initially selected panel does not enter"
+      ],
+      "caseCount": 18,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-010",
+      "cases": [
+        "TABS-010 an indicator animation does not delay selection or presence",
+        "TABS-010 a finished indicator animation changes nothing",
+        "TABS-010 the indicator properties follow the selected tab (a)",
+        "TABS-010 the indicator properties follow the selected tab (b)",
+        "TABS-010 the indicator properties follow the selected tab (c)",
+        "TABS-010 the indicator is written after selection",
+        "TABS-010 no selected tab means no indicator properties",
+        "TABS-010 without an indicator part nothing is written",
+        "TABS-010 rapid switching leaves the last tab's geometry"
+      ],
+      "caseCount": 9,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-011",
+      "cases": [
+        "TABS-011 retained mode publishes no descriptor",
+        "TABS-011 lazy mode publishes the initial descriptor",
+        "TABS-011 lazy switching mounts the new panel and unmounts the old one after its exit",
+        "TABS-011 an unmounted panel loses its local state",
+        "TABS-011 a force-mounted panel keeps its local state",
+        "TABS-011 focus leaves a lazily unmounted panel first",
+        "TABS-011 an obsolete acknowledgement is ignored",
+        "TABS-011 the current acknowledgement is recorded",
+        "TABS-011 a stale render is tolerated and corrected by the next",
+        "TABS-011 Tabs does not wait for acknowledgement",
+        "TABS-011 a late panel is wired and enters on arrival",
+        "TABS-011 removing an exiting panel early settles its exit",
+        "TABS-011 switching panelMount to selected publishes a descriptor",
+        "TABS-011 switching panelMount back to retained stops publishing"
+      ],
+      "caseCount": 14,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-012",
+      "cases": [
+        "TABS-012 options assigned before upgrade are recovered",
+        "TABS-012 a late list part makes the element ready",
+        "TABS-012 tabs added after readiness are wired without announcing",
+        "TABS-012 panels added after tabs are wired",
+        "TABS-012 a new options snapshot replaces the old one completely",
+        "TABS-012 setting options reconciles synchronously",
+        "TABS-012 refresh reconciles synchronously",
+        "TABS-012 option changes emit no events",
+        "TABS-012 scalar attributes update their option and revert on removal (orientation)",
+        "TABS-012 scalar attributes update their option and revert on removal (activation)",
+        "TABS-012 scalar attributes update their option and revert on removal (disabled)",
+        "TABS-012 scalar attributes update their option and revert on removal (panel-mount)",
+        "TABS-012 scalar attributes update their option and revert on removal (default-value)",
+        "TABS-012 scalar attributes update their option and revert on removal (value)",
+        "TABS-012 an invalid options snapshot is refused and leaves state unchanged",
+        "TABS-012 an invalid structure is reported and retried on correction",
+        "TABS-012 direct attachment supports the same variants (manual)",
+        "TABS-012 direct attachment supports the same variants (automatic)",
+        "TABS-012 direct attachment supports the same variants (controlled)",
+        "TABS-012 direct attachment supports the same variants (vertical)",
+        "TABS-012 registration is idempotent",
+        "TABS-012 a conflicting registration fails clearly",
+        "TABS-012 the behaviour module imports without a DOM"
+      ],
+      "caseCount": 23,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-013",
+      "cases": [
+        "TABS-013 a removed element's pending request cannot reach its replacement",
+        "TABS-013 removal during a press leaves nothing behind",
+        "TABS-013 the typeahead timer dies with the element",
+        "TABS-013 reconnect preserves the uncontrolled value",
+        "TABS-013 reconnect uses the controlled value",
+        "TABS-013 reconnect resets transient state",
+        "TABS-013 reconnect with the preserved tab gone falls back",
+        "TABS-013 a second attachment of the same root is rejected",
+        "TABS-013 an obsolete handle cannot mutate its replacement",
+        "TABS-013 destroy is idempotent and restores owned writes",
+        "TABS-013 replacing the list part reattaches",
+        "TABS-013 adopting into another document releases and reacquires",
+        "TABS-013 removing the element inside a request listener is safe",
+        "TABS-013 removing an element that never became ready leaves nothing"
+      ],
+      "caseCount": 14,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-014",
+      "cases": [
+        "TABS-014 two tab sets do not influence each other",
+        "TABS-014 an outer instance does not own a nested instance's parts",
+        "TABS-014 nested keyboard handling is separate",
+        "TABS-014 a nested instance's events bubble but do not select in the outer",
+        "TABS-014 a nested instance inside an inactive panel is inert",
+        "TABS-014 destroying one instance leaves the other working",
+        "TABS-014 destroy restores only what the controller last wrote (a tab's tabindex)",
+        "TABS-014 destroy restores only what the controller last wrote (a panel's hidden)",
+        "TABS-014 destroy restores only what the controller last wrote (a tab's aria-selected)",
+        "TABS-014 host-owned attributes are never rewritten"
+      ],
+      "caseCount": 10,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-015",
+      "cases": [
+        "TABS-015 the scenario list runs twice with the same observations (first: manual keyboard)",
+        "TABS-015 the scenario list runs twice with the same observations (first: automatic controlled refusal)",
+        "TABS-015 the scenario list runs twice with the same observations (first: lazy switch)",
+        "TABS-015 the scenario list runs twice with the same observations (first: link click)",
+        "TABS-015 the scenario list runs twice with the same observations (first: disabled skip)",
+        "TABS-015 the scenario list runs twice with the same observations (first: removal recovery)",
+        "TABS-015 the scenario list runs twice with the same observations (second: manual keyboard)",
+        "TABS-015 the scenario list runs twice with the same observations (second: automatic controlled refusal)",
+        "TABS-015 the scenario list runs twice with the same observations (second: lazy switch)",
+        "TABS-015 the scenario list runs twice with the same observations (second: link click)",
+        "TABS-015 the scenario list runs twice with the same observations (second: disabled skip)",
+        "TABS-015 the scenario list runs twice with the same observations (second: removal recovery)",
+        "TABS-015 the scenario list runs in reverse order with the same observations (removal recovery)",
+        "TABS-015 the scenario list runs in reverse order with the same observations (disabled skip)",
+        "TABS-015 the scenario list runs in reverse order with the same observations (link click)",
+        "TABS-015 the scenario list runs in reverse order with the same observations (lazy switch)",
+        "TABS-015 the scenario list runs in reverse order with the same observations (automatic controlled refusal)",
+        "TABS-015 the scenario list runs in reverse order with the same observations (manual keyboard)"
+      ],
+      "caseCount": 18,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-101",
+      "cases": [
+        "TABS-101 the minimal markup becomes ready",
+        "TABS-101 an empty tab set is valid",
+        "TABS-101 no list part keeps the element unready without an error",
+        "TABS-101 two list parts are reported",
+        "TABS-101 a tab outside the list is reported",
+        "TABS-101 a tab that is not a button or a link is reported (a div)",
+        "TABS-101 a tab that is not a button or a link is reported (an anchor without href)",
+        "TABS-101 a tab that is not a button or a link is reported (an input button)",
+        "TABS-101 missing, empty and duplicate keys are reported (missing key)",
+        "TABS-101 missing, empty and duplicate keys are reported (empty key)",
+        "TABS-101 missing, empty and duplicate keys are reported (duplicate tab keys)",
+        "TABS-101 missing, empty and duplicate keys are reported (duplicate panel keys)",
+        "TABS-101 data-ui-value is accepted as an alias of data-ui-key",
+        "TABS-101 data-ui-key wins over data-ui-value",
+        "TABS-101 corrected markup becomes ready",
+        "TABS-101 dynamic invalid input keeps the last valid snapshot",
+        "TABS-101 a failed direct attach leaves no lifetime behind",
+        "TABS-101 the panels part receives no writes",
+        "TABS-101 the controller writes no inline style"
+      ],
+      "caseCount": 19,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-102",
+      "cases": [
+        "TABS-102 roles and names are exposed",
+        "TABS-102 aria-selected is true on at most one tab",
+        "TABS-102 orientation projections follow the option (horizontal)",
+        "TABS-102 orientation projections follow the option (vertical)",
+        "TABS-102 root tokens (disabled)",
+        "TABS-102 root tokens (disabled and empty)",
+        "TABS-102 tab tokens",
+        "TABS-102 data-active follows the selected tab",
+        "TABS-102 data-label carries the normalised text",
+        "TABS-102 data-label is removed when the text is empty",
+        "TABS-102 data-label follows a text change after refresh",
+        "TABS-102 every tab with a panel has aria-controls",
+        "TABS-102 a host role is overwritten and restored",
+        "TABS-102 accessible names and descriptions are host-owned",
+        "TABS-102 an unchanged refresh writes nothing",
+        "TABS-102 readiness follows the lifecycle",
+        "TABS-102 nothing is injected into the document"
+      ],
+      "caseCount": 17,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-103",
+      "cases": [
+        "TABS-103 a click requests and commits once",
+        "TABS-103 the pressed token lasts for the press",
+        "TABS-103 selection happens on press up, not on press down",
+        "TABS-103 releasing off the tab requests nothing",
+        "TABS-103 a cancelled pointer requests nothing",
+        "TABS-103 a touch tap requests with reason touch",
+        "TABS-103 a pen press requests with reason pen",
+        "TABS-103 a script or assistive-technology click has reason virtual",
+        "TABS-103 a secondary button does nothing",
+        "TABS-103 a disabled tab ignores the pointer",
+        "TABS-103 a click focuses the tab",
+        "TABS-103 clicking the selected tab requests nothing",
+        "TABS-103 each eligible gesture emits one request (refused)",
+        "TABS-103 each eligible gesture emits one request (accepted)",
+        "TABS-103 a click on tab content activates the tab"
+      ],
+      "caseCount": 15,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-104",
+      "cases": [
+        "TABS-104 typing moves focus to the next matching tab",
+        "TABS-104 a repeated character cycles through matches",
+        "TABS-104 the buffer grows and resets after a second",
+        "TABS-104 typeahead wraps and skips disabled tabs",
+        "TABS-104 matching ignores case and accents (e)",
+        "TABS-104 matching ignores case and accents (Shift+E)",
+        "TABS-104 Space continues a search",
+        "TABS-104 Space activates when no search is active",
+        "TABS-104 modified or composing keys are not typeahead (Ctrl)",
+        "TABS-104 modified or composing keys are not typeahead (Meta)",
+        "TABS-104 modified or composing keys are not typeahead (composition)",
+        "TABS-104 no match clears the buffer",
+        "TABS-104 data-ui-text overrides the label"
+      ],
+      "caseCount": 13,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-105",
+      "cases": [
+        "TABS-105 disabledKeys disables tabs",
+        "TABS-105 a disabled tab list keeps its selection but ignores input (option)",
+        "TABS-105 a disabled tab list keeps its selection but ignores input (attribute)",
+        "TABS-105 re-enabling removes only the controller's aria-disabled",
+        "TABS-105 a native disabled tab is respected",
+        "TABS-105 a host aria-disabled is not mistaken for the controller's (kept across refresh)",
+        "TABS-105 a host aria-disabled is not mistaken for the controller's (removed by the host)",
+        "TABS-105 data-ui-disabled is a presence signal (value \"\")",
+        "TABS-105 data-ui-disabled is a presence signal (value \"false\")",
+        "TABS-105 a gated tab follows data-ui-disabled (enabled)",
+        "TABS-105 a gated tab follows data-ui-disabled (disabled)",
+        "TABS-105 a gated tab follows data-ui-disabled (toggled)",
+        "TABS-105 a disabled fieldset disables the tabs",
+        "TABS-105 a selected tab that becomes disabled stays selected",
+        "TABS-105 a focused tab that becomes disabled hands focus on",
+        "TABS-105 a tab that becomes disabled elsewhere only moves the tab stop",
+        "TABS-105 unknown disabled keys are ignored",
+        "TABS-105 a disabled tab is never pressed"
+      ],
+      "caseCount": 18,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-106",
+      "cases": [
+        "TABS-106 there is at most one tab stop",
+        "TABS-106 the tab stop prefers focused, then selected, then first eligible (focused)",
+        "TABS-106 the tab stop prefers focused, then selected, then first eligible (selected)",
+        "TABS-106 the tab stop prefers focused, then selected, then first eligible (first eligible)",
+        "TABS-106 a selection change moves the idle tab stop",
+        "TABS-106 a selection change does not move focus",
+        "TABS-106 removing the focused tab hands focus to a neighbour (a middle tab)",
+        "TABS-106 removing the focused tab hands focus to a neighbour (the last tab)",
+        "TABS-106 removing the only focused tab does not force focus",
+        "TABS-106 removal never steals focus from outside",
+        "TABS-106 focusKey focuses without selecting",
+        "TABS-106 focusKey refuses disabled and unknown keys",
+        "TABS-106 focusKey(null) focuses the tab stop",
+        "TABS-106 focusKey takes numeric keys",
+        "TABS-106 focusing a disabled tab does not make it the tab stop",
+        "TABS-106 Tab moves from the tab into the panel and back",
+        "TABS-106 with no eligible tab the panel is the entry point",
+        "TABS-106 update keeps focus"
+      ],
+      "caseCount": 18,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-107",
+      "cases": [
+        "TABS-107 added tabs are wired in place (start)",
+        "TABS-107 added tabs are wired in place (middle)",
+        "TABS-107 added tabs are wired in place (end)",
+        "TABS-107 removing an unselected tab changes nothing else",
+        "TABS-107 removing the selected tab recovers to the fallback",
+        "TABS-107 removing the controlled selected tab leaves nothing selected",
+        "TABS-107 recovery skips disabled tabs",
+        "TABS-107 emptying and refilling the tab set",
+        "TABS-107 refilling with different keys selects the first tab",
+        "TABS-107 the first collection announces nothing",
+        "TABS-107 host disabled changes are reconciled (data-ui-disabled)",
+        "TABS-107 host disabled changes are reconciled (aria-disabled)",
+        "TABS-107 text changes are reconciled",
+        "TABS-107 a burst of mutations is reconciled once",
+        "TABS-107 reordering keeps focus and selection",
+        "TABS-107 fifty tabs navigate end to end",
+        "TABS-107 refresh is idempotent"
+      ],
+      "caseCount": 17,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-108",
+      "cases": [
+        "TABS-108 initial panels are projected without a transition",
+        "TABS-108 the transition attribute has two values",
+        "TABS-108 the controller owns hidden on panels",
+        "TABS-108 a replaced panel element is re-projected",
+        "TABS-108 destroy during a transition restores the panel",
+        "TABS-108 removing an entering panel cancels its wait"
+      ],
+      "caseCount": 6,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-109",
+      "cases": [
+        "TABS-109 the descriptor has the declared shape",
+        "TABS-109 revisions increase and duplicates are suppressed",
+        "TABS-109 each descriptor carries its reason (initial)",
+        "TABS-109 each descriptor carries its reason (selection)",
+        "TABS-109 each descriptor carries its reason (options)",
+        "TABS-109 each descriptor carries its reason (collection)",
+        "TABS-109 each descriptor carries its reason (presence)",
+        "TABS-109 the descriptor follows the change event",
+        "TABS-109 a host that keeps panels mounted is tolerated",
+        "TABS-109 a selected tab without a panel is valid",
+        "TABS-109 forceMountKeys changes republish",
+        "TABS-109 a malformed acknowledgement is refused (an empty object)",
+        "TABS-109 a malformed acknowledgement is refused (a string revision)",
+        "TABS-109 a malformed acknowledgement is refused (a fractional revision)",
+        "TABS-109 a malformed acknowledgement is refused (a number)",
+        "TABS-109 an unknown revision is not acknowledged",
+        "TABS-109 a plain refresh does not acknowledge",
+        "TABS-109 a reconnect restarts the revision",
+        "TABS-109 a refused request publishes nothing",
+        "TABS-109 retained mode publishes nothing"
+      ],
+      "caseCount": 20,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-110",
+      "cases": [
+        "TABS-110 horizontal geometry follows the selected tab (a)",
+        "TABS-110 horizontal geometry follows the selected tab (b)",
+        "TABS-110 horizontal geometry follows the selected tab (c)",
+        "TABS-110 vertical geometry follows the selected tab (a)",
+        "TABS-110 vertical geometry follows the selected tab (b)",
+        "TABS-110 vertical geometry follows the selected tab (c)",
+        "TABS-110 right-to-left geometry is physical",
+        "TABS-110 a size change re-measures the indicator",
+        "TABS-110 a collection change re-measures the indicator",
+        "TABS-110 the indicator part can come and go",
+        "TABS-110 a host-authored property is restored",
+        "TABS-110 two indicator parts are reported",
+        "TABS-110 destroy removes the properties and the observer"
+      ],
+      "caseCount": 13,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-111",
+      "cases": [
+        "TABS-111 invalid enum options throw (activation)",
+        "TABS-111 invalid enum options throw (orientation)",
+        "TABS-111 invalid enum options throw (panelMount)",
+        "TABS-111 invalid option types throw (disabledKeys)",
+        "TABS-111 invalid option types throw (forceMountKeys)",
+        "TABS-111 invalid option types throw (value)",
+        "TABS-111 invalid option types throw (defaultValue)",
+        "TABS-111 the control mode cannot change (controlled to uncontrolled)",
+        "TABS-111 the control mode cannot change (uncontrolled to controlled)",
+        "TABS-111 update replaces the whole snapshot",
+        "TABS-111 update emits no event",
+        "TABS-111 iterable options are read at update time",
+        "TABS-111 an invalid enum attribute is ignored",
+        "TABS-111 boolean attributes use presence",
+        "TABS-111 removing the controlled value attribute is refused",
+        "TABS-111 the element replaces callback options with events"
+      ],
+      "caseCount": 16,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-112",
+      "cases": [
+        "TABS-112 an uncontrolled gesture emits a request then a change",
+        "TABS-112 a refused controlled gesture emits only a request",
+        "TABS-112 ui-value-request has the declared shape",
+        "TABS-112 ui-value-change has the declared shape",
+        "TABS-112 ui-action has the declared shape",
+        "TABS-112 ui-view-change has the declared shape",
+        "TABS-112 request details have the declared types",
+        "TABS-112 the DOM is projected before the change event",
+        "TABS-112 no event outside a gesture or a recovery",
+        "TABS-112 a throwing listener does not break the commit",
+        "TABS-112 a re-entrant update is queued",
+        "TABS-112 destroying inside a listener is safe",
+        "TABS-112 cancelling a notification has no effect",
+        "TABS-112 only the four declared events are dispatched"
+      ],
+      "caseCount": 14,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-113",
+      "cases": [
+        "TABS-113 activating tabs in a form does not submit it",
+        "TABS-113 form reset does not change the selected tab",
+        "TABS-113 an invalid hidden control can be revealed from an invalid handler",
+        "TABS-113 controls associated by form attribute are submitted",
+        "TABS-113 an unmounted lazy panel submits nothing",
+        "TABS-113 a force-mounted lazy panel is still submitted",
+        "TABS-113 Tabs adds no form participation"
+      ],
+      "caseCount": 7,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-114",
+      "cases": [
+        "TABS-114 the old markup keeps working",
+        "TABS-114 the old request reasons are no longer emitted",
+        "TABS-114 show and hide are removed",
+        "TABS-114 the unused attributes are ignored",
+        "TABS-114 getState still reports the value",
+        "TABS-114 a missing panel is no longer an error",
+        "TABS-114 a panel with no id gets a generated one",
+        "TABS-114 the React adapter compiles with a narrowed props type"
+      ],
+      "caseCount": 8,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-115",
+      "cases": [
+        "TABS-115 readouts match the DOM",
+        "TABS-115 the element proxies the handle",
+        "TABS-115 a destroyed handle is inert",
+        "TABS-115 view revisions are readable"
+      ],
+      "caseCount": 4,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "TABS-116",
+      "cases": [
+        "TABS-116 activation, control, orientation and direction combine as specified (manual uncontrolled horizontal ltr)",
+        "TABS-116 activation, control, orientation and direction combine as specified (manual uncontrolled horizontal rtl)",
+        "TABS-116 activation, control, orientation and direction combine as specified (manual uncontrolled vertical ltr)",
+        "TABS-116 activation, control, orientation and direction combine as specified (manual uncontrolled vertical rtl)",
+        "TABS-116 activation, control, orientation and direction combine as specified (manual controlled horizontal ltr)",
+        "TABS-116 activation, control, orientation and direction combine as specified (manual controlled horizontal rtl)",
+        "TABS-116 activation, control, orientation and direction combine as specified (manual controlled vertical ltr)",
+        "TABS-116 activation, control, orientation and direction combine as specified (manual controlled vertical rtl)",
+        "TABS-116 activation, control, orientation and direction combine as specified (automatic uncontrolled horizontal ltr)",
+        "TABS-116 activation, control, orientation and direction combine as specified (automatic uncontrolled horizontal rtl)",
+        "TABS-116 activation, control, orientation and direction combine as specified (automatic uncontrolled vertical ltr)",
+        "TABS-116 activation, control, orientation and direction combine as specified (automatic uncontrolled vertical rtl)",
+        "TABS-116 activation, control, orientation and direction combine as specified (automatic controlled horizontal ltr)",
+        "TABS-116 activation, control, orientation and direction combine as specified (automatic controlled horizontal rtl)",
+        "TABS-116 activation, control, orientation and direction combine as specified (automatic controlled vertical ltr)",
+        "TABS-116 activation, control, orientation and direction combine as specified (automatic controlled vertical rtl)",
+        "TABS-116 seeded operation sequences keep the invariants (seed 1)",
+        "TABS-116 seeded operation sequences keep the invariants (seed 2)",
+        "TABS-116 seeded operation sequences keep the invariants (seed 3)",
+        "TABS-116 seeded operation sequences keep the invariants (seed 4)",
+        "TABS-116 seeded operation sequences keep the invariants (seed 5)",
+        "TABS-116 seeded operation sequences keep the invariants (seed 6)",
+        "TABS-116 seeded operation sequences keep the invariants (seed 7)",
+        "TABS-116 seeded operation sequences keep the invariants (seed 8)"
+      ],
+      "caseCount": 24,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    }
+  ],
+  "commands": [
+    {
+      "cwd": "packages/design-system",
+      "command": "npm run build:browser",
+      "exit": 0
+    },
+    {
+      "cwd": "packages/design-system",
+      "command": "npx tsc -p tsconfig.json --noEmit",
+      "exit": 0
+    },
+    {
+      "cwd": "packages/design-system",
+      "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/tabs src/elements/tabs.ts src/react/tabs.tsx tests/browser/tabs.spec.js",
+      "exit": 0
+    },
+    {
+      "cwd": "packages/design-system",
+      "command": "KEEL_TEST_PORT=43243 KEEL_TEST_OUTPUT=test-results/tabs npx playwright test -c playwright.config.js tests/browser/tabs.spec.js --workers=1",
+      "exit": 0,
+      "summary": "1401 passed (467 cases x 3 engines), 0 failed, 0 skipped, 0 flaky, 2.1 minutes"
+    }
+  ],
+  "browserResults": [
+    {
+      "project": "chromium",
+      "passed": 467,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "project": "firefox",
+      "passed": 467,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "project": "webkit",
+      "passed": 467,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "resourceChecks": [
+    "Every case unmounts through the harness (innerHTML = '') and expectReleased asserts attachments, machines, listeners, timers, frames, observers, captures, subscriptions, operations and services are zero. Direct-attachment cases call destroy() themselves before the fixture is removed.",
+    "TABS-013: removal during a press, removal with a typeahead timer pending (timers 0 immediately after removal), removal of an element that never became ready (every counter 0), a pending controlled request that cannot reach a replacement with the same ids, and an obsolete handle that cannot mutate its replacement.",
+    "TABS-009: a held animation finished after the element was removed changes nothing; TABS-108: destroy during a transition restores hidden, inert and data-ui-transition.",
+    "TABS-110: the ResizeObserver count is 0 after destroy.",
+    "TABS-014: destroy restores only what the controller last wrote (a host tabindex, hidden and aria-selected written after attach survive)."
+  ],
+  "sourceDifferences": [
+    "SD-1 to SD-14, P-1 to P-6 and B-1 to B-12 of the frozen contract are implemented as written (orchestrator-classified, amendment A-7).",
+    "Deviation from contract 2.5 and the TABS-013 row 'replacing the list part reattaches': the integrated element base now carries preserve() values across a reattach, so an uncontrolled selection survives replacing the list part (case asserts the preserved value).",
+    "Deviation from contract 6.1 wording: the controller also writes aria-disabled=\"true\" for tabs disabled by data-ui-disabled or by a gated tab's data-ui-disabled=\"true\" (not only by option or group), because those host signals are not ARIA; native disabled and a host-authored aria-disabled are never overwritten."
+  ],
+  "contractIssues": [
+    {
+      "id": "TI-1",
+      "text": "Contract 2.5 and the TABS-013 row say that replacing the list part re-derives an uncontrolled selection from the default. The integrated base.ts (merged from components/implementation) now carries preserved values across a reattach, so the selection survives. Implemented and tested as the base behaves; the contract text should be amended."
+    },
+    {
+      "id": "TI-2",
+      "text": "The contract's TABS-102 tab-token row writes the order as 'selected disabled'. The shared canonical order (serialiseTokens) is 'disabled selected'; the case asserts the canonical string."
+    },
+    {
+      "id": "TI-3",
+      "text": "Playwright's actionability treats aria-disabled=\"true\" as not enabled, so locator.click() on a disabled tab times out. Cases on disabled tabs use pointerPress (real mouse input), page.keyboard and evaluate-based focus instead; no force option is used."
+    },
+    {
+      "id": "TI-4",
+      "text": "Added behaviour not stated in the contract: when the focused tab is still usable but the browser drops focus to the body (moving a focused element in the DOM, the TABS-107 reorder row), the controller refocuses it. Without it the row 'reordering keeps focus' cannot hold in Chromium."
+    },
+    {
+      "id": "TI-5",
+      "text": "The machine tracks exiting panels as a key set; the contract text mentions a generation. Stale completion is guarded by the per-panel generation in machine P and by cancelling the wait on every phase change. The stale-DONE guard is defence in depth: a mutation test showed the A-B-A case passes without the guard in the exiting state because the cancelled wait never completes."
+    },
+    {
+      "id": "TI-6",
+      "text": "Real touch input needs a touch-capable context in every engine; the spec sets contextOptions {hasTouch: true} for the file. The spike showed touchscreen.tap delivers pointerdown(touch) and click in Chromium, Firefox and WebKit, so TABS-103 touch is a real-input case in all three engines."
+    },
+    {
+      "id": "TI-7",
+      "text": "The TABS-114 React adapter case runs `tsc -p tsconfig.json --noEmit` from inside the spec (a static check, not browser evidence) and reads the adapter source for the Pick-narrowed props; it therefore runs once per engine."
+    }
+  ],
+  "blockers": [],
+  "notes": "Spike (contract 13.5), per engine: preventing Space keydown and keyup stops a button's click in Chromium, Firefox and WebKit (TABS-104 Space rows pass); touchscreen.tap works in all three with hasTouch; getAnimations sees an animation the host starts in a ui-value-change listener (TABS-009 entering rows); a ResizeObserver reports a text-driven size change in all three (TABS-110); hash-link click() navigates inside the harness page; custom properties pass the style audit (TABS-010, 110); a prevented mousedown on an aria-disabled button keeps focus off it in all three; <br> stacks unstyled buttons in all three (the vertical geometry rows assert three distinct tops); the invalid-handler recipe (TABS-113) focuses the revealed control in all three with no console error. Evidence boundary: pen, secondary-button, cancelled-pointer, modified-link and composition cases use constructed events (sim-pointer, sim-ime); animation cases start and finish real Web Animations themselves; lazy-panel cases use a spec-defined host renderer (host-render). Not covered: physical devices, a real IME, assistive technology, authored CSS animation, the preserved selected-width stylesheet, a scrolling tab list, new-tab behaviour of modified link clicks. Case count is 467 against the contract's 460: TABS-001 sequential entry is split in two (+1 against its row), TABS-012 adds a DOM-less import case (+1), and TABS-015 runs its six scenarios three times (18 against 12). The orchestrator verifies this result on the integration tree; nothing here is a verification claim."
+}

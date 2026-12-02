@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "familyId": "checkbox",
+  "attemptId": "checkbox-1",
+  "baseCommit": "bd48f3cd83af8734286e5fec4b4fe6c06c315999",
+  "worktree": "/Users/andy/dev/keel/.worktrees/checkbox",
+  "branch": "comp/checkbox",
+  "contract": {
+    "path": "packages/design-system/docs/implementation/contracts/checkbox.md",
+    "sha256": null,
+    "state": "drafting"
+  },
+  "conventions": {
+    "path": "packages/design-system/docs/implementation/conventions.md",
+    "sha256": "87e11f8ff61ab3304fcd2e805399413e4bcfe5b2a83ff5ad3ee9cd3a1934f010"
+  },
+  "sharedRules": {
+    "path": "docs/component-kit/contracts/shared-rules.md",
+    "sha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851"
+  },
+  "browserContract": {
+    "path": "docs/component-kit/contracts/browser-tests.md",
+    "sha256": "f58627c7a064cddb5e73d2c8c163a416bdd227a42198a71206a4b0dfcd167149"
+  },
+  "brief": {
+    "path": "docs/component-kit/components/checkbox.md",
+    "sha256": "e00f755971362a2e454ccb15edd0c2036b938ddecebe1950291d9b69088ea896"
+  },
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "sourceSlice": "packages/design-system/docs/implementation/slices/checkbox.json",
+  "tag": "ui-checkbox",
+  "dependencies": [
+    "form"
+  ],
+  "capabilities": [
+    "K01",
+    "K07",
+    "K12",
+    "K13",
+    "K29"
+  ],
+  "ownedParts": [
+    "Checkbox",
+    "CheckboxField",
+    "CheckboxButton"
+  ],
+  "requirementIds": [
+    "CHECKBOX-001",
+    "CHECKBOX-002",
+    "CHECKBOX-003",
+    "CHECKBOX-004",
+    "CHECKBOX-005",
+    "CHECKBOX-006",
+    "CHECKBOX-007",
+    "CHECKBOX-008",
+    "CHECKBOX-009",
+    "CHECKBOX-010",
+    "CHECKBOX-011",
+    "CHECKBOX-012",
+    "CHECKBOX-013"
+  ],
+  "allowedPaths": [
+    "packages/design-system/src/behaviours/checkbox/",
+    "packages/design-system/src/elements/checkbox.ts",
+    "packages/design-system/tests/browser/checkbox.spec.js",
+    "packages/design-system/docs/components/checkbox.md",
+    "packages/design-system/docs/implementation/contracts/checkbox.md",
+    "packages/design-system/docs/implementation/reports/checkbox.json"
+  ],
+  "forbiddenSharedPaths": [
+    "package.json",
+    "package-lock.json",
+    "packages/design-system/package.json",
+    "packages/design-system/src/internal/",
+    "packages/design-system/src/elements/base.ts",
+    "packages/design-system/tests/browser/support/",
+    "packages/design-system/vite.browser.config.ts",
+    "packages/design-system/playwright.config.js",
+    "packages/design-system/biome.json",
+    "packages/design-system/src/index.ts",
+    "packages/design-system/docs/implementation/ (except your contract and report)"
+  ],
+  "browserTestFile": "packages/design-system/tests/browser/checkbox.spec.js",
+  "testPort": 43204,
+  "requiredProjects": [
+    "chromium",
+    "firefox",
+    "webkit"
+  ],
+  "reportPath": "packages/design-system/docs/implementation/reports/checkbox.json"
+}

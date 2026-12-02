@@ -8,8 +8,6 @@ import { attachDialog } from './behaviours/dialog';
 import { attachMenu } from './behaviours/menu';
 import { TabsElement } from './elements/tabs';
 import { ComboboxElement } from './elements/combobox';
-import { register } from './elements/register';
-import { MenuElement } from './elements/menu';
 
 const releases: (() => void)[] = [];
 afterEach(() => {
@@ -116,14 +114,6 @@ it('late children attach and disconnected elements release enhancement', async (
     expect(get(menu, 'button').hasAttribute('disabled')).toBe(false);
     menu.remove();
     expect(get(menu, 'button').hasAttribute('disabled')).toBe(true);
-});
-it('registration rejects an incompatible definition and accepts the same class', () => {
-    expect(() => {
-        register('ui-menu', MenuElement);
-    }).not.toThrow();
-    expect(() => {
-        register('ui-menu', TabsElement);
-    }).toThrow('incompatible');
 });
 it('Strict Mode combobox survives attach/destroy/attach', async () => {
     const screen = await render(

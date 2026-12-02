@@ -68,7 +68,13 @@ export const ToastViewport = ({ store, label = 'Notifications' }: { store: Toast
                         </div>
                         <div className="ui-toast-actions">
                             {t.action && (
-                                <Button variant="outline" type="button" onClick={t.action.run}>
+                                <Button
+                                    variant="outline"
+                                    type="button"
+                                    onClick={() => {
+                                        store.activate(t.id);
+                                    }}
+                                >
                                     {t.action.label}
                                 </Button>
                             )}

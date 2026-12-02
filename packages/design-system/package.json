@@ -6,7 +6,8 @@
   "type": "module",
   "license": "MIT",
   "sideEffects": [
-    "**/*.css"
+    "**/*.css",
+    "./src/elements/*.ts"
   ],
   "exports": {
     ".": {
@@ -167,6 +168,471 @@
       "types": "./src/elements/toast.ts",
       "@workspace/source": "./src/elements/toast.ts",
       "default": "./src/elements/toast.ts"
+    },
+    "./behaviours/color-swatch": {
+      "types": "./src/behaviours/color-swatch/index.ts",
+      "@workspace/source": "./src/behaviours/color-swatch/index.ts",
+      "default": "./src/behaviours/color-swatch/index.ts"
+    },
+    "./elements/color-swatch": {
+      "types": "./src/elements/color-swatch.ts",
+      "@workspace/source": "./src/elements/color-swatch.ts",
+      "default": "./src/elements/color-swatch.ts"
+    },
+    "./behaviours/form": {
+      "types": "./src/behaviours/form/index.ts",
+      "@workspace/source": "./src/behaviours/form/index.ts",
+      "default": "./src/behaviours/form/index.ts"
+    },
+    "./elements/form": {
+      "types": "./src/elements/form.ts",
+      "@workspace/source": "./src/elements/form.ts",
+      "default": "./src/elements/form.ts"
+    },
+    "./behaviours/drop-zone": {
+      "types": "./src/behaviours/drop-zone/index.ts",
+      "@workspace/source": "./src/behaviours/drop-zone/index.ts",
+      "default": "./src/behaviours/drop-zone/index.ts"
+    },
+    "./elements/drop-zone": {
+      "types": "./src/elements/drop-zone.ts",
+      "@workspace/source": "./src/elements/drop-zone.ts",
+      "default": "./src/elements/drop-zone.ts"
+    },
+    "./behaviours/button": {
+      "types": "./src/behaviours/button/index.ts",
+      "@workspace/source": "./src/behaviours/button/index.ts",
+      "default": "./src/behaviours/button/index.ts"
+    },
+    "./elements/button": {
+      "types": "./src/elements/button.ts",
+      "@workspace/source": "./src/elements/button.ts",
+      "default": "./src/elements/button.ts"
+    },
+    "./behaviours/text-field": {
+      "types": "./src/behaviours/text-field/index.ts",
+      "@workspace/source": "./src/behaviours/text-field/index.ts",
+      "default": "./src/behaviours/text-field/index.ts"
+    },
+    "./elements/text-field": {
+      "types": "./src/elements/text-field.ts",
+      "@workspace/source": "./src/elements/text-field.ts",
+      "default": "./src/elements/text-field.ts"
+    },
+    "./behaviours/listbox": {
+      "types": "./src/behaviours/listbox/index.ts",
+      "@workspace/source": "./src/behaviours/listbox/index.ts",
+      "default": "./src/behaviours/listbox/index.ts"
+    },
+    "./elements/listbox": {
+      "types": "./src/elements/listbox.ts",
+      "@workspace/source": "./src/elements/listbox.ts",
+      "default": "./src/elements/listbox.ts"
+    },
+    "./behaviours/disclosure": {
+      "types": "./src/behaviours/disclosure/index.ts",
+      "@workspace/source": "./src/behaviours/disclosure/index.ts",
+      "default": "./src/behaviours/disclosure/index.ts"
+    },
+    "./elements/disclosure": {
+      "types": "./src/elements/disclosure.ts",
+      "@workspace/source": "./src/elements/disclosure.ts",
+      "default": "./src/elements/disclosure.ts"
+    },
+    "./behaviours/disclosure-group": {
+      "types": "./src/behaviours/disclosure-group/index.ts",
+      "@workspace/source": "./src/behaviours/disclosure-group/index.ts",
+      "default": "./src/behaviours/disclosure-group/index.ts"
+    },
+    "./elements/disclosure-group": {
+      "types": "./src/elements/disclosure-group.ts",
+      "@workspace/source": "./src/elements/disclosure-group.ts",
+      "default": "./src/elements/disclosure-group.ts"
+    },
+    "./behaviours/calendar": {
+      "types": "./src/behaviours/calendar/index.ts",
+      "@workspace/source": "./src/behaviours/calendar/index.ts",
+      "default": "./src/behaviours/calendar/index.ts"
+    },
+    "./elements/calendar": {
+      "types": "./src/elements/calendar.ts",
+      "@workspace/source": "./src/elements/calendar.ts",
+      "default": "./src/elements/calendar.ts"
+    },
+    "./behaviours/select": {
+      "types": "./src/behaviours/select/index.ts",
+      "@workspace/source": "./src/behaviours/select/index.ts",
+      "default": "./src/behaviours/select/index.ts"
+    },
+    "./elements/select": {
+      "types": "./src/elements/select.ts",
+      "@workspace/source": "./src/elements/select.ts",
+      "default": "./src/elements/select.ts"
+    },
+    "./behaviours/checkbox": {
+      "types": "./src/behaviours/checkbox/index.ts",
+      "@workspace/source": "./src/behaviours/checkbox/index.ts",
+      "default": "./src/behaviours/checkbox/index.ts"
+    },
+    "./elements/checkbox": {
+      "types": "./src/elements/checkbox.ts",
+      "@workspace/source": "./src/elements/checkbox.ts",
+      "default": "./src/elements/checkbox.ts"
+    },
+    "./behaviours/checkbox-group": {
+      "types": "./src/behaviours/checkbox-group/index.ts",
+      "@workspace/source": "./src/behaviours/checkbox-group/index.ts",
+      "default": "./src/behaviours/checkbox-group/index.ts"
+    },
+    "./elements/checkbox-group": {
+      "types": "./src/elements/checkbox-group.ts",
+      "@workspace/source": "./src/elements/checkbox-group.ts",
+      "default": "./src/elements/checkbox-group.ts"
+    },
+    "./behaviours/range-calendar": {
+      "types": "./src/behaviours/range-calendar/index.ts",
+      "@workspace/source": "./src/behaviours/range-calendar/index.ts",
+      "default": "./src/behaviours/range-calendar/index.ts"
+    },
+    "./elements/range-calendar": {
+      "types": "./src/elements/range-calendar.ts",
+      "@workspace/source": "./src/elements/range-calendar.ts",
+      "default": "./src/elements/range-calendar.ts"
+    },
+    "./behaviours/grid-list": {
+      "types": "./src/behaviours/grid-list/index.ts",
+      "@workspace/source": "./src/behaviours/grid-list/index.ts",
+      "default": "./src/behaviours/grid-list/index.ts"
+    },
+    "./elements/grid-list": {
+      "types": "./src/elements/grid-list.ts",
+      "@workspace/source": "./src/elements/grid-list.ts",
+      "default": "./src/elements/grid-list.ts"
+    },
+    "./behaviours/switch": {
+      "types": "./src/behaviours/switch/index.ts",
+      "@workspace/source": "./src/behaviours/switch/index.ts",
+      "default": "./src/behaviours/switch/index.ts"
+    },
+    "./elements/switch": {
+      "types": "./src/elements/switch.ts",
+      "@workspace/source": "./src/elements/switch.ts",
+      "default": "./src/elements/switch.ts"
+    },
+    "./behaviours/radio-group": {
+      "types": "./src/behaviours/radio-group/index.ts",
+      "@workspace/source": "./src/behaviours/radio-group/index.ts",
+      "default": "./src/behaviours/radio-group/index.ts"
+    },
+    "./elements/radio-group": {
+      "types": "./src/elements/radio-group.ts",
+      "@workspace/source": "./src/elements/radio-group.ts",
+      "default": "./src/elements/radio-group.ts"
+    },
+    "./behaviours/toggle-button": {
+      "types": "./src/behaviours/toggle-button/index.ts",
+      "@workspace/source": "./src/behaviours/toggle-button/index.ts",
+      "default": "./src/behaviours/toggle-button/index.ts"
+    },
+    "./elements/toggle-button": {
+      "types": "./src/elements/toggle-button.ts",
+      "@workspace/source": "./src/elements/toggle-button.ts",
+      "default": "./src/elements/toggle-button.ts"
+    },
+    "./behaviours/search-field": {
+      "types": "./src/behaviours/search-field/index.ts",
+      "@workspace/source": "./src/behaviours/search-field/index.ts",
+      "default": "./src/behaviours/search-field/index.ts"
+    },
+    "./elements/search-field": {
+      "types": "./src/elements/search-field.ts",
+      "@workspace/source": "./src/elements/search-field.ts",
+      "default": "./src/elements/search-field.ts"
+    },
+    "./behaviours/group": {
+      "types": "./src/behaviours/group/index.ts",
+      "@workspace/source": "./src/behaviours/group/index.ts",
+      "default": "./src/behaviours/group/index.ts"
+    },
+    "./elements/group": {
+      "types": "./src/elements/group.ts",
+      "@workspace/source": "./src/elements/group.ts",
+      "default": "./src/elements/group.ts"
+    },
+    "./behaviours/slider": {
+      "types": "./src/behaviours/slider/index.ts",
+      "@workspace/source": "./src/behaviours/slider/index.ts",
+      "default": "./src/behaviours/slider/index.ts"
+    },
+    "./elements/slider": {
+      "types": "./src/elements/slider.ts",
+      "@workspace/source": "./src/elements/slider.ts",
+      "default": "./src/elements/slider.ts"
+    },
+    "./behaviours/date-field": {
+      "types": "./src/behaviours/date-field/index.ts",
+      "@workspace/source": "./src/behaviours/date-field/index.ts",
+      "default": "./src/behaviours/date-field/index.ts"
+    },
+    "./elements/date-field": {
+      "types": "./src/elements/date-field.ts",
+      "@workspace/source": "./src/elements/date-field.ts",
+      "default": "./src/elements/date-field.ts"
+    },
+    "./behaviours/toggle-button-group": {
+      "types": "./src/behaviours/toggle-button-group/index.ts",
+      "@workspace/source": "./src/behaviours/toggle-button-group/index.ts",
+      "default": "./src/behaviours/toggle-button-group/index.ts"
+    },
+    "./elements/toggle-button-group": {
+      "types": "./src/elements/toggle-button-group.ts",
+      "@workspace/source": "./src/elements/toggle-button-group.ts",
+      "default": "./src/elements/toggle-button-group.ts"
+    },
+    "./behaviours/virtualizer": {
+      "types": "./src/behaviours/virtualizer/index.ts",
+      "@workspace/source": "./src/behaviours/virtualizer/index.ts",
+      "default": "./src/behaviours/virtualizer/index.ts"
+    },
+    "./elements/virtualizer": {
+      "types": "./src/elements/virtualizer.ts",
+      "@workspace/source": "./src/elements/virtualizer.ts",
+      "default": "./src/elements/virtualizer.ts"
+    },
+    "./behaviours/color-area": {
+      "types": "./src/behaviours/color-area/index.ts",
+      "@workspace/source": "./src/behaviours/color-area/index.ts",
+      "default": "./src/behaviours/color-area/index.ts"
+    },
+    "./elements/color-area": {
+      "types": "./src/elements/color-area.ts",
+      "@workspace/source": "./src/elements/color-area.ts",
+      "default": "./src/elements/color-area.ts"
+    },
+    "./behaviours/number-field": {
+      "types": "./src/behaviours/number-field/index.ts",
+      "@workspace/source": "./src/behaviours/number-field/index.ts",
+      "default": "./src/behaviours/number-field/index.ts"
+    },
+    "./elements/number-field": {
+      "types": "./src/elements/number-field.ts",
+      "@workspace/source": "./src/elements/number-field.ts",
+      "default": "./src/elements/number-field.ts"
+    },
+    "./behaviours/link": {
+      "types": "./src/behaviours/link/index.ts",
+      "@workspace/source": "./src/behaviours/link/index.ts",
+      "default": "./src/behaviours/link/index.ts"
+    },
+    "./elements/link": {
+      "types": "./src/elements/link.ts",
+      "@workspace/source": "./src/elements/link.ts",
+      "default": "./src/elements/link.ts"
+    },
+    "./behaviours/time-field": {
+      "types": "./src/behaviours/time-field/index.ts",
+      "@workspace/source": "./src/behaviours/time-field/index.ts",
+      "default": "./src/behaviours/time-field/index.ts"
+    },
+    "./elements/time-field": {
+      "types": "./src/elements/time-field.ts",
+      "@workspace/source": "./src/elements/time-field.ts",
+      "default": "./src/elements/time-field.ts"
+    },
+    "./behaviours/date-picker": {
+      "types": "./src/behaviours/date-picker/index.ts",
+      "@workspace/source": "./src/behaviours/date-picker/index.ts",
+      "default": "./src/behaviours/date-picker/index.ts"
+    },
+    "./elements/date-picker": {
+      "types": "./src/elements/date-picker.ts",
+      "@workspace/source": "./src/elements/date-picker.ts",
+      "default": "./src/elements/date-picker.ts"
+    },
+    "./behaviours/color-field": {
+      "types": "./src/behaviours/color-field/index.ts",
+      "@workspace/source": "./src/behaviours/color-field/index.ts",
+      "default": "./src/behaviours/color-field/index.ts"
+    },
+    "./elements/color-field": {
+      "types": "./src/elements/color-field.ts",
+      "@workspace/source": "./src/elements/color-field.ts",
+      "default": "./src/elements/color-field.ts"
+    },
+    "./behaviours/breadcrumbs": {
+      "types": "./src/behaviours/breadcrumbs/index.ts",
+      "@workspace/source": "./src/behaviours/breadcrumbs/index.ts",
+      "default": "./src/behaviours/breadcrumbs/index.ts"
+    },
+    "./elements/breadcrumbs": {
+      "types": "./src/elements/breadcrumbs.ts",
+      "@workspace/source": "./src/elements/breadcrumbs.ts",
+      "default": "./src/elements/breadcrumbs.ts"
+    },
+    "./behaviours/color-slider": {
+      "types": "./src/behaviours/color-slider/index.ts",
+      "@workspace/source": "./src/behaviours/color-slider/index.ts",
+      "default": "./src/behaviours/color-slider/index.ts"
+    },
+    "./elements/color-slider": {
+      "types": "./src/elements/color-slider.ts",
+      "@workspace/source": "./src/elements/color-slider.ts",
+      "default": "./src/elements/color-slider.ts"
+    },
+    "./behaviours/table": {
+      "types": "./src/behaviours/table/index.ts",
+      "@workspace/source": "./src/behaviours/table/index.ts",
+      "default": "./src/behaviours/table/index.ts"
+    },
+    "./elements/table": {
+      "types": "./src/elements/table.ts",
+      "@workspace/source": "./src/elements/table.ts",
+      "default": "./src/elements/table.ts"
+    },
+    "./behaviours/color-swatch-picker": {
+      "types": "./src/behaviours/color-swatch-picker/index.ts",
+      "@workspace/source": "./src/behaviours/color-swatch-picker/index.ts",
+      "default": "./src/behaviours/color-swatch-picker/index.ts"
+    },
+    "./elements/color-swatch-picker": {
+      "types": "./src/elements/color-swatch-picker.ts",
+      "@workspace/source": "./src/elements/color-swatch-picker.ts",
+      "default": "./src/elements/color-swatch-picker.ts"
+    },
+    "./behaviours/color-wheel": {
+      "types": "./src/behaviours/color-wheel/index.ts",
+      "@workspace/source": "./src/behaviours/color-wheel/index.ts",
+      "default": "./src/behaviours/color-wheel/index.ts"
+    },
+    "./elements/color-wheel": {
+      "types": "./src/elements/color-wheel.ts",
+      "@workspace/source": "./src/elements/color-wheel.ts",
+      "default": "./src/elements/color-wheel.ts"
+    },
+    "./behaviours/navigation-tree": {
+      "types": "./src/behaviours/navigation-tree/index.ts",
+      "@workspace/source": "./src/behaviours/navigation-tree/index.ts",
+      "default": "./src/behaviours/navigation-tree/index.ts"
+    },
+    "./elements/navigation-tree": {
+      "types": "./src/elements/navigation-tree.ts",
+      "@workspace/source": "./src/elements/navigation-tree.ts",
+      "default": "./src/elements/navigation-tree.ts"
+    },
+    "./behaviours/date-range-picker": {
+      "types": "./src/behaviours/date-range-picker/index.ts",
+      "@workspace/source": "./src/behaviours/date-range-picker/index.ts",
+      "default": "./src/behaviours/date-range-picker/index.ts"
+    },
+    "./elements/date-range-picker": {
+      "types": "./src/elements/date-range-picker.ts",
+      "@workspace/source": "./src/elements/date-range-picker.ts",
+      "default": "./src/elements/date-range-picker.ts"
+    },
+    "./behaviours/meter": {
+      "types": "./src/behaviours/meter/index.ts",
+      "@workspace/source": "./src/behaviours/meter/index.ts",
+      "default": "./src/behaviours/meter/index.ts"
+    },
+    "./elements/meter": {
+      "types": "./src/elements/meter.ts",
+      "@workspace/source": "./src/elements/meter.ts",
+      "default": "./src/elements/meter.ts"
+    },
+    "./behaviours/separator": {
+      "types": "./src/behaviours/separator/index.ts",
+      "@workspace/source": "./src/behaviours/separator/index.ts",
+      "default": "./src/behaviours/separator/index.ts"
+    },
+    "./behaviours/progress-bar": {
+      "types": "./src/behaviours/progress-bar/index.ts",
+      "@workspace/source": "./src/behaviours/progress-bar/index.ts",
+      "default": "./src/behaviours/progress-bar/index.ts"
+    },
+    "./elements/progress-bar": {
+      "types": "./src/elements/progress-bar.ts",
+      "@workspace/source": "./src/elements/progress-bar.ts",
+      "default": "./src/elements/progress-bar.ts"
+    },
+    "./behaviours/toolbar": {
+      "types": "./src/behaviours/toolbar/index.ts",
+      "@workspace/source": "./src/behaviours/toolbar/index.ts",
+      "default": "./src/behaviours/toolbar/index.ts"
+    },
+    "./elements/toolbar": {
+      "types": "./src/elements/toolbar.ts",
+      "@workspace/source": "./src/elements/toolbar.ts",
+      "default": "./src/elements/toolbar.ts"
+    },
+    "./behaviours/file-trigger": {
+      "types": "./src/behaviours/file-trigger/index.ts",
+      "@workspace/source": "./src/behaviours/file-trigger/index.ts",
+      "default": "./src/behaviours/file-trigger/index.ts"
+    },
+    "./elements/file-trigger": {
+      "types": "./src/elements/file-trigger.ts",
+      "@workspace/source": "./src/elements/file-trigger.ts",
+      "default": "./src/elements/file-trigger.ts"
+    },
+    "./behaviours/tag-group": {
+      "types": "./src/behaviours/tag-group/index.ts",
+      "@workspace/source": "./src/behaviours/tag-group/index.ts",
+      "default": "./src/behaviours/tag-group/index.ts"
+    },
+    "./elements/tag-group": {
+      "types": "./src/elements/tag-group.ts",
+      "@workspace/source": "./src/elements/tag-group.ts",
+      "default": "./src/elements/tag-group.ts"
+    },
+    "./behaviours/color-picker": {
+      "types": "./src/behaviours/color-picker/index.ts",
+      "@workspace/source": "./src/behaviours/color-picker/index.ts",
+      "default": "./src/behaviours/color-picker/index.ts"
+    },
+    "./elements/color-picker": {
+      "types": "./src/elements/color-picker.ts",
+      "@workspace/source": "./src/elements/color-picker.ts",
+      "default": "./src/elements/color-picker.ts"
+    },
+    "./behaviours/preview-trigger": {
+      "types": "./src/behaviours/preview-trigger/index.ts",
+      "@workspace/source": "./src/behaviours/preview-trigger/index.ts",
+      "default": "./src/behaviours/preview-trigger/index.ts"
+    },
+    "./elements/preview-trigger": {
+      "types": "./src/elements/preview-trigger.ts",
+      "@workspace/source": "./src/elements/preview-trigger.ts",
+      "default": "./src/elements/preview-trigger.ts"
+    },
+    "./behaviours/sheet": {
+      "types": "./src/behaviours/sheet/index.ts",
+      "@workspace/source": "./src/behaviours/sheet/index.ts",
+      "default": "./src/behaviours/sheet/index.ts"
+    },
+    "./elements/sheet": {
+      "types": "./src/elements/sheet.ts",
+      "@workspace/source": "./src/elements/sheet.ts",
+      "default": "./src/elements/sheet.ts"
+    },
+    "./behaviours/autocomplete": {
+      "types": "./src/behaviours/autocomplete/index.ts",
+      "@workspace/source": "./src/behaviours/autocomplete/index.ts",
+      "default": "./src/behaviours/autocomplete/index.ts"
+    },
+    "./elements/autocomplete": {
+      "types": "./src/elements/autocomplete.ts",
+      "@workspace/source": "./src/elements/autocomplete.ts",
+      "default": "./src/elements/autocomplete.ts"
+    },
+    "./behaviours/token-field": {
+      "types": "./src/behaviours/token-field/index.ts",
+      "@workspace/source": "./src/behaviours/token-field/index.ts",
+      "default": "./src/behaviours/token-field/index.ts"
+    },
+    "./elements/token-field": {
+      "types": "./src/elements/token-field.ts",
+      "@workspace/source": "./src/elements/token-field.ts",
+      "default": "./src/elements/token-field.ts"
     }
   },
   "files": [
@@ -178,8 +644,13 @@
   "scripts": {
     "format": "biome format --write --no-errors-on-unmatched .",
     "lint": "biome check --error-on-warnings --no-errors-on-unmatched .",
-    "test": "npm run typecheck",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "test": "npm run typecheck && npm run test:browser",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build:browser": "vite build -c vite.browser.config.ts",
+    "test:browser": "npm run build:browser && npm run check:registration && node scripts/run-browser-suite.mjs && npm run check:suite",
+    "check:registration": "node scripts/check-registration.mjs",
+    "test:browser:file": "npm run build:browser && playwright test -c playwright.config.js --workers=1",
+    "check:suite": "node scripts/check-suite.mjs"
   },
   "peerDependencies": {
     "react": "^19.0.0",
@@ -193,5 +664,9 @@
   },
   "devDependencies": {
     "uplot": "^1.6.32"
+  },
+  "dependencies": {
+    "@internationalized/date": "3.12.4",
+    "@internationalized/number": "3.6.9"
   }
 }

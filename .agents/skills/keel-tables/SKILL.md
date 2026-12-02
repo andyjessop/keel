@@ -18,6 +18,7 @@ Use this skill when adding or changing a table of data. Load `../keel/SKILL.md` 
 
 - **`Table`** (from `@keel/design-system`) for lists the server pages or filters, which is the usual case. It is a styled `<table>`; you write the rows.
 - **`DataTable`** (from `@keel/design-system/extra`) only for small, bounded sets the client already holds in full, where sorting and filtering in the browser is right. Its limits are in `keel:packages/design-system/src/extra/index.tsx`.
+- **The interactive table family** (`@keel/design-system/behaviours/table`, with an optional `@keel/design-system/elements/table`) is a different kind of thing. It is a framework-independent controller that attaches to a `<table>` the host has already rendered and adds keyboard grid navigation, row selection, sort requests, column resizing, drag-and-drop reordering, hierarchy and virtualisation. It never renders the rows itself, and it doesn't use React or the store. It is not a replacement for `Table` in an ordinary list. Its consumer doc, `keel:packages/design-system/docs/components/table.md`, says which parts are built and which are not yet, and you should read it before relying on any feature.
 
 ## Rows and columns
 

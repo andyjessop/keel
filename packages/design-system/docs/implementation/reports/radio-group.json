@@ -1,0 +1,454 @@
+{
+  "schemaVersion": 1,
+  "familyId": "radio-group",
+  "attemptId": "radio-group-1",
+  "contractSha256": "07782e4d36a4536ab9cbc661e76cfa9027ac860f28355d0dacdf76a3107eade3",
+  "contractRevision": 1,
+  "sharedRulesSha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851",
+  "baseCommit": "48051fa0d14090706abb22c4f99544147ba409a0",
+  "frozenContractCommit": "8ed4af0",
+  "resultCommit": null,
+  "status": "review",
+  "notVerifiedByOrchestrator": true,
+  "changedPaths": [
+    "packages/design-system/src/behaviours/radio-group/index.ts",
+    "packages/design-system/src/behaviours/radio-group/keys.ts",
+    "packages/design-system/src/behaviours/radio-group/machine.ts",
+    "packages/design-system/src/behaviours/radio-group/native.ts",
+    "packages/design-system/src/behaviours/radio-group/types.ts",
+    "packages/design-system/src/elements/radio-group.ts",
+    "packages/design-system/tests/browser/radio-group.spec.js",
+    "packages/design-system/docs/components/radio-group.md",
+    "packages/design-system/docs/implementation/reports/radio-group.json"
+  ],
+  "requirements": [
+    {
+      "id": "RADIO-GROUP-001",
+      "cases": 6,
+      "chromium": "6/6",
+      "firefox": "6/6",
+      "webkit": "6/6"
+    },
+    {
+      "id": "RADIO-GROUP-002",
+      "cases": 11,
+      "chromium": "11/11",
+      "firefox": "11/11",
+      "webkit": "11/11"
+    },
+    {
+      "id": "RADIO-GROUP-003",
+      "cases": 9,
+      "chromium": "9/9",
+      "firefox": "9/9",
+      "webkit": "9/9"
+    },
+    {
+      "id": "RADIO-GROUP-004",
+      "cases": 8,
+      "chromium": "8/8",
+      "firefox": "8/8",
+      "webkit": "8/8"
+    },
+    {
+      "id": "RADIO-GROUP-005",
+      "cases": 6,
+      "chromium": "6/6",
+      "firefox": "6/6",
+      "webkit": "6/6"
+    },
+    {
+      "id": "RADIO-GROUP-006",
+      "cases": 6,
+      "chromium": "6/6",
+      "firefox": "6/6",
+      "webkit": "6/6"
+    },
+    {
+      "id": "RADIO-GROUP-007",
+      "cases": 3,
+      "chromium": "3/3",
+      "firefox": "3/3",
+      "webkit": "3/3"
+    },
+    {
+      "id": "RADIO-GROUP-008",
+      "cases": 4,
+      "chromium": "4/4",
+      "firefox": "4/4",
+      "webkit": "4/4"
+    },
+    {
+      "id": "RADIO-GROUP-009",
+      "cases": 4,
+      "chromium": "4/4",
+      "firefox": "4/4",
+      "webkit": "4/4"
+    },
+    {
+      "id": "RADIO-GROUP-010",
+      "cases": 2,
+      "chromium": "2/2",
+      "firefox": "2/2",
+      "webkit": "2/2"
+    },
+    {
+      "id": "RADIO-GROUP-011",
+      "cases": 4,
+      "chromium": "4/4",
+      "firefox": "4/4",
+      "webkit": "4/4"
+    },
+    {
+      "id": "RADIO-GROUP-012",
+      "cases": 3,
+      "chromium": "3/3",
+      "firefox": "3/3",
+      "webkit": "3/3"
+    },
+    {
+      "id": "RADIO-GROUP-013",
+      "cases": 2,
+      "chromium": "2/2",
+      "firefox": "2/2",
+      "webkit": "2/2"
+    },
+    {
+      "id": "RADIO-GROUP-101",
+      "cases": 17,
+      "chromium": "17/17",
+      "firefox": "17/17",
+      "webkit": "17/17"
+    },
+    {
+      "id": "RADIO-GROUP-102",
+      "cases": 15,
+      "chromium": "15/15",
+      "firefox": "15/15",
+      "webkit": "15/15"
+    },
+    {
+      "id": "RADIO-GROUP-103",
+      "cases": 3,
+      "chromium": "3/3",
+      "firefox": "3/3",
+      "webkit": "3/3"
+    },
+    {
+      "id": "RADIO-GROUP-104",
+      "cases": 3,
+      "chromium": "3/3",
+      "firefox": "3/3",
+      "webkit": "3/3"
+    },
+    {
+      "id": "RADIO-GROUP-105",
+      "cases": 2,
+      "chromium": "2/2",
+      "firefox": "2/2",
+      "webkit": "2/2"
+    },
+    {
+      "id": "RADIO-GROUP-106",
+      "cases": 3,
+      "chromium": "3/3",
+      "firefox": "3/3",
+      "webkit": "3/3"
+    },
+    {
+      "id": "RADIO-GROUP-107",
+      "cases": 4,
+      "chromium": "4/4",
+      "firefox": "4/4",
+      "webkit": "4/4"
+    },
+    {
+      "id": "RADIO-GROUP-108",
+      "cases": 2,
+      "chromium": "2/2",
+      "firefox": "2/2",
+      "webkit": "2/2"
+    }
+  ],
+  "commands": [
+    {
+      "command": "npm run build:browser (packages/design-system)",
+      "exit": 0
+    },
+    {
+      "command": "npx tsc -p tsconfig.json --noEmit",
+      "exit": 0
+    },
+    {
+      "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/radio-group src/elements/radio-group.ts tests/browser/radio-group.spec.js",
+      "exit": 0
+    },
+    {
+      "command": "KEEL_TEST_PORT=43234 ... playwright test tests/browser/radio-group.spec.js --workers=1 --project=chromium",
+      "exit": 0,
+      "passed": 117
+    },
+    {
+      "command": "KEEL_TEST_PORT=43234 ... playwright test tests/browser/radio-group.spec.js --workers=1 --project=firefox",
+      "exit": 0,
+      "passed": 117
+    },
+    {
+      "command": "KEEL_TEST_PORT=43234 ... playwright test tests/browser/radio-group.spec.js --workers=1 --project=webkit",
+      "exit": 0,
+      "passed": 117
+    },
+    {
+      "command": "KEEL_TEST_PORT=43234 ... playwright test tests/browser/radio-group.spec.js tests/browser/form.spec.js tests/browser/checkbox-group.spec.js --workers=1 --project=chromium",
+      "exit": 0,
+      "passed": 478
+    },
+    {
+      "command": "... same three files --project=firefox",
+      "exit": 0,
+      "passed": 478
+    },
+    {
+      "command": "... same three files --project=webkit",
+      "exit": 0,
+      "passed": 478
+    },
+    {
+      "command": "mutation: arrow takeover disabled, WebKit -g RADIO-GROUP-002 (run then restored)",
+      "exit": 1,
+      "failed": 4
+    },
+    {
+      "command": "mutation: native required removed, Chromium -g RADIO-GROUP-004 (run then restored)",
+      "exit": 1,
+      "failed": 2
+    }
+  ],
+  "browserResults": [
+    {
+      "project": "chromium",
+      "radioSpec": {
+        "passed": 117,
+        "failed": 0
+      },
+      "withFormAndCheckboxGroup": {
+        "passed": 478,
+        "failed": 0
+      }
+    },
+    {
+      "project": "firefox",
+      "radioSpec": {
+        "passed": 117,
+        "failed": 0
+      },
+      "withFormAndCheckboxGroup": {
+        "passed": 478,
+        "failed": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "radioSpec": {
+        "passed": 117,
+        "failed": 0
+      },
+      "withFormAndCheckboxGroup": {
+        "passed": 478,
+        "failed": 0
+      }
+    }
+  ],
+  "engineFacts": [
+    {
+      "id": "EF-1",
+      "measured": "An arrow-key selection dispatches focusout, focusin, click, input, change in that order, in all three engines. A programmatic click() on an unchecked radio dispatches click, input, change.",
+      "consequence": "The request path stays on input. The takeover uses focus() then click(), which produces the native input and change."
+    },
+    {
+      "id": "EF-2",
+      "measured": "A refused input restored inside the group's own input listener is followed by a native change event with checked=false, in all three engines.",
+      "consequence": "The native change of a refused selection is a recorded difference (3.3 rule 3). The group still raises exactly one ui-value-request and no ui-value-change."
+    },
+    {
+      "id": "EF-3",
+      "measured": "Chromium and Firefox wrap Up and Down at the ends. WebKit does not wrap. In a right-to-left group (dir=rtl, no orientation: the browser reads no orientation) Chromium and Firefox flip Left and Right, and WebKit does not flip them. Up and Down are not flipped in any engine.",
+      "consequence": "Takeover at the ends in all engines (WebKit needs it). Takeover of Left and Right in right-to-left groups in all engines, because no engine matches the source in both orientations."
+    },
+    {
+      "id": "EF-4",
+      "measured": "Forward Tab into an unchecked group enters the first radio, and leaving goes to the next control, in all engines (Alt+Tab in WebKit). Backward entry into an unchecked group differs: Chromium re-enters the last-focused radio if one was focused earlier, else the last radio; Firefox enters the first radio; WebKit enters the last radio. A disabled first radio is skipped. Plain Tab does not reach radios in WebKit (Alt+Tab does).",
+      "consequence": "Does not match the frozen expectation (single effective tab stop that behaves as the source). Recorded as contract issue CI-1; the case asserts each engine's native result."
+    },
+    {
+      "id": "EF-5",
+      "measured": "checkValidity() and requestSubmit() on a required group with nothing checked fire one invalid event per enabled item (three for three items) in all engines. Every enabled item reports valueMissing, and the validation message is the browser's own. With one item checked, all items report valid.",
+      "consequence": "The form group mode receives repeated invalid events. Its INVALID observation is idempotent (the commit happens only while nothing is displayed), so one message and one focus target result. Case 004 (required blocks submission) passes in all engines."
+    },
+    {
+      "id": "EF-6",
+      "measured": "A script assignment checked=true on one radio unchecks the others synchronously, with no event. A programmatic click() on the checked radio dispatches click only.",
+      "consequence": "Uncontrolled silent adoption at refresh. A controlled group reasserts the accepted value at refresh."
+    },
+    {
+      "id": "EF-7",
+      "measured": "A form reset observed synchronously still shows the pre-reset state. One task later the checked radio is the one with the checked attribute (or none). Both programmatic form.reset() and a trusted reset button behave the same.",
+      "consequence": "The reset baseline is read in a later task, as the form family already does."
+    },
+    {
+      "id": "EF-8",
+      "measured": "A pointer press on a label focuses its radio in Chromium and Firefox. In WebKit it does not focus the radio. A pointer press on the radio focuses it in Chromium and Firefox; in WebKit the body keeps focus.",
+      "consequence": "No focus assertion depends on pointer focus in WebKit."
+    },
+    {
+      "id": "EF-9",
+      "measured": "Playwright ariaSnapshot shows the radiogroup role and its name, and the radio names. It shows neither aria-required, aria-readonly nor aria-orientation in any engine.",
+      "consequence": "The exposure of those ARIA states is not verified. Cases assert the attributes the controller writes and the names, not the accessibility-tree state. Recorded as unproven (CI-2)."
+    },
+    {
+      "id": "EF-10",
+      "measured": "Two radios with the checked attribute in one name: the last one in tree order is checked in all engines.",
+      "consequence": "The baseline rule uses the checked attribute to identify one item (the last one, by the browser's rule)."
+    }
+  ],
+  "takeovers": [
+    {
+      "engine": "all (chromium, firefox, webkit)",
+      "key": "ArrowDown, ArrowRight, ArrowUp, ArrowLeft at the end of the move (no wrap yet)",
+      "reason": "WebKit does not wrap (EF-3). Chromium and Firefox wrap natively, so the takeover gives the same result there.",
+      "proof": [
+        "RADIO-GROUP-002 ArrowDown and ArrowRight move and check the next item, wrapping",
+        "RADIO-GROUP-002 ArrowUp and ArrowLeft move and check the previous item, wrapping",
+        "RADIO-GROUP-002 a repeated arrow key moves on each repeat"
+      ]
+    },
+    {
+      "engine": "all (chromium, firefox, webkit)",
+      "key": "ArrowLeft and ArrowRight in a right-to-left group (both orientations)",
+      "reason": "Chromium and Firefox flip the keys in every orientation (the source flips only horizontal); WebKit never flips (EF-3). Chromium and Firefox match the source for horizontal right-to-left only, so the takeover there is redundant but applied uniformly.",
+      "proof": [
+        "RADIO-GROUP-002 right-to-left horizontal arrows follow the source mapping (SD-K1)",
+        "RADIO-GROUP-002 right-to-left vertical arrows follow the source mapping (SD-K1)"
+      ]
+    },
+    {
+      "engine": "all (chromium, firefox, webkit)",
+      "key": "every arrow key while read-only",
+      "reason": "A read-only group moves focus only and never checks a radio (amendment A-3 (a)).",
+      "proof": [
+        "RADIO-GROUP-003 read-only arrows move focus without checking"
+      ]
+    }
+  ],
+  "deviationsFromFrozenText": [
+    {
+      "id": "D-1",
+      "text": "Contract 6.1 REFRESH says an uncontrolled null adoption makes the value null, and 5.5/6.3 say a removed checked item keeps the value. Implemented: a newly checked item is adopted; a removed checked item keeps the value; the value becomes null only when the checked item is still present and a script has unchecked it. This satisfies both rows."
+    },
+    {
+      "id": "D-2",
+      "text": "Contract 3.3 and 6.1 list ui-focus-change. Dropped by amendment A-2; boundary focus uses native focusin and focusout."
+    },
+    {
+      "id": "D-3",
+      "text": "Contract 7 projects the pressed token on the item. Implemented on the item for a press on the item or on its label, and also on the label for a label press."
+    },
+    {
+      "id": "D-4",
+      "text": "Read-only arrow keys are always prevented, even when no target exists, so the browser can never check a radio."
+    }
+  ],
+  "sourceDifferences": [
+    {
+      "id": "SD-1",
+      "summary": "Surface is a fieldset (group role) or a radiogroup on other surfaces. Source is always radiogroup."
+    },
+    {
+      "id": "SD-2",
+      "summary": "No per-item validation, disabled or required overrides."
+    },
+    {
+      "id": "SD-3",
+      "summary": "Host writes name and form on each radio; no generated name, no name option."
+    },
+    {
+      "id": "SD-4",
+      "summary": "Item aria-describedby is host-owned; group description and error are on the surface only."
+    },
+    {
+      "id": "SD-5",
+      "summary": "Request and notification are separate events (ui-value-request and uncontrolled ui-value-change)."
+    },
+    {
+      "id": "SD-7",
+      "summary": "No required token; required is the native attribute."
+    },
+    {
+      "id": "SD-8",
+      "summary": "Controlled reset requests the Keel baseline (defaultValue, else checked attribute, else null), not the value at mount."
+    },
+    {
+      "id": "SD-9",
+      "summary": "No group focus event; native focusin and focusout with relatedTarget (amendment A-2, as checkbox-group SD-9)."
+    },
+    {
+      "id": "SD-10",
+      "summary": "Read-only and disabled reset change nothing (source parity, implemented)."
+    },
+    {
+      "id": "SD-11",
+      "summary": "validationDetails is a snapshot of the carrier's ValidityState."
+    },
+    {
+      "id": "SD-12",
+      "summary": "validate receives string or null (null when empty), as the form family defines it."
+    },
+    {
+      "id": "SD-K1",
+      "summary": "Arrow mapping in right-to-left groups: the controller takes Left and Right over in every engine (see takeovers)."
+    },
+    {
+      "id": "SD-K2",
+      "summary": "The shared moveForKey is not source parity for vertical right-to-left, and returns no move for vertical Left and Right. The family's pure mapping over moveIndex is used (amendment A-6)."
+    },
+    {
+      "id": "SD-13",
+      "summary": "Direction is the group's computed direction, not the application locale."
+    },
+    {
+      "id": "SD-14",
+      "summary": "A refused selection still fires the browser's native change event after the restore (EF-2)."
+    }
+  ],
+  "contractIssues": [
+    {
+      "id": "CI-1",
+      "issue": "Backward Tab entry into a group with nothing checked differs by engine (EF-4): Chromium re-enters the last-focused radio if one was focused, WebKit enters the last radio, Firefox enters the first radio. The reference enters the last radio. EF-4 assumed the browsers agree. Amendment A-3 covers arrow keys only, so Tab is not taken over.",
+      "options": "(a) accept as a recorded per-engine difference (what the spec asserts now); (b) take over Tab entry, which needs a roving tab stop and a keydown owner on Tab, against the native-first rule.",
+      "recommendation": "(a). Do not add a Tab takeover without an explicit decision."
+    },
+    {
+      "id": "CI-2",
+      "issue": "The ARIA exposure of aria-required, aria-readonly and aria-orientation on a radiogroup, and of native required on a radio, is not verified (EF-9). Playwright ariaSnapshot does not show them. A DOM accessibility-tree check would need a CDP session in Chromium only.",
+      "recommendation": "Accept as an evidence gap; assistive-technology checks are manual work, as the browser contract already says."
+    },
+    {
+      "id": "CI-3",
+      "issue": "Contract 6.1 REFRESH row for null adoption conflicts with the removal row in 6.3. Implemented as described in deviationsFromFrozenText D-1, which satisfies both.",
+      "recommendation": "Accept the refinement and amend the frozen text."
+    },
+    {
+      "id": "CI-4",
+      "issue": "The form group mode receives one invalid event per enabled radio (EF-5). Its handling is idempotent and passes the cases, so no change was requested.",
+      "recommendation": "Accept; note in the form contract that group mode may receive several invalid events for one control set."
+    }
+  ],
+  "resourceChecks": [
+    {
+      "check": "expectReleased on every unmount through the harness (componentFile verifyReleased)",
+      "result": "passed in all cases in all three engines"
+    }
+  ],
+  "blockers": [],
+  "notes": "Not verified by the orchestrator. Evidence is browser tests in Chromium, Firefox and WebKit (Playwright 1.65.1) on the local build, one worker, port 43234. Not tested: deployed environments, assistive technology, physical devices, visual appearance (nothing is styled). Two mutations were run to check that the cases can fail (arrow takeover disabled, WebKit: 4 failures; native required removed, Chromium: 2 failures); both were restored before the final runs. The family is not called verified."
+}

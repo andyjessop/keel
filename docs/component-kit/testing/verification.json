@@ -1,0 +1,52 @@
+{
+  "date": "2026-11-29",
+  "scope": "Reference browser harness only; no Keel component implementation is included or certified.",
+  "runtime": {
+    "node": "24.22.3",
+    "playwright": "1.65.1",
+    "browser": "Chromium 158.0.8127.0",
+    "launchExecutable": "/tmp/chromium",
+    "localVerificationConfig": "/tmp/keel-browser-contract-tooling/verification/playwright.verify.mjs",
+    "evidencePathNote": "These absolute paths identify this verification run's temporary environment; they are evidence, not portable setup instructions.",
+    "browserSource": "Existing local Chromium executable; the Playwright-managed Firefox/WebKit binaries were not exercised."
+  },
+  "positiveRun": {
+    "cases": 7,
+    "passed": 7,
+    "failed": 0,
+    "workers": 1,
+    "retries": 0,
+    "durationSeconds": 3.4,
+    "command": "node ../node_modules/@playwright/test/cli.js test --config=playwright.verify.mjs --workers=1",
+    "workingDirectory": "/tmp/keel-browser-contract-tooling/verification",
+    "exitCode": 0,
+    "covered": [
+      "one fixture page retained within the file attempt",
+      "empty fixture and initial value for the next case",
+      "structured properties assigned before first connection",
+      "49/50 millisecond timer boundary",
+      "timer cancellation on disconnect and replacement",
+      "three mounts without duplicate event handling",
+      "rejection of fixture-authored CSS"
+    ]
+  },
+  "negativeRun": {
+    "purpose": "Verify failure evidence and continued independent tests after worker replacement",
+    "command": "node ../node_modules/@playwright/test/cli.js test testing/specs/restart-proof.spec.js --config=playwright.verify.mjs --workers=1",
+    "workingDirectory": "/tmp/keel-browser-contract-tooling/verification",
+    "cases": 2,
+    "expectedFailures": 1,
+    "passedSuccessor": 1,
+    "exitCode": 1,
+    "durationSeconds": 2.9,
+    "traceRetained": true,
+    "successorObservedPreviousWindowMarker": false,
+    "location": "Temporary verification checkout only; the intentionally failing spec is not in the deliverable."
+  },
+  "notRun": [
+    "Firefox",
+    "WebKit",
+    "Any Keel component behaviour",
+    "Assistive technology or physical device validation"
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "familyId": "date-range-picker",
+  "attemptId": "date-range-picker-1",
+  "baseCommit": "698c2d9b9bc630cbc9985fef1ba9ee2d3ba143e9",
+  "worktree": "/Users/andy/dev/keel/.worktrees/date-range-picker",
+  "branch": "comp/date-range-picker",
+  "contract": {
+    "path": "packages/design-system/docs/implementation/contracts/date-range-picker.md",
+    "sha256": null,
+    "state": "drafting"
+  },
+  "conventions": {
+    "path": "packages/design-system/docs/implementation/conventions.md",
+    "sha256": "87e11f8ff61ab3304fcd2e805399413e4bcfe5b2a83ff5ad3ee9cd3a1934f010"
+  },
+  "sharedRules": {
+    "path": "docs/component-kit/contracts/shared-rules.md",
+    "sha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851"
+  },
+  "browserContract": {
+    "path": "docs/component-kit/contracts/browser-tests.md",
+    "sha256": "f58627c7a064cddb5e73d2c8c163a416bdd227a42198a71206a4b0dfcd167149"
+  },
+  "brief": {
+    "path": "docs/component-kit/components/date-range-picker.md",
+    "sha256": "7411bfbb2193c820d749378d5475fc2921e997676859d1dc47e62025f7369b6f"
+  },
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "sourceSlice": "packages/design-system/docs/implementation/slices/date-range-picker.json",
+  "tag": "ui-date-range-picker",
+  "dependencies": [
+    "date-field",
+    "modal",
+    "popover",
+    "range-calendar"
+  ],
+  "capabilities": [
+    "K05",
+    "K07",
+    "K11",
+    "K12",
+    "K13",
+    "K14",
+    "K16",
+    "K20",
+    "K29"
+  ],
+  "ownedParts": [
+    "DateRangePicker"
+  ],
+  "requirementIds": [
+    "DATE-RANGE-PICKER-001",
+    "DATE-RANGE-PICKER-002",
+    "DATE-RANGE-PICKER-003",
+    "DATE-RANGE-PICKER-004",
+    "DATE-RANGE-PICKER-005",
+    "DATE-RANGE-PICKER-006",
+    "DATE-RANGE-PICKER-007",
+    "DATE-RANGE-PICKER-008",
+    "DATE-RANGE-PICKER-009",
+    "DATE-RANGE-PICKER-010",
+    "DATE-RANGE-PICKER-011",
+    "DATE-RANGE-PICKER-012",
+    "DATE-RANGE-PICKER-013",
+    "DATE-RANGE-PICKER-014",
+    "DATE-RANGE-PICKER-015"
+  ],
+  "allowedPaths": [
+    "packages/design-system/src/behaviours/date-range-picker/",
+    "packages/design-system/src/elements/date-range-picker.ts",
+    "packages/design-system/tests/browser/date-range-picker.spec.js",
+    "packages/design-system/docs/components/date-range-picker.md",
+    "packages/design-system/docs/implementation/contracts/date-range-picker.md",
+    "packages/design-system/docs/implementation/reports/date-range-picker.json"
+  ],
+  "forbiddenSharedPaths": [
+    "package.json",
+    "package-lock.json",
+    "packages/design-system/package.json",
+    "packages/design-system/src/internal/",
+    "packages/design-system/src/elements/base.ts",
+    "packages/design-system/tests/browser/support/",
+    "packages/design-system/vite.browser.config.ts",
+    "packages/design-system/playwright.config.js",
+    "packages/design-system/biome.json",
+    "packages/design-system/src/index.ts",
+    "packages/design-system/docs/implementation/ (except your contract and report)"
+  ],
+  "browserTestFile": "packages/design-system/tests/browser/date-range-picker.spec.js",
+  "testPort": 43216,
+  "requiredProjects": [
+    "chromium",
+    "firefox",
+    "webkit"
+  ],
+  "reportPath": "packages/design-system/docs/implementation/reports/date-range-picker.json"
+}

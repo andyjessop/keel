@@ -1,6 +1,7 @@
 'use client';
 import { useId, type ReactNode } from 'react';
 import { attachMenu, type MenuOptions } from '../behaviours/menu';
+import { useMemo } from 'react';
 import { cx } from '../shared';
 import { useController } from './use-controller';
 
@@ -11,7 +12,10 @@ export interface MenuAction {
     /** Destructive action colour; matches the PRD `.danger-item` treatment. */
     tone?: 'danger';
 }
-export interface MenuProps extends MenuOptions {
+type LegacyMenuOptions = Pick<MenuOptions, 'disabled' | 'defaultOpen' | 'side' | 'align' | 'onOpenChange'>;
+export interface MenuProps extends LegacyMenuOptions {
+    /** Called with the stable id of the activated item. */
+    onAction?: (id: string) => void;
     /** Accessible name for the menu and, when `trigger` is set, the trigger button. */
     label: string;
     items: readonly MenuAction[];
@@ -29,9 +33,15 @@ export const Menu = ({
     className,
     triggerClassName,
     triggerVariant,
-    ...options
+    onAction,
+    ...legacy
 }: MenuProps): ReactNode => {
     const id = useId();
+    const options = useMemo<MenuOptions>(
+        () => ({ ...legacy, ...(onAction ? { onAction: (detail) => onAction(detail.key) } : {}) }),
+        // The legacy options are plain values; rebuild only when one of them or the callback changes.
+        [legacy.disabled, legacy.defaultOpen, legacy.side, legacy.align, legacy.onOpenChange, onAction],
+    );
     const { root } = useController(attachMenu, options);
     return (
         <div ref={root} data-ui-root="menu" className={className}>
@@ -56,6 +66,7 @@ export const Menu = ({
                         role="menuitem"
                         tabIndex={-1}
                         data-ui-item={item.id}
+                        data-ui-key={item.id}
                         data-tone={item.tone}
                         key={item.id}
                         disabled={item.disabled}

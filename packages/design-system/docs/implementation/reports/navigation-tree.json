@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "familyId": "navigation-tree",
+  "attemptId": "navigation-tree-1",
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "contract": "packages/design-system/docs/implementation/contracts/navigation-tree.md",
+  "contractState": "drafted by the family worker, revised after the orchestrator's approvals of D-NT-1, D-NT-2 and D-NT-3; not frozen by the orchestrator",
+  "verificationLevel": "browser integration in Chromium, Firefox and WebKit against the real built entrypoints (element and direct attachment of the behaviour); trusted keyboard and pointer input through the shared pointerPress helper; not a deployed, assistive-technology or screen-reader test",
+  "commands": [
+    {
+      "command": "npm run build:browser",
+      "exitStatus": 0
+    },
+    {
+      "command": "npx tsc -p tsconfig.json --noEmit",
+      "exitStatus": 0
+    },
+    {
+      "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/navigation-tree src/elements/navigation-tree.ts tests/browser/navigation-tree.spec.js src/behaviours/tree src/elements/tree.ts src/internal/state.ts tests/browser/tree.spec.js",
+      "exitStatus": 0
+    },
+    {
+      "command": "npm run check:registration",
+      "exitStatus": 0,
+      "note": "checks the package exports map, which does not yet list ./elements/navigation-tree; the orchestrator adds it at integration"
+    },
+    {
+      "command": "KEEL_TEST_PORT=43229 KEEL_TEST_OUTPUT=test-results/navigation-tree npx playwright test -c playwright.config.js tests/browser/navigation-tree.spec.js --workers=1 --project=chromium",
+      "exitStatus": 0,
+      "result": "53 passed, 0 failed"
+    },
+    {
+      "command": "... tests/browser/navigation-tree.spec.js --project=firefox",
+      "exitStatus": 0,
+      "result": "53 passed, 0 failed"
+    },
+    {
+      "command": "... tests/browser/navigation-tree.spec.js --project=webkit",
+      "exitStatus": 0,
+      "result": "53 passed, 0 failed"
+    },
+    {
+      "command": "KEEL_TEST_PORT=43253 KEEL_TEST_OUTPUT=test-results/tree-chromium npx playwright test -c playwright.config.js tests/browser/tree.spec.js --workers=1 --project=chromium",
+      "exitStatus": 0,
+      "result": "104 passed, 0 failed (101 existing cases and the 3 added: TREE-101 (a), TREE-102 (a), TREE-102 (b))"
+    },
+    {
+      "command": "... tests/browser/tree.spec.js --project=firefox",
+      "exitStatus": 0,
+      "result": "104 passed, 0 failed"
+    },
+    {
+      "command": "... tests/browser/tree.spec.js --project=webkit",
+      "exitStatus": 0,
+      "result": "104 passed, 0 failed (one earlier attempt failed to start because it shared port 43253 with a concurrent run; rerun alone)"
+    }
+  ],
+  "matrix": {
+    "totalCases": 53,
+    "perRequirement": {
+      "NAVIGATION-TREE-001": 7,
+      "NAVIGATION-TREE-002": 2,
+      "NAVIGATION-TREE-003": 2,
+      "NAVIGATION-TREE-004": 4,
+      "NAVIGATION-TREE-005": 8,
+      "NAVIGATION-TREE-006": 7,
+      "NAVIGATION-TREE-007": 3,
+      "NAVIGATION-TREE-008": 3,
+      "NAVIGATION-TREE-009": 3,
+      "NAVIGATION-TREE-010": 4,
+      "NAVIGATION-TREE-011": 4,
+      "NAVIGATION-TREE-012": 3,
+      "NAVIGATION-TREE-013": 3
+    },
+    "notBuilt": [
+      "005 (d) middle click: not built; the spec does not verify an enabled middle click",
+      "010 direct-attachment variant: not built; 010 runs against the element only"
+    ]
+  },
+  "decisions": {
+    "approvedByOrchestrator": [
+      "D-NT-1 data-ui-current-ancestor in STATE_EXTENSIONS (src/internal/state.ts)",
+      "D-NT-2 TreeHandle.setStop (tree decision 39)",
+      "D-NT-3 per-row data-ui-arrow-navigation in tab mode (tree decision 38)"
+    ],
+    "shared": [
+      "src/internal/state.ts: one STATE_EXTENSIONS entry, data-ui-current-ancestor, owner navigation-tree",
+      "src/behaviours/tree and src/elements/tree.ts: setStop and data-ui-arrow-navigation, tree decisions 38 and 39, amendment in contracts/tree.md, documented in docs/components/tree.md"
+    ]
+  },
+  "gaps": [
+    "A branch with no toggle part, expanded through a press on a link-less link, reports the keyboard reason; a tree toggleKey(reason) would report pointer.",
+    "The tree classifies a link child as a nested component (the link controller marks its anchor with data-ui-root), so the navigation tree re-dispatches the link's keys from the row. A tree change that treats a link part as interactive would remove that.",
+    "The package export for ./elements/navigation-tree and ./behaviours/navigation-tree is not yet added; the orchestrator adds it at integration.",
+    "WebKit: Tab does not stop on an anchor by default on macOS, so 006 (a) asserts that engine fact in WebKit.",
+    "Nested component in a row (012 b): the tree's nested rule stops arrow keys from a nested control moving between rows, which the source allows (useGridListItem 299-311). Recorded as a difference; the rule was not changed."
+  ]
+}

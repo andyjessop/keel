@@ -1,0 +1,804 @@
+{
+  "schemaVersion": 1,
+  "decisions": [
+    {
+      "id": "D-001",
+      "title": "Kit location",
+      "decision": "The implementation kit is copied unchanged to docs/component-kit so workers and later readers can read the contracts, audit and API catalogue at a stable path.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": []
+    },
+    {
+      "id": "D-002",
+      "title": "Browser build for tests",
+      "decision": "The suite runs against a plain Vite/Rolldown production build of every element and behaviour entry (vite.browser.config.ts), served statically. A dev server was rejected: HMR, an injected client script and on-demand transforms would make the page and timing differ from what consumers load.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": []
+    },
+    {
+      "id": "D-003",
+      "title": "Resource ledger",
+      "decision": "Every counted resource goes through src/internal/resources.ts, stored on globalThis under Symbol.for('keel.ui.resources.v1') so two bundled copies in one realm report one set of counts. Tests read it through /build/testing/diagnostics.js; reading never disposes.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": []
+    },
+    {
+      "id": "D-004",
+      "title": "Element lifecycle owner is not counted",
+      "decision": "An element's lifecycle machine persists while the element is detached (it holds the explicit options snapshot) and holds no resource itself; its observer and controller are counted through scopes. Counting it would make every created-but-removed element look like a leak.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": []
+    },
+    {
+      "id": "D-005",
+      "title": "Announcements use host-supplied live regions",
+      "decision": "No component injects a live region into the document body. Families that announce require a persistent, initially empty status part inside the component, present before the first announcement. The harness forbids body changes, and a host-owned region keeps naming, styling and DOM ancestry under the host's control.",
+      "authority": "orchestrator",
+      "kind": "new-policy",
+      "affects": [
+        "*-K17"
+      ]
+    },
+    {
+      "id": "D-006",
+      "title": "Press activation authority",
+      "decision": "The native click remains the single activation authority for press (covers mouse, touch, keyboard, AT and programmatic activation and form submission). The press service adds start/end/up/change phases, suppresses activation and submission while disabled or pending, and suppresses repeated Enter activations. Difference from React Aria usePress: for Enter, activation happens on keydown (native) before press up/end; React Aria fires onPress on keyup. Recorded as a compatibility difference for families using press.",
+      "authority": "orchestrator",
+      "kind": "compatibility-difference",
+      "affects": [
+        "BUTTON-001",
+        "BUTTON-002"
+      ]
+    },
+    {
+      "id": "D-007",
+      "title": "Internationalised date and number libraries",
+      "decision": "Adopt @internationalized/date 3.12.4 and @internationalized/number 3.6.9 (Apache-2.0, framework-independent, no React; only dependency @swc/helpers). They provide calendar systems, time zones and locale-aware number parsing that the date, time, number and colour families require. Size impact is measured in the final report.",
+      "authority": "orchestrator",
+      "kind": "dependency",
+      "affects": [
+        "*-K19",
+        "*-K20"
+      ]
+    },
+    {
+      "id": "D-008",
+      "title": "Shared capabilities owned by families",
+      "decision": "Drag and drop (src/internal/dnd.ts) is assigned to drop-zone, virtual layout (src/internal/virtual.ts) to virtualizer, and the colour value model (src/internal/color.ts) to color-swatch. Each interface is frozen in that family's contract and reviewed centrally before dependants start; dependants consume it and do not fork it. Added dependency edges: listbox, grid-list, table, tree, virtualizer -> drop-zone; table, tree -> virtualizer; colour families -> color-swatch.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": []
+    },
+    {
+      "id": "D-009",
+      "title": "Legacy Vitest browser specs",
+      "decision": "The design-system package's existing *.spec.ts(x) files are Vitest browser-mode specs whose provider (vitest-browser-react) was never installed; the package test script only typechecked. They never ran and are not evidence. They are left in place and are superseded by the Playwright suite for DOM behaviour.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": []
+    },
+    {
+      "id": "D-010",
+      "title": "Self-induced mutations",
+      "decision": "Firefox reports a childList mutation when an <output>'s value is set to its current value. The element base discards mutation records produced synchronously by its own reconciliation (takeRecords) and controllers write owned text/values only on change (setText/setValue). Found by the foundation suite: without it Firefox looped forever.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": []
+    },
+    {
+      "id": "D-011",
+      "title": "Element side effects",
+      "decision": "package.json sideEffects now includes ./src/elements/*.ts. Before the change a minified production consumer of any element entry tree-shook the registration to an empty bundle (demonstrated by scripts/check-registration.mjs).",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": []
+    },
+    {
+      "id": "D-012",
+      "title": "CI",
+      "decision": "The repository had no CI. A GitHub Actions workflow runs npm ci, installs the pinned Playwright browsers and runs npm run check, which now includes the browser suite.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": []
+    },
+    {
+      "id": "D-013",
+      "title": "Modal paths",
+      "decision": "The modal family owns the Dialog part and maps onto the existing dialog implementation: src/behaviours/dialog, src/elements/dialog.ts, tag ui-dialog. Spec file modal.spec.js. No second modal owner is created.",
+      "authority": "kit repository-integration.md",
+      "kind": "routine",
+      "affects": []
+    },
+    {
+      "id": "D-014",
+      "title": "Registered events",
+      "decision": "Beyond the kit's vocabulary the registry adds ui-value-change, ui-expanded-request, ui-focus-request, ui-sort-request, ui-open-request, ui-press, ui-remove-request, ui-load-more, ui-files, ui-drag-start/move/end, ui-drop-enter/move/exit, ui-drop and ui-column-resize. Families may not dispatch unregistered names (emit throws).",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": []
+    },
+    {
+      "id": "D-015",
+      "title": "State extensions",
+      "decision": "Extension attributes: data-ui-placement, data-ui-transition, data-ui-dragging, data-ui-drop-target, data-ui-resizing, data-ui-range, data-ui-orientation, data-ui-focus-visible, data-ui-outside, data-ui-unavailable. They are separate attributes, never data-ui-state tokens.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": []
+    },
+    {
+      "id": "D-016",
+      "title": "Longhand geometry",
+      "decision": "Controllers write longhand style properties only. A shorthand (inset, margin, overflow) cannot be restored conditionally once its longhands change; the foundation suite caught inset failing to restore.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": []
+    },
+    {
+      "id": "D-017",
+      "title": "WebKit pointer focus",
+      "decision": "WebKit does not focus a button on mouse click. Cases assert focus retention through keyboard paths and record the engine difference instead of assuming Chromium behaviour.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": []
+    },
+    {
+      "id": "D-018",
+      "title": "Native visibility authority",
+      "decision": "Native popover/dialog visibility is authoritative. Families whose React Aria source allows controlled isOpen map it to ui-open-request (host intent) plus ui-open-change (actual visibility); browser dismissal is not vetoable. Recorded per family as a compatibility difference.",
+      "authority": "kit shared-rules.md section 8 (existing Keel decision)",
+      "kind": "compatibility-difference",
+      "affects": []
+    },
+    {
+      "id": "D-019",
+      "title": "Tabs manual activation default",
+      "decision": "Keel tabs keep manual activation as the default; automatic activation is implemented and selectable. React Aria defaults to automatic.",
+      "authority": "kit contract-compilation.md (existing Keel decision)",
+      "kind": "compatibility-difference",
+      "affects": []
+    },
+    {
+      "id": "D-020",
+      "title": "Toast queue policy",
+      "decision": "Keel's existing toast policies (three visible, newest first, 5000 ms default, errors and actionable toasts persist) remain the defaults; the source capabilities are implemented and differences recorded in the toast contract.",
+      "authority": "kit contract-compilation.md (existing Keel decision)",
+      "kind": "compatibility-difference",
+      "affects": []
+    },
+    {
+      "id": "D-021",
+      "title": "Contract drafting by family workers",
+      "decision": "Each family worker first drafts its frozen contract from the brief, the API slice and the conventions, then stops. The orchestrator reviews, amends, hashes and freezes it before any implementation starts. The worker cannot approve its own omissions.",
+      "authority": "orchestrator",
+      "kind": "process",
+      "affects": []
+    },
+    {
+      "id": "D-022",
+      "title": "Button source differences",
+      "decision": "Button keeps hover native while pending (P-2), cancels the synthesised click instead of rewriting type while pending (P-3), stops the click rather than stripping on* handlers (P-4), and makes the pending announcement optional and host-worded (P-5). press details carry x, y and key; continuePropagation has no counterpart (P-1).",
+      "authority": "orchestrator classification, not user-approved",
+      "kind": "compatibility-difference",
+      "affects": [
+        "BUTTON-001",
+        "BUTTON-003",
+        "BUTTON-006"
+      ]
+    },
+    {
+      "id": "D-023",
+      "title": "Observing form reset",
+      "decision": "observeFormReset(scope, control, onReset({event, cancelled})) runs onReset in the next task via the new counted scope.task (MessageChannel). A microtask runs before the browser restores values for a trusted reset-button click in all three engines (found by the form worker, proved by FOUNDATION-026/027). scope.task does not depend on an installed fake clock.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "FORM-*",
+        "*-K13"
+      ]
+    },
+    {
+      "id": "D-024",
+      "title": "Generated IDs",
+      "decision": "generateId(doc, family) in controller.ts returns ui-<family>-<n>, skipping IDs in use, one counter per document. Controllers write it through life.attr so destroy removes it.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": []
+    },
+    {
+      "id": "D-025",
+      "title": "Failed elements retry on corrected input",
+      "decision": "UiElement in state failed now probes and retries attachment on OPTIONS and ATTRIBUTE as well as on subtree mutations (found by the color-swatch worker; proved by FOUNDATION-028).",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": []
+    },
+    {
+      "id": "D-026",
+      "title": "Harness error collection",
+      "decision": "WebKit coalesces identical repeated console messages, so Playwright pageerror misses a repeated identical uncaught error. The harness installs an in-page error/unhandledrejection collector; consumeBrowserErrors is async and reads it; afterEach fails on any unconsumed error from either source.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": []
+    },
+    {
+      "id": "D-027",
+      "title": "Form source differences",
+      "decision": "ui-form wraps the native form (P-2); cleared server errors stay cleared across reconnect (P-4); FORM-013 is not applicable because Form has no value channel (P-5); FieldError supports host-rendered content through the view protocol (P-6); smaller differences D-1..D-9 in the form contract. Native constraints are not evaluated in aria mode (source parity; proposal P-1 rejected).",
+      "authority": "orchestrator classification, not user-approved",
+      "kind": "compatibility-difference",
+      "affects": [
+        "FORM-*"
+      ]
+    },
+    {
+      "id": "D-028",
+      "title": "Test-support entries and ui-drop-activate",
+      "decision": "Every module in src/testing becomes a browser-build entry (not a package export), so a shared module owner can expose internals to its spec without a public entry. ui-drop-activate (non-cancelable) is registered for drop target activation.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "DROP-ZONE-*"
+      ]
+    },
+    {
+      "id": "D-029",
+      "title": "Colour swatch exposure and model differences",
+      "decision": "The swatch exposes its colour as the fill of an optional SVG paint part and as the inline custom property --ui-color-swatch-color on its root; Keel writes no background or other appearance. Colour-name strings for every source locale are ported to src/internal/color-strings.ts (Apache-2.0, attributed). Model differences SD-1..SD-9, SD-11..SD-14 in the color-swatch contract (tightened parser grammar, clamping, rounding of hex output, type errors for non-string values) are orchestrator-classified.",
+      "authority": "orchestrator classification, not user-approved",
+      "kind": "compatibility-difference",
+      "affects": [
+        "COLOR-SWATCH-*"
+      ]
+    },
+    {
+      "id": "D-030",
+      "title": "Drag and drop differences",
+      "decision": "Keyboard/virtual sessions isolate non-targets with aria-hidden as the source does (proposal DZ-07 rejected); source strings for every locale are ported; a destroyed source still reports ui-drag-end (DZ-28 rejected). Recorded differences: coordinates relative to the root, Keel custom transfer type, event order drop/exit/end for both paths, getText rejects for absent types, file items without entries kept, paste checked against accepted types, deepest eligible nested target owns the drag, aria-description instead of injected description nodes, smaller suppressed-event set, no hover events, latest-drop-wins with cancel().",
+      "authority": "orchestrator classification, not user-approved",
+      "kind": "compatibility-difference",
+      "affects": [
+        "DROP-ZONE-*"
+      ]
+    },
+    {
+      "id": "D-031",
+      "title": "Overlay service additions",
+      "decision": "overlay.ts gains boundary, targetRect, autoUpdate and onPlaced placement options, the 22-value Placement vocabulary with resolvePlacement (shared by popover, tooltip, menu, select, combobox and pickers), restoreFocus(target, surface, alsoOwned) for platform-restored focus, hideOutside (reference-counted aria-hidden isolation used by modal surfaces and drag sessions), and position-area: none while positioned. Positioning.stop restores its geometry immediately through the new life.restoreStyles/restoreAttrs. crossOffset is added uniformly for every alignment (source parity).",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "POPOVER-*",
+        "DROP-ZONE-*"
+      ]
+    },
+    {
+      "id": "D-032",
+      "title": "Themed popup lengths",
+      "decision": "Popup gap and viewport padding resolve --ui-popup-gap and --ui-popup-viewport-padding through an owned margin-top, so var() and calc() values from the theme resolve to pixels. The first overlay.ts accepted only plain pixel values and silently fell back for themed consumers (found by the popover worker; proved by FOUNDATION-031).",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "POPOVER-*"
+      ]
+    },
+    {
+      "id": "D-033",
+      "title": "data-ui-trigger extension",
+      "decision": "data-ui-trigger names the kind of component that opened a popup: popover, menu, select, combobox, dialog, date-picker, preview.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "POPOVER-108"
+      ]
+    },
+    {
+      "id": "D-034",
+      "title": "Popover differences and breaking changes",
+      "decision": "Keel keeps non-modal as the default popover mode (source default is modal); modal mode is implemented with containment, hide-outside and scroll prevention. Token-based gap and padding defaults, start alignment default (source centres), viewport boundary, DOM-ancestry nesting, edge-offset arrow geometry and consumed trigger clicks are recorded differences. Breaking changes from the legacy Keel popover: a second trigger press closes, popovertarget is written, trigger click default is cancelled, positioning moves to overlay.ts, closeOnFocusOut defaults true (source parity), open popovers close on trigger-ancestor scroll (source parity).",
+      "authority": "orchestrator classification, not user-approved",
+      "kind": "compatibility-difference",
+      "affects": [
+        "POPOVER-*"
+      ]
+    },
+    {
+      "id": "D-035",
+      "title": "Playwright hit-test errors in WebKit",
+      "decision": "Under parallel load, WebKit occasionally reports \"TypeError: The provided value is non-finite\" from Playwright's injected expectHitTarget/elementsFromPoint, surfaced as a pageerror but never as a page error event. The harness records these as a playwright-tool-error annotation instead of a page error. The accompanying click failure (html intercepts pointer events) is not suppressed and remains a failing case until its cause is fixed.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "FORM-003",
+        "FORM-004",
+        "FORM-014",
+        "FORM-105"
+      ]
+    },
+    {
+      "id": "D-036",
+      "title": "Drag-and-drop implementation issues accepted",
+      "decision": "Accepted from the drop-zone report: DndAnnouncer (Announcer plus an optional region kept visible during isolation); click default-prevented during keyboard sessions (source parity); a vanished collection sub-target moves the session to its first valid target; two target-machine rows accept with cleared context instead of rejecting. Firefox delivers no trusted drag events under Playwright, so real ui-drag-move is proved in Chromium and WebKit and simulated in Firefox.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "DROP-ZONE-*"
+      ]
+    },
+    {
+      "id": "D-037",
+      "title": "Shared modal services",
+      "decision": "overlay.ts provides preventScroll(scope, doc) (reference-counted root scroll lock: html overflow-x, overflow-y, padding-right compensation, conditional restore), registerModal(scope, el)/isTopmostModal(el) (per-document modal stack that decides Escape and outside-press ownership), a stacked hideOutside where the newest caller wins and the previous isolation is recomputed when it ends (a later child modal is exposed correctly), and the registry-wide OPEN_REASONS union. presence.waitForAnimations ignores infinite animations by default and accepts a timeout. Requested by the modal contract (C-01 to C-04, C-07); shared with popover modal mode.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "MODAL-*",
+        "POPOVER-*",
+        "DROP-ZONE-124"
+      ]
+    },
+    {
+      "id": "D-038",
+      "title": "Refused option updates",
+      "decision": "When a controller refuses an options snapshot, UiElement restores the last accepted explicit snapshot and the error propagates synchronously to the .options setter or attribute change. Previously the refused snapshot stayed stored (modal C-12).",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "FORM-109"
+      ]
+    },
+    {
+      "id": "D-039",
+      "title": "WebKit pointer flake under load",
+      "decision": "Under parallel load Playwright occasionally computes drifting, then NaN, click coordinates in WebKit (instrumented: x/y -2227, -4136, -14128, NaN against a normal 1280x800 page), so clicks hit html and its injected elementsFromPoint throws. Not component behaviour. The harness ignores that tool error in both error channels; specs prefer keyboard activation where a requirement does not specifically demand a pointer. Remaining pointer clicks keep a residual risk under heavy load, so final verification runs without concurrent workers.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "FORM-*",
+        "COLOR-SWATCH-004"
+      ]
+    },
+    {
+      "id": "D-040",
+      "title": "Modal differences and breaking changes",
+      "decision": "Dismissals are requests a controlled host can refuse while platform closes are observed; restoration and isolation release happen at the observed close; closing a parent closes open descendant dialogs; Escape acts on the topmost modal wherever focus is; no visual-viewport custom properties. Breaking changes from the legacy Keel dialog: controlled Escape no longer fires cancel, DialogOptions.controlled replaced by open, page scroll prevented and outside content aria-hidden while open, initial focus skips unrendered candidates and respects autofocus, show()/hide() are requests in controlled mode, dead element attributes removed.",
+      "authority": "orchestrator classification, not user-approved",
+      "kind": "compatibility-difference",
+      "affects": [
+        "MODAL-*"
+      ]
+    },
+    {
+      "id": "D-041",
+      "title": "Positioning sizing, clipping and restore fixes",
+      "decision": "Found by the popover worker: (1) the clipping walk now stops at body and html, so a scroll-locked root no longer reports anchors lost; (2) max-width and max-height subtract padding and border for content-box popups so the outer box fits the region (and an explicit maxHeight bounds the outer box); (3) life.style records the engine-serialised value, so Firefox re-serialisation no longer blocks restoration. The harness allows a style rule whose selector is html to cover the root element (scroll lock). Popover sizing assertions were updated to the outer-box semantics during integration.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "POPOVER-004",
+        "POPOVER-009"
+      ]
+    },
+    {
+      "id": "D-042",
+      "title": "Popover implementation differences",
+      "decision": "ui-open-change is delivered on the platform toggle event, so hide(); show() in one task produces no notification; nonModal is tri-state (undefined native light dismiss, true managed, false modal); focus-out closes skip restoration; removing a ui-popover trigger part destroys the attachment silently; initialFocus defaults to none (contract P-06 unchanged; the freeze A-8 heading mislabelled close-on-scroll as P-06).",
+      "authority": "orchestrator classification, not user-approved",
+      "kind": "compatibility-difference",
+      "affects": [
+        "POPOVER-*"
+      ]
+    },
+    {
+      "id": "D-043",
+      "title": "Button integration notes",
+      "decision": "Accepted from the button report: non-primary releases no longer report press up (fixed in press.ts); a press begun while pending and completed after it clears activates with pointerType virtual; Control+click is not used for modifier cases on macOS; WebKit on macOS keeps buttons out of the Tab order (Option+Tab) and focuses a button on mouse press only with a tabindex (refines D-017); Firefox native validation bubbles swallow mouse input until the invalid control blurs. The button spec re-issues a pointer press only when the browser delivered no pointer event, which addresses load-related input loss (D-039) without retrying assertions.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "BUTTON-*"
+      ]
+    },
+    {
+      "id": "D-044",
+      "title": "Field value events and text-field differences",
+      "decision": "Field families use ui-value-request for the committed value; ui-input-request is reserved for an edit buffer that is separate from the committed value (number, date, time, colour, combobox query). Text-field differences: request/acceptance instead of onChange, controlled reset proposes the native default, one request per composition, no aria-errormessage, no value attribute; required writes aria-required in aria mode (source parity).",
+      "authority": "orchestrator classification, not user-approved",
+      "kind": "compatibility-difference",
+      "affects": [
+        "TEXT-FIELD-*"
+      ]
+    },
+    {
+      "id": "D-045",
+      "title": "Shared collection services",
+      "decision": "Added for every collection family (requested by listbox LB-01..LB-12): extendSelection (source extendSelection: replaces only the previous range, keeps non-contiguous keys, tracks current); createListDelegate in list-delegate.ts (stack/grid, vertical/horizontal, RTL, paging, typeahead search, disabledBehavior); createTypeahead with an Intl.Collator (usage search, sensitivity base) for the given locale; isApplePlatform, isControlModifier, isNonContiguousModifier; observeSentinel in sentinel.ts (scroll-parent root, rootMargin from scrollOffset, rebuild); data-ui-layout extension (stack, grid); scanCollection isDisabled option; dnd.ts getDropOperation session argument {isInternal, keys} and CollectionDropDelegate.initialTarget; press longPress option (threshold, pointer types, click and touch context-menu suppression). A delegated press service was declined: one press handle per rendered item is acceptable because virtualisation bounds rendered items.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "LISTBOX-*",
+        "MENU-*",
+        "GRID-LIST-*",
+        "TREE-*",
+        "TABLE-*",
+        "TAG-GROUP-*"
+      ]
+    },
+    {
+      "id": "D-046",
+      "title": "Collection vocabulary",
+      "decision": "Every collection family uses: parts item, section, header, label, description, empty, load-more, status; keys in data-ui-key; selection request reasons pointer, touch, pen, keyboard, virtual, select-all, escape, focus, drop; ui-action dispatched on the item with {key, reason, element, href?, shiftKey, ctrlKey, metaKey, altKey}; selection value 'all' or keys in collection order.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "LISTBOX-006",
+        "LISTBOX-001"
+      ]
+    },
+    {
+      "id": "D-047",
+      "title": "Trusted pointer input under load",
+      "decision": "Shared helpers tests/browser/support/input.js pointerPress/pointerPressAt send real mouse input and repeat a press only when the page received no pointerdown on the target (so a component never sees two presses for one call); each repetition is a test annotation (input-redelivered). The harness warms up input after creating the file page (bringToFront and a delivered press on the persistent sentinel) because WebKit under load dropped the first input to a fresh page. Pattern taken from the button spec. Amended 2026-12-01: the default number of redelivery attempts is 8 (was 4), because WebKit lost every attempt for a few presses under host load from other processes even with one worker; a press is still redelivered only when no pointerdown reached the target, so no component sees two presses for one call.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "POPOVER-*",
+        "BUTTON-*"
+      ]
+    },
+    {
+      "id": "D-048",
+      "title": "Engines run in sequence",
+      "decision": "scripts/run-browser-suite.mjs runs Chromium, then Firefox, then WebKit, each with the configured worker pool and its own report directory; check-suite merges the per-engine reports and still requires every requirement to pass in all three engines. Measured: WebKit alone passed 1732/1732 at 2 and at 4 workers, but lost pointer input when its workers ran alongside Chromium and Firefox workers in one invocation.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": []
+    },
+    {
+      "id": "D-049",
+      "title": "Form validation behaviour for composed fields",
+      "decision": "behaviours/form exports observeFormValidation(scope, form, onChange) as the public read-only way for a composed field family to follow its form's validation behaviour. Text-field used the internal joinForm during implementation; the orchestrator replaced it with this export at integration.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "TEXT-FIELD-*"
+      ]
+    },
+    {
+      "id": "D-050",
+      "title": "Popover triggerAttributes option",
+      "decision": "PopoverOptions.triggerAttributes (default true). false leaves aria-expanded, aria-controls, aria-haspopup, popovertarget and disabled on the trigger to its owner and restores anything previously written. Requested by menu (MN-02) for context-menu targets and host-disabled submenu triggers. Added centrally at integration with POPOVER-116.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "POPOVER-116",
+        "MENU-*"
+      ]
+    },
+    {
+      "id": "D-051",
+      "title": "ui-expanded-change and preserved values on reattach",
+      "decision": "ui-expanded-change (non-cancelable, {value, key, reason}) is registered for accepted uncontrolled expansion commits. UiElement now carries preserve() values across a structural reattach (part replaced while connected), as it already did across disconnect; found by the disclosure contract (C-04), proved by FOUNDATION-043.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "DISCLOSURE-008"
+      ]
+    },
+    {
+      "id": "D-052",
+      "title": "scanCollection key attributes",
+      "decision": "ScanOptions.keyAttributes (default ['data-ui-key']) lets a family accept a legacy identity attribute as a lower-priority alias (tabs: data-ui-key, then data-ui-value). Requested by tabs (T-01); proved by FOUNDATION-044.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "TABS-*"
+      ]
+    },
+    {
+      "id": "D-053",
+      "title": "Drag-and-drop fixes from listbox",
+      "decision": "Keyboard and virtual drops now carry isInternal and keys like native drops (isInternal: the source collection is the receiving target); DropSessionInfo.isInternal uses the same rule; DragSourceHandle.update reinstalls listeners only when the source or pointer element changes, so an update cannot drop a pending keyboard start. Listbox workarounds remain compatible.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "LISTBOX-110",
+        "LISTBOX-111",
+        "DROP-ZONE-*"
+      ]
+    },
+    {
+      "id": "D-054",
+      "title": "Refresh during attachment",
+      "decision": "UiElement records refresh() calls made while attachController is running (for example a host acknowledging a view descriptor dispatched during attachment) and replays them once the handle exists. Found by the calendar contract (CI-1); proved by FOUNDATION-045. View families may still defer their first ui-view-change by a task so listeners added after connection receive it.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "CALENDAR-*"
+      ]
+    },
+    {
+      "id": "D-055",
+      "title": "Disclosure panel naming follows the source",
+      "decision": "The disclosure panel is always labelled by its trigger while attached (source parity from the verbatim Disclosure.tsx), replacing the drafted rule that host labelling wins. Contract revision 2; controller and cases changed at integration; all 265 disclosure cases pass in three engines.",
+      "authority": "orchestrator (source parity)",
+      "kind": "finding",
+      "affects": [
+        "DISCLOSURE-006"
+      ]
+    },
+    {
+      "id": "D-056",
+      "title": "Merged state tokens for composed roots",
+      "decision": "projectTokens merges per element: each lifetime contributes its own token set, data-ui-state holds the canonical-order union, and the host original is restored after the last contributor ends if the attribute still holds the merged write. Needed when one root is several attachments (select = select + popover + field). Requested by select (SEL-01); proved by FOUNDATION-046; existing families unchanged.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "SELECT-108",
+        "SELECT-109"
+      ]
+    },
+    {
+      "id": "D-057",
+      "title": "Disclosure one-way control migration",
+      "decision": "An uncontrolled disclosure can be adopted as controlled by an update that supplies expanded (no request or notification); the reverse is refused. This is the explicitly designed migration the shared rules require, so DisclosureGroup can take over items that attached first (inserted later, group defined later, direct attachment over connected items). Disclosure contract revision 3; 265/265 disclosure cases pass in three engines.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "DISCLOSURE-111",
+        "DISCLOSURE-GROUP-*"
+      ]
+    },
+    {
+      "id": "D-058",
+      "title": "Tabs integration notes",
+      "decision": "Six TABS-109 cases asserted acknowledgedRevision 0 after mount because the lazy host's synchronous acknowledgement during attachment used to be lost; with D-054 it is replayed. The orchestrator changed those cases to compare against the revision recorded once the element is ready, which still proves that malformed, unknown and plain refreshes acknowledge nothing. The legacy Tabs section of docs/contracts.md was replaced with the frozen contract text (T-05). Tabs contract revision 2 records TI-1 to TI-7.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "TABS-109",
+        "TABS-013"
+      ]
+    },
+    {
+      "id": "D-059",
+      "title": "Calendar invalid selected cells",
+      "decision": "A selected date that becomes unavailable stays selected and is shown invalid, as the pinned useCalendarCell does (invalid and not disabled forces isSelected). The frozen contract said unselected; corrected in calendar contract revision 2 after reading the source. 258/258 calendar cases pass in three engines.",
+      "authority": "orchestrator (source parity, verified against source)",
+      "kind": "finding",
+      "affects": [
+        "CALENDAR-004"
+      ]
+    },
+    {
+      "id": "D-060",
+      "title": "Popover triggerElement",
+      "decision": "PopoverOptions.triggerElement supplies the trigger element instead of the trigger part (option only, fixed per attachment); any element is allowed when triggerAction is none, a native button is still required for toggle. Named triggerElement because trigger is already a React prop in Keel adapters. Requested by combobox (CB-01); proved by POPOVER-117.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "POPOVER-117",
+        "COMBOBOX-*"
+      ]
+    },
+    {
+      "id": "D-061",
+      "title": "Positioning stops clipping at fixed ancestors",
+      "decision": "attachPosition no longer treats the overflow of ancestors above a fixed-position ancestor as clipping the anchor, so a nested popup anchored inside another top-layer popup is not closed as lost. Found and patched by the menu worker (CI-1); applied centrally.",
+      "authority": "orchestrator",
+      "kind": "finding",
+      "affects": [
+        "MENU-006",
+        "MENU-007",
+        "MENU-108"
+      ]
+    },
+    {
+      "id": "D-062",
+      "title": "Calendar overlay for range selection",
+      "decision": "The calendar gains an additive, default-off overlay surface (calendar contract revision 3) so RangeCalendar composes the calendar instead of forking its view, focus and projection code. Implemented by the range-calendar worker with explicit permission to edit behaviours/calendar, the calendar spec and doc; all existing calendar cases must pass unmodified and CALENDAR-114 to 119 are added.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "CALENDAR-114",
+        "RANGE-CALENDAR-*"
+      ]
+    },
+    {
+      "id": "D-063",
+      "title": "Press filter and grid-list shared surfaces",
+      "decision": "PressOptions.accepts(event) filters the raw events a press handles, so a collection row ignores presses that start in interactive children (grid-list GL-02; FOUNDATION-047). Grid-list may move listbox's pure collection model into src/internal/collection-model.ts (with CollectionSource lifted into collection.ts) on condition that listbox passes unchanged, and owns src/internal/grid-strings.ts. Collection vocabulary adds cell, selection-checkbox, drag-handle and link parts. A separate focusables module is declined in favour of overlay.tabbables.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "GRID-LIST-*",
+        "LISTBOX-*"
+      ]
+    },
+    {
+      "id": "D-064",
+      "title": "Tooltip shared registrations and defaults",
+      "decision": "OPEN_REASONS adds hover, focus, leave, blur and press; data-ui-trigger and popover TRIGGER_TYPES add tooltip. Tooltip owns the per-document warm-up service src/internal/warmup.ts. Keel keeps its documented tooltip defaults (delay 500 ms, closeDelay 100 ms, placement bottom start) as recorded differences from the source (1500 ms, 500 ms, top).",
+      "authority": "orchestrator (existing Keel defaults)",
+      "kind": "compatibility-difference",
+      "affects": [
+        "TOOLTIP-*"
+      ]
+    },
+    {
+      "id": "D-065",
+      "title": "Field group mode",
+      "decision": "attachField gains an additive group option (form contract revision 2) so CheckboxGroup reuses field validation, server errors and reset over several native items with one validity carrier and an ARIA surface. Implemented by the checkbox-group worker; form, text-field, checkbox and select must pass unmodified.",
+      "authority": "orchestrator",
+      "kind": "routine",
+      "affects": [
+        "FORM-111",
+        "CHECKBOX-GROUP-*"
+      ]
+    },
+    {
+      "id": "D-066",
+      "title": "Shared native-button module",
+      "decision": "The button family's behaviour-neutral native-button wiring (claimed-button set, native button check, disabled observation, non-primary release filter, absent-only type=\"button\" default) moves to src/internal/native-button.ts so toggle-button, search-field, toolbar and toggle-button-group reuse it without composing attachButton (which projects pending and result) and without copies. Extracted by the toggle-button worker as a separate behaviour-neutral commit proved by the unmodified button spec.",
+      "authority": "orchestrator",
+      "kind": "shared-service",
+      "affects": [
+        "button",
+        "toggle-button",
+        "search-field",
+        "toolbar",
+        "toggle-button-group"
+      ]
+    },
+    {
+      "id": "D-067",
+      "title": "Search-field submit request and text-field clear reason",
+      "decision": "Register ui-submit-request (cancelable; {value, originalEvent}). Source useSearchField consumes Enter and calls onSubmit when the host supplied it, else lets the browser submit natively; a cancelled ui-submit-request (or onSubmitRequest returning false) is the Keel equivalent of supplying onSubmit, so the controller then prevents the default and stops propagation. Text-field gains the additive reason 'clear' and an optional reason on propose (text-field revision 2), implemented by the search-field worker with the text-field spec unchanged.",
+      "authority": "orchestrator",
+      "kind": "shared-service",
+      "affects": [
+        "search-field",
+        "text-field"
+      ]
+    },
+    {
+      "id": "D-068",
+      "title": "Token-level ownership of space-separated attributes",
+      "decision": "Found by the switch worker (CI-4). Writing aria-describedby or aria-labelledby with life.attr(mergeTokens(...)) restored the whole attribute on destroy: a host token added after attach was lost if the field had projected since, and the field's own tokens were left behind if the host had written the attribute after the last projection. LifetimeControls gains tokens(el, name, wanted): each call makes wanted exactly the tokens this lifetime contributes, a token already present when first wanted is never owned, and destroy removes only owned tokens (an empty attribute is removed). projectFieldRelations, combobox and select use it; mergeTokens stays for callers that need a computed list. Any family writing a space-separated ARIA reference list must use life.tokens. Proved by FOUNDATION-048 and the unmodified field-family specs.",
+      "authority": "orchestrator",
+      "kind": "shared-service",
+      "affects": [
+        "form",
+        "text-field",
+        "checkbox",
+        "checkbox-group",
+        "select",
+        "combobox",
+        "switch",
+        "radio-group",
+        "search-field"
+      ]
+    },
+    {
+      "id": "D-069",
+      "title": "Adjustment end event",
+      "decision": "Register ui-value-commit (non-cancelable; {value, reason}) for the source's onChangeEnd: the end of an adjustment session such as a slider drag released or cancelled, or a keyboard step. Named after the tabs family's onValueCommit callback. Used by slider, and later color-area, color-slider and color-wheel. data-ui-dragging may also mark a slider-type thumb while dragged.",
+      "authority": "orchestrator",
+      "kind": "shared-service",
+      "affects": [
+        "slider",
+        "color-area",
+        "color-slider",
+        "color-wheel"
+      ]
+    },
+    {
+      "id": "D-070",
+      "title": "Manual form fields observe focus and validity",
+      "decision": "A form field with events: manual still listens to focusout (touched) and invalid (blocked submission display and focus); only input and change are left to the consumer. Manual mode exists so a controlled consumer commits after acceptance; focus and validity do not depend on acceptance. Form contract revision 3.",
+      "authority": "orchestrator",
+      "kind": "shared-service",
+      "affects": [
+        "form",
+        "date-field"
+      ]
+    },
+    {
+      "id": "D-071",
+      "title": "Client-side navigation is a cancelable ui-navigate-request",
+      "decision": "Link registers ui-navigate-request (cancelable, bubbles, composed) with detail {href, target, reason, originalEvent}. It is dispatched for an enabled link activation exactly when the source's shouldClientNavigate (react-aria utils/openLink.tsx at aadf9e27) would hand the link to the router: same-origin href, target absent or _self, no download attribute, no modifier keys. If a listener calls preventDefault, the controller prevents the native navigation, so the host navigates (in a Keel app, by dispatching a router action); otherwise the native anchor navigates. Cancelling refuses the native navigation, consistent with the other request events. The package gains no router dependency. Link contract revision 2; breadcrumbs and navigation-tree inherit it.",
+      "authority": "orchestrator",
+      "kind": "registered-event",
+      "affects": [
+        "link",
+        "breadcrumbs",
+        "navigation-tree"
+      ]
+    },
+    {
+      "id": "D-072",
+      "title": "Date-field composition options for time-only fields",
+      "decision": "DateFieldOptions gains two additive, default-off options: maxGranularity?: 'hour' (mirrors useDateFieldState's maxGranularity; hides date segments, useTimeFieldState.ts L95) and formatValue?: (value) => string for the carrier and form value (default ISO). Date-field behaviour is unchanged by default; its unmodified spec passed in three engines. Time-field contract P-1; date-field contract amendment.",
+      "authority": "orchestrator",
+      "kind": "shared-service",
+      "affects": [
+        "date-field",
+        "time-field",
+        "date-picker",
+        "date-range-picker"
+      ]
+    },
+    {
+      "id": "D-073",
+      "title": "Pointer presses run reset, aim, press and verify (WebKit input faults found)",
+      "decision": "Two WebKit faults behind D-039 were measured with Playwright 1.65.1 on macOS. (1) After a real native drag, WebKit keeps the dragged pointer active: the next press produces mousedown but no pointerdown (20 of 20 in a probe; Chromium 0 of 20). One press-and-release clears it, and a middle-button press does so without moving focus. (2) Intermittently, WebKit maps Playwright's mouse coordinates wrongly, first drifted and then NaN, so pointer events land on <html> or never reach the page; the page's scroll, visual viewport and devicePixelRatio stay normal, and it recovers after a few seconds. The shared helpers pointerPress and pointerPressAt now run a per-press state machine: reset (a middle-button press on the harness sentinel, only when a dragend was seen since the last press) -> aim (move to the point and wait for a pointermove reporting that exact position, re-anchoring at (2,2) when it does not) -> press (pointerdown verified on the target, redelivered as in D-047 only when none arrived) -> release. Every reset, re-aim and redelivery is a test annotation (input-reset, input-reaimed, input-redelivered), and the redelivery annotation lists the events the page saw. Assertions are unchanged. Specs that drive the mouse directly rather than through the helpers are not covered.",
+      "authority": "orchestrator",
+      "kind": "test-harness",
+      "affects": [
+        "all"
+      ]
+    },
+    {
+      "id": "D-074",
+      "title": "A long press stops suppressing clicks after a key press or 100 ms after release",
+      "decision": "src/internal/press.ts clears its long-press click suppression on a key press at once, and 100 ms after pointer up or cancel through a timeout owned by the press scope (cancelled on destroy), as useLongPress.ts 121-131 does at aadf9e27. Before this, a touch long press left the flag set, so the next keyboard or assistive activation was swallowed. FOUNDATION-051 fails on the old code and passes with the fix. Found by preview-trigger (PREVIEW-TRIGGER-004 (e)); button, link and foundation specs rerun in three engines.",
+      "authority": "orchestrator",
+      "kind": "shared-service",
+      "affects": [
+        "all families using press.ts"
+      ]
+    },
+    {
+      "id": "D-075",
+      "title": "Keel's TableLayout allows overflow on table cells and rows",
+      "decision": "src/internal/virtual.ts sets allowOverflow on table header columns, the header wrapper, body rows and body cells, which the pinned TableLayout.ts does not (it creates header rows at line 261 with the LayoutInfo default of false, and VirtualizerItem clips). Keel keeps its behaviour so sticky body columns stay visible in a virtualised table (TABLE-011), and records it as a source difference. Sticky header columns still clip, as in the source (table decision 48).",
+      "authority": "orchestrator",
+      "kind": "source-difference",
+      "affects": [
+        "virtualizer",
+        "table"
+      ]
+    },
+    {
+      "id": "D-076",
+      "title": "Listbox and grid-list are virtualised through their source interface",
+      "decision": "No separate virtualised mode is added to listbox or grid-list. A host attaches the virtualizer to the same root and passes the collection a `source` (entries and reveal), as VIRTUALIZER-110 proves for both families and as table and tree do. The follow-up 'listbox and grid-list adopting the virtualizer' is closed by this pattern.",
+      "authority": "orchestrator",
+      "kind": "composition",
+      "affects": [
+        "listbox",
+        "grid-list",
+        "virtualizer"
+      ]
+    },
+    {
+      "id": "D-077",
+      "title": "Deferred: edge auto-scroll during a drag, and the legacy React form-control exports",
+      "decision": "Two items are deferred with reasons rather than built in this phase. (1) Edge auto-scroll during a drag (React Aria's useAutoScroll) belongs to src/internal/dnd.ts; no family requirement asserts it, and building it means real scroll geometry in an unstyled suite, so it is recorded as a parity gap of drag and drop. (2) src/native/controls.tsx keeps its React ToggleButton, Radio and RadioGroup exports unchanged: React is outside the tested graph in this phase, the framework-independent families (toggle-button, radio-group) are the tested replacements, and migrating or removing the React exports is an app-facing change for a later phase.",
+      "authority": "orchestrator",
+      "kind": "deferral",
+      "affects": [
+        "drop-zone",
+        "grid-list",
+        "tree",
+        "table",
+        "toggle-button",
+        "radio-group"
+      ]
+    },
+    {
+      "id": "D-078",
+      "title": "Deferred: an inline (non-overlay) menu mode",
+      "decision": "React Aria renders Menu inline under Autocomplete and also as a standalone menu. Keel's menu family is overlay-only (trigger plus popover), so an autocomplete binds only to a listbox and AUTOCOMPLETE-008 covers the listbox. An inline menu mode is a menu-family feature (virtual focus owner, no trigger, no popover) deferred to a later phase; recorded in the menu and autocomplete contracts.",
+      "authority": "orchestrator",
+      "kind": "deferral",
+      "affects": [
+        "menu",
+        "autocomplete"
+      ]
+    }
+  ]
+}

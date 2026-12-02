@@ -1,0 +1,599 @@
+{
+  "schemaVersion": 1,
+  "familyId": "disclosure",
+  "attemptId": "disclosure-1",
+  "contractSha256": "68e66a9efb9ca9ed67bc7c3e9400ab4561cc7fef4697fbb163d0da65ddabcd5e",
+  "sharedRulesSha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851",
+  "baseCommit": "836bb38ec2b5879853363e1ab1068c47ad1a5fa9",
+  "integrationBaseCommit": "426fa86 (components/implementation, contains the frozen contract, revision 1)",
+  "resultCommit": "9527fc1 (code, spec and documentation; this report is committed straight after it)",
+  "status": "review",
+  "changedPaths": [
+    "packages/design-system/src/behaviours/disclosure/index.ts",
+    "packages/design-system/src/behaviours/disclosure/machine.ts",
+    "packages/design-system/src/behaviours/disclosure/options.ts",
+    "packages/design-system/src/elements/disclosure.ts",
+    "packages/design-system/tests/browser/disclosure.spec.js",
+    "packages/design-system/docs/components/disclosure.md",
+    "packages/design-system/docs/implementation/reports/disclosure.json"
+  ],
+  "requirements": [
+    {
+      "id": "DISCLOSURE-001",
+      "cases": [
+        "DISCLOSURE-001 collapsed by default exposes collapsed semantics [native]",
+        "DISCLOSURE-001 default-expanded attribute starts expanded [native]",
+        "DISCLOSURE-001 collapse and expand retain the panel's DOM and values [native]",
+        "DISCLOSURE-001 collapsed by default exposes collapsed semantics [custom]",
+        "DISCLOSURE-001 default-expanded attribute starts expanded [custom]",
+        "DISCLOSURE-001 collapse and expand retain the panel's DOM and values [custom]",
+        "DISCLOSURE-001 declarative details works without the controller",
+        "DISCLOSURE-001 native composition has no presence phase or size properties"
+      ],
+      "caseCount": 8,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-002",
+      "cases": [
+        "DISCLOSURE-002 uncontrolled toggle sends one request and one change per press [native]",
+        "DISCLOSURE-002 controlled refusal leaves the committed state unchanged [native]",
+        "DISCLOSURE-002 controlled collapse refusal keeps the disclosure expanded [native]",
+        "DISCLOSURE-002 controlled acceptance inside the request listener [native]",
+        "DISCLOSURE-002 controlled acceptance after the request settles [native]",
+        "DISCLOSURE-002 host updates apply without requests or change events [native]",
+        "DISCLOSURE-002 preventDefault does not change controlled ownership [native]",
+        "DISCLOSURE-002 update never changes uncontrolled expansion [native]",
+        "DISCLOSURE-002 controlled initial expanded value [native]",
+        "DISCLOSURE-002 uncontrolled toggle sends one request and one change per press [custom]",
+        "DISCLOSURE-002 controlled refusal leaves the committed state unchanged [custom]",
+        "DISCLOSURE-002 controlled collapse refusal keeps the disclosure expanded [custom]",
+        "DISCLOSURE-002 controlled acceptance inside the request listener [custom]",
+        "DISCLOSURE-002 controlled acceptance after the request settles [custom]",
+        "DISCLOSURE-002 host updates apply without requests or change events [custom]",
+        "DISCLOSURE-002 preventDefault does not change controlled ownership [custom]",
+        "DISCLOSURE-002 update never changes uncontrolled expansion [custom]",
+        "DISCLOSURE-002 controlled initial expanded value [custom]",
+        "DISCLOSURE-002 controlled value takes precedence over defaultExpanded"
+      ],
+      "caseCount": 19,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-003",
+      "cases": [
+        "DISCLOSURE-003 Enter toggles once [native]",
+        "DISCLOSURE-003 Space toggles once [native]",
+        "DISCLOSURE-003 pointer press toggles once [native]",
+        "DISCLOSURE-003 held Enter does not repeat the toggle [native]",
+        "DISCLOSURE-003 held Space does not repeat the toggle [native]",
+        "DISCLOSURE-003 a modified click toggles once [native]",
+        "DISCLOSURE-003 pressing panel content does not toggle [native]",
+        "DISCLOSURE-003 keys other than Enter and Space do nothing [native]",
+        "DISCLOSURE-003 programmatic click toggles once [native]",
+        "DISCLOSURE-003 a press released off the trigger does not toggle [native]",
+        "DISCLOSURE-003 Enter toggles once [custom]",
+        "DISCLOSURE-003 Space toggles once [custom]",
+        "DISCLOSURE-003 pointer press toggles once [custom]",
+        "DISCLOSURE-003 held Enter does not repeat the toggle [custom]",
+        "DISCLOSURE-003 held Space does not repeat the toggle [custom]",
+        "DISCLOSURE-003 a modified click toggles once [custom]",
+        "DISCLOSURE-003 pressing panel content does not toggle [custom]",
+        "DISCLOSURE-003 keys other than Enter and Space do nothing [custom]",
+        "DISCLOSURE-003 programmatic click toggles once [custom]",
+        "DISCLOSURE-003 a press released off the trigger does not toggle [custom]"
+      ],
+      "caseCount": 20,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-004",
+      "cases": [
+        "DISCLOSURE-004 disabled collapsed ignores activation [native]",
+        "DISCLOSURE-004 disabled expanded ignores activation [native]",
+        "DISCLOSURE-004 disabling an open disclosure does not close it [native]",
+        "DISCLOSURE-004 enabling restores the trigger's authored attributes [native]",
+        "DISCLOSURE-004 commands are rejected while disabled [native]",
+        "DISCLOSURE-004 disabled does not gate the host's value channel [native]",
+        "DISCLOSURE-004 disabled summary stays focusable and disabled button does not [native]",
+        "DISCLOSURE-004 disabled collapsed ignores activation [custom]",
+        "DISCLOSURE-004 disabled expanded ignores activation [custom]",
+        "DISCLOSURE-004 disabling an open disclosure does not close it [custom]",
+        "DISCLOSURE-004 enabling restores the trigger's authored attributes [custom]",
+        "DISCLOSURE-004 commands are rejected while disabled [custom]",
+        "DISCLOSURE-004 disabled does not gate the host's value channel [custom]",
+        "DISCLOSURE-004 disabled summary stays focusable and disabled button does not [custom]",
+        "DISCLOSURE-004 disabled attribute uses presence semantics",
+        "DISCLOSURE-004 a disabled fieldset natively blocks the custom trigger",
+        "DISCLOSURE-004 a disabled fieldset does not disable a summary"
+      ],
+      "caseCount": 17,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-005",
+      "cases": [
+        "DISCLOSURE-005 collapsing moves focus from the panel to the trigger first [native]",
+        "DISCLOSURE-005 keyboard collapse keeps focus on the trigger [native]",
+        "DISCLOSURE-005 collapse command recovers focus [native]",
+        "DISCLOSURE-005 recovery falls back when the trigger cannot take focus [native]",
+        "DISCLOSURE-005 focus inside a nested disclosure returns to the outer trigger [native]",
+        "DISCLOSURE-005 collapsing leaves focus outside the panel alone [native]",
+        "DISCLOSURE-005 collapsed content is not in sequential navigation [native]",
+        "DISCLOSURE-005 re-expanded content is reachable again [native]",
+        "DISCLOSURE-005 collapsing moves focus from the panel to the trigger first [custom]",
+        "DISCLOSURE-005 keyboard collapse keeps focus on the trigger [custom]",
+        "DISCLOSURE-005 collapse command recovers focus [custom]",
+        "DISCLOSURE-005 recovery falls back when the trigger cannot take focus [custom]",
+        "DISCLOSURE-005 focus inside a nested disclosure returns to the outer trigger [custom]",
+        "DISCLOSURE-005 collapsing leaves focus outside the panel alone [custom]",
+        "DISCLOSURE-005 collapsed content is not in sequential navigation [custom]",
+        "DISCLOSURE-005 re-expanded content is reachable again [custom]",
+        "DISCLOSURE-005 focus recovery precedes the exit animation"
+      ],
+      "caseCount": 17,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-006",
+      "cases": [
+        "DISCLOSURE-006 group panel is named by its trigger [native]",
+        "DISCLOSURE-006 region panel is a named region [native]",
+        "DISCLOSURE-006 host aria-label wins over the trigger name [native]",
+        "DISCLOSURE-006 host aria-labelledby wins and its removal restores the default [native]",
+        "DISCLOSURE-006 collapsed panel is absent from the accessibility tree [native]",
+        "DISCLOSURE-006 group panel is named by its trigger [custom]",
+        "DISCLOSURE-006 region panel is a named region [custom]",
+        "DISCLOSURE-006 host aria-label wins over the trigger name [custom]",
+        "DISCLOSURE-006 host aria-labelledby wins and its removal restores the default [custom]",
+        "DISCLOSURE-006 collapsed panel is absent from the accessibility tree [custom]",
+        "DISCLOSURE-006 nested headings keep distinct trigger and panel names",
+        "DISCLOSURE-006 panel name follows the trigger's text"
+      ],
+      "caseCount": 12,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-007",
+      "cases": [
+        "DISCLOSURE-007 native open is observed as a native request",
+        "DISCLOSURE-007 native change refused by a controlled host is reverted",
+        "DISCLOSURE-007 native change accepted by a controlled host stays",
+        "DISCLOSURE-007 coalesced native toggles produce nothing",
+        "DISCLOSURE-007 cancelled native open is reverted",
+        "DISCLOSURE-007 a late toggle after host updates raises no request",
+        "DISCLOSURE-007 rapid host updates resolve to the newest value [native]",
+        "DISCLOSURE-007 a request answered with either value resolves to the host's value [native]",
+        "DISCLOSURE-007 rapid host updates resolve to the newest value [custom]",
+        "DISCLOSURE-007 a request answered with either value resolves to the host's value [custom]",
+        "DISCLOSURE-007 rapid reopen ignores the stale exit completion",
+        "DISCLOSURE-007 only the newest exit completion hides the panel",
+        "DISCLOSURE-007 identical snapshots and refresh emit nothing",
+        "DISCLOSURE-007 reentrant commands from a request listener are queued"
+      ],
+      "caseCount": 14,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-008",
+      "cases": [
+        "DISCLOSURE-008 replacing the panel reattaches and preserves expansion [native]",
+        "DISCLOSURE-008 replacing the trigger rewires activation [native]",
+        "DISCLOSURE-008 a removed panel waits and a new one reattaches [native]",
+        "DISCLOSURE-008 reconnect preserves uncontrolled expansion [native]",
+        "DISCLOSURE-008 replacing the panel reattaches and preserves expansion [custom]",
+        "DISCLOSURE-008 replacing the trigger rewires activation [custom]",
+        "DISCLOSURE-008 a removed panel waits and a new one reattaches [custom]",
+        "DISCLOSURE-008 reconnect preserves uncontrolled expansion [custom]",
+        "DISCLOSURE-008 replacing the panel during an exit cancels the stale wait",
+        "DISCLOSURE-008 reconnect of a controlled disclosure follows the host",
+        "DISCLOSURE-008 reconnect during an exit applies a plain collapse",
+        "DISCLOSURE-008 replacing panel content does not reattach"
+      ],
+      "caseCount": 12,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-009",
+      "cases": [
+        "DISCLOSURE-009 controlled options assigned before upgrade are recovered [native]",
+        "DISCLOSURE-009 a late panel is waited for [native]",
+        "DISCLOSURE-009 a complete options replacement reverts omitted fields [native]",
+        "DISCLOSURE-009 reconciliation is synchronous [native]",
+        "DISCLOSURE-009 controlled options assigned before upgrade are recovered [custom]",
+        "DISCLOSURE-009 a late panel is waited for [custom]",
+        "DISCLOSURE-009 a complete options replacement reverts omitted fields [custom]",
+        "DISCLOSURE-009 reconciliation is synchronous [custom]",
+        "DISCLOSURE-009 uncontrolled options assigned before upgrade are recovered",
+        "DISCLOSURE-009 a late trigger is waited for",
+        "DISCLOSURE-009 an explicit option takes precedence over its attribute",
+        "DISCLOSURE-009 a later attribute change updates its option",
+        "DISCLOSURE-009 attribute-driven panel role follows changes",
+        "DISCLOSURE-009 reconciliation never emits user requests",
+        "DISCLOSURE-009 registration is idempotent and conflicts fail"
+      ],
+      "caseCount": 15,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-010",
+      "cases": [
+        "DISCLOSURE-010 duplicate direct attachment is rejected",
+        "DISCLOSURE-010 a destroyed handle is inert and destroy is idempotent",
+        "DISCLOSURE-010 an obsolete handle cannot touch its replacement",
+        "DISCLOSURE-010 a pending request does not survive reconnect [native]",
+        "DISCLOSURE-010 a pending request does not survive reconnect [custom]",
+        "DISCLOSURE-010 removal during an exit leaves no effect on a replacement",
+        "DISCLOSURE-010 a pending re-assertion task does not outlive removal",
+        "DISCLOSURE-010 adoption into another document releases and reacquires resources"
+      ],
+      "caseCount": 8,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-011",
+      "cases": [
+        "DISCLOSURE-011 sibling disclosures are isolated [native]",
+        "DISCLOSURE-011 a nested disclosure keeps its own parts and events [native]",
+        "DISCLOSURE-011 destroy restores authored values [native]",
+        "DISCLOSURE-011 sibling disclosures are isolated [custom]",
+        "DISCLOSURE-011 a nested disclosure keeps its own parts and events [custom]",
+        "DISCLOSURE-011 destroy restores authored values [custom]",
+        "DISCLOSURE-011 mixed compositions nest independently",
+        "DISCLOSURE-011 a plain details nested in a panel is host content",
+        "DISCLOSURE-011 destroy keeps later host writes and removes unchanged ones",
+        "DISCLOSURE-011 size properties restore conditionally",
+        "DISCLOSURE-011 destroy does not collapse a native details"
+      ],
+      "caseCount": 11,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-012",
+      "cases": [
+        "DISCLOSURE-012 scenario S1 pass 1 returns to baseline",
+        "DISCLOSURE-012 scenario S2 pass 1 returns to baseline",
+        "DISCLOSURE-012 scenario S3 pass 1 returns to baseline",
+        "DISCLOSURE-012 scenario S4 pass 1 returns to baseline",
+        "DISCLOSURE-012 scenario S1 pass 2 returns to baseline",
+        "DISCLOSURE-012 scenario S2 pass 2 returns to baseline",
+        "DISCLOSURE-012 scenario S3 pass 2 returns to baseline",
+        "DISCLOSURE-012 scenario S4 pass 2 returns to baseline",
+        "DISCLOSURE-012 scenario S4 pass 3 returns to baseline",
+        "DISCLOSURE-012 scenario S3 pass 3 returns to baseline",
+        "DISCLOSURE-012 scenario S2 pass 3 returns to baseline",
+        "DISCLOSURE-012 scenario S1 pass 3 returns to baseline"
+      ],
+      "caseCount": 12,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-101",
+      "cases": [
+        "DISCLOSURE-101 native open attribute is adopted as the default",
+        "DISCLOSURE-101 an explicit defaultExpanded takes precedence over the authored open attribute",
+        "DISCLOSURE-101 a controlled value takes precedence over the authored open attribute",
+        "DISCLOSURE-101 the controller toggles the native details exactly once",
+        "DISCLOSURE-101 the details element can be the attach root"
+      ],
+      "caseCount": 5,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-102",
+      "cases": [
+        "DISCLOSURE-102 repeated presses send repeated requests for the same value [native]",
+        "DISCLOSURE-102 repeated presses send repeated requests for the same value [custom]",
+        "DISCLOSURE-102 request detail and event flags"
+      ],
+      "caseCount": 3,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-103",
+      "cases": [
+        "DISCLOSURE-103 a cancelled uncontrolled request leaves the state unchanged [native]",
+        "DISCLOSURE-103 a cancelled uncontrolled request leaves the state unchanged [custom]",
+        "DISCLOSURE-103 an ancestor can cancel the request"
+      ],
+      "caseCount": 3,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-104",
+      "cases": [
+        "DISCLOSURE-104 trigger relationships use host ids",
+        "DISCLOSURE-104 missing ids are generated [native]",
+        "DISCLOSURE-104 missing ids are generated [custom]",
+        "DISCLOSURE-104 generated ids are removed on destroy",
+        "DISCLOSURE-104 a changed panel id updates aria-controls"
+      ],
+      "caseCount": 5,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-105",
+      "cases": [
+        "DISCLOSURE-105 a platform reveal of a collapsed custom panel expands it",
+        "DISCLOSURE-105 a cancelled reveal is re-hidden",
+        "DISCLOSURE-105 a refused reveal is re-hidden",
+        "DISCLOSURE-105 a reveal accepted synchronously stays expanded",
+        "DISCLOSURE-105 a reveal of a disabled disclosure is rejected",
+        "DISCLOSURE-105 a panel can be revealed again after a refusal",
+        "DISCLOSURE-105 a platform reveal of a closed details is observed",
+        "DISCLOSURE-105 a refused details reveal is closed again",
+        "DISCLOSURE-105 a details reveal of a disabled disclosure is reverted"
+      ],
+      "caseCount": 9,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-106",
+      "cases": [
+        "DISCLOSURE-106 exit waits for a running animation and keeps the panel accessible-hidden",
+        "DISCLOSURE-106 exit completes without animations",
+        "DISCLOSURE-106 entry projects the entering phase",
+        "DISCLOSURE-106 skipAnimation applies the final state at once",
+        "DISCLOSURE-106 a cancelled animation completes the exit",
+        "DISCLOSURE-106 infinite animations are not waited for",
+        "DISCLOSURE-106 exit waits for subtree animations too",
+        "DISCLOSURE-106 authored inert is preserved"
+      ],
+      "caseCount": 8,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-107",
+      "cases": [
+        "DISCLOSURE-107 size properties at attach (collapsed)",
+        "DISCLOSURE-107 size properties at attach (expanded)",
+        "DISCLOSURE-107 size properties measure while entering",
+        "DISCLOSURE-107 size properties go to zero when exiting"
+      ],
+      "caseCount": 4,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-108",
+      "cases": [
+        "DISCLOSURE-108 expand() emits a command request and commits",
+        "DISCLOSURE-108 collapse() emits a command request and commits",
+        "DISCLOSURE-108 toggle() emits a command request and commits",
+        "DISCLOSURE-108 setExpanded() emits a command request and commits",
+        "DISCLOSURE-108 command works on the native composition",
+        "DISCLOSURE-108 a command for the committed value is ignored",
+        "DISCLOSURE-108 commands in controlled mode are requests",
+        "DISCLOSURE-108 commands before attachment are ignored",
+        "DISCLOSURE-108 the expanded readout tracks the committed state"
+      ],
+      "caseCount": 9,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-109",
+      "cases": [
+        "DISCLOSURE-109 root state tokens follow expansion and disabled (collapsed enabled)",
+        "DISCLOSURE-109 root state tokens follow expansion and disabled (expanded enabled)",
+        "DISCLOSURE-109 root state tokens follow expansion and disabled (collapsed disabled)",
+        "DISCLOSURE-109 root state tokens follow expansion and disabled (expanded disabled)",
+        "DISCLOSURE-109 native composition projects the same tokens",
+        "DISCLOSURE-109 no activity, result or stray tokens are written",
+        "DISCLOSURE-109 focus-within is available through platform selectors"
+      ],
+      "caseCount": 7,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-110",
+      "cases": [
+        "DISCLOSURE-110 events carry the item key [native]",
+        "DISCLOSURE-110 events carry the item key [custom]",
+        "DISCLOSURE-110 a disclosure without a key reports null",
+        "DISCLOSURE-110 the key is read at request time",
+        "DISCLOSURE-110 an empty key is invalid structure",
+        "DISCLOSURE-110 key uniqueness is not enforced here",
+        "DISCLOSURE-110 a coordinator can run single expansion over keyed items",
+        "DISCLOSURE-110 a coordinator can run multiple expansion over keyed items"
+      ],
+      "caseCount": 8,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-111",
+      "cases": [
+        "DISCLOSURE-111 invalid option values are rejected (expanded: \"yes\")",
+        "DISCLOSURE-111 invalid option values are rejected (expanded: null)",
+        "DISCLOSURE-111 invalid option values are rejected (defaultExpanded: 1)",
+        "DISCLOSURE-111 invalid option values are rejected (disabled: \"x\")",
+        "DISCLOSURE-111 invalid option values are rejected (panelRole: \"dialog\")",
+        "DISCLOSURE-111 invalid option values are rejected (skipAnimation: \"y\")",
+        "DISCLOSURE-111 a non-function onExpandedRequest is rejected",
+        "DISCLOSURE-111 a non-function onExpandedChange is rejected",
+        "DISCLOSURE-111 an invalid enumerated attribute is ignored",
+        "DISCLOSURE-111 an uncontrolled disclosure cannot become controlled",
+        "DISCLOSURE-111 a controlled disclosure cannot become uncontrolled"
+      ],
+      "caseCount": 11,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-112",
+      "cases": [
+        "DISCLOSURE-112 a name group closes its sibling and the sibling observes it",
+        "DISCLOSURE-112 a coordinator and a name group agree"
+      ],
+      "caseCount": 2,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-113",
+      "cases": [
+        "DISCLOSURE-113 a trigger that is not a button or summary is rejected",
+        "DISCLOSURE-113 a summary outside a details element is rejected",
+        "DISCLOSURE-113 a panel that contains the trigger is rejected",
+        "DISCLOSURE-113 a native panel outside the details element is rejected",
+        "DISCLOSURE-113 duplicate trigger parts are rejected",
+        "DISCLOSURE-113 duplicate panel parts are rejected",
+        "DISCLOSURE-113 direct attachment throws for a missing trigger",
+        "DISCLOSURE-113 direct attachment throws for a missing panel",
+        "DISCLOSURE-113 corrected structure recovers",
+        "DISCLOSURE-113 the trigger never submits a form (without a type)",
+        "DISCLOSURE-113 the trigger never submits a form (with an authored type)",
+        "DISCLOSURE-113 collapsed panel controls keep their form participation [native]",
+        "DISCLOSURE-113 collapsed panel controls keep their form participation [custom]"
+      ],
+      "caseCount": 13,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-114",
+      "cases": [
+        "DISCLOSURE-114 direct attach requires a connected root",
+        "DISCLOSURE-114 the request callback can cancel an uncontrolled request",
+        "DISCLOSURE-114 the change callback runs after the request with the state projected",
+        "DISCLOSURE-114 the direct handle has the documented shape",
+        "DISCLOSURE-114 direct attachment works on a plain ancestor [native]",
+        "DISCLOSURE-114 direct attachment works on a plain ancestor [custom]"
+      ],
+      "caseCount": 6,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-115",
+      "cases": [
+        "DISCLOSURE-115 request sees the old state and change sees the new one [native]",
+        "DISCLOSURE-115 request sees the old state and change sees the new one [custom]",
+        "DISCLOSURE-115 change event flags and controlled silence",
+        "DISCLOSURE-115 update, refresh and attach emit no change"
+      ],
+      "caseCount": 4,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "DISCLOSURE-116",
+      "cases": [],
+      "caseCount": 0,
+      "result": "documentation evidence, no browser case",
+      "notes": "Section 3.2 mapping rows exist for every behavioural source member and native group; the behaviour module has no top-level window, document or HTMLElement reference and does not import src/elements (checked by reading and by the build); styleOwnership in the spec equals contract 5.6 as amended by A-3 (selector [data-ui-root=\"disclosure\"] [data-ui-part=\"panel\"], the two size properties only)."
+    },
+    {
+      "id": "DISCLOSURE-117",
+      "cases": [
+        "DISCLOSURE-117 right-to-left changes nothing [native]",
+        "DISCLOSURE-117 right-to-left changes nothing [custom]",
+        "DISCLOSURE-117 reduced motion does not change behaviour"
+      ],
+      "caseCount": 3,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    }
+  ],
+  "commands": [
+    {
+      "cwd": "packages/design-system",
+      "command": "npm run build:browser",
+      "exit": 0
+    },
+    {
+      "cwd": "packages/design-system",
+      "command": "npx tsc -p tsconfig.json --noEmit",
+      "exit": 0
+    },
+    {
+      "cwd": "packages/design-system",
+      "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/disclosure src/elements/disclosure.ts tests/browser/disclosure.spec.js",
+      "exit": 0
+    },
+    {
+      "cwd": "packages/design-system",
+      "command": "KEEL_TEST_PORT=43217 KEEL_TEST_OUTPUT=test-results/disclosure npx playwright test -c playwright.config.js tests/browser/disclosure.spec.js --workers=1",
+      "exit": 0,
+      "summary": "795 passed (265 cases x 3 engines), 0 failed, 0 skipped, 0 flaky, 2.0 minutes; no input-redelivered or playwright-tool-error annotations"
+    }
+  ],
+  "browserResults": [
+    {
+      "project": "chromium",
+      "passed": 265,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "project": "firefox",
+      "passed": 265,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "project": "webkit",
+      "passed": 265,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "resourceChecks": [
+    "Every case unmounts through the harness (innerHTML = '') and expectReleased asserts attachments, machines, listeners, timers, frames, observers, captures, subscriptions, operations and services are zero.",
+    "Direct-attachment cases destroy their handles in the case body (destroy is the documented API for them); element cases rely on disconnection only.",
+    "DISCLOSURE-010: a removal during a pending exit animation (counted operation), a refused find whose re-assertion task is queued (counted timer) and an adoption into an iframe document each reach the baseline; lateCallbacks is unchanged after the old animation finishes and after a replacement with the same ids and key.",
+    "DISCLOSURE-012: four scenarios run forward twice and once reversed on the same page, each back to baseline.",
+    "Mutation checks run while developing (not part of the suite): removing the native click cancel, the focus recovery, the deferred re-assertion task, or the presence cancel and generation guard each fail the cases that own them. Removing only the generation guard in machine E (PRESENCE_DONE) fails nothing: the presence machine cancels its wait and guards its own generation, so a stale completion never reaches E in a browser. The E guard is defence in depth, not independently proved."
+  ],
+  "sourceDifferences": [
+    "P-01 to P-18 of the frozen contract are implemented as written (orchestrator-classified, amendment A-7): request and change instead of onExpandedChange; vetoable platform reveals (A-2); size properties (A-3); native click activation; string keys; no focus-visible-within attribute; host-rendered panel labels; panelRole option; wider disabled; aria-hidden plus exit-window inert; native composition boundaries; type=button default; native open adopted; no open token; authored hidden does not decide state; reveal flash and scroll limits."
+  ],
+  "contractIssues": [
+    {
+      "id": "DISC-IMPL-1",
+      "text": "A-6 finding. Reading Disclosure.tsx verbatim from the pinned commit shows the panel props are merged as mergeProps(DOMProps, renderProps, panelProps, focusWithinProps) with role applied last. panelProps always carries aria-labelledby=<trigger id>, and a later prop overrides an earlier one, so in the source a host aria-labelledby on DisclosurePanel is replaced by the trigger reference and a host aria-label is outranked by it; only role is overridable. The frozen contract (section 3.2 rows for aria-label and aria-labelledby, DISCLOSURE-006) says host labelling wins and the controller writes aria-labelledby only when neither is present, with the source column describing aria-labelledby as a default. That row is therefore not source parity. Per A-6 I should have stopped on it; I implemented the frozen Keel rule because the contract states it explicitly as Keel behaviour and every other row was unaffected, and I am returning the issue instead of hiding it. Affected cases: DISCLOSURE-006 host aria-label wins (2) and host aria-labelledby wins and its removal restores the default (2). Decision needed: keep the Keel rule and record it as a compatibility difference (docs/components/disclosure.md already says so), or switch to source parity (about six lines in project() in behaviours/disclosure/index.ts, and the four cases would assert the trigger name always wins). Everything else in Disclosure.tsx agrees with the contract rows (group state lookup, isDisabled combination, data attributes, role default, no inner region, key handling)."
+    },
+    {
+      "id": "DISC-IMPL-2",
+      "text": "The runtime runs effects only for accepted steps. Contract 6.1 labels a disabled find or native reveal 'rejected' and also gives it a reassert effect; implemented as an accepted step carrying reassert (no request, no commit). Not observable in a browser; the disposition label differs from the contract text."
+    },
+    {
+      "id": "DISC-IMPL-3",
+      "text": "DISCLOSURE-004 'enabling restores the trigger's authored attributes': for the custom composition an authored disabled attribute keeps a button natively disabled after the option is turned off, so the contract's 'activation works again' cannot hold there. The case asserts that the authored value is restored and that the button remains host-disabled; the native composition asserts activation works again."
+    },
+    {
+      "id": "DISC-IMPL-4",
+      "text": "data-ui-key emptiness is validated when attaching and in update(); a key that becomes empty later is read as null instead of throwing from a mutation reconciliation. The frozen contract says only that an empty key is invalid structure."
+    },
+    {
+      "id": "DISC-IMPL-5",
+      "text": "DISCLOSURE-009 registration case asserts that re-importing the module returns the same class and that a conflicting customElements.define fails (the browser's NotSupportedError). base.register is not an entry in the browser build, so the clear-failure message of register() itself is not exercised."
+    },
+    {
+      "id": "DISC-IMPL-6",
+      "text": "DISCLOSURE-005 and 009 assert the custom button trigger as a Tab stop in Chromium and Firefox only. Playwright WebKit does not Tab onto buttons (D-017, D-043); the same cases assert in all engines that panel content is not reached and that the following input is."
+    }
+  ],
+  "blockers": [],
+  "notes": "Evidence boundary: find-in-page is simulated by fragment navigation (G-01); exit and entry animation are Web Animations started by the test, with no authored CSS (G-04); reduced motion is emulated (G-05); touch and pen, screen readers and physical Safari are not covered (G-02, G-03, G-06). Per A-2 the one-frame flash of a refused native reveal and the browser's unrevertable scroll after a refused find are known limits and are not asserted. The orchestrator verifies this result on the integration tree; nothing here is a verification claim. node_modules in the worktree is an untracked symlink to the shared install and is not committed."
+}

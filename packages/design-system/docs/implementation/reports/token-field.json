@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "familyId": "token-field",
+  "attemptId": "token-field-1",
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "contract": "packages/design-system/docs/implementation/contracts/token-field.md",
+  "contractState": "drafted by the family worker; not frozen by the orchestrator",
+  "implementationState": "partial against the brief: TOKEN-FIELD-012, the host token renderer, scroll-into-view and the alternate-order repeat are not implemented",
+  "verificationLevel": "browser integration in three engines against the built entrypoints, with real keyboard and pointer input for editing; composition and paste are protocol-level; no OS-level IME; not a deployed or assistive-technology test",
+  "commands": [
+    { "command": "npm run build:browser", "exitStatus": 0 },
+    { "command": "npx tsc -p tsconfig.json --noEmit", "exitStatus": 0 },
+    { "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/token-field src/elements/token-field.ts tests/browser/token-field.spec.js", "exitStatus": 0 },
+    { "command": "KEEL_TEST_PORT=43250 KEEL_TEST_OUTPUT=test-results/token-field npx playwright test -c playwright.config.js tests/browser/token-field.spec.js --workers=1 --project=chromium", "exitStatus": 0, "result": "57 passed, 0 failed, 0 flaky" },
+    { "command": "... --project=firefox", "exitStatus": 0, "result": "57 passed, 0 failed, 0 flaky" },
+    { "command": "... --project=webkit", "exitStatus": 0, "result": "57 passed, 0 failed, 0 flaky" }
+  ],
+  "matrix": {
+    "totalCasesPerEngine": 57,
+    "perRequirement": {
+      "TOKEN-FIELD-001": 5,
+      "TOKEN-FIELD-002": 3,
+      "TOKEN-FIELD-003": 4,
+      "TOKEN-FIELD-004": 5,
+      "TOKEN-FIELD-005": 5,
+      "TOKEN-FIELD-006": 3,
+      "TOKEN-FIELD-007": 5,
+      "TOKEN-FIELD-008": 3,
+      "TOKEN-FIELD-009": 5,
+      "TOKEN-FIELD-010": 2,
+      "TOKEN-FIELD-011": 3,
+      "TOKEN-FIELD-012": 0,
+      "TOKEN-FIELD-013": 3,
+      "TOKEN-FIELD-014": 3,
+      "TOKEN-FIELD-015": 2,
+      "TOKEN-FIELD-016": 2,
+      "TOKEN-FIELD-017": 4
+    },
+    "note": "TOKEN-FIELD-012 has no case: mention suggestions are not implemented."
+  },
+  "decisionsForOrchestrator": [
+    "Decide how TOKEN-FIELD-012 (mention suggestions) is owned, since no suggestions owner or shared capability is listed for this family.",
+    "Decide whether the host token renderer (TokenInput children) is in scope for this family or a shared renderer contract.",
+    "Accept or reject the form payload schema {version, segments[{type,text}]} with typed values left out of the form.",
+    "Accept the Keel differences listed in the contract: value-request refusal, one composed edit per composition, deletion from the live caret, and the paste text fallback."
+  ],
+  "engineFacts": [
+    "WebKit sends insertParagraph for Shift+Enter; Chromium and Firefox send insertLineBreak. The element submits on WebKit, as the source does.",
+    "Chromium can report a target range narrower than the grapheme for deleteContentBackward (a combining mark alone).",
+    "Playwright on this macOS host gives a Macintosh user agent, so the component uses its macOS shortcut table; cases choose Meta or Control from the same user-agent test.",
+    "WebKit expands white-space: pre-wrap into white-space-collapse, white-space-trim and text-wrap-mode, which the style boundary check must declare.",
+    "A real Backspace on a non-editable page makes WebKit navigate back, so the readonly removal case uses a protocol deletion."
+  ]
+}

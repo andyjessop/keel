@@ -1,0 +1,454 @@
+{
+  "schemaVersion": 1,
+  "familyId": "form",
+  "attemptId": "form-1",
+  "contractSha256": "27b9da358e7747ffb2cc742ab9e465c23f3946ff4d4c732969f61a1cce76a2ae",
+  "sharedRulesSha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851",
+  "baseCommit": "e4d13af1991615ae6609ac578dd7b6b62fceccff",
+  "integrationBaseCommit": "68f031382d59b1a001277ce76bb125b11d67e70c",
+  "resultCommit": "459fe30bc23995b313a606f17f0abfd7eb126458",
+  "status": "review",
+  "changedPaths": [
+    "packages/design-system/src/behaviours/form/context.ts",
+    "packages/design-system/src/behaviours/form/field-machine.ts",
+    "packages/design-system/src/behaviours/form/field.ts",
+    "packages/design-system/src/behaviours/form/form.ts",
+    "packages/design-system/src/behaviours/form/index.ts",
+    "packages/design-system/src/behaviours/form/native.ts",
+    "packages/design-system/src/behaviours/form/types.ts",
+    "packages/design-system/src/elements/form.ts",
+    "packages/design-system/tests/browser/form.spec.js",
+    "packages/design-system/docs/components/form.md",
+    "packages/design-system/docs/implementation/reports/form.json"
+  ],
+  "requirements": [
+    {
+      "id": "FORM-001",
+      "cases": [
+        "FORM-001 post with urlencoded encoding sends the action, method and entries",
+        "FORM-001 get appends the entries to the action query",
+        "FORM-001 multipart and text-plain encodings reach the request",
+        "FORM-001 target selects the browsing context that receives the response",
+        "FORM-001 the clicked submitter name and value are submitted",
+        "FORM-001 an external submit button associated by form attribute submits with its name and value",
+        "FORM-001 submitter form overrides win over the form facilities",
+        "FORM-001 pressing Enter in a field submits once with the default button",
+        "FORM-001 enhancement never writes the native form facilities"
+      ],
+      "caseCount": 9,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "FORM-002",
+      "cases": [
+        "FORM-002 native mode blocks an invalid submission and reports it through ARIA",
+        "FORM-002 aria mode reports invalid state while the submission goes ahead",
+        "FORM-002 the validation-behavior attribute accepts only native and aria",
+        "FORM-002 a field override of aria wins over a native form",
+        "FORM-002 a field override of native wins over an aria form for reporting",
+        "FORM-002 override precedence is option then attribute then form then native",
+        "FORM-002 switching behaviour re-projects novalidate and custom validity"
+      ],
+      "caseCount": 7,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "FORM-003",
+      "cases": [
+        "FORM-003 required identifies the field and its details",
+        "FORM-003 pattern mismatch is reported with details",
+        "FORM-003 minlength is reported after a user edit",
+        "FORM-003 maxlength is enforced natively and stays valid",
+        "FORM-003 number min max and step report the matching flags",
+        "FORM-003 email and url type mismatch is reported",
+        "FORM-003 textarea constraints are reported like input constraints",
+        "FORM-003 a synchronous validate result becomes the displayed messages",
+        "FORM-003 a custom error takes precedence over a native constraint message",
+        "FORM-003 validation details are a plain snapshot of ValidityState"
+      ],
+      "caseCount": 10,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "FORM-004",
+      "cases": [
+        "FORM-004 server errors for two names reach their own fields",
+        "FORM-004 server error values are normalised and unmatched names are ignored",
+        "FORM-004 an accepted edit clears only that field's server error",
+        "FORM-004 typing without a commit leaves the server error in place",
+        "FORM-004 a new snapshot object re-shows errors and the same object does not",
+        "FORM-004 reset clears server errors and the old snapshot cannot reappear",
+        "FORM-004 a blocked submission does not clear an error the user has not fixed",
+        "FORM-004 a null or empty snapshot removes the displayed server errors",
+        "FORM-004 server errors in aria mode show and clear by the same rules",
+        "FORM-004 fields sharing a name show and clear together"
+      ],
+      "caseCount": 10,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "FORM-005",
+      "cases": [
+        "FORM-005 reset restores defaults and clears display, dirty and touched",
+        "FORM-005 form.reset behaves like the reset button",
+        "FORM-005 dirty follows the baseline and touched needs an edit then a blur",
+        "FORM-005 a blur with no edit does not touch the field",
+        "FORM-005 a host-assigned value is sampled on refresh and reset restores the default",
+        "FORM-005 changing the default value moves the baseline",
+        "FORM-005 a cancelled reset leaves values and re-samples dirty",
+        "FORM-005 a host-controlled invalid survives reset",
+        "FORM-005 a manual source clears server errors only when the host commits",
+        "FORM-005 the post-reset observation sees the restored values after a trusted click"
+      ],
+      "caseCount": 10,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "FORM-006",
+      "cases": [
+        "FORM-006 owned description and error tokens merge after host tokens and leave cleanly",
+        "FORM-006 a host change to describedby survives and owned tokens are re-merged",
+        "FORM-006 destroy restores aria-describedby only if it still equals the last write",
+        "FORM-006 missing part IDs are generated, unique and removed on destroy",
+        "FORM-006 a native label needs no aria-labelledby",
+        "FORM-006 a non-native label is attached with aria-labelledby",
+        "FORM-006 removing a part removes only its token",
+        "FORM-006 the accessible description includes the displayed error"
+      ],
+      "caseCount": 8,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "FORM-007",
+      "cases": [
+        "FORM-007 the parts work natively without enhancement",
+        "FORM-007 enhancement leaves native editing events and accessible names unchanged",
+        "FORM-007 textarea editing and submission stay native",
+        "FORM-007 select, cut, paste and undo are not disturbed",
+        "FORM-007 description and error keep the host's element type",
+        "FORM-007 an unenhanced error part is plain host content"
+      ],
+      "caseCount": 6,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "FORM-008",
+      "cases": [
+        "FORM-008 Heading is a real heading at its chosen level",
+        "FORM-008 Header is the native header element",
+        "FORM-008 Keyboard is a kbd element",
+        "FORM-008 the leaf parts gain no lifecycle, focus stop or shortcut behaviour",
+        "FORM-008 leaf parts hold no resources"
+      ],
+      "caseCount": 5,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "FORM-009",
+      "cases": [
+        "FORM-009 disabled fields are not submitted and read-only fields are",
+        "FORM-009 a disabled fieldset disables its fields except in the first legend",
+        "FORM-009 an externally associated input is submitted and stays native",
+        "FORM-009 custom validity is not written to a disabled control",
+        "FORM-009 disabled and read-only tokens follow host changes"
+      ],
+      "caseCount": 5,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "FORM-010",
+      "cases": [
+        "FORM-010 replacing a field control rebinds without touching the old one",
+        "FORM-010 replacing a field during validate leaves the replacement untouched",
+        "FORM-010 moving a field wrapper keeps one binding",
+        "FORM-010 a replaced wrapper does not inherit display state",
+        "FORM-010 late events on a removed control do not reach its replacement",
+        "FORM-010 a field added after attach is bound and receives the snapshot"
+      ],
+      "caseCount": 6,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "FORM-011",
+      "cases": [
+        "FORM-011 complete markup initialises with names, relationships and readiness",
+        "FORM-011 options assigned before upgrade are recovered",
+        "FORM-011 an explicit option beats the attribute and a later attribute change applies",
+        "FORM-011 readiness waits for the form part",
+        "FORM-011 an invalid form structure is reported and stays unready",
+        "FORM-011 registration is idempotent and a conflicting definition fails",
+        "FORM-011 direct attachment accepts a form or wrapper and rejects misuse",
+        "FORM-011 nothing relies on a stylesheet"
+      ],
+      "caseCount": 8,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "FORM-012",
+      "cases": [
+        "FORM-012 replacing the options snapshot removes everything the old one set",
+        "FORM-012 replaced child parts are re-projected on refresh",
+        "FORM-012 nested instance roots are excluded from the form's queries",
+        "FORM-012 one user action produces one notification",
+        "FORM-012 options updates and refresh emit no notification when nothing changed",
+        "FORM-012 an update made inside validate is queued and wins",
+        "FORM-012 update never dispatches a user request"
+      ],
+      "caseCount": 7,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "FORM-013",
+      "cases": [
+        "FORM-013 the family dispatches no value or input request",
+        "FORM-013 an external value assignment converges tokens, validation and FormData",
+        "FORM-013 a manual field follows its host source through refusal, acceptance and replacement"
+      ],
+      "caseCount": 3,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": "Proposed not applicable (no value channel; contract P-5, classified by the orchestrator in A-9). Three substitute cases run."
+    },
+    {
+      "id": "FORM-014",
+      "cases": [
+        "FORM-014 a pending reset sample is cancelled on disconnect",
+        "FORM-014 a stale view acknowledgement after disconnect is ignored",
+        "FORM-014 reconnecting preserves cleared server errors and rebinds once",
+        "FORM-014 a replacement instance is unaffected by the previous one",
+        "FORM-014 destroying inside validate drops the late result",
+        "FORM-014 an old handle cannot mutate a later attachment",
+        "FORM-014 adopting the element releases the old document's resources",
+        "FORM-014 listeners added on form and controls are removed on disconnect"
+      ],
+      "caseCount": 8,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "FORM-015",
+      "cases": [
+        "FORM-015 two forms with the same field names stay independent",
+        "FORM-015 fields in one form are independent",
+        "FORM-015 a nested root's parts are not captured by the form",
+        "FORM-015 destroy restores only attributes that still equal the last write",
+        "FORM-015 the controller only moves focus for the first invalid field after a blocked submit"
+      ],
+      "caseCount": 5,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "FORM-016",
+      "cases": [
+        "FORM-016 the scenario sequence leaves the detached baseline on the first pass",
+        "FORM-016 the scenario sequence leaves the detached baseline on the second pass",
+        "FORM-016 the scenario sequence in reverse order leaves the detached baseline"
+      ],
+      "caseCount": 3,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "FORM-101",
+      "cases": [
+        "FORM-101 a field with no input part is unmanaged and reported",
+        "FORM-101 a field with two input parts is unmanaged and reported",
+        "FORM-101 duplicate label, description or error parts are reported",
+        "FORM-101 unsupported control types are unmanaged and reported",
+        "FORM-101 a control associated with another form is not bound",
+        "FORM-101 an unnamed control is managed but has no server errors",
+        "FORM-101 a repaired field structure binds on refresh"
+      ],
+      "caseCount": 7,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "FORM-102",
+      "cases": [
+        "FORM-102 auto error content is the joined messages and hidden follows validity",
+        "FORM-102 pre-existing error text is respected until the controller writes",
+        "FORM-102 host-rendered block error content is never written by the controller",
+        "FORM-102 host mode announces each change with a monotonic revision",
+        "FORM-102 only refresh with the matching viewRevision reveals host content",
+        "FORM-102 obsolete and unknown acknowledgements are ignored",
+        "FORM-102 a valid result hides host content immediately",
+        "FORM-102 host mode requires a form publisher"
+      ],
+      "caseCount": 8,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "FORM-103",
+      "cases": [
+        "FORM-103 field tokens are exact and ordered",
+        "FORM-103 the form token reflects any displayed invalid field",
+        "FORM-103 the form never infers activity or result from submit",
+        "FORM-103 the invalid token follows the displayed result, not the realtime one"
+      ],
+      "caseCount": 4,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "FORM-104",
+      "cases": [
+        "FORM-104 validate result forms are normalised",
+        "FORM-104 a throwing validate is reported and treated as valid",
+        "FORM-104 a validate that returns a promise is rejected as an invalid type",
+        "FORM-104 validate runs when the value or the function changes, with the current value"
+      ],
+      "caseCount": 4,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": "The validate-timing case asserts that validate runs when the value or function changes (the source memoises on both), not on every refresh."
+    },
+    {
+      "id": "FORM-105",
+      "cases": [
+        "FORM-105 native mode displays an error at commit, not while typing",
+        "FORM-105 a blocked submit focuses only the first invalid control",
+        "FORM-105 an already prevented invalid event does not move focus",
+        "FORM-105 the displayed error persists until the next commit",
+        "FORM-105 checkValidity triggers the same reporting as a submission"
+      ],
+      "caseCount": 5,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "FORM-106",
+      "cases": [
+        "FORM-106 aria mode does not evaluate native constraints for display",
+        "FORM-106 a native constraint failure in aria mode neither blocks submission nor marks the field invalid",
+        "FORM-106 aria mode ignores native invalid events"
+      ],
+      "caseCount": 3,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": "Cases follow amendment A-8 (P-1 rejected): aria mode does not evaluate native constraints for display; no submit pass exists."
+    },
+    {
+      "id": "FORM-107",
+      "cases": [
+        "FORM-107 a controlled invalid shows invalid without a message",
+        "FORM-107 a controlled valid hides every other error",
+        "FORM-107 removing invalid returns the field to normal precedence"
+      ],
+      "caseCount": 3,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "FORM-108",
+      "cases": [
+        "FORM-108 attachField drives a consumer root directly",
+        "FORM-108 a field and its form attach in either order",
+        "FORM-108 a field falls back to defaults when its form is destroyed",
+        "FORM-108 a field can listen to several names",
+        "FORM-108 a field uses the form its control is associated with",
+        "FORM-108 a second field attachment on the same root is rejected"
+      ],
+      "caseCount": 6,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "FORM-109",
+      "cases": [
+        "FORM-109 invalid option values are rejected and leave state unchanged",
+        "FORM-109 an invalid options assignment on the element is loud and recoverable"
+      ],
+      "caseCount": 2,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    },
+    {
+      "id": "FORM-110",
+      "cases": [
+        "FORM-110 reconnection preserves cleared server errors until a new snapshot arrives",
+        "FORM-110 a new options assignment supersedes the preserved server errors"
+      ],
+      "caseCount": 2,
+      "result": "3 engines passed in the last full run (chromium, firefox, webkit); not independently verified",
+      "notes": ""
+    }
+  ],
+  "commands": [
+    {
+      "command": "cd packages/design-system && npm run build:browser",
+      "exit": 0
+    },
+    {
+      "command": "KEEL_TEST_PORT=43221 KEEL_TEST_OUTPUT=test-results/form npx playwright test -c playwright.config.js tests/browser/form.spec.js --workers=1",
+      "exit": 0,
+      "result": "462 passed (154 cases x chromium, firefox, webkit)"
+    },
+    {
+      "command": "KEEL_TEST_PORT=43221 KEEL_TEST_OUTPUT=test-results/form npx playwright test -c playwright.config.js tests/browser/form.spec.js --workers=1 --project=chromium",
+      "exit": 0,
+      "result": "154 passed (run repeatedly while iterating; last green before the final full run)"
+    },
+    {
+      "command": "npx tsc -p tsconfig.json --noEmit",
+      "exit": 0
+    },
+    {
+      "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/form src/elements/form.ts tests/browser/form.spec.js",
+      "exit": 0
+    }
+  ],
+  "browserResults": [
+    {
+      "project": "chromium",
+      "passed": 154,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "project": "firefox",
+      "passed": 154,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "project": "webkit",
+      "passed": 154,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "resourceChecks": [
+    "After every case the harness removes the fixture and expectReleased asserts every counted resource (attachments, machines, listeners, timers, frames, observers, captures, subscriptions, operations, services) is zero.",
+    "FORM-010: late input, change, invalid and focusout events on a removed control leave the replacement, the resource totals and the late-callback count unchanged.",
+    "FORM-014: a pending post-reset observation is cancelled by disconnect (timers 0, late callbacks unchanged); a page-level addEventListener/removeEventListener counter shows every listener added on the form and controls is removed; destroying inside validate and an old handle after re-attachment are covered.",
+    "FORM-016: the scenario sequence runs twice and in reverse on one page with the baseline asserted after each scenario.",
+    "Direct attachments are destroyed inside their cases (documented handle API); removing the fixture does not disconnect them."
+  ],
+  "sourceDifferences": [
+    "D-1 to D-9 and P-2, P-4, P-5 as recorded in the frozen contract (classified in A-9).",
+    "A-8: no native-constraint evaluation in aria mode; consequently there is no aria-mode submit pass and the field owner has no SUBMITTED event.",
+    "validate results are memoised on (validate function, value), as the source does with useMemo, so a refresh with nothing changed does not call validate again.",
+    "Contract events PARTS_CHANGED and RESET_SAMPLE are not separate: parts are re-read in REFRESH, and the post-reset observation is the callback of the shared observeFormReset (A-2).",
+    "An observation superseded by a newer revision keeps a commit or first-invalid-focus cause (pendingCause) so a re-entrant host update cannot drop a commit; not in the contract tables."
+  ],
+  "contractIssues": [
+    "FOUNDATION-025 fails in a fresh worktree because /build/consumers/index.json does not exist until the consumers build runs; unrelated to this family.",
+    "Intermittent WebKit failures were seen in three earlier all-engine runs on a busy machine: an uncaught 'TypeError: The provided value is non-finite' thrown from native elementsFromPoint (stack seen with an instrumented harness), attributed to whichever case was running. It did not reproduce in isolation (50 repeats), in five later WebKit-only runs, or in the final full run. The origin is Playwright's own hit-target check, not family code, but it is unproven; the orchestrator should watch for it in the integrated suite.",
+    "Direct-attachment handles (attachForm, attachField) are not released by fixture removal, so cases destroy them before ending; the harness checks resources immediately after removal.",
+    "reportValidity() from src/internal/field.ts is unused (it ties custom validity and aria-invalid to one message); the family writes both separately, as the source does."
+  ],
+  "blockers": [],
+  "notes": "Implemented and passing on three engines in the worker's runs; this is not verification. Evidence level: local end-to-end in real browsers against the built browser bundle, with real FormData, native validity, routed network requests for form submission, and real focus. Untested: assistive technology, physical devices, a deployed environment. The orchestrator verifies on the integration tree."
+}

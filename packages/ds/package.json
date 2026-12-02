@@ -1,0 +1,97 @@
+{
+  "name": "@keel/ds",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "description": "CSS-first UI for Keel apps: native HTML styled by CSS, plus small React components for what HTML cannot do.",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "@workspace/source": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./styles.css": "./src/css/index.css",
+    "./theme.css": "./src/css/theme.css",
+    "./components.css": "./src/css/components.css",
+    "./themes/default.css": "./src/css/themes/default.css",
+    "./themes/macchiato.css": {
+      "style": "./src/css/themes/macchiato.css",
+      "import": "./src/css/themes/macchiato.css",
+      "default": "./src/css/themes/macchiato.css"
+    },
+    "./extra": {
+      "types": "./src/react/extra.tsx",
+      "@workspace/source": "./src/react/extra.tsx",
+      "default": "./src/react/extra.tsx"
+    },
+    "./react/menu": {
+      "types": "./src/react/menu.tsx",
+      "@workspace/source": "./src/react/menu.tsx",
+      "default": "./src/react/menu.tsx"
+    },
+    "./react/popover": {
+      "types": "./src/react/popover.tsx",
+      "@workspace/source": "./src/react/popover.tsx",
+      "default": "./src/react/popover.tsx"
+    },
+    "./react/tooltip": {
+      "types": "./src/react/tooltip.tsx",
+      "@workspace/source": "./src/react/tooltip.tsx",
+      "default": "./src/react/tooltip.tsx"
+    },
+    "./react/tabs": {
+      "types": "./src/react/tabs.tsx",
+      "@workspace/source": "./src/react/tabs.tsx",
+      "default": "./src/react/tabs.tsx"
+    },
+    "./react/tree": {
+      "types": "./src/react/tree.tsx",
+      "@workspace/source": "./src/react/tree.tsx",
+      "default": "./src/react/tree.tsx"
+    },
+    "./react/combobox": {
+      "types": "./src/react/combobox.tsx",
+      "@workspace/source": "./src/react/combobox.tsx",
+      "default": "./src/react/combobox.tsx"
+    },
+    "./react/dialog": {
+      "types": "./src/react/dialog.tsx",
+      "@workspace/source": "./src/react/dialog.tsx",
+      "default": "./src/react/dialog.tsx"
+    },
+    "./react/toast": {
+      "types": "./src/react/toast.tsx",
+      "@workspace/source": "./src/react/toast.tsx",
+      "default": "./src/react/toast.tsx"
+    },
+    "./react/uplot": {
+      "types": "./src/react/uplot.tsx",
+      "@workspace/source": "./src/react/uplot.tsx",
+      "default": "./src/react/uplot.tsx"
+    },
+    "./react/line-chart": {
+      "types": "./src/react/line-chart.tsx",
+      "@workspace/source": "./src/react/line-chart.tsx",
+      "default": "./src/react/line-chart.tsx"
+    }
+  },
+  "scripts": {
+    "format": "biome format --write --no-errors-on-unmatched .",
+    "lint": "biome check --error-on-warnings --no-errors-on-unmatched .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run typecheck",
+    "dev": "vite --config vite.config.ts",
+    "build": "vite build --config vite.config.ts"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "uplot": "^1.6.0"
+  },
+  "devDependencies": {
+    "uplot": "^1.6.32"
+  }
+}

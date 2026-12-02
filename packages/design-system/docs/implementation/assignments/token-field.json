@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "familyId": "token-field",
+  "attemptId": "token-field-1",
+  "baseCommit": "e0dfe3aa371a741db472c8830245839fe305fcb7",
+  "worktree": "/Users/andy/dev/keel/.worktrees/token-field",
+  "branch": "comp/token-field",
+  "contract": {
+    "path": "packages/design-system/docs/implementation/contracts/token-field.md",
+    "sha256": null,
+    "state": "drafting"
+  },
+  "conventions": {
+    "path": "packages/design-system/docs/implementation/conventions.md",
+    "sha256": "87e11f8ff61ab3304fcd2e805399413e4bcfe5b2a83ff5ad3ee9cd3a1934f010"
+  },
+  "sharedRules": {
+    "path": "docs/component-kit/contracts/shared-rules.md",
+    "sha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851"
+  },
+  "browserContract": {
+    "path": "docs/component-kit/contracts/browser-tests.md",
+    "sha256": "f58627c7a064cddb5e73d2c8c163a416bdd227a42198a71206a4b0dfcd167149"
+  },
+  "brief": {
+    "path": "docs/component-kit/components/token-field.md",
+    "sha256": "dc24789a1446163f118871c80be8caad15b987f858fa6753e3f721c7094f41a1"
+  },
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "sourceSlice": "packages/design-system/docs/implementation/slices/token-field.json",
+  "tag": "ui-token-field",
+  "dependencies": [],
+  "capabilities": [
+    "K04",
+    "K06",
+    "K07",
+    "K11",
+    "K12",
+    "K13",
+    "K17",
+    "K23",
+    "K27",
+    "K28",
+    "K29"
+  ],
+  "ownedParts": [
+    "TokenField",
+    "TokenInput",
+    "Token",
+    "TokenFieldValue"
+  ],
+  "requirementIds": [
+    "TOKEN-FIELD-001",
+    "TOKEN-FIELD-002",
+    "TOKEN-FIELD-003",
+    "TOKEN-FIELD-004",
+    "TOKEN-FIELD-005",
+    "TOKEN-FIELD-006",
+    "TOKEN-FIELD-007",
+    "TOKEN-FIELD-008",
+    "TOKEN-FIELD-009",
+    "TOKEN-FIELD-010",
+    "TOKEN-FIELD-011",
+    "TOKEN-FIELD-012",
+    "TOKEN-FIELD-013",
+    "TOKEN-FIELD-014",
+    "TOKEN-FIELD-015",
+    "TOKEN-FIELD-016",
+    "TOKEN-FIELD-017"
+  ],
+  "allowedPaths": [
+    "packages/design-system/src/behaviours/token-field/",
+    "packages/design-system/src/elements/token-field.ts",
+    "packages/design-system/tests/browser/token-field.spec.js",
+    "packages/design-system/docs/components/token-field.md",
+    "packages/design-system/docs/implementation/contracts/token-field.md",
+    "packages/design-system/docs/implementation/reports/token-field.json"
+  ],
+  "forbiddenSharedPaths": [
+    "package.json",
+    "package-lock.json",
+    "packages/design-system/package.json",
+    "packages/design-system/src/internal/",
+    "packages/design-system/src/elements/base.ts",
+    "packages/design-system/tests/browser/support/",
+    "packages/design-system/vite.browser.config.ts",
+    "packages/design-system/playwright.config.js",
+    "packages/design-system/biome.json",
+    "packages/design-system/src/index.ts",
+    "packages/design-system/docs/implementation/ (except your contract and report)"
+  ],
+  "browserTestFile": "packages/design-system/tests/browser/token-field.spec.js",
+  "testPort": 43250,
+  "requiredProjects": [
+    "chromium",
+    "firefox",
+    "webkit"
+  ],
+  "reportPath": "packages/design-system/docs/implementation/reports/token-field.json"
+}

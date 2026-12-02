@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "familyId": "switch",
+  "attemptId": "switch-1",
+  "baseCommit": "c4135de05d148d8707222a35cfc3c20995cd1c8a",
+  "worktree": "/Users/andy/dev/keel/.worktrees/switch",
+  "branch": "comp/switch",
+  "contract": {
+    "path": "packages/design-system/docs/implementation/contracts/switch.md",
+    "sha256": "8a1bbf1868dbb08c888994fc2b4bd0125db8fba7d2e258087aeade23d76ec15d",
+    "state": "frozen"
+  },
+  "conventions": {
+    "path": "packages/design-system/docs/implementation/conventions.md",
+    "sha256": "87e11f8ff61ab3304fcd2e805399413e4bcfe5b2a83ff5ad3ee9cd3a1934f010"
+  },
+  "sharedRules": {
+    "path": "docs/component-kit/contracts/shared-rules.md",
+    "sha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851"
+  },
+  "browserContract": {
+    "path": "docs/component-kit/contracts/browser-tests.md",
+    "sha256": "f58627c7a064cddb5e73d2c8c163a416bdd227a42198a71206a4b0dfcd167149"
+  },
+  "brief": {
+    "path": "docs/component-kit/components/switch.md",
+    "sha256": "6eb33c44ea65239d9cd522fcddfbef8098c84d68b217c77b731da2c117d8917d"
+  },
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "sourceSlice": "packages/design-system/docs/implementation/slices/switch.json",
+  "tag": "ui-switch",
+  "dependencies": [
+    "form"
+  ],
+  "capabilities": [
+    "K01",
+    "K07",
+    "K12",
+    "K13",
+    "K29"
+  ],
+  "ownedParts": [
+    "Switch",
+    "SwitchField",
+    "SwitchButton"
+  ],
+  "requirementIds": [
+    "SWITCH-001",
+    "SWITCH-002",
+    "SWITCH-003",
+    "SWITCH-004",
+    "SWITCH-005",
+    "SWITCH-006",
+    "SWITCH-007",
+    "SWITCH-008",
+    "SWITCH-009",
+    "SWITCH-010",
+    "SWITCH-011",
+    "SWITCH-012"
+  ],
+  "allowedPaths": [
+    "packages/design-system/src/behaviours/switch/",
+    "packages/design-system/src/elements/switch.ts",
+    "packages/design-system/tests/browser/switch.spec.js",
+    "packages/design-system/docs/components/switch.md",
+    "packages/design-system/docs/implementation/contracts/switch.md",
+    "packages/design-system/docs/implementation/reports/switch.json"
+  ],
+  "forbiddenSharedPaths": [
+    "package.json",
+    "package-lock.json",
+    "packages/design-system/package.json",
+    "packages/design-system/src/internal/",
+    "packages/design-system/src/elements/base.ts",
+    "packages/design-system/tests/browser/support/",
+    "packages/design-system/vite.browser.config.ts",
+    "packages/design-system/playwright.config.js",
+    "packages/design-system/biome.json",
+    "packages/design-system/src/index.ts",
+    "packages/design-system/docs/implementation/ (except your contract and report)"
+  ],
+  "browserTestFile": "packages/design-system/tests/browser/switch.spec.js",
+  "testPort": 43241,
+  "requiredProjects": [
+    "chromium",
+    "firefox",
+    "webkit"
+  ],
+  "reportPath": "packages/design-system/docs/implementation/reports/switch.json"
+}

@@ -5,7 +5,7 @@ import type { Visibility } from '../internal/controller';
 import { cx } from '../shared';
 import { useController } from './use-controller';
 
-export interface PopoverProps extends PopoverOptions {
+export interface PopoverProps extends Pick<PopoverOptions, 'defaultOpen' | 'disabled' | 'onOpenChange' | 'side' | 'align'> {
     label: string;
     trigger: ReactNode;
     children: ReactNode;

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "familyId": "REPLACE_WITH_FAMILY_ID",
+  "attemptId": "REPLACE_WITH_ATTEMPT_ID",
+  "contractSha256": "REPLACE_WITH_CONTRACT_SHA256",
+  "sharedRulesSha256": "REPLACE_WITH_SHARED_RULES_SHA256",
+  "baseCommit": "REPLACE_WITH_BASE_COMMIT",
+  "resultCommit": null,
+  "status": "review",
+  "changedPaths": [],
+  "requirements": [],
+  "commands": [],
+  "browserResults": [],
+  "resourceChecks": [],
+  "sourceDifferences": [],
+  "contractIssues": [],
+  "blockers": [],
+  "notes": "The orchestrator verifies this result on the integration tree. Do not infer passed evidence from empty arrays."
+}

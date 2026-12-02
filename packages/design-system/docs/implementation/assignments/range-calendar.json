@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "familyId": "range-calendar",
+  "attemptId": "range-calendar-1",
+  "baseCommit": "bb42efccfa3be9dfefae8eebae77dc1d56fc7d10",
+  "worktree": "/Users/andy/dev/keel/.worktrees/range-calendar",
+  "branch": "comp/range-calendar",
+  "contract": {
+    "path": "packages/design-system/docs/implementation/contracts/range-calendar.md",
+    "sha256": null,
+    "state": "drafting"
+  },
+  "conventions": {
+    "path": "packages/design-system/docs/implementation/conventions.md",
+    "sha256": "87e11f8ff61ab3304fcd2e805399413e4bcfe5b2a83ff5ad3ee9cd3a1934f010"
+  },
+  "sharedRules": {
+    "path": "docs/component-kit/contracts/shared-rules.md",
+    "sha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851"
+  },
+  "browserContract": {
+    "path": "docs/component-kit/contracts/browser-tests.md",
+    "sha256": "f58627c7a064cddb5e73d2c8c163a416bdd227a42198a71206a4b0dfcd167149"
+  },
+  "brief": {
+    "path": "docs/component-kit/components/range-calendar.md",
+    "sha256": "9e685c8283c93ac53c13ce985b8e71e73ec338e5dfa6f769eaa873fffad0bb3d"
+  },
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "sourceSlice": "packages/design-system/docs/implementation/slices/range-calendar.json",
+  "tag": "ui-range-calendar",
+  "dependencies": [
+    "calendar"
+  ],
+  "capabilities": [
+    "K05",
+    "K07",
+    "K09",
+    "K19",
+    "K20",
+    "K21",
+    "K29"
+  ],
+  "ownedParts": [
+    "RangeCalendar"
+  ],
+  "requirementIds": [
+    "RANGE-CALENDAR-001",
+    "RANGE-CALENDAR-002",
+    "RANGE-CALENDAR-003",
+    "RANGE-CALENDAR-004",
+    "RANGE-CALENDAR-005",
+    "RANGE-CALENDAR-006",
+    "RANGE-CALENDAR-007",
+    "RANGE-CALENDAR-008",
+    "RANGE-CALENDAR-009",
+    "RANGE-CALENDAR-010",
+    "RANGE-CALENDAR-011",
+    "RANGE-CALENDAR-012",
+    "RANGE-CALENDAR-013",
+    "RANGE-CALENDAR-014"
+  ],
+  "allowedPaths": [
+    "packages/design-system/src/behaviours/range-calendar/",
+    "packages/design-system/src/elements/range-calendar.ts",
+    "packages/design-system/tests/browser/range-calendar.spec.js",
+    "packages/design-system/docs/components/range-calendar.md",
+    "packages/design-system/docs/implementation/contracts/range-calendar.md",
+    "packages/design-system/docs/implementation/reports/range-calendar.json"
+  ],
+  "forbiddenSharedPaths": [
+    "package.json",
+    "package-lock.json",
+    "packages/design-system/package.json",
+    "packages/design-system/src/internal/",
+    "packages/design-system/src/elements/base.ts",
+    "packages/design-system/tests/browser/support/",
+    "packages/design-system/vite.browser.config.ts",
+    "packages/design-system/playwright.config.js",
+    "packages/design-system/biome.json",
+    "packages/design-system/src/index.ts",
+    "packages/design-system/docs/implementation/ (except your contract and report)"
+  ],
+  "browserTestFile": "packages/design-system/tests/browser/range-calendar.spec.js",
+  "testPort": 43235,
+  "requiredProjects": [
+    "chromium",
+    "firefox",
+    "webkit"
+  ],
+  "reportPath": "packages/design-system/docs/implementation/reports/range-calendar.json"
+}

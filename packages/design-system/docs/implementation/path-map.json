@@ -1,0 +1,583 @@
+{
+  "schemaVersion": 1,
+  "repository": "andyjessop/keel",
+  "startCommit": "a2a17abf95178bb66005af7aff0c0b269c7555d0",
+  "integrationBranch": "components/implementation",
+  "kit": "docs/component-kit",
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "shared": {
+    "runtime": "packages/design-system/src/internal/",
+    "elementBase": "packages/design-system/src/elements/base.ts",
+    "testSupport": "packages/design-system/tests/browser/support/",
+    "harness": "packages/design-system/tests/browser/harness.html",
+    "browserBuildConfig": "packages/design-system/vite.browser.config.ts",
+    "playwrightConfig": "packages/design-system/playwright.config.js",
+    "diagnosticsEntry": "/build/testing/diagnostics.js",
+    "conventions": "packages/design-system/docs/implementation/conventions.md",
+    "worktreeRoot": "/Users/andy/dev/keel-worktrees"
+  },
+  "commands": {
+    "browserSuite": "npm run test:browser -w @keel/design-system",
+    "familyFile": "cd packages/design-system && npm run build:browser && KEEL_TEST_PORT=<port> npx playwright test -c playwright.config.js tests/browser/<family>.spec.js --workers=1",
+    "registration": "npm run check:registration -w @keel/design-system",
+    "repositoryGate": "npm run check"
+  },
+  "families": {
+    "autocomplete": {
+      "behaviour": "packages/design-system/src/behaviours/autocomplete/",
+      "element": "packages/design-system/src/elements/autocomplete.ts",
+      "tag": "ui-autocomplete",
+      "spec": "packages/design-system/tests/browser/autocomplete.spec.js",
+      "doc": "packages/design-system/docs/components/autocomplete.md",
+      "contract": "packages/design-system/docs/implementation/contracts/autocomplete.md",
+      "report": "packages/design-system/docs/implementation/reports/autocomplete.json",
+      "testPort": 43200
+    },
+    "breadcrumbs": {
+      "behaviour": "packages/design-system/src/behaviours/breadcrumbs/",
+      "element": "packages/design-system/src/elements/breadcrumbs.ts",
+      "tag": "ui-breadcrumbs",
+      "spec": "packages/design-system/tests/browser/breadcrumbs.spec.js",
+      "doc": "packages/design-system/docs/components/breadcrumbs.md",
+      "contract": "packages/design-system/docs/implementation/contracts/breadcrumbs.md",
+      "report": "packages/design-system/docs/implementation/reports/breadcrumbs.json",
+      "testPort": 43201
+    },
+    "button": {
+      "behaviour": "packages/design-system/src/behaviours/button/",
+      "element": "packages/design-system/src/elements/button.ts",
+      "tag": "ui-button",
+      "spec": "packages/design-system/tests/browser/button.spec.js",
+      "doc": "packages/design-system/docs/components/button.md",
+      "contract": "packages/design-system/docs/implementation/contracts/button.md",
+      "report": "packages/design-system/docs/implementation/reports/button.json",
+      "testPort": 43202
+    },
+    "calendar": {
+      "behaviour": "packages/design-system/src/behaviours/calendar/",
+      "element": "packages/design-system/src/elements/calendar.ts",
+      "tag": "ui-calendar",
+      "spec": "packages/design-system/tests/browser/calendar.spec.js",
+      "doc": "packages/design-system/docs/components/calendar.md",
+      "contract": "packages/design-system/docs/implementation/contracts/calendar.md",
+      "report": "packages/design-system/docs/implementation/reports/calendar.json",
+      "testPort": 43203
+    },
+    "checkbox": {
+      "behaviour": "packages/design-system/src/behaviours/checkbox/",
+      "element": "packages/design-system/src/elements/checkbox.ts",
+      "tag": "ui-checkbox",
+      "spec": "packages/design-system/tests/browser/checkbox.spec.js",
+      "doc": "packages/design-system/docs/components/checkbox.md",
+      "contract": "packages/design-system/docs/implementation/contracts/checkbox.md",
+      "report": "packages/design-system/docs/implementation/reports/checkbox.json",
+      "testPort": 43204
+    },
+    "checkbox-group": {
+      "behaviour": "packages/design-system/src/behaviours/checkbox-group/",
+      "element": "packages/design-system/src/elements/checkbox-group.ts",
+      "tag": "ui-checkbox-group",
+      "spec": "packages/design-system/tests/browser/checkbox-group.spec.js",
+      "doc": "packages/design-system/docs/components/checkbox-group.md",
+      "contract": "packages/design-system/docs/implementation/contracts/checkbox-group.md",
+      "report": "packages/design-system/docs/implementation/reports/checkbox-group.json",
+      "testPort": 43205
+    },
+    "color-area": {
+      "behaviour": "packages/design-system/src/behaviours/color-area/",
+      "element": "packages/design-system/src/elements/color-area.ts",
+      "tag": "ui-color-area",
+      "spec": "packages/design-system/tests/browser/color-area.spec.js",
+      "doc": "packages/design-system/docs/components/color-area.md",
+      "contract": "packages/design-system/docs/implementation/contracts/color-area.md",
+      "report": "packages/design-system/docs/implementation/reports/color-area.json",
+      "testPort": 43206
+    },
+    "color-field": {
+      "behaviour": "packages/design-system/src/behaviours/color-field/",
+      "element": "packages/design-system/src/elements/color-field.ts",
+      "tag": "ui-color-field",
+      "spec": "packages/design-system/tests/browser/color-field.spec.js",
+      "doc": "packages/design-system/docs/components/color-field.md",
+      "contract": "packages/design-system/docs/implementation/contracts/color-field.md",
+      "report": "packages/design-system/docs/implementation/reports/color-field.json",
+      "testPort": 43207
+    },
+    "color-picker": {
+      "behaviour": "packages/design-system/src/behaviours/color-picker/",
+      "element": "packages/design-system/src/elements/color-picker.ts",
+      "tag": "ui-color-picker",
+      "spec": "packages/design-system/tests/browser/color-picker.spec.js",
+      "doc": "packages/design-system/docs/components/color-picker.md",
+      "contract": "packages/design-system/docs/implementation/contracts/color-picker.md",
+      "report": "packages/design-system/docs/implementation/reports/color-picker.json",
+      "testPort": 43208
+    },
+    "color-slider": {
+      "behaviour": "packages/design-system/src/behaviours/color-slider/",
+      "element": "packages/design-system/src/elements/color-slider.ts",
+      "tag": "ui-color-slider",
+      "spec": "packages/design-system/tests/browser/color-slider.spec.js",
+      "doc": "packages/design-system/docs/components/color-slider.md",
+      "contract": "packages/design-system/docs/implementation/contracts/color-slider.md",
+      "report": "packages/design-system/docs/implementation/reports/color-slider.json",
+      "testPort": 43209
+    },
+    "color-swatch": {
+      "behaviour": "packages/design-system/src/behaviours/color-swatch/",
+      "element": "packages/design-system/src/elements/color-swatch.ts",
+      "tag": "ui-color-swatch",
+      "spec": "packages/design-system/tests/browser/color-swatch.spec.js",
+      "doc": "packages/design-system/docs/components/color-swatch.md",
+      "contract": "packages/design-system/docs/implementation/contracts/color-swatch.md",
+      "report": "packages/design-system/docs/implementation/reports/color-swatch.json",
+      "testPort": 43210
+    },
+    "color-swatch-picker": {
+      "behaviour": "packages/design-system/src/behaviours/color-swatch-picker/",
+      "element": "packages/design-system/src/elements/color-swatch-picker.ts",
+      "tag": "ui-color-swatch-picker",
+      "spec": "packages/design-system/tests/browser/color-swatch-picker.spec.js",
+      "doc": "packages/design-system/docs/components/color-swatch-picker.md",
+      "contract": "packages/design-system/docs/implementation/contracts/color-swatch-picker.md",
+      "report": "packages/design-system/docs/implementation/reports/color-swatch-picker.json",
+      "testPort": 43211
+    },
+    "color-wheel": {
+      "behaviour": "packages/design-system/src/behaviours/color-wheel/",
+      "element": "packages/design-system/src/elements/color-wheel.ts",
+      "tag": "ui-color-wheel",
+      "spec": "packages/design-system/tests/browser/color-wheel.spec.js",
+      "doc": "packages/design-system/docs/components/color-wheel.md",
+      "contract": "packages/design-system/docs/implementation/contracts/color-wheel.md",
+      "report": "packages/design-system/docs/implementation/reports/color-wheel.json",
+      "testPort": 43212
+    },
+    "combobox": {
+      "behaviour": "packages/design-system/src/behaviours/combobox/",
+      "element": "packages/design-system/src/elements/combobox.ts",
+      "tag": "ui-combobox",
+      "spec": "packages/design-system/tests/browser/combobox.spec.js",
+      "doc": "packages/design-system/docs/components/combobox.md",
+      "contract": "packages/design-system/docs/implementation/contracts/combobox.md",
+      "report": "packages/design-system/docs/implementation/reports/combobox.json",
+      "testPort": 43213
+    },
+    "date-field": {
+      "behaviour": "packages/design-system/src/behaviours/date-field/",
+      "element": "packages/design-system/src/elements/date-field.ts",
+      "tag": "ui-date-field",
+      "spec": "packages/design-system/tests/browser/date-field.spec.js",
+      "doc": "packages/design-system/docs/components/date-field.md",
+      "contract": "packages/design-system/docs/implementation/contracts/date-field.md",
+      "report": "packages/design-system/docs/implementation/reports/date-field.json",
+      "testPort": 43214
+    },
+    "date-picker": {
+      "behaviour": "packages/design-system/src/behaviours/date-picker/",
+      "element": "packages/design-system/src/elements/date-picker.ts",
+      "tag": "ui-date-picker",
+      "spec": "packages/design-system/tests/browser/date-picker.spec.js",
+      "doc": "packages/design-system/docs/components/date-picker.md",
+      "contract": "packages/design-system/docs/implementation/contracts/date-picker.md",
+      "report": "packages/design-system/docs/implementation/reports/date-picker.json",
+      "testPort": 43215
+    },
+    "date-range-picker": {
+      "behaviour": "packages/design-system/src/behaviours/date-range-picker/",
+      "element": "packages/design-system/src/elements/date-range-picker.ts",
+      "tag": "ui-date-range-picker",
+      "spec": "packages/design-system/tests/browser/date-range-picker.spec.js",
+      "doc": "packages/design-system/docs/components/date-range-picker.md",
+      "contract": "packages/design-system/docs/implementation/contracts/date-range-picker.md",
+      "report": "packages/design-system/docs/implementation/reports/date-range-picker.json",
+      "testPort": 43216
+    },
+    "disclosure": {
+      "behaviour": "packages/design-system/src/behaviours/disclosure/",
+      "element": "packages/design-system/src/elements/disclosure.ts",
+      "tag": "ui-disclosure",
+      "spec": "packages/design-system/tests/browser/disclosure.spec.js",
+      "doc": "packages/design-system/docs/components/disclosure.md",
+      "contract": "packages/design-system/docs/implementation/contracts/disclosure.md",
+      "report": "packages/design-system/docs/implementation/reports/disclosure.json",
+      "testPort": 43217
+    },
+    "disclosure-group": {
+      "behaviour": "packages/design-system/src/behaviours/disclosure-group/",
+      "element": "packages/design-system/src/elements/disclosure-group.ts",
+      "tag": "ui-disclosure-group",
+      "spec": "packages/design-system/tests/browser/disclosure-group.spec.js",
+      "doc": "packages/design-system/docs/components/disclosure-group.md",
+      "contract": "packages/design-system/docs/implementation/contracts/disclosure-group.md",
+      "report": "packages/design-system/docs/implementation/reports/disclosure-group.json",
+      "testPort": 43218
+    },
+    "drop-zone": {
+      "behaviour": "packages/design-system/src/behaviours/drop-zone/",
+      "element": "packages/design-system/src/elements/drop-zone.ts",
+      "tag": "ui-drop-zone",
+      "spec": "packages/design-system/tests/browser/drop-zone.spec.js",
+      "doc": "packages/design-system/docs/components/drop-zone.md",
+      "contract": "packages/design-system/docs/implementation/contracts/drop-zone.md",
+      "report": "packages/design-system/docs/implementation/reports/drop-zone.json",
+      "testPort": 43219
+    },
+    "file-trigger": {
+      "behaviour": "packages/design-system/src/behaviours/file-trigger/",
+      "element": "packages/design-system/src/elements/file-trigger.ts",
+      "tag": "ui-file-trigger",
+      "spec": "packages/design-system/tests/browser/file-trigger.spec.js",
+      "doc": "packages/design-system/docs/components/file-trigger.md",
+      "contract": "packages/design-system/docs/implementation/contracts/file-trigger.md",
+      "report": "packages/design-system/docs/implementation/reports/file-trigger.json",
+      "testPort": 43220
+    },
+    "form": {
+      "behaviour": "packages/design-system/src/behaviours/form/",
+      "element": "packages/design-system/src/elements/form.ts",
+      "tag": "ui-form",
+      "spec": "packages/design-system/tests/browser/form.spec.js",
+      "doc": "packages/design-system/docs/components/form.md",
+      "contract": "packages/design-system/docs/implementation/contracts/form.md",
+      "report": "packages/design-system/docs/implementation/reports/form.json",
+      "testPort": 43221
+    },
+    "grid-list": {
+      "behaviour": "packages/design-system/src/behaviours/grid-list/",
+      "element": "packages/design-system/src/elements/grid-list.ts",
+      "tag": "ui-grid-list",
+      "spec": "packages/design-system/tests/browser/grid-list.spec.js",
+      "doc": "packages/design-system/docs/components/grid-list.md",
+      "contract": "packages/design-system/docs/implementation/contracts/grid-list.md",
+      "report": "packages/design-system/docs/implementation/reports/grid-list.json",
+      "testPort": 43222
+    },
+    "group": {
+      "behaviour": "packages/design-system/src/behaviours/group/",
+      "element": "packages/design-system/src/elements/group.ts",
+      "tag": "ui-group",
+      "spec": "packages/design-system/tests/browser/group.spec.js",
+      "doc": "packages/design-system/docs/components/group.md",
+      "contract": "packages/design-system/docs/implementation/contracts/group.md",
+      "report": "packages/design-system/docs/implementation/reports/group.json",
+      "testPort": 43223
+    },
+    "link": {
+      "behaviour": "packages/design-system/src/behaviours/link/",
+      "element": "packages/design-system/src/elements/link.ts",
+      "tag": "ui-link",
+      "spec": "packages/design-system/tests/browser/link.spec.js",
+      "doc": "packages/design-system/docs/components/link.md",
+      "contract": "packages/design-system/docs/implementation/contracts/link.md",
+      "report": "packages/design-system/docs/implementation/reports/link.json",
+      "testPort": 43224
+    },
+    "listbox": {
+      "behaviour": "packages/design-system/src/behaviours/listbox/",
+      "element": "packages/design-system/src/elements/listbox.ts",
+      "tag": "ui-listbox",
+      "spec": "packages/design-system/tests/browser/listbox.spec.js",
+      "doc": "packages/design-system/docs/components/listbox.md",
+      "contract": "packages/design-system/docs/implementation/contracts/listbox.md",
+      "report": "packages/design-system/docs/implementation/reports/listbox.json",
+      "testPort": 43225
+    },
+    "menu": {
+      "behaviour": "packages/design-system/src/behaviours/menu/",
+      "element": "packages/design-system/src/elements/menu.ts",
+      "tag": "ui-menu",
+      "spec": "packages/design-system/tests/browser/menu.spec.js",
+      "doc": "packages/design-system/docs/components/menu.md",
+      "contract": "packages/design-system/docs/implementation/contracts/menu.md",
+      "report": "packages/design-system/docs/implementation/reports/menu.json",
+      "testPort": 43226
+    },
+    "meter": {
+      "behaviour": "packages/design-system/src/behaviours/meter/",
+      "element": "packages/design-system/src/elements/meter.ts",
+      "tag": "ui-meter",
+      "spec": "packages/design-system/tests/browser/meter.spec.js",
+      "doc": "packages/design-system/docs/components/meter.md",
+      "contract": "packages/design-system/docs/implementation/contracts/meter.md",
+      "report": "packages/design-system/docs/implementation/reports/meter.json",
+      "testPort": 43227
+    },
+    "modal": {
+      "behaviour": "packages/design-system/src/behaviours/dialog/",
+      "element": "packages/design-system/src/elements/dialog.ts",
+      "tag": "ui-dialog",
+      "spec": "packages/design-system/tests/browser/modal.spec.js",
+      "doc": "packages/design-system/docs/components/modal.md",
+      "contract": "packages/design-system/docs/implementation/contracts/modal.md",
+      "report": "packages/design-system/docs/implementation/reports/modal.json",
+      "testPort": 43228
+    },
+    "navigation-tree": {
+      "behaviour": "packages/design-system/src/behaviours/navigation-tree/",
+      "element": "packages/design-system/src/elements/navigation-tree.ts",
+      "tag": "ui-navigation-tree",
+      "spec": "packages/design-system/tests/browser/navigation-tree.spec.js",
+      "doc": "packages/design-system/docs/components/navigation-tree.md",
+      "contract": "packages/design-system/docs/implementation/contracts/navigation-tree.md",
+      "report": "packages/design-system/docs/implementation/reports/navigation-tree.json",
+      "testPort": 43229
+    },
+    "number-field": {
+      "behaviour": "packages/design-system/src/behaviours/number-field/",
+      "element": "packages/design-system/src/elements/number-field.ts",
+      "tag": "ui-number-field",
+      "spec": "packages/design-system/tests/browser/number-field.spec.js",
+      "doc": "packages/design-system/docs/components/number-field.md",
+      "contract": "packages/design-system/docs/implementation/contracts/number-field.md",
+      "report": "packages/design-system/docs/implementation/reports/number-field.json",
+      "testPort": 43230
+    },
+    "popover": {
+      "behaviour": "packages/design-system/src/behaviours/popover/",
+      "element": "packages/design-system/src/elements/popover.ts",
+      "tag": "ui-popover",
+      "spec": "packages/design-system/tests/browser/popover.spec.js",
+      "doc": "packages/design-system/docs/components/popover.md",
+      "contract": "packages/design-system/docs/implementation/contracts/popover.md",
+      "report": "packages/design-system/docs/implementation/reports/popover.json",
+      "testPort": 43231
+    },
+    "preview-trigger": {
+      "behaviour": "packages/design-system/src/behaviours/preview-trigger/",
+      "element": "packages/design-system/src/elements/preview-trigger.ts",
+      "tag": "ui-preview-trigger",
+      "spec": "packages/design-system/tests/browser/preview-trigger.spec.js",
+      "doc": "packages/design-system/docs/components/preview-trigger.md",
+      "contract": "packages/design-system/docs/implementation/contracts/preview-trigger.md",
+      "report": "packages/design-system/docs/implementation/reports/preview-trigger.json",
+      "testPort": 43232
+    },
+    "progress-bar": {
+      "behaviour": "packages/design-system/src/behaviours/progress-bar/",
+      "element": "packages/design-system/src/elements/progress-bar.ts",
+      "tag": "ui-progress-bar",
+      "spec": "packages/design-system/tests/browser/progress-bar.spec.js",
+      "doc": "packages/design-system/docs/components/progress-bar.md",
+      "contract": "packages/design-system/docs/implementation/contracts/progress-bar.md",
+      "report": "packages/design-system/docs/implementation/reports/progress-bar.json",
+      "testPort": 43233
+    },
+    "radio-group": {
+      "behaviour": "packages/design-system/src/behaviours/radio-group/",
+      "element": "packages/design-system/src/elements/radio-group.ts",
+      "tag": "ui-radio-group",
+      "spec": "packages/design-system/tests/browser/radio-group.spec.js",
+      "doc": "packages/design-system/docs/components/radio-group.md",
+      "contract": "packages/design-system/docs/implementation/contracts/radio-group.md",
+      "report": "packages/design-system/docs/implementation/reports/radio-group.json",
+      "testPort": 43234
+    },
+    "range-calendar": {
+      "behaviour": "packages/design-system/src/behaviours/range-calendar/",
+      "element": "packages/design-system/src/elements/range-calendar.ts",
+      "tag": "ui-range-calendar",
+      "spec": "packages/design-system/tests/browser/range-calendar.spec.js",
+      "doc": "packages/design-system/docs/components/range-calendar.md",
+      "contract": "packages/design-system/docs/implementation/contracts/range-calendar.md",
+      "report": "packages/design-system/docs/implementation/reports/range-calendar.json",
+      "testPort": 43235
+    },
+    "search-field": {
+      "behaviour": "packages/design-system/src/behaviours/search-field/",
+      "element": "packages/design-system/src/elements/search-field.ts",
+      "tag": "ui-search-field",
+      "spec": "packages/design-system/tests/browser/search-field.spec.js",
+      "doc": "packages/design-system/docs/components/search-field.md",
+      "contract": "packages/design-system/docs/implementation/contracts/search-field.md",
+      "report": "packages/design-system/docs/implementation/reports/search-field.json",
+      "testPort": 43236
+    },
+    "select": {
+      "behaviour": "packages/design-system/src/behaviours/select/",
+      "element": "packages/design-system/src/elements/select.ts",
+      "tag": "ui-select",
+      "spec": "packages/design-system/tests/browser/select.spec.js",
+      "doc": "packages/design-system/docs/components/select.md",
+      "contract": "packages/design-system/docs/implementation/contracts/select.md",
+      "report": "packages/design-system/docs/implementation/reports/select.json",
+      "testPort": 43237
+    },
+    "separator": {
+      "behaviour": "packages/design-system/src/behaviours/separator/",
+      "element": "packages/design-system/src/elements/separator.ts",
+      "tag": "ui-separator",
+      "spec": "packages/design-system/tests/browser/separator.spec.js",
+      "doc": "packages/design-system/docs/components/separator.md",
+      "contract": "packages/design-system/docs/implementation/contracts/separator.md",
+      "report": "packages/design-system/docs/implementation/reports/separator.json",
+      "testPort": 43238
+    },
+    "sheet": {
+      "behaviour": "packages/design-system/src/behaviours/sheet/",
+      "element": "packages/design-system/src/elements/sheet.ts",
+      "tag": "ui-sheet",
+      "spec": "packages/design-system/tests/browser/sheet.spec.js",
+      "doc": "packages/design-system/docs/components/sheet.md",
+      "contract": "packages/design-system/docs/implementation/contracts/sheet.md",
+      "report": "packages/design-system/docs/implementation/reports/sheet.json",
+      "testPort": 43239
+    },
+    "slider": {
+      "behaviour": "packages/design-system/src/behaviours/slider/",
+      "element": "packages/design-system/src/elements/slider.ts",
+      "tag": "ui-slider",
+      "spec": "packages/design-system/tests/browser/slider.spec.js",
+      "doc": "packages/design-system/docs/components/slider.md",
+      "contract": "packages/design-system/docs/implementation/contracts/slider.md",
+      "report": "packages/design-system/docs/implementation/reports/slider.json",
+      "testPort": 43240
+    },
+    "switch": {
+      "behaviour": "packages/design-system/src/behaviours/switch/",
+      "element": "packages/design-system/src/elements/switch.ts",
+      "tag": "ui-switch",
+      "spec": "packages/design-system/tests/browser/switch.spec.js",
+      "doc": "packages/design-system/docs/components/switch.md",
+      "contract": "packages/design-system/docs/implementation/contracts/switch.md",
+      "report": "packages/design-system/docs/implementation/reports/switch.json",
+      "testPort": 43241
+    },
+    "table": {
+      "behaviour": "packages/design-system/src/behaviours/table/",
+      "element": "packages/design-system/src/elements/table.ts",
+      "tag": "ui-table",
+      "spec": "packages/design-system/tests/browser/table.spec.js",
+      "doc": "packages/design-system/docs/components/table.md",
+      "contract": "packages/design-system/docs/implementation/contracts/table.md",
+      "report": "packages/design-system/docs/implementation/reports/table.json",
+      "testPort": 43242
+    },
+    "tabs": {
+      "behaviour": "packages/design-system/src/behaviours/tabs/",
+      "element": "packages/design-system/src/elements/tabs.ts",
+      "tag": "ui-tabs",
+      "spec": "packages/design-system/tests/browser/tabs.spec.js",
+      "doc": "packages/design-system/docs/components/tabs.md",
+      "contract": "packages/design-system/docs/implementation/contracts/tabs.md",
+      "report": "packages/design-system/docs/implementation/reports/tabs.json",
+      "testPort": 43243
+    },
+    "tag-group": {
+      "behaviour": "packages/design-system/src/behaviours/tag-group/",
+      "element": "packages/design-system/src/elements/tag-group.ts",
+      "tag": "ui-tag-group",
+      "spec": "packages/design-system/tests/browser/tag-group.spec.js",
+      "doc": "packages/design-system/docs/components/tag-group.md",
+      "contract": "packages/design-system/docs/implementation/contracts/tag-group.md",
+      "report": "packages/design-system/docs/implementation/reports/tag-group.json",
+      "testPort": 43244
+    },
+    "text-field": {
+      "behaviour": "packages/design-system/src/behaviours/text-field/",
+      "element": "packages/design-system/src/elements/text-field.ts",
+      "tag": "ui-text-field",
+      "spec": "packages/design-system/tests/browser/text-field.spec.js",
+      "doc": "packages/design-system/docs/components/text-field.md",
+      "contract": "packages/design-system/docs/implementation/contracts/text-field.md",
+      "report": "packages/design-system/docs/implementation/reports/text-field.json",
+      "testPort": 43245
+    },
+    "time-field": {
+      "behaviour": "packages/design-system/src/behaviours/time-field/",
+      "element": "packages/design-system/src/elements/time-field.ts",
+      "tag": "ui-time-field",
+      "spec": "packages/design-system/tests/browser/time-field.spec.js",
+      "doc": "packages/design-system/docs/components/time-field.md",
+      "contract": "packages/design-system/docs/implementation/contracts/time-field.md",
+      "report": "packages/design-system/docs/implementation/reports/time-field.json",
+      "testPort": 43246
+    },
+    "toast": {
+      "behaviour": "packages/design-system/src/behaviours/toast/",
+      "element": "packages/design-system/src/elements/toast.ts",
+      "tag": "ui-toast",
+      "spec": "packages/design-system/tests/browser/toast.spec.js",
+      "doc": "packages/design-system/docs/components/toast.md",
+      "contract": "packages/design-system/docs/implementation/contracts/toast.md",
+      "report": "packages/design-system/docs/implementation/reports/toast.json",
+      "testPort": 43247
+    },
+    "toggle-button": {
+      "behaviour": "packages/design-system/src/behaviours/toggle-button/",
+      "element": "packages/design-system/src/elements/toggle-button.ts",
+      "tag": "ui-toggle-button",
+      "spec": "packages/design-system/tests/browser/toggle-button.spec.js",
+      "doc": "packages/design-system/docs/components/toggle-button.md",
+      "contract": "packages/design-system/docs/implementation/contracts/toggle-button.md",
+      "report": "packages/design-system/docs/implementation/reports/toggle-button.json",
+      "testPort": 43248
+    },
+    "toggle-button-group": {
+      "behaviour": "packages/design-system/src/behaviours/toggle-button-group/",
+      "element": "packages/design-system/src/elements/toggle-button-group.ts",
+      "tag": "ui-toggle-button-group",
+      "spec": "packages/design-system/tests/browser/toggle-button-group.spec.js",
+      "doc": "packages/design-system/docs/components/toggle-button-group.md",
+      "contract": "packages/design-system/docs/implementation/contracts/toggle-button-group.md",
+      "report": "packages/design-system/docs/implementation/reports/toggle-button-group.json",
+      "testPort": 43249
+    },
+    "token-field": {
+      "behaviour": "packages/design-system/src/behaviours/token-field/",
+      "element": "packages/design-system/src/elements/token-field.ts",
+      "tag": "ui-token-field",
+      "spec": "packages/design-system/tests/browser/token-field.spec.js",
+      "doc": "packages/design-system/docs/components/token-field.md",
+      "contract": "packages/design-system/docs/implementation/contracts/token-field.md",
+      "report": "packages/design-system/docs/implementation/reports/token-field.json",
+      "testPort": 43250
+    },
+    "toolbar": {
+      "behaviour": "packages/design-system/src/behaviours/toolbar/",
+      "element": "packages/design-system/src/elements/toolbar.ts",
+      "tag": "ui-toolbar",
+      "spec": "packages/design-system/tests/browser/toolbar.spec.js",
+      "doc": "packages/design-system/docs/components/toolbar.md",
+      "contract": "packages/design-system/docs/implementation/contracts/toolbar.md",
+      "report": "packages/design-system/docs/implementation/reports/toolbar.json",
+      "testPort": 43251
+    },
+    "tooltip": {
+      "behaviour": "packages/design-system/src/behaviours/tooltip/",
+      "element": "packages/design-system/src/elements/tooltip.ts",
+      "tag": "ui-tooltip",
+      "spec": "packages/design-system/tests/browser/tooltip.spec.js",
+      "doc": "packages/design-system/docs/components/tooltip.md",
+      "contract": "packages/design-system/docs/implementation/contracts/tooltip.md",
+      "report": "packages/design-system/docs/implementation/reports/tooltip.json",
+      "testPort": 43252
+    },
+    "tree": {
+      "behaviour": "packages/design-system/src/behaviours/tree/",
+      "element": "packages/design-system/src/elements/tree.ts",
+      "tag": "ui-tree",
+      "spec": "packages/design-system/tests/browser/tree.spec.js",
+      "doc": "packages/design-system/docs/components/tree.md",
+      "contract": "packages/design-system/docs/implementation/contracts/tree.md",
+      "report": "packages/design-system/docs/implementation/reports/tree.json",
+      "testPort": 43253
+    },
+    "virtualizer": {
+      "behaviour": "packages/design-system/src/behaviours/virtualizer/",
+      "element": "packages/design-system/src/elements/virtualizer.ts",
+      "tag": "ui-virtualizer",
+      "spec": "packages/design-system/tests/browser/virtualizer.spec.js",
+      "doc": "packages/design-system/docs/components/virtualizer.md",
+      "contract": "packages/design-system/docs/implementation/contracts/virtualizer.md",
+      "report": "packages/design-system/docs/implementation/reports/virtualizer.json",
+      "testPort": 43254
+    }
+  },
+  "sharedCapabilityOwners": {
+    "packages/design-system/src/internal/dnd.ts": "drop-zone",
+    "packages/design-system/src/internal/virtual.ts": "virtualizer",
+    "packages/design-system/src/internal/color.ts": "color-swatch",
+    "packages/design-system/src/internal/hover.ts": "menu"
+  }
+}

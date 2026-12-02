@@ -1,0 +1,74 @@
+{
+  "family": "time-field",
+  "tag": "ui-time-field",
+  "contract": "packages/design-system/docs/implementation/contracts/time-field.md",
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "status": "implemented; local harness evidence in three engines; not verified as a deployed product",
+  "sharedChange": {
+    "family": "date-field",
+    "approval": "time-field P-1, approved by the coordinator",
+    "files": [
+      "packages/design-system/src/behaviours/date-field/index.ts",
+      "packages/design-system/src/behaviours/date-field/model.ts",
+      "packages/design-system/docs/components/date-field.md",
+      "packages/design-system/docs/implementation/contracts/date-field.md (amendment section only)"
+    ],
+    "options": ["maxGranularity?: 'hour'", "formatValue?: (value) => string"],
+    "dateFieldSpec": {
+      "file": "packages/design-system/tests/browser/date-field.spec.js",
+      "unmodified": true,
+      "chromium": "138 passed",
+      "firefox": "138 passed",
+      "webkit": "138 passed"
+    }
+  },
+  "commands": [
+    { "command": "npx tsc -p tsconfig.json --noEmit", "cwd": "packages/design-system", "exit": 0 },
+    { "command": "npm run build:browser", "cwd": "packages/design-system", "exit": 0 },
+    { "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/time-field src/elements/time-field.ts tests/browser/time-field.spec.js src/behaviours/date-field", "cwd": "packages/design-system", "exit": 0 }
+  ],
+  "specRuns": {
+    "file": "packages/design-system/tests/browser/time-field.spec.js",
+    "port": 43246,
+    "workers": 1,
+    "engines": {
+      "chromium": { "passed": 31, "failed": 0 },
+      "firefox": { "passed": 31, "failed": 0 },
+      "webkit": { "passed": 31, "failed": 0 }
+    },
+    "matrixTotal": 31,
+    "perRequirement": {
+      "TIME-FIELD-001": 3,
+      "TIME-FIELD-002": 3,
+      "TIME-FIELD-003": 3,
+      "TIME-FIELD-004": 3,
+      "TIME-FIELD-005": 2,
+      "TIME-FIELD-006": 3,
+      "TIME-FIELD-007": 2,
+      "TIME-FIELD-008": 2,
+      "TIME-FIELD-009": 2,
+      "TIME-FIELD-010": 2,
+      "TIME-FIELD-011": 2,
+      "TIME-FIELD-012": 2,
+      "TIME-FIELD-013": 2
+    }
+  },
+  "files": [
+    "packages/design-system/src/behaviours/time-field/index.ts",
+    "packages/design-system/src/elements/time-field.ts",
+    "packages/design-system/tests/browser/time-field.spec.js",
+    "packages/design-system/docs/components/time-field.md",
+    "packages/design-system/docs/implementation/contracts/time-field.md",
+    "packages/design-system/docs/implementation/reports/time-field.json"
+  ],
+  "decisionsForOrchestrator": [
+    "Record P-1 in decisions.json as the approved date-field composition options (maxGranularity and formatValue).",
+    "Record D-T5, D-T9, D-T16 and D-T18 as corrected in the contract (value kind, carrier encoding, hour wrap, partial edits).",
+    "Record SD-T6 (validate runs only for a committed value) and SD-T7 (controlled-mode switch refused) as source differences."
+  ],
+  "evidenceGaps": [
+    "No React Aria time-field test files were read; source-test edge cases beyond the brief are not in the matrix (E-4).",
+    "Harness evidence only: no deployed run, no assistive technology run (E-5).",
+    "One earlier debug observation reported the view getter as null after a reconnect; not reproduced, not asserted (E-6)."
+  ]
+}

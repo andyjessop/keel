@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "familyId": "color-picker",
+  "attemptId": "color-picker-1",
+  "contractSha256": "c3189d765d74f5c194c81c09b5eda2b0f3324f1c61f940e9d2fdc408823e7964",
+  "sharedRulesSha256": "4874624c65ca62a4783b2df62c514961f18124983c8c43246802ee78dd401851",
+  "baseCommit": "67c979a7b8616c38d513396c21004a21682363a7",
+  "sourceCommit": "aadf9e27c03df966bc8caa4ae1d8f06d894b2aa2",
+  "status": "review",
+  "verification": "Local browser integration: real custom elements of the five colour families and the picker, one Playwright run per engine. Not verified as a family; the orchestrator closes parity.",
+  "changedPaths": [
+    "packages/design-system/src/behaviours/color-picker/index.ts",
+    "packages/design-system/src/behaviours/color-picker/machine.ts",
+    "packages/design-system/src/elements/color-picker.ts",
+    "packages/design-system/tests/browser/color-picker.spec.js",
+    "packages/design-system/docs/components/color-picker.md",
+    "packages/design-system/docs/implementation/contracts/color-picker.md",
+    "packages/design-system/docs/implementation/reports/color-picker.json"
+  ],
+  "commands": [
+    {
+      "command": "npm run build:browser (packages/design-system)",
+      "exit": 0
+    },
+    {
+      "command": "KEEL_TEST_PORT=43208 npx playwright test -c playwright.config.js tests/browser/color-picker.spec.js --workers=1 --project=chromium",
+      "exit": 0,
+      "result": "23 passed"
+    },
+    {
+      "command": "KEEL_TEST_PORT=43208 npx playwright test ... --project=firefox",
+      "exit": 0,
+      "result": "23 passed"
+    },
+    {
+      "command": "KEEL_TEST_PORT=43208 npx playwright test ... --project=webkit",
+      "exit": 0,
+      "result": "23 passed"
+    },
+    {
+      "command": "npx tsc -p tsconfig.json --noEmit",
+      "exit": 0
+    },
+    {
+      "command": "npx biome check --error-on-warnings --no-errors-on-unmatched src/behaviours/color-picker src/elements/color-picker.ts tests/browser/color-picker.spec.js",
+      "exit": 0
+    }
+  ],
+  "requirements": [
+    {
+      "id": "COLOR-PICKER-001",
+      "cases": 4,
+      "chromium": "4/4 passed",
+      "firefox": "4/4 passed",
+      "webkit": "4/4 passed"
+    },
+    {
+      "id": "COLOR-PICKER-002",
+      "cases": 2,
+      "chromium": "2/2 passed",
+      "firefox": "2/2 passed",
+      "webkit": "2/2 passed"
+    },
+    {
+      "id": "COLOR-PICKER-003",
+      "cases": 1,
+      "chromium": "1/1 passed",
+      "firefox": "1/1 passed",
+      "webkit": "1/1 passed"
+    },
+    {
+      "id": "COLOR-PICKER-004",
+      "cases": 1,
+      "chromium": "1/1 passed",
+      "firefox": "1/1 passed",
+      "webkit": "1/1 passed"
+    },
+    {
+      "id": "COLOR-PICKER-005",
+      "cases": 3,
+      "chromium": "3/3 passed",
+      "firefox": "3/3 passed",
+      "webkit": "3/3 passed"
+    },
+    {
+      "id": "COLOR-PICKER-006",
+      "cases": 1,
+      "chromium": "1/1 passed",
+      "firefox": "1/1 passed",
+      "webkit": "1/1 passed"
+    },
+    {
+      "id": "COLOR-PICKER-007",
+      "cases": 1,
+      "chromium": "1/1 passed",
+      "firefox": "1/1 passed",
+      "webkit": "1/1 passed"
+    },
+    {
+      "id": "COLOR-PICKER-008",
+      "cases": 1,
+      "chromium": "1/1 passed",
+      "firefox": "1/1 passed",
+      "webkit": "1/1 passed"
+    },
+    {
+      "id": "COLOR-PICKER-009",
+      "cases": 2,
+      "chromium": "2/2 passed",
+      "firefox": "2/2 passed",
+      "webkit": "2/2 passed"
+    },
+    {
+      "id": "COLOR-PICKER-010",
+      "cases": 1,
+      "chromium": "1/1 passed",
+      "firefox": "1/1 passed",
+      "webkit": "1/1 passed"
+    },
+    {
+      "id": "COLOR-PICKER-011",
+      "cases": 1,
+      "chromium": "1/1 passed",
+      "firefox": "1/1 passed",
+      "webkit": "1/1 passed"
+    },
+    {
+      "id": "COLOR-PICKER-012",
+      "cases": 3,
+      "chromium": "3/3 passed",
+      "firefox": "3/3 passed",
+      "webkit": "3/3 passed"
+    },
+    {
+      "id": "COLOR-PICKER-013",
+      "cases": 2,
+      "chromium": "2/2 passed",
+      "firefox": "2/2 passed",
+      "webkit": "2/2 passed"
+    }
+  ],
+  "matrixTotal": 23,
+  "sourceDifferences": [
+    "SD-1",
+    "SD-2",
+    "SD-3",
+    "SD-4",
+    "SD-5",
+    "SD-6",
+    "SD-7",
+    "SD-8"
+  ],
+  "decisionsForOrchestrator": [
+    "D-4 child tag registry (includes ui-color-swatch, SD-5)",
+    "D-5 picker-level ui-value-request as the single request notification",
+    "D-11 detach-and-reinsert of uncontrolled children",
+    "D-12 MutationObserver sync limited to child insertions"
+  ],
+  "evidenceGaps": [
+    "Field incomplete-text buffer policy in COLOR-PICKER-004 not asserted",
+    "Options set before custom element definition not exercised",
+    "Focus loss when D-11 reinserts a focused child not tested",
+    "Keyboard only; no pointer, touch or pen",
+    "Swatch picker selection for colours it does not list not asserted",
+    "Package export entries, check:registration, check:suite, React adapter and npm run check not run"
+  ]
+}
