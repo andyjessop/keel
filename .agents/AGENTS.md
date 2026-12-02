@@ -10,7 +10,7 @@ Start every task by loading the `keel` skill (`.agents/skills/keel/SKILL.md`). F
 - A change to a package, `apps/starter` or `apps/notes` updates every skill that describes it, in the same commit. `keel-framework-change` lists which skills describe which package.
 - Every code shape a skill teaches comes from `apps/notes` or `apps/starter`, and is proved by their tests. Write and test a new shape there before a skill teaches it.
 - Skills point at code with `keel:` paths instead of copying it. Never set `keel-commit` by hand; `npm run publish:skills` sets it on the published copy.
-- Rule numbers (K-01 to K-15) never change meaning and are never reused.
+- Rule numbers (K-01 to K-27) never change meaning and are never reused.
 - Use npm and Biome. Don't add a second package manager, formatter or framework dependency without a stated reason.
 
 ## Before saying a change is done

@@ -11,7 +11,8 @@ packages/contracts/src/
     public.ts                    explicit public exports
   notebooks/
     model.ts                     notebook id and summary, member (public id, name, role), email
-    operations.ts                list, add-member and remove-member inputs, receipt and refusals
+    operations.ts                list, add-member and remove-member inputs, receipt and refusals, and the live notebook
+                                 snapshot (`liveNotebook`: revision, first page of notes, newest public event)
     api/notebooks-api.ts         the notebook and membership routes
     public.ts                    explicit public exports
   notes/
@@ -20,7 +21,6 @@ packages/contracts/src/
     api/notes-api.ts             HTTP methods, paths, headers, bodies and statuses
     public.ts                    explicit public exports
     events/note-events.ts        public CloudEvents (created, renamed, archived) and their data
-    websocket/notes-websocket.ts negotiated protocol and directional messages (later)
     mcp/notes-mcp.ts             MCP tool names, descriptions, scopes, output schemas and result builders
   attachments/
     model.ts                     attachment id, size limit, file name, content type, SHA-256, the public attachment
@@ -38,7 +38,7 @@ packages/contracts/src/
     public.ts                    explicit public exports
 ```
 
-The file marked "later" (the socket binding) is not in Notes yet. `keel:apps/notes/packages/contracts/README.md` describes the package, and `examples/` in this skill shows what that binding could look like.
+Notes has no `websocket/` file of its own. Its live connection is the snapshot protocol of `@keel/live`, so the only socket contract a feature owns is the shape of one snapshot, `liveNotebook`, and the path it is served from (`liveNotebookPath`), both in `notebooks/operations.ts`. A feature needs a `websocket/<feature>-websocket.ts` of its own only when it sends commands or transient messages in both directions (`../keel-live/connection.md`), and `examples/src/notes/websocket/notes-websocket.ts` in this skill shows what that binding could look like. `keel:apps/notes/packages/contracts/README.md` describes the package.
 
 Each feature folder has a `public.ts`, exported as a package subpath in `keel:apps/notes/packages/contracts/package.json`: `@keel-notes/contracts/activity`, `@keel-notes/contracts/attachments`, `@keel-notes/contracts/notebooks`, `@keel-notes/contracts/notes`, `@keel-notes/contracts/session`, `@keel-notes/contracts/tokens` and `@keel-notes/contracts/problem`. Neither runtime imports a file inside a feature folder, only its subpath. A shared type must have the same meaning and validation wherever it appears.
 

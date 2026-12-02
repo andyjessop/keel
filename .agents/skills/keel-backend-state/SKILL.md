@@ -14,3 +14,10 @@ Read `../keel/SKILL.md` for the application’s pinned conventions.
 5. Exercise a stale timer, duplicate completion, crash after commit and restart before a deadline. Use fake time for narrow transition evidence and one real local running path for the PRD promise. A client showing these phases uses normal Redux.
 
 For focus, controlled-value vetoes or a pending local clipboard write in a UI control, use `../keel-ds-state-machines/SKILL.md`. A DS reducer ends with the component. A persisted backend machine must recover after the Worker restarts.
+
+## Status in this repository
+
+No Keel code uses XState yet. This skill describes the convention (K-24), and it points at no file because no maintained example exists. When one is added to Notes, with the restart and stale-timer tests the steps above ask for, the same commit updates this skill to name it. Until then don't tell anyone Notes demonstrates a machine.
+
+What Notes does have are two small lifecycles written as a guarded status column instead of a machine, and they show what the convention would replace if a lifecycle grew more phases or events. An attachment is `reserved`, then `ready`, or `expired`, with each step a guarded `UPDATE` that matches only the expected phase (`../keel-storage/atomic-writes.md`, "Bytes in R2"). An event outbox row is `pending`, then `sent` or `failed`, claimed under a lease (`../keel-events/delivery.md`). Each has one owner, a check constraint on the phase and a sweep that repairs an interrupted step, which are the same properties a machine must keep.
+
