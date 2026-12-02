@@ -125,7 +125,7 @@ The rest follows from that:
 | `packages/test` | `@keel/test`: the store test harness. | [keel-store-tests](.agents/skills/keel-store-tests/SKILL.md) |
 | `packages/devtools` | `@keel/devtools`: the Redux recorder and the `keel` browser global. | [keel-reproduce](.agents/skills/keel-reproduce/SKILL.md) |
 | `packages/lint` | `@keel/lint`: the `keel-lint` command. | [keel-maintain](.agents/skills/keel-maintain/SKILL.md) |
-| `apps/starter` | A copyable application root: `apps/web` has every root file of a Keel app with no modules, `apps/worker` is a minimal Cloudflare Worker, and `packages/contracts` holds the shared Zod shapes. New apps start as a copy of it. | [keel-start-app](.agents/skills/keel-start-app/SKILL.md), [README](apps/starter/README.md) |
+| `apps/starter` | A copyable application root: `apps/web` has every root file of a Keel app with no modules, `apps/worker` is a Cloudflare Worker with the foundation every app needs (request ids, problem responses, a D1 database with an empty migration history, and a test harness), and `packages/contracts` holds the shared Zod shapes. New apps start as a copy of it. | [keel-start-app](.agents/skills/keel-start-app/SKILL.md), [README](apps/starter/README.md) |
 | `apps/notes` | A complete example app in the same shape (`apps/web`, `apps/worker`, `packages/contracts`). The web client uses every part of the framework and has a Vite development server. The Worker is the full stack: Hono and OpenAPI routes, D1 with Drizzle, Better Auth sessions, command receipts, notebooks and sharing, a Durable Object per notebook for live snapshots, a transactional outbox feeding a Queue for activity and live delivery, MCP over Streamable HTTP with personal access tokens, and R2 attachments. Every code shape the skills teach comes from here, and its tests prove them. | [README](apps/notes/README.md), [observed evidence](docs/evidence/) |
 | `apps/ds-catalogue` | The catalogue that renders every `@keel/ds` control with examples, and the Service Desk pilot with its local SQLite fixture. It carries the design system's browser tests. | [README](apps/ds-catalogue/README.md), [design-system records](docs/ds/) |
 | `.agents/skills` | The Keel skills. | [The skills](#the-skills) |
@@ -149,7 +149,7 @@ The [`keel` skill's overview](.agents/skills/keel/overview.md) walks through thi
 
 An application adds this repository as a git submodule at `keel/`, pinned to one commit, and lists `keel/packages/*` in its npm workspaces. The submodule's commit is the app's Keel version. Upgrading Keel means moving the submodule to a newer commit and following that commit's skills, which sit in the same checkout at `keel/.agents/skills/`.
 
-To start a new app, run `node scripts/new-app.mjs <directory> --name <app>` from a checkout. It adds Keel as the pinned `keel/` submodule, copies `apps/starter` out of that commit, renames its workspaces and links the app's agent entry to Keel's skills. The [keel-start-app skill](.agents/skills/keel-start-app/SKILL.md) has the whole procedure.
+To start a new app, run `node scripts/new-app.mjs <directory> --name <app>` from a checkout. It adds Keel as the pinned `keel/` submodule, copies `apps/starter` out of that commit, renames its workspaces and links the app's agent entry to Keel's skills. Add `--with-auth` to include sign-up, sign-in and sign-out (the session module from Notes, in all three runtimes). The [keel-start-app skill](.agents/skills/keel-start-app/SKILL.md) has the whole procedure.
 
 ## The skills
 

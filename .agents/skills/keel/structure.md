@@ -54,7 +54,7 @@ Every file directly under `src/` is composition. It wires modules into the frame
 
 ## The Worker and contracts in Notes
 
-`keel:apps/notes` is the full-stack reference; the starter's Worker is only a skeleton. The complete rules for placing code in each runtime are in `../keel-modules/layout-and-domain.md`. Notes' Worker is organised by feature too, so a note can be followed from the client module to its contract to its operation by searching for `notes`:
+`keel:apps/notes` is the full-stack reference. The starter's Worker has the foundation every app needs and no features: `src/app.ts`, `env.ts`, `problem.ts`, `database.ts`, `input-hash.ts`, `drizzle.config.ts`, an empty `migrations/d1/DB/`, `scripts/ensure-dev-vars.mjs` and the harness in `src/testing/`, most of them the same files as in Notes. `--with-auth` adds the `session` feature below to a generated app. The complete rules for placing code in each runtime are in `../keel-modules/layout-and-domain.md`. Notes' Worker is organised by feature too, so a note can be followed from the client module to its contract to its operation by searching for `notes`:
 
 ```text
 apps/notes/packages/contracts/src/<feature>/   model.ts, operations.ts, api/<feature>-api.ts, public.ts (a package subpath);

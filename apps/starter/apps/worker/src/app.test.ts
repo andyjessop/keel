@@ -55,11 +55,22 @@ describe("worker app", () => {
       (c) => c.body(null, 200),
     );
     const send = (body: string) =>
-      app.request("/api/echo", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body,
-      });
+      app.request(
+        "/api/echo",
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            // A browser always sends its Origin with a POST. Apps that check it
+            // (the session module does) refuse a POST without one.
+            origin: "http://localhost",
+          },
+          body,
+        },
+        // No bindings: this route needs none. An app that reads them in a
+        // guard (the session module does) needs the object to exist.
+        {},
+      );
 
     const wrongField = await send('{"n":"secret-value"}');
     expect(wrongField.status).toBe(400);
