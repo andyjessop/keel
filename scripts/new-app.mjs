@@ -685,6 +685,22 @@ if (withAuth) {
   );
 }
 
+// The app-specific section `keel-start-app` step 9 tells the app's agent to
+// fill in. It is here from the start so the instruction has something to edit,
+// and so an agent reading AGENTS.md sees at once that the app's own purpose is
+// still to be written.
+{
+  const agents = path.join(target, "AGENTS.md");
+  writeFileSync(
+    agents,
+    `${readFileSync(agents, "utf8").trimEnd()}
+
+## What this app is
+
+Not written yet. Replace this paragraph with what ${title} is for and the first journey a person can complete in it, and link the planning record for that journey. When the first feature lands, add a "Where the first feature lives" paragraph that names it, as the modules in \`apps/web/src/modules\`, \`packages/contracts/src\` and \`apps/worker/src/modules\` do.
+`,
+  );
+}
 // 4. Agent discovery: one instruction file, and Keel's skills through links.
 symlinkSync("AGENTS.md", path.join(target, "CLAUDE.md"));
 for (const folder of [".agents", ".claude"]) {
