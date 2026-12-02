@@ -22,3 +22,24 @@ For a headless client start `createAppStore({ origin, fetch, router: createTestR
 For an MCP entry, sign up in the browser, create a personal access token on the Access tokens page (it is shown once; copy it from the page, don't type it into a command that is logged) and give it to a plain Node script that uses the SDK's `Client` and `StreamableHTTPClientTransport` with an `Authorization: Bearer` header against `<origin>/api/mcp`. That client has no cookie and no `Origin`, which is what the endpoint is for. Keep the browser open on the notebook while it runs, so the change appears on the page without a reload. `npx @modelcontextprotocol/inspector --cli <origin>/api/mcp --transport http --header "Authorization: Bearer $TOKEN" --method tools/list` also works non-interactively; for a revoked token it reports `auth_required`, because it reads a 401 as an OAuth challenge. `docs/evidence/notes-mcp.md` in the Keel repository is one such run.
 
 For durability stop the Worker, keep its state, restart with newly allocated ports, rebind the client and sign in again if required. To reset, allocate a new directory from the original seed. Demonstrate isolation by changing A, observing A after restart and observing the original value in B. For rendering changes inspect the actual desktop and phone layouts in the supported themes. No permanent explore command, session daemon or test runner is required.
+
+## Driving what runs later: logs, cron, queues and the store
+
+Four things behave differently from what a first guess suggests. Each was observed with the Wrangler this repository pins (4.170.0), against a small Worker with a `console.log`, a cron trigger and a delayed Queue message.
+
+**Which log lines you see.** `wrangler dev --log-level` takes `debug`, `info`, `log`, `warn`, `error` or `none`, and each shows its own messages and the more severe ones before it in that list's reverse, so `error` shows only errors and `debug` shows everything. A Worker's `console.log` is at `log`, which is more verbose than `info`, so `--log-level info` hides every `console.log` line while still showing `console.info`, Wrangler's own request lines and errors. If your evidence is a log line your code prints, such as `hold_expiry_sweep released=1`, either leave the level at its default (`log`) or pass `--log-level log` explicitly, or print it with `console.info`. An empty log under `--log-level info` doesn't mean the code didn't run.
+
+**Running a cron trigger on demand.** Start the Worker with `--test-scheduled`, then request the scheduled route once for each run you want:
+
+```sh
+curl "$origin/cdn-cgi/handler/scheduled"
+# A Worker with several triggers: choose one, with + for each space in the expression.
+curl "$origin/cdn-cgi/handler/scheduled?cron=*+*+*+*+*"
+```
+
+The request calls the Worker's `scheduled` handler and returns when it has finished (200 on success). `wrangler dev --help` names the older path `/__scheduled`, which also worked on 4.170.0; `/cdn-cgi/handler/scheduled` is the one to use. This is how you observe a sweep, an outbox dispatch or a reclaim without waiting for the schedule. Say in your report that you triggered it by hand, because that shows the handler is correct and says nothing about whether the platform fires it on time.
+
+**The local Queue is in memory.** `--persist-to` keeps D1, R2 and Durable Object storage across a restart, but a message waiting in the local Queue, including one sent with a delay, is lost when the Worker stops. In the probe, a message sent with a 20 second delay was not delivered by the restarted Worker, which ran for 30 seconds on the same state directory. So "the timer message still arrives after a restart" can't be observed locally. What you can observe is the property the design should have anyway: the stored state still says what is true, and the repair path (the cron sweep, run with `--test-scheduled` as above) delivers what the lost message would have. If your promise needs the queue itself to survive a restart, that is a deployed-environment question, and your report should list it as unobserved.
+
+**`keel.actions()` and `keel.state()` exist only in a development build.** `src/main.tsx` installs the `keel` object under `import.meta.env.DEV`, so it is on the page when the web client is served by Vite (`npm run dev` in the web workspace, with `/api` forwarded to the Worker) and absent from the production build that a Worker serves as static assets at its own origin. When you open the page at the Worker's origin you can't read the store that way. Choose one of these, and say which: serve the page with Vite in front of the same Worker (the change is then observable in the browser and in the store), drive the headless client above and print its selectors and requests, or read the network and console panels of the production page, which show the requests and errors but not the actions.
+

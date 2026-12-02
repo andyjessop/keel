@@ -14,6 +14,8 @@ Use the acceptance criterion as the smallest unit of validation. Begin with the 
 4. When a journey needs two users, open two independent browser contexts or headless clients with separate credentials. Both connect to the same Worker. When the question is whether data survives a restart, stop that Worker, relaunch it with the same state directory, and open the new address. For an independent comparison, start a second Worker with its own copy of the starting data.
 5. Record what you saw at the product entry point, then stop the processes you started. Keep the evidence needed to explain the result. If the behaviour failed, retain the local state while investigating.
 
+For a journey that depends on something running later, such as a cron sweep or a delayed Queue message, set it up as `local-session.md` describes ("Driving what runs later"): run the cron by hand with `--test-scheduled`, expect a delayed message not to survive a restart, and keep the log level at `log` if you will quote a `console.log` line.
+
 Wrangler 4.170.0, the version this repository pins, assigns both ports with `--port 0 --inspector-port 0` and prints the chosen HTTP address. Its documented defaults are 8787 for HTTP and 9229 for the inspector. [Wrangler local development settings](https://developers.cloudflare.com/workers/wrangler/configuration/#local-development-settings)
 
 ### Reusing a starting situation
