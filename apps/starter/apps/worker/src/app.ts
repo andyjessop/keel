@@ -1,48 +1,99 @@
-import {
-  PROBLEM_CONTENT_TYPE,
-  type Problem,
-} from "@keel-starter/contracts/problem";
-import { Hono } from "hono";
+import { OpenAPIHono } from "@hono/zod-openapi";
+import { REQUEST_ID_HEADER } from "@keel-starter/contracts/problem";
+import type { Context } from "hono";
+import { HTTPException } from "hono/http-exception";
 
-/** Builds an RFC 9457 response. `code` is public: clients may branch on it. */
-function problemResponse(
-  status: 404 | 500,
-  code: string,
-  title: string,
-  detail: string,
-): Response {
-  const body: Problem = { type: "about:blank", title, status, code, detail };
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      "cache-control": "no-store",
-      "content-type": PROBLEM_CONTENT_TYPE,
-    },
-  });
+import type { AppEnv } from "./env.ts";
+import { problem } from "./problem.ts";
+
+interface ValidationResult {
+  success: boolean;
+  target: string;
+  error?: {
+    issues: readonly { path: readonly PropertyKey[]; message: string }[];
+  };
+}
+
+/** A 400 problem that names the fields at fault and never echoes their values. */
+function validationFailure(
+  result: ValidationResult,
+  c: Context<AppEnv>,
+): Response | undefined {
+  if (result.success) {
+    return undefined;
+  }
+  const fields = (result.error?.issues ?? [])
+    .map(
+      (issue) =>
+        `${issue.path.map(String).join(".") || "request"}: ${issue.message}`,
+    )
+    .join("; ");
+  return problem(
+    c,
+    400,
+    "invalid_request",
+    `Invalid ${result.target}. ${fields}`,
+  );
 }
 
 /**
  * The Worker's HTTP application. Feature routes are registered under /api;
  * anything unmatched answers with a problem body, never HTML.
  */
-export function createApp(): Hono {
-  const app = new Hono();
+export function createApp(): OpenAPIHono<AppEnv> {
+  const app = new OpenAPIHono<AppEnv>({
+    // Every route validates path, query, headers and body with its shared
+    // schema; a failure is the caller's, so it is a 400 problem.
+    defaultHook: validationFailure,
+  });
+
+  app.use("*", async (c, next) => {
+    c.set("requestId", crypto.randomUUID());
+    await next();
+    c.header(REQUEST_ID_HEADER, c.get("requestId"));
+    if (new URL(c.req.url).pathname.startsWith("/api/")) {
+      c.header("cache-control", "no-store");
+    }
+  });
+
+  // Each module's `register...` function is called here, after the guards
+  // above, so a module's routes see the request id and its failures are
+  // problems.
+
+  app.doc31("/api/openapi.json", {
+    openapi: "3.1.0",
+    info: {
+      title: "App API",
+      version: "0.1.0",
+      description:
+        "Failures are RFC 9457 problem documents with a public code and a request id.",
+    },
+  });
 
   app.notFound((c) =>
-    problemResponse(
+    problem(
+      c,
       404,
       "route_not_found",
-      "Not Found",
       `No API route matches ${c.req.method} ${new URL(c.req.url).pathname}.`,
     ),
   );
 
-  app.onError((error) => {
-    console.error(error);
-    return problemResponse(
+  app.onError((error, c) => {
+    // Hono throws a 400 for a body that isn't JSON at all.
+    if (error instanceof HTTPException && error.status === 400) {
+      return problem(
+        c,
+        400,
+        "invalid_request",
+        "The request body is not valid JSON.",
+      );
+    }
+    console.error(`[${c.get("requestId")}]`, error);
+    return problem(
+      c,
       500,
       "internal_error",
-      "Internal Server Error",
       "The server could not complete the request.",
     );
   });
