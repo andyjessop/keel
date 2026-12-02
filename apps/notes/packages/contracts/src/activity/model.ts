@@ -6,8 +6,13 @@ import { userId } from "../session/public.ts";
 export const ACTIVITY_LIMIT_DEFAULT = 20;
 export const ACTIVITY_LIMIT_MAX = 50;
 
-/** What happened to the note. */
-export const activityKind = z.enum(["created", "renamed", "archived"]);
+/** What happened to the note. `attached` is a file added to it. */
+export const activityKind = z.enum([
+  "created",
+  "renamed",
+  "archived",
+  "attached",
+]);
 
 /**
  * One line of a notebook's activity: who did what to which note. The actor is

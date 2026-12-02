@@ -65,6 +65,9 @@ function writeConfig(dir: string, vars: Record<string, string>): string {
         migrations_dir: join(workerRoot, "migrations/d1/DB"),
       },
     ],
+    r2_buckets: [
+      { binding: "ATTACHMENTS", bucket_name: "keel-notes-attachments" },
+    ],
     durable_objects: {
       bindings: [{ name: "NOTEBOOK", class_name: "NotebookObject" }],
     },
@@ -202,6 +205,24 @@ export async function dispatch(
   return { status: reply.status, text: await reply.text() };
 }
 
+/** Runs the attachment sweep inside the Worker, as the cron would, `offsetMs` into the future. */
+export async function reclaim(
+  worker: TestWorker,
+  offsetMs = 0,
+): Promise<{ reclaimed: number }> {
+  const reply = await fetch(new URL("/__test/reclaim", worker.origin), {
+    method: "POST",
+    body: JSON.stringify({ offsetMs }),
+  });
+  return (await reply.json()) as { reclaimed: number };
+}
+
+/** Every key in the attachment bucket, sorted. */
+export async function objectKeys(worker: TestWorker): Promise<string[]> {
+  const reply = await fetch(new URL("/__test/objects", worker.origin));
+  return (await reply.json()) as string[];
+}
+
 /** Puts a body on the real queue exactly as given. */
 export async function enqueue(
   worker: TestWorker,
@@ -233,6 +254,14 @@ export async function eventually<T>(
     }
     await new Promise((done) => setTimeout(done, 100));
   }
+}
+
+/** The SHA-256 of some bytes, as 64 lowercase hex characters. */
+export async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", bytes as BufferSource);
+  return Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
 }
 
 /** A person's browser: cookies and CSRF token, speaking to the Worker over real HTTP. */
@@ -450,6 +479,86 @@ export class Person {
       throw new Error(`create token failed: ${reply.status}`);
     }
     return (await reply.json()) as { id: string; token: string };
+  }
+
+  /**
+   * Reserves room for `bytes` on a note: the declared size and SHA-256 are the
+   * bytes' own unless `declare` says otherwise. Returns the raw reply.
+   */
+  async reserve(
+    noteId: string,
+    bytes: Uint8Array,
+    options: {
+      fileName?: string;
+      contentType?: string;
+      commandId?: string;
+      declare?: { size?: number; sha256?: string };
+    } = {},
+  ): Promise<Response> {
+    return fetch(
+      new URL(`/api/notes/${noteId}/attachments`, this.worker.origin),
+      {
+        method: "POST",
+        headers: {
+          origin: this.worker.origin,
+          cookie: this.cookie,
+          "x-csrf-token": this.csrf,
+          "idempotency-key": options.commandId ?? crypto.randomUUID(),
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          fileName: options.fileName ?? "data.bin",
+          contentType: options.contentType ?? "application/octet-stream",
+          size: options.declare?.size ?? bytes.byteLength,
+          sha256: options.declare?.sha256 ?? (await sha256Hex(bytes)),
+        }),
+      },
+    );
+  }
+
+  /** Sends bytes to an upload path with `PUT`, as the browser does. */
+  async upload(path: string, bytes: Uint8Array): Promise<Response> {
+    return fetch(new URL(path, this.worker.origin), {
+      method: "PUT",
+      headers: {
+        origin: this.worker.origin,
+        cookie: this.cookie,
+        "x-csrf-token": this.csrf,
+        "content-type": "application/octet-stream",
+      },
+      body: bytes,
+    });
+  }
+
+  async finalise(attachmentId: string, commandId?: string): Promise<Response> {
+    return fetch(
+      new URL(`/api/attachments/${attachmentId}/finalise`, this.worker.origin),
+      {
+        method: "POST",
+        headers: {
+          origin: this.worker.origin,
+          cookie: this.cookie,
+          "x-csrf-token": this.csrf,
+          "idempotency-key": commandId ?? crypto.randomUUID(),
+        },
+      },
+    );
+  }
+
+  /** `GET`s an attachment's bytes with this person's cookie. */
+  async download(attachmentId: string): Promise<Response> {
+    return this.send("GET", `/api/attachments/${attachmentId}/content`);
+  }
+
+  /** A note's attachment list as this person reads it. */
+  async attachments(
+    noteId: string,
+  ): Promise<{ status: number; items: { id: string; fileName: string }[] }> {
+    const reply = await this.send("GET", `/api/notes/${noteId}/attachments`);
+    const body = (await reply.json()) as {
+      items?: { id: string; fileName: string }[];
+    };
+    return { status: reply.status, items: body.items ?? [] };
   }
 
   /** Opens the notebook's live socket as this person, as a browser would. */

@@ -11,6 +11,7 @@ afterEach(cleanup);
 
 const E1 = "6a1f4a66-7f6c-4a0e-9d57-0f6c2f5b1a41";
 const E2 = "6a1f4a66-7f6c-4a0e-9d57-0f6c2f5b1a42";
+const E3 = "6a1f4a66-7f6c-4a0e-9d57-0f6c2f5b1a43";
 
 /** A store that knows which notebook is mine and has this activity cached for it. */
 function storeWith(items: readonly object[]) {
@@ -51,6 +52,7 @@ it("says who did what to which note, newest first", () => {
     occurredAt: "2026-12-01T10:00:00.000Z",
   });
   const store = storeWith([
+    line(E3, "attached", "Shopping", "Ada"),
     line(E2, "archived", "Shopping", "Grace"),
     line(E1, "renamed", "Shopping", "Mel"),
   ]);
@@ -60,9 +62,10 @@ it("says who did what to which note, newest first", () => {
     </Provider>,
   );
   const lines = screen.getAllByRole("listitem").map((item) => item.textContent);
-  expect(lines).toHaveLength(2);
-  expect(lines[0]).toContain("Grace archived “Shopping”");
-  expect(lines[1]).toContain("Mel renamed “Shopping”");
+  expect(lines).toHaveLength(3);
+  expect(lines[0]).toContain("Ada attached a file to “Shopping”");
+  expect(lines[1]).toContain("Grace archived “Shopping”");
+  expect(lines[2]).toContain("Mel renamed “Shopping”");
 });
 
 it("says nothing has happened yet, rather than showing an empty list", () => {

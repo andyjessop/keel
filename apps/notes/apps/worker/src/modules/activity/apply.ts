@@ -1,3 +1,4 @@
+import type { ActivityKind } from "@keel-notes/contracts/activity";
 import {
   type PublicNoteEvent,
   publicNoteEvent,
@@ -27,13 +28,11 @@ export type ApplyOutcome =
   /** The notebook's cursor was already past this event, because a resync applied it. Recorded, nothing else written. */
   | "already-applied";
 
-const KINDS: Record<
-  PublicNoteEvent["type"],
-  "created" | "renamed" | "archived"
-> = {
+const KINDS: Record<PublicNoteEvent["type"], ActivityKind> = {
   "dev.keel.notes.created.v1": "created",
   "dev.keel.notes.renamed.v1": "renamed",
   "dev.keel.notes.archived.v1": "archived",
+  "dev.keel.notes.attachment.added.v1": "attached",
 };
 
 /**

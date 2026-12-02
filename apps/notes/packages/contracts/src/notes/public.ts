@@ -20,6 +20,9 @@ export {
   renameNoteRoute,
 } from "./api/notes-api.ts";
 export {
+  type AttachmentAddedData,
+  attachmentAdded,
+  attachmentAddedData,
   NOTE_EVENT_SOURCE,
   type NoteEventData,
   type NoteEventType,

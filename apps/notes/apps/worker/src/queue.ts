@@ -1,5 +1,6 @@
 import type { Bindings } from "./env.ts";
 import { activityConsumer } from "./modules/activity/public.ts";
+import { reclaimAttachments } from "./modules/attachments/public.ts";
 import {
   dispatchOutbox,
   type EventConsumer,
@@ -27,14 +28,27 @@ export async function queue(
 }
 
 /**
- * The cron trigger's sweep. It sends whatever the after-commit dispatch did
- * not: rows stranded because the Worker died after the commit, rows whose
- * claim expired because a dispatcher stopped half way, and rows whose send
- * failed and whose backoff has passed.
+ * The cron trigger's sweeps, each independent of the other: a failure in one
+ * never stops the other from running, and is raised after both have.
+ *
+ * - The outbox sweep sends whatever the after-commit dispatch did not: rows
+ *   stranded because the Worker died after the commit, rows whose claim
+ *   expired because a dispatcher stopped half way, and rows whose send failed
+ *   and whose backoff has passed.
+ * - The attachment sweep deletes reservations that ran out, with any bytes
+ *   they left in R2. It never touches a ready attachment.
  */
 export async function scheduled(
   _controller: ScheduledController,
   env: Bindings,
 ): Promise<void> {
-  await dispatchOutbox(env, { rounds: ROUNDS_PER_SWEEP });
+  const results = await Promise.allSettled([
+    dispatchOutbox(env, { rounds: ROUNDS_PER_SWEEP }),
+    reclaimAttachments(env),
+  ]);
+  for (const result of results) {
+    if (result.status === "rejected") {
+      throw result.reason;
+    }
+  }
 }

@@ -2,6 +2,7 @@ import type { PublicNoteEvent } from "@keel-notes/contracts/notes";
 
 import type { Bindings } from "../env.ts";
 import handler, { NotebookObject } from "../index.ts";
+import { reclaimAttachments } from "../modules/attachments/public.ts";
 import { dispatchOutbox } from "../modules/events/public.ts";
 
 export { NotebookObject };
@@ -18,6 +19,11 @@ export { NotebookObject };
  *   offset, and reports what happened. It is the cron sweep without waiting
  *   for a minute, and it answers 500 with the message when a failure switch
  *   makes the dispatcher stop.
+ * - `POST /__test/reclaim` runs the attachment sweep once, with an optional
+ *   clock offset, so a test can let a reservation run out without waiting.
+ *   It is the cron's `reclaimAttachments`, unchanged.
+ * - `GET /__test/objects` lists the keys R2 holds, so a test can see bytes the
+ *   Worker's own routes would never show (an orphan, a reclaimed object).
  */
 const entry: ExportedHandler<Bindings, unknown> = {
   ...handler,
@@ -44,6 +50,16 @@ const entry: ExportedHandler<Bindings, unknown> = {
           { status: 500 },
         );
       }
+    }
+    if (request.method === "POST" && url.pathname === "/__test/reclaim") {
+      const { offsetMs = 0 } = (await request.json()) as { offsetMs?: number };
+      return Response.json(
+        await reclaimAttachments(env, { now: () => Date.now() + offsetMs }),
+      );
+    }
+    if (request.method === "GET" && url.pathname === "/__test/objects") {
+      const listed = await env.ATTACHMENTS.list({ limit: 1000 });
+      return Response.json(listed.objects.map((object) => object.key).sort());
     }
     if (handler.fetch === undefined) {
       throw new Error("The Worker has no fetch handler.");

@@ -21,7 +21,10 @@ const created = {
 
 describe("public note events", () => {
   it("accepts each of the three events, with the notebook's revision and the title", () => {
-    for (const type of noteEventType.options) {
+    // The attachment event has data of its own; its tests are in attachments.test.ts.
+    for (const type of noteEventType.options.filter(
+      (each) => !each.includes("attachment"),
+    )) {
       expect(publicNoteEvent.parse({ ...created, type })).toEqual({
         ...created,
         type,

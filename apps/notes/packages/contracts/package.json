@@ -9,6 +9,10 @@
       "types": "./src/activity/public.ts",
       "default": "./src/activity/public.ts"
     },
+    "./attachments": {
+      "types": "./src/attachments/public.ts",
+      "default": "./src/attachments/public.ts"
+    },
     "./notebooks": {
       "types": "./src/notebooks/public.ts",
       "default": "./src/notebooks/public.ts"

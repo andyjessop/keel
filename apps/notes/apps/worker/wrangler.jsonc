@@ -23,6 +23,12 @@
       "migrations_dir": "migrations/d1/DB"
     }
   ],
+  // The bytes of attachments, under attachments/<attachment id>. D1 decides who
+  // may read them; the bucket is never public. Local development and tests use
+  // Wrangler's local R2; replace the name with the real bucket before deploying.
+  "r2_buckets": [
+    { "binding": "ATTACHMENTS", "bucket_name": "keel-notes-attachments" }
+  ],
   // One object per notebook, named by the notebook's id. It holds that
   // notebook's WebSockets and delivers authorised snapshots; notes and
   // membership stay in D1.
@@ -46,8 +52,9 @@
       }
     ]
   },
-  // Sweeps the outbox every minute: rows whose after-commit dispatch never
-  // ran or stopped half way, and rows whose send failed and is due again.
+  // Every minute, sweeps the outbox (rows whose after-commit dispatch never
+  // ran or stopped half way, and rows whose send failed and is due again) and
+  // reclaims attachment reservations that ran out, with their stored bytes.
   "triggers": { "crons": ["* * * * *"] },
   // The history of Durable Object classes, not of their tables. The tables in
   // the object's own SQLite are created by the object (src/modules/notebooks/

@@ -15,6 +15,7 @@ const VERBS = {
   created: "created",
   renamed: "renamed",
   archived: "archived",
+  attached: "attached a file to",
 } as const;
 
 const when = new Intl.DateTimeFormat(undefined, {

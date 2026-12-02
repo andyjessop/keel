@@ -406,6 +406,8 @@ describe("the OpenAPI document", () => {
     expect(Object.keys(document.paths).sort()).toEqual([
       "/api/access-tokens",
       "/api/access-tokens/{tokenId}/revoke",
+      "/api/attachments/{attachmentId}/content",
+      "/api/attachments/{attachmentId}/finalise",
       "/api/notebooks",
       "/api/notebooks/{notebookId}/activity",
       "/api/notebooks/{notebookId}/members",
@@ -414,6 +416,7 @@ describe("the OpenAPI document", () => {
       "/api/notes",
       "/api/notes/{noteId}",
       "/api/notes/{noteId}/archive",
+      "/api/notes/{noteId}/attachments",
       "/api/notes/{noteId}/rename",
       "/api/session",
       "/api/session/sign-up",
@@ -445,6 +448,8 @@ describe("the OpenAPI document", () => {
       ["/api/notebooks/{notebookId}/members/{userId}/remove", "post"],
       ["/api/access-tokens", "post"],
       ["/api/access-tokens/{tokenId}/revoke", "post"],
+      ["/api/notes/{noteId}/attachments", "post"],
+      ["/api/attachments/{attachmentId}/finalise", "post"],
     ] as const) {
       const operation = paths[path]?.[method];
       expect(operation?.security).toEqual([{ session: [], csrf: [] }]);
@@ -492,18 +497,72 @@ describe("the OpenAPI document", () => {
     ]);
   });
 
-  it("serves every failure as problem+json and every success as json", async () => {
+  it("serves every failure as problem+json and every success as json, except the bytes of a download", async () => {
     const { paths } = await load();
-    const responses = Object.values(paths)
-      .flatMap((operations) => Object.values(operations))
-      .flatMap((operation) => Object.entries(operation.responses))
-      .filter(([status]) => status !== "204");
+    const responses = Object.entries(paths)
+      .flatMap(([path, operations]) =>
+        Object.entries(operations).map(([method, operation]) => ({
+          path,
+          method,
+          operation,
+        })),
+      )
+      .flatMap(({ path, method, operation }) =>
+        Object.entries(operation.responses).map(
+          ([status, response]) => ({ path, method, status, response }) as const,
+        ),
+      )
+      .filter(({ status }) => status !== "204");
     expect(responses.length).toBeGreaterThan(20);
-    for (const [status, response] of responses) {
+    for (const { path, method, status, response } of responses) {
+      const bytes =
+        method === "get" &&
+        path === "/api/attachments/{attachmentId}/content" &&
+        status === "200";
       expect(Object.keys(response.content ?? {})).toEqual([
-        Number(status) >= 400 ? "application/problem+json" : "application/json",
+        Number(status) >= 400
+          ? "application/problem+json"
+          : bytes
+            ? "application/octet-stream"
+            : "application/json",
       ]);
     }
+  });
+
+  it("documents the attachment routes: bytes in, bytes out, and every refusal the Worker can give", async () => {
+    const { paths } = await load();
+    const statuses = (path: string, method: string) =>
+      Object.keys(paths[path]?.[method]?.responses ?? {}).sort();
+    const upload = paths["/api/attachments/{attachmentId}/content"]?.put as
+      | (Operation & { requestBody?: { content: Record<string, unknown> } })
+      | undefined;
+    expect(Object.keys(upload?.requestBody?.content ?? {})).toEqual([
+      "application/octet-stream",
+    ]);
+    expect(upload?.security).toEqual([{ session: [], csrf: [] }]);
+    expect(statuses("/api/attachments/{attachmentId}/content", "put")).toEqual([
+      "200",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "500",
+    ]);
+    expect(statuses("/api/notes/{noteId}/attachments", "post")).toEqual([
+      "201",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "500",
+    ]);
+    expect(
+      paths["/api/attachments/{attachmentId}/content"]?.get?.security,
+    ).toEqual([{ session: [] }]);
   });
 
   it("does not contain any secret", async () => {

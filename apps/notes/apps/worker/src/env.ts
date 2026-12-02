@@ -10,6 +10,13 @@ export interface Bindings {
   NOTEBOOK: DurableObjectNamespace<NotebookObjectBase>;
   /** The queue public note events are published to. Its consumer is this Worker's `queue` handler. */
   EVENTS: Queue<PublicNoteEvent>;
+  /**
+   * The bucket attachments' bytes are kept in, under `attachments/<id>`. The
+   * attachments module owns every read and write; D1 owns who may see what.
+   */
+  ATTACHMENTS: R2Bucket;
+  /** How long a reservation lasts before the sweep may reclaim it, in milliseconds. Default one hour. */
+  ATTACHMENT_RESERVATION_TTL_MS?: string;
   /** Signs the Better Auth session cookie. */
   BETTER_AUTH_SECRET: string;
   /** Keys the HMAC that derives a session's CSRF token. */
@@ -34,6 +41,19 @@ export interface Bindings {
   FAULT_CRASH_AFTER_SEND?: string;
   FAULT_SKIP_LIVE_NOTIFY?: string;
   FAULT_SKIP_AFTER_COMMIT_DISPATCH?: string;
+  /**
+   * More test-only switches, for attachments. Each fires once for each
+   * attachment and then lets that attachment's next attempt through, so a
+   * person or a test can interrupt one upload and retry it.
+   *
+   * `FAULT_ATTACHMENT_FAIL_BEFORE_FINALISE=1` makes the finalise request fail
+   * with a 503 after the stored bytes were checked and before anything is
+   * written to D1: the state a Worker that died between R2 and D1 leaves.
+   * `FAULT_ATTACHMENT_LOSE_FINALISE_REPLY=1` commits the finalise and then
+   * answers 503, so the caller can't tell and replays its command.
+   */
+  FAULT_ATTACHMENT_FAIL_BEFORE_FINALISE?: string;
+  FAULT_ATTACHMENT_LOSE_FINALISE_REPLY?: string;
 }
 
 /** Per-request values that middleware sets and handlers read. */
