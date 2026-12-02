@@ -1,129 +1,78 @@
 'use client';
-import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
-
-import { attachTooltip, type TooltipOptions } from './controllers/tooltip';
-import { formatInstantDisplay, type FormatInstantInput, type InstantDisplay } from './format';
-import { cx } from './shared';
-import { useController } from './use-controller';
-
-function useTimelineNow(active: boolean, intervalMs = 60_000): number {
-    const [now, setNow] = useState(() => Date.now());
-    useEffect(() => {
-        if (!active) {
-            return;
-        }
-        const timer = setInterval(() => {
-            setNow(Date.now());
-        }, intervalMs);
-        return () => {
-            clearInterval(timer);
-        };
-    }, [active, intervalMs]);
-    return now;
-}
-
-const InstantWithTooltip = ({
-    dateTime,
-    label,
-    tooltip,
-    className,
-    tooltipOptions,
-}: {
-    dateTime: string;
-    label: string;
-    tooltip: string;
-    className?: string;
-    tooltipOptions?: TooltipOptions;
-}): ReactNode => {
-    const id = useId();
-    const { root } = useController(attachTooltip, tooltipOptions ?? {});
-    return (
-        <span ref={root} data-ui-root="tooltip" className={className}>
-            <time
-                dateTime={dateTime}
-                className="ui-instant"
-                data-ui-part="trigger"
-                tabIndex={0}
-                aria-describedby={id}
-            >
-                {label}
-            </time>
-            <span
-                id={id}
-                data-ui-part="popup"
-                role="tooltip"
-                popover="manual"
-                className="ui-tooltip"
-            >
-                {tooltip}
-            </span>
-        </span>
-    );
-};
+import { useEffect, useReducer, type ReactNode } from 'react';
+import { TooltipAnchor, type TooltipOptions } from './internal/tooltip-anchor';
+import { formatInstantDisplay, type FormatInstantInput } from './format';
+import { cx } from '../presentation/shared';
 
 export interface InstantProps extends Omit<FormatInstantInput, 'nowMs' | 'iso'> {
-    /** ISO-8601 instant from the API or store. */
     value: string;
     className?: string;
     invalidLabel?: string;
-    /** Pin `now` for tests; live UI uses a clock that ticks once per minute when relative. */
+    /** Pin the reference time. Live relative labels refresh once per minute. */
     now?: number;
     live?: boolean;
     tooltipOptions?: TooltipOptions;
 }
 
-export const Instant = ({
+function InstantLabel({
     value,
-    display = 'auto',
-    deadline = false,
+    now,
+    display,
+    deadline,
     locale,
     timeZone,
-    now,
-    live = true,
-    invalidLabel = 'Unknown time',
     className,
     tooltipOptions,
-}: InstantProps): ReactNode => {
-    const tickNow = useTimelineNow(
-        live && now === undefined && (display === 'relative' || display === 'auto'),
-    );
-    const nowMs = now ?? tickNow;
-    const formatted = useMemo(
-        () =>
-            formatInstantDisplay({
-                iso: value,
-                display: display as InstantDisplay,
-                deadline,
-                locale,
-                timeZone,
-                nowMs,
-            }),
-        [value, display, deadline, locale, timeZone, nowMs],
-    );
-
-    if (!formatted.valid) {
+    invalidLabel = 'Unknown time',
+}: InstantProps): ReactNode {
+    const { dateTime, valid, label, tooltipAbsolute } = formatInstantDisplay({
+        iso: value,
+        nowMs: now,
+        display,
+        deadline,
+        locale,
+        timeZone,
+    });
+    if (!tooltipAbsolute) {
         return (
-            <time dateTime={value} className={cx('ui-instant', className)}>
-                {invalidLabel}
+            <time dateTime={dateTime} className={cx('ui-instant', className)}>
+                {valid ? label : invalidLabel}
             </time>
         );
     }
-
-    if (formatted.mode === 'relative' && formatted.tooltipAbsolute) {
-        return (
-            <InstantWithTooltip
-                dateTime={formatted.dateTime}
-                label={formatted.label}
-                tooltip={formatted.tooltipAbsolute}
-                className={className}
-                tooltipOptions={tooltipOptions}
-            />
-        );
-    }
-
     return (
-        <time dateTime={formatted.dateTime} className={cx('ui-instant', className)}>
-            {formatted.label}
-        </time>
+        <TooltipAnchor label={tooltipAbsolute} options={tooltipOptions} className={className}>
+            {(props) => (
+                <time {...props} className="ui-instant" dateTime={dateTime} tabIndex={0}>
+                    {label}
+                </time>
+            )}
+        </TooltipAnchor>
     );
+}
+
+function clockTick(_now: number, event: { type: 'tick'; now: number }): number {
+    return event.now;
+}
+
+function ClockedInstant(props: InstantProps): ReactNode {
+    const [now, dispatch] = useReducer(clockTick, undefined, Date.now);
+    useEffect(() => {
+        if (props.live === false) return;
+        dispatch({ type: 'tick', now: Date.now() });
+        const timer = setInterval(() => dispatch({ type: 'tick', now: Date.now() }), 60_000);
+        return () => clearInterval(timer);
+    }, [props.live]);
+    return <InstantLabel {...props} now={now} />;
+}
+
+export const Instant = (props: InstantProps): ReactNode => {
+    if (
+        props.now !== undefined ||
+        (props.display === 'absolute' && !props.deadline) ||
+        !Number.isFinite(Date.parse(props.value))
+    ) {
+        return <InstantLabel {...props} />;
+    }
+    return <ClockedInstant {...props} />;
 };

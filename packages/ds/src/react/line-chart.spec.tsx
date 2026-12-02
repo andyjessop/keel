@@ -2,7 +2,9 @@ import { render } from 'vitest-browser-react';
 
 import './ensure-navigator-language';
 import '../css/index.css';
-import { BarChart, LineChart, Sparkline } from './line-chart';
+import { BarChart } from './bar-chart';
+import { LineChart } from './line-chart';
+import { Sparkline } from '../presentation/sparkline';
 
 it('renders a labelled line chart host for plotted points', async () => {
     const screen = await render(
@@ -89,7 +91,7 @@ it('renders a condensed sparkline without axes or chart data disclosure', async 
     );
     const chart = screen.getByRole('figure', { name: 'Trading activity sparkline' }).element();
     await expect.element(screen.getByRole('figure', { name: 'Trading activity sparkline' })).toBeVisible();
-    expect(chart.querySelector('.uplot')).not.toBeNull();
+    expect(chart.querySelector('svg.ui-sparkline-plot path')).not.toBeNull();
     expect(chart.querySelector('.u-legend')).toBeNull();
     expect(screen.container.querySelector('.ui-chart-data')).toBeNull();
 });
@@ -121,4 +123,15 @@ it('renders categorical bars with uPlot and exposes exact category values', asyn
     await expect.element(screen.getByRole('cell', { name: '120', exact: true })).toBeVisible();
     await expect.element(screen.getByRole('cell', { name: '0', exact: true })).toBeVisible();
     expect(chart.element().textContent).not.toContain('1970');
+});
+
+it('uses the observation’s own date for a single-point axis', async () => {
+    const labels = new Set<number>();
+    const value = Date.UTC(2026, 10, 23) / 1000;
+    const screen = await render(<LineChart label="One day" points={[{x: value, y: 12}]} formatX={x => {
+        labels.add(x);
+        return new Date(x * 1000).toISOString().slice(0, 10);
+    }}/>);
+    await expect.poll(() => screen.container.querySelector('.uplot canvas')).toBeTruthy();
+    expect([...labels]).toEqual([value]);
 });

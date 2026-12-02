@@ -1,0 +1,99 @@
+@font-face {
+    font-family: Outfit;
+    src: url('../fonts/outfit-latin-wght-normal.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+
+.service-desk {
+    min-block-size: 100vh;
+    background: var(--ui-canvas);
+    color: var(--ui-text);
+    font: var(--ui-body-size) / var(--ui-body-leading) var(--ui-body-font);
+    --desk-gutter: clamp(1rem, 3.5vw, 3.5rem);
+    --desk-rule: 1px solid var(--ui-line);
+}
+
+.service-desk :is(h1, h2, h3, p, dl, dd, ul) { margin: 0; }
+.service-desk :is(h1, h2, h3) { font-family: var(--ui-font-sans); font-weight: var(--ui-heading-weight); }
+.service-desk :is(h1, h2, h3, p, small) { overflow-wrap: anywhere; }
+.desk-title h1 { font-size: clamp(2rem, 4vw, 3rem); line-height: 1.1; letter-spacing: -.025em; }
+.desk-title p { margin-block-start: var(--ui-space-2); color: var(--ui-text-secondary); }
+.service-desk h2 { font-size: 1.4rem; }
+.service-desk h3 { font-size: 1.15rem; }
+
+.skip-link { position: absolute; z-index: 3; inset-block-start: 0; inset-inline-start: var(--desk-gutter); padding: var(--ui-space-2); background: var(--ui-panel-background); color: var(--ui-text); }
+.skip-link:not(:focus) { clip-path: inset(50%); }
+.desk-header, .queue-heading, .queue-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--ui-space-3);
+}
+.desk-header { background: var(--ui-surface); border-block-end: var(--desk-rule); padding: var(--ui-space-2) var(--desk-gutter); }
+.desk-header > span, .queue-footer > span,
+.queue-heading p, .trend p, .case-cell small { color: var(--ui-text-secondary); font-size: var(--ui-font-size-sm); }
+.desk-brand { display: inline-flex; gap: var(--ui-space-2); align-items: center; color: var(--ui-text); font-weight: 650; }
+.desk-brand:not(:hover) { text-decoration: none; }
+.desk-main { display: grid; gap: var(--ui-space-6); max-inline-size: 100rem; margin-inline: auto; padding: var(--ui-space-6) var(--desk-gutter) var(--ui-space-8); }
+.panel { background: var(--ui-surface); border: var(--desk-rule); border-radius: var(--ui-panel-radius); min-inline-size: 0; }
+.filters .ui-filter-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(10rem, .5fr); }
+.service-desk fieldset { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+.service-desk legend { font-weight: 600; margin-block-end: var(--ui-space-1); }
+.button-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }
+
+.overview { display: grid; gap: var(--ui-space-3); }
+.overview .ui-stat-group { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.overview .ui-stat-card[data-tone='danger'] { border-block-start: 2px solid var(--ui-danger-bright); }
+.overview .ui-stat-value { font: var(--ui-heading-weight) clamp(1.7rem, 3vw, 2.45rem) / 1.3 var(--ui-font-sans); }
+.overview .ui-stat-indicator { color: var(--ui-text-secondary); font-size: var(--ui-font-size-sm); }
+.desk-workspace { display: grid; grid-template-columns: minmax(0, 2.45fr) minmax(19rem, 1fr); align-items: start; gap: var(--ui-space-4); }
+.analytics { display: grid; min-inline-size: 0; gap: var(--ui-space-4); }
+.trend, .workload { padding: var(--ui-space-4); }
+.trend .ui-line-chart { margin: var(--ui-space-2) 0 0; --ui-chart-height: 12rem; }
+.workload ul { list-style: none; padding: 0; display: grid; gap: var(--ui-space-2); margin-block-start: var(--ui-space-2); }
+.workload li { display: grid; grid-template-columns: 1fr auto; column-gap: var(--ui-space-2); align-items: center; font-size: var(--ui-font-size-sm); }
+.workload .ui-button { padding-inline: var(--ui-space-1); text-align: start; justify-self: start; }
+.workload meter { grid-column: 1 / -1; height: .45rem; width: 100%; }
+.workload meter::-webkit-meter-bar { border: 0; background: var(--ui-surface-sunken); }
+.workload meter::-webkit-meter-optimum-value { background: var(--ui-chart-1); }
+.workload meter::-moz-meter-bar { background: var(--ui-chart-1); }
+
+.queue-heading, .queue-footer { padding: var(--ui-space-3) var(--ui-space-4); }
+.queue-footer { border-block-start: var(--desk-rule); }
+.queue-scroll { --ui-table-frame-max-height: 34rem; border-block-start: var(--desk-rule); }
+.queue-scroll :is(thead th, tbody td) { white-space: nowrap; }
+.queue-scroll :is(td, th):first-child { inline-size: 1%; }
+.queue-scroll .case-cell { min-inline-size: 13rem; white-space: normal; }
+.queue-scroll .case-cell .ui-button { padding-inline: 0; text-align: start; min-block-size: 2rem; }
+.queue-scroll :is(.case-cell small, td small) { display: block; }
+.queue-scroll tr[data-selected] td { background: var(--ui-selected); }
+.queue-scroll [data-sticky-header] th { background: var(--ui-surface); }
+.queue-footer [aria-disabled='true'] { opacity: var(--ui-disabled-opacity); cursor: default; }
+.queue-message:not(:empty) { padding: var(--ui-space-2) var(--ui-space-4); }
+.case-details { display: grid; gap: var(--ui-space-4); }
+
+@media (max-width: 1000px) {
+    .desk-workspace { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+    .filters .ui-filter-fields { grid-template-columns: minmax(0, 1fr); }
+    .desk-header > span { display: none; }
+    .overview .ui-stat-group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .queue-scroll { --ui-table-frame-max-height: 29rem; }
+    .queue-scroll .case-cell { min-inline-size: 10rem; }
+}
+
+.due-status { margin-block-start: var(--ui-space-1); }
+
+.desk-jump { margin-block-start: var(--ui-space-3); max-inline-size: 22rem; }
+.desk-jump summary, .desk-sample summary { cursor: pointer; color: var(--ui-text-secondary); }
+.desk-jump[open] > summary, .desk-sample[open] > summary { margin-block-end: var(--ui-space-3); }
+.desk-settings-drawer { --ui-drawer-inline-size: 36rem; }
+.desk-settings, .desk-settings form { display: grid; gap: var(--ui-space-4); min-inline-size: 0; }
+.desk-sample { border-block-start: var(--desk-rule); padding-block-start: var(--ui-space-3); }
+.desk-sample-content { display: grid; gap: var(--ui-space-2); max-inline-size: 30rem; }

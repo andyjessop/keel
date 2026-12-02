@@ -20,11 +20,6 @@
     text-align: end;
   }
 
-  .notes-body-field {
-    display: grid;
-    gap: var(--ui-space-2);
-  }
-
   .notes-fields {
     --ui-stack-gap: var(--ui-space-4);
   }

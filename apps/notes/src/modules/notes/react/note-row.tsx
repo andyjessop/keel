@@ -1,4 +1,4 @@
-import { Button } from "@keel/design-system";
+import { IconButton } from "@keel/ds/icon-button";
 import { type FC, memo } from "react";
 
 import { useAppDispatch, useAppSelector } from "../../../hooks.ts";
@@ -29,16 +29,15 @@ export const NoteRow: FC<{ id: string }> = memo(function noteRow({ id }) {
         {updatedAt ? updated.format(new Date(updatedAt)) : null}
       </td>
       <td className="notes-actions">
-        <Button
-          className="ui-icon-button"
+        <IconButton
           variant="outline"
           tone="danger"
           aria-label={`Archive ${title}`}
           disabled={archiving}
           onClick={() => void dispatch(archiveNote(id))}
         >
-          ×
-        </Button>
+          <span aria-hidden="true">×</span>
+        </IconButton>
       </td>
     </tr>
   );

@@ -206,6 +206,62 @@
           }
         }
       }
+    },
+    {
+      "includes": [
+        "scripts/check-layers.mjs",
+        "scripts/check-state-machines.mjs"
+      ],
+      "formatter": {
+        "enabled": false
+      },
+      "assist": {
+        "actions": {
+          "source": {
+            "organizeImports": "off"
+          }
+        }
+      },
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noBannedTypes": "off",
+            "noExcessiveCognitiveComplexity": "off",
+            "useLiteralKeys": "off"
+          },
+          "correctness": {
+            "noUnusedFunctionParameters": "off",
+            "noUnusedVariables": "off",
+            "useExhaustiveDependencies": "off"
+          },
+          "nursery": {
+            "useExplicitType": "off"
+          },
+          "style": {
+            "noDefaultExport": "off",
+            "noNonNullAssertion": "off",
+            "noProcessEnv": "off",
+            "useBlockStatements": "off",
+            "useConst": "off",
+            "useDefaultParameterLast": "off",
+            "useFilenamingConvention": "off",
+            "useImportType": "off",
+            "useNamingConvention": "off",
+            "useNumberNamespace": "off",
+            "useShorthandFunctionType": "off",
+            "useSingleVarDeclarator": "off",
+            "useTemplate": "off"
+          },
+          "suspicious": {
+            "noConfusingVoidType": "off",
+            "noExplicitAny": "off",
+            "noEvolvingTypes": "off",
+            "noImplicitAnyLet": "off",
+            "noPrototypeBuiltins": "off",
+            "noShadowRestrictedNames": "off"
+          }
+        }
+      }
     }
   ]
 }

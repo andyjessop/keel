@@ -3,9 +3,15 @@ import { render } from 'vitest-browser-react';
 import { userEvent } from 'vitest/browser';
 
 import '../css/index.css';
-import { Button, Checkbox, NumberField, Rating, Select, Switch, ToggleButton } from './controls';
-import { Table } from './layout';
-import { Link } from './navigation';
+import { Button } from '../presentation/button';
+import { Checkbox } from '../presentation/checkbox';
+import { NumberField } from '../presentation/number-field';
+import { Rating } from '../presentation/rating';
+import { Switch } from '../presentation/switch';
+import { ToggleButton } from '../presentation/toggle-button';
+import { Select } from './select';
+import { Table } from '../presentation/table';
+import { Link } from '../presentation/link';
 
 const NativeForm = (): ReactNode => {
     const [pressed, setPressed] = useState(false);

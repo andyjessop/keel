@@ -1,10 +1,10 @@
-import {
-  Alert,
-  Button,
-  Stack,
-  TextField,
-  Typography,
-} from "@keel/design-system";
+import { Alert } from "@keel/ds/alert";
+import { Button } from "@keel/ds/button";
+import { Field } from "@keel/ds/field";
+import { Stack } from "@keel/ds/stack";
+import { TextField } from "@keel/ds/text-field";
+import { Textarea } from "@keel/ds/textarea";
+import { Typography } from "@keel/ds/typography";
 import type { FC } from "react";
 
 import { useAppDispatch, useAppSelector } from "../../../hooks.ts";
@@ -20,7 +20,7 @@ const TitleField: FC = () => {
       label="Title"
       name="title"
       value={value}
-      error={touched ? error : undefined}
+      error={touched && error ? <span role="alert">{error}</span> : undefined}
       onChange={(event) =>
         dispatch(
           noteForm.actions.fieldChanged("title", event.currentTarget.value),
@@ -35,24 +35,30 @@ const BodyField: FC = () => {
   const dispatch = useAppDispatch();
   const value = useAppSelector(noteFormTarget.selectors.value("body"));
   return (
-    <label className="notes-body-field">
-      Note
-      <textarea
-        name="body"
-        value={value}
-        onChange={(event) =>
-          dispatch(
-            noteForm.actions.fieldChanged("body", event.currentTarget.value),
-          )
-        }
-      />
-    </label>
+    <Field label="Note">
+      {(field) => (
+        <Textarea
+          {...field}
+          name="body"
+          value={value}
+          onChange={(event) =>
+            dispatch(
+              noteForm.actions.fieldChanged("body", event.currentTarget.value),
+            )
+          }
+        />
+      )}
+    </Field>
   );
 };
 
 const SubmitError: FC = () => {
   const error = useAppSelector(noteFormTarget.selectors.submitError);
-  return error ? <Alert tone="danger">{error}</Alert> : null;
+  return error ? (
+    <Alert tone="danger" role="alert">
+      {error}
+    </Alert>
+  ) : null;
 };
 
 export const NoteEditor: FC = () => {

@@ -1,7 +1,7 @@
 'use client';
 import { type ReactNode } from 'react';
 
-import { cx } from './shared';
+import { cx } from '../presentation/shared';
 import { CopyButton } from './copy-button';
 
 function detectMultiline(value: string): boolean {

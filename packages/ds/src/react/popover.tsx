@@ -1,9 +1,8 @@
 'use client';
 import { useId, useImperativeHandle, type Ref, type ReactNode } from 'react';
-import { attachPopover, type PopoverOptions } from './controllers/popover';
-import type { Visibility } from './internal/controller';
-import { cx } from './shared';
-import { useController } from './use-controller';
+import { useNativePopover, type PopoverOptions } from './internal/native-popover';
+import type { Visibility } from './dialog';
+import { cx } from '../presentation/shared';
 
 export interface PopoverProps extends PopoverOptions {
     label: string;
@@ -20,37 +19,48 @@ export const Popover = ({
     trigger,
     children,
     className,
-    popupClassName = '',
+    popupClassName,
     triggerClassName,
     triggerVariant,
     ref,
+    onOpenChange,
     ...options
 }: PopoverProps): ReactNode => {
     const id = useId();
-    const { root, handle } = useController(attachPopover, options);
-    useImperativeHandle(ref, () => ({ show: () => handle.current?.show(), hide: () => handle.current?.hide() }), [
-        handle,
-    ]);
+    const native = useNativePopover(id, { ...options, onOpenChange });
+    useImperativeHandle(ref, () => ({ show: () => native.request(true), hide: () => native.request(false) }), [native.request]);
     return (
-        <div ref={root} data-ui-root="popover" className={className}>
-            <button
-                className={cx('ui-button', triggerClassName)}
-                type="button"
-                data-ui-part="trigger"
-                data-variant={triggerVariant}
-                disabled
-                aria-controls={id}
-                aria-expanded="false"
-                aria-label={label}
-            >
-                {trigger}
-            </button>
+        <div data-ui-root="popover" className={className}>
+            <span style={native.anchorStyle} ref={native.anchor} className="ui-popup-invoker">
+                <button
+                    type="button"
+                    ref={native.trigger}
+                    className={cx('ui-button', triggerClassName)}
+                    data-ui-part="trigger"
+                    data-variant={triggerVariant}
+                    disabled={options.disabled}
+                    {...native.triggerProps}
+                    aria-controls={id}
+                >
+                    {trigger}
+                    {typeof trigger !== 'string' && typeof trigger !== 'number' && (
+                        <span className="ui-visually-hidden">{label}</span>
+                    )}
+                </button>
+            </span>
             <div
                 id={id}
+                {...native.popupProps}
+                ref={native.popup}
                 className={cx('ui-popover', popupClassName)}
                 data-ui-part="popup"
-                popover="auto"
+                popover={native.mode}
                 aria-label={label}
+                onBeforeToggle={(event) => {
+                    native.onBeforeToggle(event);
+                    if (options.open === undefined && event.target === event.currentTarget && event.oldState !== event.newState)
+                        onOpenChange?.(event.newState === 'open');
+                }}
             >
                 {children}
             </div>

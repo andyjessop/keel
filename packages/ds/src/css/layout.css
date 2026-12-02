@@ -23,11 +23,12 @@
     :where(.ui-image-list) {
         list-style: none;
         padding: 0;
+        margin: 0;
     }
-    :where(.ui-image-list img) {
+    :where(.ui-image-list img, .ui-image-list svg) {
+        display: block;
         inline-size: 100%;
         block-size: auto;
-        display: block;
     }
     :where(.ui-card, .ui-paper) {
         padding: var(--ui-panel-padding);
@@ -38,11 +39,17 @@
         border-radius: var(--ui-panel-radius);
         box-shadow: var(--ui-panel-shadow, none);
     }
+    :where(.ui-card, .ui-paper) > :where(:first-child) {
+        margin-block-start: 0;
+    }
+    :where(.ui-card, .ui-paper) > :where(:last-child) {
+        margin-block-end: 0;
+    }
     :where(.ui-card) {
         padding: var(--ui-card-padding, var(--ui-panel-padding));
         box-shadow: var(--ui-card-shadow, var(--ui-panel-shadow, var(--ui-shadow-sm)));
-        background: var(--ui-card-background, var(--ui-panel-background));
-        background-size: var(--ui-card-background-size, var(--ui-panel-background-size, auto));
+        background: var(--ui-card-background, var(--ui-paper-grain, none), var(--ui-panel-wash, var(--ui-panel-background)));
+        background-size: var(--ui-card-background-size, var(--ui-panel-background-size, var(--ui-paper-grain-size, auto)));
         border-radius: var(--ui-card-radius, var(--ui-panel-radius));
         border-color: var(--ui-card-border, var(--ui-panel-border));
         transition:
@@ -52,8 +59,8 @@
     }
     :where(.ui-card:hover) {
         border-color: var(--ui-card-hover-border, var(--ui-card-border, var(--ui-panel-border)));
-        background: var(--ui-card-hover-background, var(--ui-card-background, var(--ui-panel-background)));
-        background-size: var(--ui-card-background-size, var(--ui-panel-background-size, auto));
+        background: var(--ui-card-hover-background, var(--ui-card-background, var(--ui-paper-grain, none), var(--ui-panel-hover-wash, var(--ui-panel-background))));
+        background-size: var(--ui-card-background-size, var(--ui-panel-background-size, var(--ui-paper-grain-size, auto)));
         box-shadow: var(--ui-card-hover-shadow, var(--ui-card-shadow, var(--ui-panel-shadow, var(--ui-shadow-sm))));
     }
     :where(.ui-app-bar) {
@@ -109,6 +116,7 @@
         border-radius: var(--ui-item-radius);
     }
     :where(.ui-table) {
+        font-size: var(--ui-font-size-sm);
         inline-size: 100%;
         border-collapse: collapse;
         text-align: start;
@@ -127,12 +135,12 @@
         white-space: nowrap;
         background: var(--ui-data-header-background);
         font-family: var(--ui-data-header-font-family, inherit);
-        font-weight: var(--ui-data-header-font-weight, var(--ui-font-weight-medium));
+        font-weight: var(--ui-data-header-font-weight, var(--ui-font-weight-strong));
         font-size: var(--ui-data-header-size, var(--ui-data-label-size));
-        color: var(--ui-data-header-text, var(--ui-text-muted));
+        color: var(--ui-data-header-text, var(--ui-text));
         letter-spacing: var(--ui-data-header-tracking, var(--ui-tracking-label));
         text-transform: var(--ui-data-header-text-transform, none);
-        padding-block: calc(var(--ui-space-unit) * 2.5 * var(--ui-density));
+        padding-block: var(--ui-data-cell-padding-block);
     }
     :where(.ui-table td) {
         vertical-align: var(--ui-table-cell-vertical-align, middle);
@@ -159,7 +167,7 @@
         font-size: var(--ui-data-secondary-size, var(--ui-caption-size));
     }
     :where(.ui-link) {
-        color: var(--ui-link-colour, var(--ui-accent-solid));
+        color: var(--ui-link-colour, var(--ui-accent-bright));
         text-decoration: var(--ui-link-decoration);
         text-underline-offset: var(--ui-link-offset);
         /* Stop the browser title/URL drag ghost when dragging a link. */
@@ -193,9 +201,56 @@
         padding-inline: var(--ui-control-padding-inline);
         border-radius: var(--ui-control-radius);
     }
+    :where(.ui-page-numbers) { gap: var(--ui-space-2); }
+    :where(.ui-pagination a) {
+        min-inline-size: 2rem;
+        min-block-size: 2rem;
+        border: var(--ui-border-width) solid var(--ui-control-border);
+        background: var(--ui-control-background);
+        text-decoration: none;
+        color: var(--ui-text);
+    }
+    :where(.ui-pagination:has(> .ui-page-numbers)) {
+        container: pagination / inline-size;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        inline-size: 100%;
+        align-items: center;
+        font-variant-numeric: tabular-nums;
+    }
+    :where(.ui-pagination > [rel='prev']) {
+        grid-column: 1;
+        grid-row: 1;
+    }
+    :where(.ui-pagination > [rel='next']) {
+        grid-column: 3;
+        grid-row: 1;
+    }
+    :where(.ui-page-numbers) {
+        grid-column: 2;
+        grid-row: 1;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+    }
+    :where(.ui-page-arrow) { display: none; }
+    @container pagination (max-width: 27rem) {
+        :where(.ui-pagination a) { padding-inline: var(--ui-space-2); }
+        :where(.ui-page-direction) { display: none; }
+        :where(.ui-page-arrow) {
+            display: inline;
+            font-size: var(--ui-font-size-xl);
+        }
+    }
     :where(.ui-pagination [aria-current], .ui-bottom-navigation [aria-current]) {
         background: var(--ui-selected);
         font-weight: var(--ui-font-weight-strong);
+    }
+    :where(.ui-pagination [aria-current]) {
+        background: var(--ui-accent-solid);
+        border-color: transparent;
+        color: var(--ui-accent-on-solid);
     }
     :where(.ui-bottom-navigation) {
         min-block-size: var(--ui-bottom-navigation-min-size);
@@ -213,19 +268,48 @@
         place-items: center;
         inline-size: var(--ui-step-marker-size);
         block-size: var(--ui-step-marker-size);
-        border: var(--ui-border-width) solid var(--ui-line-strong);
+        flex-shrink: 0;
+        font-weight: var(--ui-font-weight-strong);
+        background: var(--ui-surface-sunken);
+        border: var(--ui-border-width-strong) solid transparent;
         border-radius: var(--ui-radius-pill);
     }
-    :where(.ui-stepper [aria-current] .ui-step-marker, .ui-stepper [data-complete='true'] .ui-step-marker) {
+    :where(.ui-stepper [aria-current] .ui-step-marker) {
+        border-color: var(--ui-control-selected);
+    }
+    :where(.ui-stepper [data-complete='true'] .ui-step-marker) {
+        border-color: transparent;
         background: var(--ui-accent-solid);
         color: var(--ui-accent-on-solid);
     }
     :where(.ui-timeline) {
-        padding-inline-start: var(--ui-space-6);
-        border-inline-start: var(--ui-border-width) solid var(--ui-line);
+        list-style: none;
+        padding-inline-start: calc(var(--ui-timeline-marker-size) / 2);
     }
-    :where(.ui-timeline li) {
-        padding-block-end: var(--ui-space-4);
+    :where(.ui-timeline > li) {
+        position: relative;
+        padding-inline-start: calc(var(--ui-timeline-marker-size) / 2 + var(--ui-space-3));
+    }
+    :where(.ui-timeline > li)::before {
+        content: '';
+        position: absolute;
+        inset-inline-start: calc(var(--ui-timeline-marker-size) / -2);
+        inset-block-start: 0.125em;
+        inline-size: var(--ui-timeline-marker-size);
+        block-size: var(--ui-timeline-marker-size);
+        border-radius: 50%;
+        border: var(--ui-timeline-line-width, var(--ui-space-1)) solid var(--ui-line);
+        background: var(--ui-canvas);
+    }
+    :where(.ui-timeline > li:not(:last-child)) {
+        padding-block-end: var(--ui-space-8);
+    }
+    :where(.ui-timeline > li:not(:last-child))::after {
+        content: '';
+        position: absolute;
+        inset-block: calc(0.125em + var(--ui-timeline-marker-size)) -0.125em;
+        inset-inline-start: calc(var(--ui-timeline-line-width, var(--ui-space-1)) / -2);
+        border-inline-start: var(--ui-timeline-line-width, var(--ui-space-1)) solid var(--ui-line);
     }
     :where(.ui-permanent-drawer) {
         inline-size: var(--ui-drawer-inline-size);
@@ -233,5 +317,58 @@
         background: var(--ui-panel-background);
         padding: var(--ui-panel-padding);
         border-inline-end: var(--ui-border-width) solid var(--ui-line);
+    }
+}
+
+@layer ui.components {
+    :where(.ui-table[data-sticky-header] thead th) {
+        position: sticky;
+        inset-block-start: var(--ui-table-sticky-offset, 0px);
+        z-index: 1;
+        background-color: var(--ui-surface);
+    }
+}
+
+@layer ui.components {
+    :where(.ui-nav-row) {
+        display: flex; gap: var(--ui-space-2); align-items: center;
+        padding: var(--ui-space-2) var(--ui-control-padding-inline); min-block-size: var(--ui-control-min-size);
+        color: var(--ui-text); text-decoration: none; border-radius: var(--ui-control-radius);
+        cursor: pointer; list-style: none;
+    }
+    :where(.ui-nav-label) { flex: 1; }
+    :where(.ui-nav-row[aria-current='page']) { background: var(--ui-selected); font-weight: var(--ui-font-weight-strong); }
+    @media (hover: hover) { :where(.ui-nav-row:not([aria-disabled]):hover) { background: var(--ui-item-hover); } }
+    :where(.ui-nav-row[aria-disabled]) { opacity: var(--ui-disabled-opacity); cursor: default; }
+    :where(.ui-nav-group > summary)::-webkit-details-marker { display: none; }
+    :where(.ui-nav-group > summary)::after {
+        content: ''; inline-size: .45em; block-size: .45em; border-inline-end: 2px solid; border-block-end: 2px solid; rotate: 45deg;
+    }
+    :where(.ui-nav-group[open] > summary)::after { rotate: 225deg; }
+    :where(.ui-nav-children) { padding-inline-start: var(--ui-panel-padding); }
+    @media (pointer: coarse) { :where(.ui-nav-row) { min-block-size: var(--ui-target-min); } }
+}
+@layer ui.components {
+    :where(.ui-nav-group:dir(rtl) > summary)::after { rotate: -45deg; }
+    :where(.ui-nav-group:dir(rtl)[open] > summary)::after { rotate: 135deg; }
+}
+@layer ui.components {
+    :where(.ui-grid[data-columns]) {
+        container: ui-grid / inline-size;
+        grid-template-columns: repeat(var(--ui-grid-columns), minmax(0, 1fr));
+    }
+    :where(.ui-grid-column) { min-inline-size: 0; }
+    :where(.ui-grid[data-columns] > .ui-grid-column) { grid-column: span min(var(--ui-span-base), var(--ui-grid-columns)); }
+    @container ui-grid (min-width: 36rem) {
+        :where(.ui-grid[data-columns] > .ui-grid-column) { grid-column: span min(var(--ui-span-medium), var(--ui-grid-columns)); }
+    }
+    @container ui-grid (min-width: 56rem) {
+        :where(.ui-grid[data-columns] > .ui-grid-column) { grid-column: span min(var(--ui-span-large), var(--ui-grid-columns)); }
+    }
+    :where(.ui-table[data-striped] > tbody > tr:nth-child(even):not(:hover) > td) {
+        background: var(--ui-table-stripe-background, var(--ui-surface-sunken));
+    }
+    :where(.ui-table[data-column-dividers] > :is(thead,tbody,tfoot) > tr > :is(td,th) + :is(td,th)) {
+        border-inline-start: var(--ui-border-width) solid var(--ui-data-rule);
     }
 }

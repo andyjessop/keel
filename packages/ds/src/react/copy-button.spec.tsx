@@ -55,3 +55,28 @@ it('keeps the copy icon when writing fails', async () => {
     await expect.element(button).toBeVisible();
     expect(button.element().getAttribute('data-copied')).toBeNull();
 });
+
+it('ignores a clipboard operation that finishes after the value changes', async () => {
+    let finish!: () => void;
+    const staleCallback = vi.fn();
+    const screen = await render(
+        <CopyButton
+            label="Copy first"
+            value="one"
+            copyText={() =>
+                new Promise((resolve) => {
+                    finish = resolve;
+                })
+            }
+            onCopied={staleCallback}
+        />,
+    );
+    await screen.getByRole('button', { name: 'Copy first' }).click();
+    await expect.element(screen.getByRole('button', { name: 'Copy first' })).toBeDisabled();
+    await screen.rerender(<CopyButton label="Copy second" value="two" copyText={() => Promise.resolve()} />);
+    finish();
+    await expect.element(screen.getByRole('button', { name: 'Copy second' })).toBeEnabled();
+    await screen.getByRole('button', { name: 'Copy second' }).click();
+    await expect.element(screen.getByRole('button', { name: 'Copied' })).toBeVisible();
+    expect(staleCallback).not.toHaveBeenCalled();
+});

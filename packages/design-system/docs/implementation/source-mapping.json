@@ -1,5 +1,0 @@
-{
-  "schemaVersion": 1,
-  "note": "Per-family source mappings live in each frozen contract; this ledger records the final disposition per source record after integration.",
-  "families": {}
-}

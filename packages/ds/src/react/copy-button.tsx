@@ -1,9 +1,10 @@
 'use client';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useReducer, type ReactNode } from 'react';
 
-import { cx } from './shared';
-import { Button, type ButtonProps } from './controls';
-import { Icon } from './display';
+import { cx } from '../presentation/shared';
+import { IconButton } from '../presentation/icon-button';
+import type { ButtonProps } from '../presentation/button';
+import { Icon } from '../presentation/icon';
 
 const CopyGlyph = (): ReactNode => (
     <Icon strokeLinecap="round" strokeLinejoin="round">
@@ -38,6 +39,24 @@ export type CopyButtonProps = Omit<ButtonProps, 'children' | 'aria-label' | 'onC
     onCopyError?: (error: unknown) => void;
 };
 
+type CopyStatus = { phase: 'idle' | 'writing' | 'copied' };
+type CopyEvent = 'requested' | 'succeeded' | 'failed' | 'feedbackElapsed' | 'valueChanged';
+
+function copyStatus(status: CopyStatus, event: CopyEvent): CopyStatus {
+    switch (event) {
+        case 'requested':
+            return { phase: 'writing' };
+        case 'succeeded':
+            return status.phase === 'writing' ? { phase: 'copied' } : status;
+        case 'failed':
+            return status.phase === 'writing' ? { phase: 'idle' } : status;
+        case 'feedbackElapsed':
+            return status.phase === 'copied' ? { phase: 'idle' } : status;
+        case 'valueChanged':
+            return status.phase === 'copied' ? { phase: 'idle' } : status;
+    }
+}
+
 /**
  * Icon button that copies `value` and briefly swaps to a success tick.
  * Feedback lives on the control so hosts do not need a status line.
@@ -55,63 +74,54 @@ export const CopyButton = ({
     disabled,
     ...props
 }: CopyButtonProps): ReactNode => {
-    const [copied, setCopied] = useState(false);
-    const [pending, setPending] = useState(false);
-    const [currentValue, setCurrentValue] = useState(value);
-    const resetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    if (value !== currentValue) {
-        setCurrentValue(value);
-        setCopied(false);
-        setPending(false);
-    }
-    const latest = useRef({ copyText, onCopied, onCopyError, value });
-    useEffect(() => {
-        latest.current = { copyText, onCopied, onCopyError, value };
-    });
-    useEffect(() => {
-        clearTimeout(resetTimer.current);
-        resetTimer.current = undefined;
+    const [status, dispatch] = useReducer(copyStatus, { phase: 'idle' });
+    const activeWrite = useRef<{ superseded: boolean } | null>(null);
+    useLayoutEffect(() => {
+        dispatch('valueChanged');
         return () => {
-            clearTimeout(resetTimer.current);
+            if (activeWrite.current) activeWrite.current.superseded = true;
         };
     }, [value]);
+
+    useEffect(() => {
+        if (status.phase !== 'copied') return;
+        const timer = setTimeout(() => dispatch('feedbackElapsed'), COPIED_FEEDBACK_MS);
+        return () => clearTimeout(timer);
+    }, [status]);
+
+    async function copy(): Promise<void> {
+        if (activeWrite.current !== null) return;
+        const request = { superseded: false };
+        activeWrite.current = request;
+        dispatch('requested');
+        try {
+            await (copyText ?? writeClipboard)(value);
+        } catch (error) {
+            activeWrite.current = null;
+            dispatch('failed');
+            if (!request.superseded) onCopyError?.(error);
+            return;
+        }
+        activeWrite.current = null;
+        dispatch(request.superseded ? 'failed' : 'succeeded');
+        if (!request.superseded) onCopied?.();
+    }
+
+    const copied = status.phase === 'copied';
     return (
-        <Button
+        <IconButton
             {...props}
             type="button"
             variant={variant}
             tone={copied ? 'success' : tone}
-            disabled={disabled || pending}
+            disabled={disabled}
+            loading={props.loading || status.phase === 'writing'}
             aria-label={copied ? copiedLabel : label}
             data-copied={copied || undefined}
-            className={cx('ui-icon-button', 'ui-copy-button', className)}
-            onClick={() => {
-                const request = latest.current;
-                setPending(true);
-                const write = request.copyText?.(request.value) ?? writeClipboard(request.value);
-                write
-                    .then(() => {
-                        clearTimeout(resetTimer.current);
-                        setCopied(true);
-                        resetTimer.current = setTimeout(() => {
-                            resetTimer.current = undefined;
-                            setCopied(false);
-                        }, COPIED_FEEDBACK_MS);
-                        request.onCopied?.();
-                    })
-                    .catch((error: unknown) => {
-                        clearTimeout(resetTimer.current);
-                        resetTimer.current = undefined;
-                        setCopied(false);
-                        request.onCopyError?.(error);
-                    })
-                    .finally(() => {
-                        setPending(false);
-                    })
-                    .catch(() => undefined);
-            }}
+            className={cx('ui-copy-button', className)}
+            onClick={copy}
         >
             {copied ? <CopiedGlyph /> : <CopyGlyph />}
-        </Button>
+        </IconButton>
     );
 };
