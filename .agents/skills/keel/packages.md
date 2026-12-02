@@ -8,8 +8,8 @@ Each package lives in `keel:packages/<name>`. Its `src/index.ts` (or the entry f
 | --- | --- | --- | --- |
 | `@keel/router` | `@keel/router` | `createRouter`, `route`, `createRoute`, query codecs (`q`), `navigateToUrl`, `leave`, `RouteName`, `RouterState`, `Departure`, `TypedRouter`. Route state is a Redux slice. | `keel:packages/router/README.md` |
 | `@keel/form` | `@keel/form` | `defineForm`, `FormState`, per-field selectors, validation and submission in middleware. | `keel:packages/form/README.md` |
-| `@keel/core` | `@keel/core/http` | `keelBaseQuery`, `KeelRequest`, `RequestError`, `requestError`, `isRequestError`. | `keel:packages/core/src/http.ts` |
-| | `@keel/core/errors` | `appFailure`, `userFacingDetail`, `RequestError`. | `keel:packages/core/src/errors.ts` |
+| `@keel/core` | `@keel/core/http` | `keelBaseQuery`, `KeelRequest`, `newCommandId`, `RequestError`, `requestError`, `isRequestError`. | `keel:packages/core/src/http.ts` |
+| | `@keel/core/errors` | `appFailure`, `userFacingDetail`, `isOutcomeUncertain`, `RequestError`. | `keel:packages/core/src/errors.ts` |
 | | `@keel/core/resolve` | `defineRequirements`, `createResolver`, `requirement`, `query`, `exists`, `prefetch`, `pending`, `ready`, `redirect`, `failed`, `Resolution`, `FailureReason`. | `keel:packages/core/src/resolve.ts` |
 | | `@keel/core/react` | `RouteView`. | `keel:packages/core/src/react.tsx` |
 | `@keel/live` | `@keel/live/wire` | Live frame types, `parseLiveWireFrame`, encoders, `LIVE_CLOSE`. Shared by client and server. | `keel:packages/live/src/wire.ts` |
@@ -17,11 +17,11 @@ Each package lives in `keel:packages/<name>`. Its `src/index.ts` (or the entry f
 | `@keel/ds` | `@keel/ds/<control>` | One public subpath per control, import by the module that defines it: `@keel/ds/button`, `@keel/ds/text-field`, `@keel/ds/table`, `@keel/ds/empty`, `@keel/ds/remote-picker` and so on. Native HTML and CSS controls, presentation components, interactive widgets and compositions. The stylesheets are `@keel/ds/styles.css` (everything), `@keel/ds/native.css` (native elements only), `@keel/ds/theme.css` (tokens) and the theme packs `@keel/ds/themes/default.css`, `tide.css` and `macchiato.css`. There is no root barrel. | `keel:packages/ds/package.json` (the export map), `keel:packages/ds/README.md`, `keel:docs/ds/contributing.md` |
 | `@keel/test` | `@keel/test` | `createTestHarness`, `TEST_ORIGIN`, `DEFAULT_TIMEOUT_MS`. | `keel:packages/test/src/index.ts` |
 | `@keel/devtools` | `@keel/devtools` | `createReduxRecorder`, `installRecorderHotkeys`, `installDevtoolsGlobal` (the `keel` browser global), `actionTypes`. | `keel:packages/devtools/src/index.ts` |
-| `@keel/lint` | `keel-lint src` | Rules `module-layout`, `modular-effects`, `module-boundaries`, `no-inline-theme-style`, `no-internal-ui-labels`, `no-location-navigation`. | `keel:packages/lint/src/rules.mjs` |
+| `@keel/lint` | `keel-lint --runtime web src` (also `--runtime worker` and `--runtime contracts`; web is the default) | Web rules `module-layout`, `modular-effects`, `module-boundaries`, `no-inline-theme-style`, `no-internal-ui-labels`, `no-location-navigation`. For every runtime, `runtime-boundary` (web and Worker never import each other; server-only libraries stay out of web, React and Redux out of the Worker) and, for contracts, `contracts-imports` (no Hono, Drizzle, Wrangler or Cloudflare types, React, Redux, XState, Node built-ins, app code or files outside `src`). The Worker also gets `module-boundaries`. | `keel:packages/lint/src/rules.mjs` |
 
 `@keel/ds` is CSS first: native HTML styled by CSS, small React components for markup and props, and a few interactive widgets (menus, comboboxes, dialogs, tabs, trees, charts) for what HTML cannot do. Its export map is the list of what exists, and `keel:apps/ds-catalogue` renders every control with a running example and a bookmarkable address (`npm run dev -w @keel/ds-catalogue`). Import each control from the subpath of the module that defines it, and load `@keel/ds/styles.css` once in `src/app.tsx`. `../keel-ds-use/SKILL.md` explains how to use a control in a screen and `../keel-ds-contribute/SKILL.md` how to change the package. The package has no `src/index.ts`, so the "entry file" rule at the top of this page means its export map.
 
-The packages ship TypeScript source, not built files, apart from the router and form, which also build to `dist/`. Apps compile them with Vite and Vitest, using the `@workspace/source` resolve condition, as in `keel:apps/starter/vite.config.ts`.
+The packages ship TypeScript source, not built files, apart from the router and form, which also build to `dist/`. Apps compile them with Vite and Vitest, using the `@workspace/source` resolve condition, as in `keel:apps/starter/apps/web/vite.config.ts`.
 
 ## How an app gets Keel
 

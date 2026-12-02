@@ -1,0 +1,38 @@
+import {
+  createRouter,
+  q,
+  type RouteName,
+  type RouterState,
+  route,
+  type TypedRouter,
+} from "@keel/router";
+
+export const routes = {
+  signIn: route("/sign-in", {
+    title: "Sign in",
+    query: { returnTo: q.optional(q.string) },
+  }),
+  signUp: route("/sign-up", { title: "Create an account" }),
+  notes: route("/notes", {
+    title: "Notes",
+    query: { sort: q.default(q.enum("updated", "title"), "updated") },
+    children: (child) => ({
+      detail: child("/:noteId", { title: "Note" }),
+    }),
+  }),
+  newNote: route("/new-note", { title: "New note" }),
+  notFound: route("/404", { title: "Not found" }),
+} as const;
+
+export type AppRoutes = typeof routes;
+export type AppRouteName = RouteName<AppRoutes>;
+export type AppRouterState = RouterState<AppRoutes>;
+export type AppRouter = TypedRouter<AppRoutes>;
+
+export const router: AppRouter = createRouter({ routes, fallback: "notFound" });
+export const createTestRouter = (): AppRouter =>
+  createRouter({ routes, fallback: "notFound", browser: null });
+
+export const selectRouteName = (state: {
+  router: AppRouterState;
+}): AppRouteName | null => state.router.current?.name ?? null;

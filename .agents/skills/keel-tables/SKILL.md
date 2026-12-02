@@ -1,6 +1,6 @@
 ---
 name: keel-tables
-description: Builds data tables in a Keel application with @keel/ds, covering row density, column alignment, row actions as icon buttons, copy controls, choosing Table or DataTable, and rows that select their own data by id. Use only in a Keel application (one that depends on @keel/core) when adding or changing a table.
+description: "Read this when building or changing a table of data on a Keel screen. It shows when to use Table or DataTable in @keel/ds, how to arrange columns and numeric values, and how to provide row actions and copy controls consistently. It also explains how each row reads its own data by ID so an update to one record need not redraw every row."
 ---
 
 # Tables
@@ -18,6 +18,8 @@ Use this skill when adding or changing a table of data. Load `../keel/SKILL.md` 
 
 - **`Table`** (from `@keel/ds/table`) for lists the server pages or filters, which is the usual case. It is a styled `<table>`; you write the rows. For a table that scrolls sideways inside a card, wrap it in `TableFrame` (`@keel/ds/table-frame`), and use `Pagination` (`@keel/ds/pagination`) when the server pages the list. The owner of the list decides the page, the sort and what each row may do.
 - **`DataTable`** (from `@keel/ds/data-table`) only for small, bounded sets the client already holds in full, where sorting and paging in the browser is right. It sorts and pages `rows` itself, ten at a time by default, and keeps that state locally. Its props and limits are in `keel:packages/ds/src/react/data-table.tsx`.
+
+For server pages, the feature owns the applied query, the total and any selection that spans pages: passing one server page to `DataTable` would sort and slice only those rows. `ColumnsChooser` (`@keel/ds/columns-chooser`) discloses optional columns, and the required ones stay visible.
 
 The package has no separate table behaviour controller, custom element or grid for large data. If a screen needs keyboard grid navigation, column resizing, row dragging or virtualisation, that is new design-system work and belongs to `../keel-ds-contribute/SKILL.md`, not to a table in an app.
 
@@ -44,7 +46,7 @@ Copy controls are the exception to the outline-button rule. Wrap copyable monosp
 
 ## Rows
 
-This is `keel:apps/notes/src/modules/notes/react/note-list.tsx`, shortened:
+This is `keel:apps/notes/apps/web/src/modules/notes/react/note-list.tsx`, shortened:
 
 ```tsx
 export const NoteList: FC = () => {

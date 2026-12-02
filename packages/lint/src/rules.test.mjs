@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { lint, rules } from "./rules.mjs";
+import { contractsImports, lint, rules, runtimeBoundary } from "./rules.mjs";
 
 async function app(files) {
   const src = await mkdtemp(path.join(tmpdir(), "keel-lint-"));
@@ -125,5 +125,155 @@ describe("keel-lint", () => {
         "a.ts": "const o = window.location.origin; if (location.href === o) {}",
       }),
     ).toEqual([]);
+  });
+
+  it("runtime-boundary stops the web client importing the Worker", async () => {
+    const check = async (files) =>
+      (await runtimeBoundary(await app(files), "web")).map((v) => v.message);
+    expect(
+      await check({
+        "store.ts": 'import { createApp } from "@keel-notes/worker";',
+      }),
+    ).toEqual([
+      expect.stringContaining("must not import the worker workspace"),
+    ]);
+    expect(
+      await check({
+        "modules/a/redux.ts":
+          'import { createApp } from "../../../worker/src/app.ts";',
+      }),
+    ).toEqual([
+      expect.stringContaining("must not import the worker workspace"),
+    ]);
+    expect(await check({ "a.ts": 'import { Hono } from "hono";' })).toEqual([
+      "hono is Worker-only; keep it out of the web client.",
+    ]);
+    expect(
+      await check({
+        "a.ts": 'import type { D1Database } from "@cloudflare/workers-types";',
+      }),
+    ).toHaveLength(1);
+    expect(
+      await check({
+        "a.ts":
+          'import { problemSchema } from "@keel-notes/contracts/problem";',
+      }),
+    ).toEqual([]);
+  });
+
+  it("runtime-boundary stops the Worker importing the web client", async () => {
+    const check = async (files) =>
+      (await runtimeBoundary(await app(files), "worker")).map((v) => v.message);
+    expect(
+      await check({ "index.ts": 'import { store } from "@keel-notes/web";' }),
+    ).toEqual([expect.stringContaining("must not import the web workspace")]);
+    expect(
+      await check({
+        "modules/a/http.ts":
+          'import { store } from "../../../web/src/store.ts";',
+      }),
+    ).toHaveLength(1);
+    expect(
+      await check({ "a.ts": 'import { useSelector } from "react-redux";' }),
+    ).toEqual([
+      "react-redux belongs to the web client; keep it out of the Worker.",
+    ]);
+    expect(
+      await check({
+        "a.ts":
+          'import { Hono } from "hono";\nimport { problemSchema } from "@keel-notes/contracts/problem";',
+      }),
+    ).toEqual([]);
+  });
+
+  it("module-boundaries applies to the Worker too", async () => {
+    expect(
+      await lint(
+        await app({
+          "modules/notes/http.ts": 'import { x } from "../session/store.ts";',
+          "modules/session/store.ts": "",
+        }),
+        "worker",
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        rule: "module-boundaries",
+        message:
+          "Import the session module through modules/session/public.ts, not store.ts.",
+      }),
+    ]);
+  });
+
+  it("contracts-imports", async () => {
+    const check = async (files) =>
+      (await contractsImports(await app(files))).map((v) => v.message);
+    expect(
+      await check({
+        "notes/public.ts":
+          'import { z } from "zod";\nexport { x } from "./model.ts";',
+        "notes/model.ts": 'import { y } from "../shared/id.ts";',
+        "shared/id.ts": "",
+      }),
+    ).toEqual([]);
+    for (const specifier of [
+      "hono",
+      "hono/cors",
+      "@hono/zod-openapi",
+      "drizzle-orm",
+      "drizzle-orm/d1",
+      "wrangler",
+      "@cloudflare/workers-types",
+      "cloudflare:workers",
+    ]) {
+      expect(
+        await check({ "a.ts": `import x from "${specifier}";` }),
+        specifier,
+      ).toEqual([expect.stringContaining("is Worker-only")]);
+    }
+    for (const specifier of [
+      "react",
+      "react-dom/client",
+      "redux",
+      "@reduxjs/toolkit",
+      "react-redux",
+    ]) {
+      expect(
+        await check({ "a.ts": `import x from "${specifier}";` }),
+        specifier,
+      ).toEqual([expect.stringContaining("belongs to the web client")]);
+    }
+    for (const specifier of ["xstate", "@xstate/store"]) {
+      expect(
+        await check({ "a.ts": `import x from "${specifier}";` }),
+        specifier,
+      ).toEqual([expect.stringContaining("state machines")]);
+    }
+    expect(
+      await check({ "a.ts": 'import { readFile } from "node:fs";' }),
+    ).toEqual(["node:fs is not available in the browser."]);
+    expect(
+      await check({ "a.ts": 'export * from "@keel-notes/worker/src/app.ts";' }),
+    ).toEqual([expect.stringContaining("web or Worker workspace")]);
+    expect(
+      await check({
+        "a.ts": 'import x from "../../../apps/web/src/store.ts";',
+      }),
+    ).toEqual([expect.stringContaining("web or Worker workspace")]);
+    expect(
+      await check({ "a.ts": 'const m = await import("../elsewhere/x.ts");' }),
+    ).toEqual(["../elsewhere/x.ts leaves the contracts package's src folder."]);
+  });
+
+  it("lint picks the rules for each runtime", async () => {
+    const files = {
+      "a.ts": 'import { Hono } from "hono";\nimport { z } from "zod";',
+    };
+    expect(
+      (await lint(await app(files), "contracts")).map((v) => v.rule),
+    ).toEqual(["contracts-imports"]);
+    expect((await lint(await app(files), "web")).map((v) => v.rule)).toEqual([
+      "runtime-boundary",
+    ]);
+    expect(await lint(await app(files), "worker")).toEqual([]);
   });
 });

@@ -1,6 +1,6 @@
 ---
 name: keel-routing
-description: Adds and changes routes and navigation in a Keel application with @keel/router, covering the route tree, child routes, typed query parameters, pages, navigating, replacing and patching the query, building links, links inside clickable rows, leaving the app with a full document load, and guards for unsaved changes. Use only in a Keel application (one that depends on @keel/core). For what a route needs before its page shows, use keel-requirements.
+description: "Read this when adding a URL to a Keel application or changing how a user navigates. It shows where to declare routes, match them to pages, build links, update typed query parameters and use the router so Back, redirects and leaving the app behave correctly. Use it for questions about where a link goes or what appears in the address bar. If the URL already resolves and the question is whether its page has enough data or permission to render, use keel-requirements."
 ---
 
 # Routing

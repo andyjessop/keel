@@ -9,7 +9,7 @@ React-local state is allowed only for interaction state that has no meaning outs
 - animation frame values
 - continuously sampled scroll position
 
-Everything else belongs in the store: selected rows, expanded sections, open dialogs and which item they are for, active tabs, wizard steps, drafts, dirty flags, form values and validation, and the status of anything in flight. Filters, sorting, pagination and tabs that should be shareable go in the route query.
+Inside the shared design system, a control can remember its own private interaction phase, such as keyboard highlight or an in-flight clipboard write (`../keel-ds-state-machines/SKILL.md`). In application code, put product decisions in the store: selected rows, expanded sections, open dialogs and which item they are for, active tabs, wizard steps, drafts, dirty flags, form values and validation, and the status of anything in flight. Filters, sorting, pagination and tabs that should be shareable go in the route query.
 
 A quick test: if a store test, another component, or the user after a reload would care about the value, it isn't interaction state.
 

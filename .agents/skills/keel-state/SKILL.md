@@ -1,9 +1,11 @@
 ---
 name: keel-state
-description: Designs and writes Redux state in a Keel application, covering slice shape, normalised collections, reducers that preserve references, selectors, thunks for asynchronous work, and listener middleware for reactions. Use only in a Keel application (one that depends on @keel/core) when adding or changing a slice, a selector, a thunk or a listener, or when a selector or reducer causes extra re-renders.
+description: "Read this when designing how a Keel client remembers and responds to user interactions. It explains what belongs in Redux, how actions and reducers model transitions such as an edit becoming pending or refused, how selectors expose values to components, and where asynchronous thunks or listeners belong. Use it when several screens need a consistent view of the same interaction. When the decision must survive a Worker restart and governs what the server may do, use keel-backend-state."
 ---
 
 # State
+
+Model client-side phases with Redux reducers, including pending, refused and resynchronising where the UI distinguishes them (the note editor's `noteSave` slice and the list's archive status in `keel:apps/notes/apps/web/src/modules/notes/redux/` are worked examples). The Worker owns committed state: the client's slice is a cache of what the server said plus the user's interaction in flight. XState is for backend modules, and no Keel example uses it yet. When a decision must survive a Worker restart and governs what the server may do, that belongs to the later `keel-backend-state` skill, which isn't installed yet.
 
 ## When you need this
 
@@ -38,3 +40,5 @@ Shareable view state (filters, sorting, pagination, tabs) goes in the route quer
 ## Done
 
 Prove the behaviour with `../keel-store-tests/SKILL.md`, then verify with `../keel-verify/SKILL.md`.
+
+For interactions such as menu highlight and stale clipboard feedback inside a library control, use `../keel-ds-state-machines/SKILL.md`. Keep shared drafts, accepted IDs and request generations in the owning app module.

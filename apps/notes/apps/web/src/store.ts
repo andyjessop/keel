@@ -1,0 +1,74 @@
+import type { ReduxRecorder } from "@keel/devtools";
+import { combineReducers, configureStore } from "@reduxjs/toolkit";
+
+import { api } from "./api.ts";
+import { notesUiReducer } from "./modules/notes/redux/catalogue.ts";
+import {
+  createNotesMiddleware,
+  noteForm,
+  noteFormTarget,
+  noteSaveReducer,
+} from "./modules/notes/redux/editor.ts";
+import {
+  createSessionMiddleware,
+  sessionReducer,
+  signInForm,
+  signInFormTarget,
+  signUpForm,
+  signUpFormTarget,
+} from "./modules/session/redux.ts";
+import { recorder } from "./recorder.ts";
+import { resolver } from "./requirements.ts";
+import { type AppRouter, router } from "./router.ts";
+
+export interface AppStoreOptions {
+  router?: AppRouter;
+  origin?: string;
+  fetch?: typeof globalThis.fetch;
+  /** The test harness passes a recorder per test; the app uses its own otherwise. */
+  recorder?: ReduxRecorder;
+}
+
+/** The app's reducers. The state type comes from here, not from the store, so nothing is circular. */
+export function createRootReducer(instance: AppRouter) {
+  return combineReducers({
+    router: instance.reducer,
+    [api.reducerPath]: api.reducer,
+    session: sessionReducer,
+    signInForm: signInForm.reducer,
+    signUpForm: signUpForm.reducer,
+    notesUi: notesUiReducer,
+    noteForm: noteForm.reducer,
+    noteSave: noteSaveReducer,
+  });
+}
+
+export type AppRootState = ReturnType<ReturnType<typeof createRootReducer>>;
+
+export function createAppStore(options: AppStoreOptions = {}) {
+  const instance = options.router ?? router;
+  const extra = {
+    // No fallback: tests and scripts pass the origin, and the browser has a window.
+    origin: options.origin ?? window.location.origin,
+    fetch: options.fetch ?? globalThis.fetch.bind(globalThis),
+  };
+  return configureStore({
+    reducer: createRootReducer(instance),
+    middleware: (getDefault) =>
+      getDefault({ thunk: { extraArgument: extra } }).concat(
+        api.middleware,
+        instance.middleware,
+        resolver.middleware,
+        signInFormTarget.middleware,
+        signUpFormTarget.middleware,
+        noteFormTarget.middleware,
+        createNotesMiddleware(),
+        createSessionMiddleware(),
+      ),
+    enhancers: (getDefault) =>
+      getDefault().concat((options.recorder ?? recorder).enhancer),
+  });
+}
+
+export type AppStore = ReturnType<typeof createAppStore>;
+export type AppDispatch = AppStore["dispatch"];

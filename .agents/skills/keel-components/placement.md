@@ -13,7 +13,7 @@ Components are organised by who owns their meaning, not by size or appearance. T
 
 These fit together. Shared components never touch the store, so they can go anywhere. Anything that needs store data is a domain component in the module that owns the data. If a "shared" component would need store data, it belongs to a module.
 
-A `@keel/ds` control is a leaf. It renders the value it is given and reports what the user asked for through a callback or a native change event, and it never reads the store. Some of them (a menu, a combobox, a dialog) keep interaction state of their own, such as which option is highlighted, and that is K-01's interaction state, not meaning the app needs. The domain component that uses it selects the store data and dispatches the action, as `keel:apps/notes/src/modules/notes/react/note-editor.tsx` does with `TextField`. Use `../keel-ds-use/SKILL.md` to decide how to connect one.
+A `@keel/ds` control is a leaf. It renders the value it is given and reports what the user asked for through a callback or a native change event, and it never reads the store. Some of them (a menu, a combobox, a dialog) keep interaction state of their own, such as which option is highlighted, and that is K-01's interaction state, not meaning the app needs. The domain component that uses it selects the store data and dispatches the action, as `keel:apps/notes/apps/web/src/modules/notes/react/note-editor.tsx` does with `TextField`. Use `../keel-ds-use/SKILL.md` to decide how to connect one.
 
 Being used by two modules doesn't move a domain component into `shared/`. The owning module exports it from `public.ts`. Default to private, and expose a component only when a second consumer needs it today.
 
@@ -33,7 +33,7 @@ Empty, unavailable and error states are the design system's `Empty`, with a `tit
 )}
 ```
 
-This is from `keel:apps/notes/src/modules/notes/react/note-list.tsx`. Put the subject in the panel's heading, so it makes sense on its own. Unavailable states are muted grey, and states differ by wording and icons as well as colour.
+This is from `keel:apps/notes/apps/web/src/modules/notes/react/note-list.tsx`. Put the subject in the panel's heading, so it makes sense on its own. Unavailable states are muted grey, and states differ by wording and icons as well as colour.
 
 ## Boundaries that should survive a redesign
 

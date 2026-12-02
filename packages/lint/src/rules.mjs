@@ -311,6 +311,158 @@ export async function noLocationNavigation(src) {
   return violations;
 }
 
+/** @param {string} specifier @param {readonly string[]} roots */
+function isPackage(specifier, roots) {
+  return roots.some(
+    (root) => specifier === root || specifier.startsWith(`${root}/`),
+  );
+}
+
+/** @param {string} specifier @param {readonly string[]} prefixes */
+function hasPrefix(specifier, prefixes) {
+  return prefixes.some((prefix) => specifier.startsWith(prefix));
+}
+
+const REACT_AND_REDUX = [
+  "react",
+  "react-dom",
+  "react-redux",
+  "redux",
+  "@reduxjs/toolkit",
+];
+const WORKER_ONLY_PACKAGES = ["hono", "drizzle-orm", "drizzle-kit", "wrangler"];
+const WORKER_ONLY_PREFIXES = ["@hono/", "@cloudflare/", "cloudflare:"];
+const STATE_MACHINE_PACKAGES = ["xstate"];
+
+/**
+ * Every import in `src` as `{ specifier, line, file, relative }`, resolved
+ * once so rules can reason about where an import points.
+ * @param {string} src
+ */
+async function importsIn(src) {
+  const found = [];
+  for (const { file, relative, source } of await sources(src)) {
+    for (const match of source.matchAll(IMPORT)) {
+      found.push({
+        specifier: match[1] ?? match[2] ?? match[3] ?? "",
+        line: lineOf(source, match.index ?? 0),
+        file,
+        relative,
+      });
+    }
+  }
+  return found;
+}
+
+/**
+ * Does `specifier`, imported from `file`, reach the `apps/<name>` workspace?
+ * It does when it is that workspace's package (`@scope/<name>`) or a relative
+ * path that climbs out of `src` into a sibling folder called `<name>`.
+ * @param {string} src @param {string} file @param {string} specifier @param {string} name
+ */
+function reachesWorkspace(src, file, specifier, name) {
+  if (specifier.startsWith(".")) {
+    const target = path
+      .relative(src, path.resolve(path.dirname(file), specifier))
+      .split(path.sep)
+      .join("/");
+    return (
+      new RegExp(`^(\\.\\./)+${name}(/|$)`).test(target) ||
+      target.includes(`apps/${name}/`)
+    );
+  }
+  return new RegExp(`^@[^/]+/${name}(/|$)`).test(specifier);
+}
+
+/**
+ * A contracts package holds public wire shapes that run in the browser and
+ * the Worker, so it imports no framework, server or app code: not Hono,
+ * Drizzle, Wrangler or Cloudflare types, React, Redux, XState, a Node
+ * built-in, the web or Worker workspace, or any file outside its own `src`.
+ */
+export async function contractsImports(src) {
+  /** @type {Violation[]} */
+  const violations = [];
+  for (const { specifier, line, file, relative } of await importsIn(src)) {
+    /** @type {string | null} */
+    let reason = null;
+    if (
+      isPackage(specifier, WORKER_ONLY_PACKAGES) ||
+      hasPrefix(specifier, WORKER_ONLY_PREFIXES)
+    ) {
+      reason = `${specifier} is Worker-only, so a contract that imports it can't run in the browser.`;
+    } else if (isPackage(specifier, REACT_AND_REDUX)) {
+      reason = `${specifier} belongs to the web client; contracts describe wire shapes, not UI or client state.`;
+    } else if (
+      isPackage(specifier, STATE_MACHINE_PACKAGES) ||
+      hasPrefix(specifier, ["@xstate/"])
+    ) {
+      reason = `${specifier}: state machines belong to the code that owns the state, not to contracts.`;
+    } else if (specifier.startsWith("node:")) {
+      reason = `${specifier} is not available in the browser.`;
+    } else if (
+      reachesWorkspace(src, file, specifier, "worker") ||
+      reachesWorkspace(src, file, specifier, "web")
+    ) {
+      reason = `Contracts must not import the web or Worker workspace (${specifier}); both import the contracts, never the reverse.`;
+    } else if (
+      specifier.startsWith(".") &&
+      path
+        .relative(src, path.resolve(path.dirname(file), specifier))
+        .startsWith("..")
+    ) {
+      reason = `${specifier} leaves the contracts package's src folder.`;
+    }
+    if (reason) {
+      violations.push({
+        rule: "contracts-imports",
+        file: relative,
+        line,
+        message: reason,
+      });
+    }
+  }
+  return violations;
+}
+
+/**
+ * The web client and the Worker are separate runtimes that share only the
+ * contracts package. Web must not import the Worker or server-only
+ * libraries, and the Worker must not import the web client or React and
+ * Redux.
+ * @param {string} src @param {"web" | "worker"} runtime
+ */
+export async function runtimeBoundary(src, runtime) {
+  /** @type {Violation[]} */
+  const violations = [];
+  const other = runtime === "web" ? "worker" : "web";
+  for (const { specifier, line, file, relative } of await importsIn(src)) {
+    /** @type {string | null} */
+    let reason = null;
+    if (reachesWorkspace(src, file, specifier, other)) {
+      reason = `The ${runtime} workspace must not import the ${other} workspace (${specifier}); share a shape through the contracts package instead.`;
+    } else if (
+      runtime === "web" &&
+      (isPackage(specifier, WORKER_ONLY_PACKAGES) ||
+        hasPrefix(specifier, WORKER_ONLY_PREFIXES))
+    ) {
+      reason = `${specifier} is Worker-only; keep it out of the web client.`;
+    } else if (runtime === "worker" && isPackage(specifier, REACT_AND_REDUX)) {
+      reason = `${specifier} belongs to the web client; keep it out of the Worker.`;
+    }
+    if (reason) {
+      violations.push({
+        rule: "runtime-boundary",
+        file: relative,
+        line,
+        message: reason,
+      });
+    }
+  }
+  return violations;
+}
+
+/** The rules for the web client, which is `keel-lint`'s default runtime. */
 export const rules = {
   "module-layout": moduleLayout,
   "modular-effects": modularEffects,
@@ -318,12 +470,28 @@ export const rules = {
   "no-inline-theme-style": noInlineThemeStyle,
   "no-internal-ui-labels": noInternalUiLabels,
   "no-location-navigation": noLocationNavigation,
+  "runtime-boundary": (/** @type {string} */ src) =>
+    runtimeBoundary(src, "web"),
 };
 
-/** Runs every rule over `src`. */
-export async function lint(src) {
+/** The rules for each runtime workspace, by the name `--runtime` takes. */
+export const runtimeRules = {
+  web: rules,
+  worker: {
+    "module-boundaries": moduleBoundaries,
+    "runtime-boundary": (/** @type {string} */ src) =>
+      runtimeBoundary(src, "worker"),
+  },
+  contracts: { "contracts-imports": contractsImports },
+};
+
+/**
+ * Runs every rule for `runtime` over `src`.
+ * @param {string} src @param {keyof typeof runtimeRules} [runtime]
+ */
+export async function lint(src, runtime = "web") {
   const results = await Promise.all(
-    Object.values(rules).map((rule) => rule(src)),
+    Object.values(runtimeRules[runtime]).map((rule) => rule(src)),
   );
   return results.flat();
 }

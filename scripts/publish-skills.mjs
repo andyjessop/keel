@@ -22,7 +22,12 @@ if (git("status", "--porcelain").length > 0) {
 const commit = git("rev-parse", "HEAD");
 const out = path.join(repo, "dist", "skills");
 rmSync(out, { recursive: true, force: true });
-cpSync(path.join(repo, ".agents", "skills"), out, { recursive: true });
+// Copies every skill's whole tree, nested folders included (such as
+// keel-contracts/examples), without any dependencies installed beside them.
+cpSync(path.join(repo, ".agents", "skills"), out, {
+  recursive: true,
+  filter: (source) => path.basename(source) !== "node_modules",
+});
 
 const rootSkill = path.join(out, "keel", "SKILL.md");
 const text = readFileSync(rootSkill, "utf8");

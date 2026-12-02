@@ -13,7 +13,7 @@ Use it for upkeep: a gate is red, dependencies need upgrading, or the app's docs
 
 1. **Load `../keel/SKILL.md`.**
 2. **For a failing gate,** read the failure in full and find the rule or test it points at:
-   - a `keel-lint` rule: the capability skill that owns it (`module-layout` and `module-boundaries`: `../keel-modules/SKILL.md`; `modular-effects`: `../keel-state/effects.md`; `no-inline-theme-style`: `../keel-styling/tokens-and-layers.md`; `no-internal-ui-labels`: `../keel-errors/SKILL.md`; `no-location-navigation`: `../keel-routing/navigation.md`)
+   - a `keel-lint` rule: the capability skill that owns it (`module-layout` and `module-boundaries`: `../keel-modules/SKILL.md`; `modular-effects`: `../keel-state/effects.md`; `no-inline-theme-style`: `../keel-styling/tokens-and-layers.md`; `no-internal-ui-labels`: `../keel-errors/SKILL.md`; `no-location-navigation`: `../keel-routing/navigation.md`; `runtime-boundary` and `contracts-imports`: the rule's message names the import to remove, and `../keel/structure.md` says which workspace owns what)
    - a failing store test: decide whether the test or the code is wrong; if the code, switch to `../keel-fix-bug/SKILL.md`
    - a type error: fix the types at their source, never with casts or suppressions
 

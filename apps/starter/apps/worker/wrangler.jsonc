@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "keel-starter",
+  "main": "src/index.ts",
+  "send_metrics": false,
+  "compatibility_date": "2026-11-29",
+  "assets": {
+    // The web workspace's build output. Build @keel-starter/web first.
+    "directory": "../web/dist",
+    // A browser deep link gets the app shell; the client router takes over.
+    "not_found_handling": "single-page-application",
+    // API requests reach the Worker before assets are considered.
+    "run_worker_first": ["/api/*"]
+  }
+}

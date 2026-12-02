@@ -6,7 +6,13 @@
   "description": "Keel: a framework for React single-page apps whose state lives in Redux.",
   "workspaces": [
     "packages/*",
-    "apps/*"
+    "apps/ds-catalogue",
+    "apps/notes/apps/web",
+    "apps/notes/apps/worker",
+    "apps/starter/apps/web",
+    "apps/starter/apps/worker",
+    "apps/notes/packages/contracts",
+    "apps/starter/packages/contracts"
   ],
   "scripts": {
     "check": "npm run lint && npm run typecheck && npm run check:layers && npm run check:state-machines && npm run test && npm run build && npm run check:skills",

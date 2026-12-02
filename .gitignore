@@ -10,3 +10,4 @@ tmp/
 .worktrees/
 .audit/
 __screenshots__/
+.wrangler/

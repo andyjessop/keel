@@ -1,0 +1,69 @@
+/** Server responses shared by store tests. They have the shapes in @keel-notes/contracts. */
+export const session = { user: { id: "u1", name: "Ada" }, csrfToken: "csrf-1" };
+
+export const apples = {
+  id: "n1",
+  title: "Apples",
+  archived: false,
+  updatedAt: "2026-11-01T10:00:00.000Z",
+  revision: 1,
+};
+export const shopping = {
+  id: "n2",
+  title: "Shopping",
+  archived: false,
+  updatedAt: "2026-11-02T10:00:00.000Z",
+  revision: 3,
+};
+
+/** One page of the notes list, as GET /api/notes answers. */
+export const page = (
+  items: readonly object[],
+  nextCursor: string | null = null,
+) => ({ items, nextCursor });
+
+/** The first page of two notes, with no further page. */
+export const notes = page([apples, shopping]);
+
+/** What GET /api/notes/{noteId} answers for a list item and its body. */
+export const snapshotOf = (
+  item: { id: string; title: string; updatedAt: string; revision: number },
+  body: string,
+  archived = false,
+) => ({
+  note: {
+    id: item.id,
+    title: item.title,
+    body,
+    archived,
+    updatedAt: item.updatedAt,
+  },
+  revision: item.revision,
+});
+
+/** What a write answers: the receipt for its command. */
+export const receiptOf = (revision: number) => ({
+  commandId: "6a1f4a66-7f6c-4a0e-9d57-0f6c2f5b1a10",
+  eventId: "6a1f4a66-7f6c-4a0e-9d57-0f6c2f5b1a11",
+  revision,
+});
+
+const problemBody = (status: number, code: string, detail: string) => ({
+  type: "about:blank",
+  title: code,
+  status,
+  code,
+  detail,
+  requestId: "req-1",
+});
+
+/** An RFC 9457 reply for Nock: `app.http.get(path).reply(...problem(409, "code", "Sentence."))`. */
+export const problem = (
+  status: number,
+  code: string,
+  detail: string,
+): [number, object, Record<string, string>] => [
+  status,
+  problemBody(status, code, detail),
+  { "content-type": "application/problem+json" },
+];

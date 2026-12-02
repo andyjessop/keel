@@ -1,6 +1,6 @@
 ---
 name: keel-styling
-description: Styles a Keel application with @keel/ds, covering design tokens, cascade layers, module-prefixed custom properties, component hooks, scopes for palette and density, and application themes that set the design system's inputs for light and dark. Use only in a Keel application (one that depends on @keel/core) for any CSS work, including creating a product's theme, or when the no-inline-theme-style lint rule fails.
+description: "Read this when writing CSS for a Keel application or adapting a screen to its design system. It shows where design tokens, theme values and product styles belong, which cascade layer to use, and how to change the palette or density for one area without affecting the rest of the app. Use it for a new theme, a component style override or a Keel lint error about inline design values."
 ---
 
 # Styling

@@ -8,7 +8,7 @@ The design system declares it in `theme.css`:
 @layer ui.reset, ui.tokens, ui.base, ui.components, ui.utilities, app, themes, ui.preferences;
 ```
 
-Later layers win. Product CSS goes in `@layer app`, so it overrides the design system's components and utilities. Themes go in `@layer themes`, so they override product CSS. `ui.preferences` comes last, so reduced motion and increased contrast always win. Import `@keel/ds/styles.css` once, in `src/app.tsx`, before the app's own CSS, as `keel:apps/starter/src/app.tsx` does. The package only paints the page font, text colour and canvas inside a `.ui-theme` boundary, so the app's `<body>` carries that class in `index.html` (`keel:apps/starter/index.html`).
+Later layers win. Product CSS goes in `@layer app`, so it overrides the design system's components and utilities. Themes go in `@layer themes`, so they override product CSS. `ui.preferences` comes last, so reduced motion and increased contrast always win. Import `@keel/ds/styles.css` once, in `src/app.tsx`, before the app's own CSS, and import each module's stylesheet there too (the modules themselves import no CSS, so the store graph loads in Node without a bundler), as `keel:apps/starter/apps/web/src/app.tsx` does. The package only paints the page font, text colour and canvas inside a `.ui-theme` boundary, so the app's `<body>` carries that class in `index.html` (`keel:apps/starter/apps/web/index.html`).
 
 ## Using tokens
 
@@ -26,7 +26,7 @@ Use a public `--ui-*` token when its meaning fits:
 }
 ```
 
-These are from `keel:apps/notes/src/modules/notes/notes.css`. Spacing tokens are `--ui-space-1` to `--ui-space-8`, text colours include `--ui-text`, `--ui-text-secondary` and `--ui-text-muted`, surfaces include `--ui-surface`, `--ui-surface-raised` and `--ui-surface-sunken`, and radii are `--ui-radius-sm`, `--ui-radius-md`, `--ui-radius-lg` and `--ui-radius-pill`. `theme.css` has the full list.
+These are from `keel:apps/notes/apps/web/src/modules/notes/notes.css`. Spacing tokens are `--ui-space-1` to `--ui-space-8`, text colours include `--ui-text`, `--ui-text-secondary` and `--ui-text-muted`, surfaces include `--ui-surface`, `--ui-surface-raised` and `--ui-surface-sunken`, and radii are `--ui-radius-sm`, `--ui-radius-md`, `--ui-radius-lg` and `--ui-radius-pill`. `theme.css` has the full list.
 
 Never copy a token's current value (`#1a1b26`, `12px`), and never borrow a token whose meaning doesn't fit because its value happens to match.
 
