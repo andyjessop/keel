@@ -149,7 +149,16 @@ The [`keel` skill's overview](.agents/skills/keel/overview.md) walks through thi
 
 An application adds this repository as a git submodule at `keel/`, pinned to one commit, and lists `keel/packages/*` in its npm workspaces. The submodule's commit is the app's Keel version. Upgrading Keel means moving the submodule to a newer commit and following that commit's skills, which sit in the same checkout at `keel/.agents/skills/`.
 
-To start a new app, run `node scripts/new-app.mjs <directory> --name <app>` from a checkout. It adds Keel as the pinned `keel/` submodule, copies `apps/starter` out of that commit, renames its workspaces and links the app's agent entry to Keel's skills. Add `--with-auth` to include sign-up, sign-in and sign-out (the session module from Notes, in all three runtimes). The [keel-start-app skill](.agents/skills/keel-start-app/SKILL.md) has the whole procedure.
+To start a new app, run the generator from a checkout of this repository, into a directory that is missing or empty and outside the checkout:
+
+```sh
+node scripts/new-app.mjs ../booking --name booking                 # web client, Worker, contracts
+node scripts/new-app.mjs ../booking --name booking --with-auth     # and sign-up, sign-in, sign-out
+```
+
+It runs `git init`, adds this repository as the pinned `keel/` submodule (`--keel-commit`, default this checkout's `HEAD`, which must be reachable from `--keel-url`, default this checkout's `origin`), copies that commit's `apps/starter`, renames the workspaces to the app's namespace, links the app's `AGENTS.md` and `.agents/skills` to Keel's skills, installs dependencies and commits nothing. `--with-auth` also copies the `session` module from Notes in all three runtimes, with its first D1 migration. The generated `AGENTS.md` ends with a "What this app is" placeholder for the app's agent to fill in. The [keel-start-app skill](.agents/skills/keel-start-app/SKILL.md) has the whole procedure, including the first gates to run.
+
+The sign-in flow in a generated app, and in Notes, is the real one: `POST /api/session/sign-up` or `POST /api/session` sets a Better Auth session cookie, and `GET /api/session` returns the public user together with a CSRF token derived from that session. Every other unsafe request must carry the Worker's own origin in its `Origin` header (only sign-up and sign-in accept a request with none) and that token in `x-csrf-token`, and a write also carries an `idempotency-key` that a retry reuses. The browser holds the token as a cache of what the server said, not as a permission ([keel-auth](.agents/skills/keel-auth/SKILL.md)).
 
 ## The skills
 
@@ -172,18 +181,32 @@ The skills are in `.agents/skills`, and `.claude/skills` links to them, so Claud
 
 ## Working on Keel itself
 
+### Source layout
+
+`packages/*` are the `@keel/*` libraries. `apps/starter` and `apps/notes` are application roots (`apps/web`, `apps/worker`, `packages/contracts`), and `apps/ds-catalogue` is the design-system catalogue. `.agents/skills` holds the skills. `scripts` holds the generator (`new-app.mjs`), the checks (`check-skills.mjs`, `check-examples.mjs`, `check-layers.mjs`, `check-state-machines.mjs`, `foundation.mjs`) and the publisher (`publish-skills.mjs`). `docs/evidence` records what was observed running Notes, `docs/ds` records the design system, and [`docs/release`](docs/release/full-stack-kit.md) records what a release has and hasn't demonstrated.
+
+### Commands
+
 ```sh
 npm install
-npm run check          # lint, typecheck, layer and state-machine checks, tests (including the design system's browser tests), build every package and app, and check the skills
+npm run check          # lint, typecheck, layer and state-machine checks, skills' executable examples, tests (including the design system's browser tests), build every package and app, and check the skills
+npm run test:engines   # the Service Desk workflow and state-conflict audit in Chromium, Firefox and WebKit (CI runs it after check)
+npm run publish:skills # from a clean, committed tree: dist/skills with keel-commit set to HEAD
 npm run dev -w @keel-notes/worker    # the Notes Worker with a local D1 database, at http://127.0.0.1:8787
 npm run dev -w @keel-notes/web       # the Notes web client at http://127.0.0.1:5173, forwarding /api to the Worker
 npm run dev -w @keel/ds-catalogue    # the design-system catalogue, and the Service Desk pilot at /pilot/
 ```
 
-The design system's browser tests need the Playwright engines (`npx playwright install chromium firefox webkit`). `npm run check` runs them in Chromium. `npm run test:engines` repeats the Service Desk workflow and the state-conflict audit in Chromium, Firefox and WebKit. The catalogue's Playwright web server listens on `127.0.0.1:5186`; set `KEEL_PLAYWRIGHT_PORT` to use another port.
+### Release checks
 
-The Notes web client talks to the real Notes Worker. Start the Worker first, then the client, and open http://127.0.0.1:5173. Create an account on the sign-up page, or run `npm run seed -w @keel-notes/worker` once (with the Worker running) and sign in as `ada@example.com` with the password `keel-demo-1`; the seed also creates two notes. Vite forwards `/api` to the Worker, whose port is `NOTES_WORKER_PORT` (default 8787), and the Worker must list the Vite origin in `TRUSTED_ORIGINS`, which its generated `.dev.vars` does. To check the real single-origin setup, run `npm run build -w @keel-notes/web` and then the Worker alone: `wrangler dev` serves the built client and the API from http://127.0.0.1:8787. The [Notes README](apps/notes/README.md) has the details.
+A release is `npm ci` and `npm run check` from a clean checkout (Node 22, as in CI), `npm run test:engines`, then two apps generated outside the checkout (with and without `--with-auth`) that each pass their own `npm run check`, and finally `npm run publish:skills`, which stamps the Keel commit into the root skill. Browsers come from `npx playwright install chromium firefox webkit`. `npm run check` runs the catalogue's tests in Chromium; the catalogue's Playwright web server listens on `127.0.0.1:5186` unless `KEEL_PLAYWRIGHT_PORT` says otherwise. [`docs/release/full-stack-kit.md`](docs/release/full-stack-kit.md) is the record for the full-stack kit: the inputs and their checksums, the tested versions, which acceptance journeys were observed, and what wasn't.
 
-`apps/notes` and `apps/starter` are each an application root with its own `package.json`, but they are not npm workspaces themselves. The framework's root `package.json` lists their `apps/web`, `apps/worker` and `packages/contracts` folders explicitly, so one root `package-lock.json` covers everything. A copied app runs `npm install` and gets its own lockfile; see the app's README.
+### Running Notes locally
+
+The Notes web client talks to the real Notes Worker. Start the Worker first, then the client, and open http://127.0.0.1:5173. Create an account on the sign-up page, or run `npm run seed -w @keel-notes/worker` once (with the Worker running) and sign in as `ada@example.com` with the password `keel-demo-1`. Vite forwards `/api` to the Worker, whose port is `NOTES_WORKER_PORT` (default 8787), and the Worker must list the Vite origin in `TRUSTED_ORIGINS`, which its generated `.dev.vars` does. To check the real single-origin setup, run `npm run build -w @keel-notes/web` and then the Worker alone: `wrangler dev` serves the built client and the API from http://127.0.0.1:8787. The [Notes README](apps/notes/README.md) has the details.
+
+Port 8787 is only the convenient default of `npm run dev`. For evidence, never assume an origin. Start Wrangler on a free port with a private state directory, `wrangler dev --local --ip 127.0.0.1 --port 0 --inspector-port 0 --persist-to <fresh directory>`, and read the origin from its `Ready on` line. Give each run its own `WRANGLER_REGISTRY_PATH` so two runs don't find each other, and stop a Worker by its process id, because other projects on the machine run Wrangler too ([keel-verify](.agents/skills/keel-verify/local-session.md)).
+
+The design system's browser tests need the Playwright engines installed as above. `apps/notes` and `apps/starter` are each an application root with its own `package.json`, but they are not npm workspaces themselves. The framework's root `package.json` lists their `apps/web`, `apps/worker` and `packages/contracts` folders explicitly, so one root `package-lock.json` covers everything. A copied app runs `npm install` and gets its own lockfile; see the app's README.
 
 Agent instructions for this repository are in [`.agents/AGENTS.md`](.agents/AGENTS.md); `AGENTS.md` and `CLAUDE.md` at the root link to it. Changing a package means updating the skills that describe it in the same change ([keel-framework-change](.agents/skills/keel-framework-change/SKILL.md)).
