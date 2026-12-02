@@ -96,6 +96,8 @@ app.http
 
 To prove a retry reuses its idempotency key, capture the header from the first request with a reply function and match it on the second (the "lost reply" tests in `keel:apps/notes/apps/web/src/modules/notes/notes.store.test.ts` do this). `replyWithError` models a reply that never arrives.
 
+A request that sends a file is matched the same way. Node has `File`, `Blob` and Web Crypto, so a store test can choose a real `File`, let the app hash it with `crypto.subtle`, and match the reservation's body against the SHA-256 the test computed with `node:crypto`. Use text for the bytes, so nock hands the `PUT` handler the same string the test sent, and check the `content-type` header in the reply function (`keel:apps/notes/apps/web/src/modules/attachments/attachments.store.test.ts`).
+
 ## Live snapshots
 
 A live query opens a socket on the fake client when something subscribes. Push snapshots to it, and close it with a code to exercise failures:

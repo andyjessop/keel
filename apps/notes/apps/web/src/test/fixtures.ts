@@ -143,10 +143,36 @@ export const noteEventOf = (
   data: { notebookId, notebookRevision, title },
 });
 
+/** The public event of an attachment becoming ready on a note. */
+export const attachmentEventOf = (
+  id: string,
+  notebookId: string,
+  notebookRevision: number,
+  title: string,
+  attachment: { id: string; fileName: string; size: number },
+  subject = "n1",
+) => ({
+  specversion: "1.0",
+  source: "urn:keel:notes",
+  id,
+  type: "dev.keel.notes.attachment.added.v1",
+  subject,
+  time: "2026-12-01T10:00:00.000Z",
+  datacontenttype: "application/json",
+  data: {
+    notebookId,
+    notebookRevision,
+    title,
+    attachmentId: attachment.id,
+    fileName: attachment.fileName,
+    size: attachment.size,
+  },
+});
+
 /** One line of a notebook's activity, as GET /api/notebooks/{id}/activity lists it. */
 export const activityLineOf = (
   eventId: string,
-  kind: "created" | "renamed" | "archived",
+  kind: "created" | "renamed" | "archived" | "attached",
   title: string,
   notebookRevision: number,
   actor: { userId: string; name: string } = { userId: "u2", name: "Mel" },

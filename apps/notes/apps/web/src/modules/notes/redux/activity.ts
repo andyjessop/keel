@@ -9,6 +9,7 @@ import type { QueryCacheKey } from "@reduxjs/toolkit/query";
 
 import { api } from "../../../api.ts";
 import type { AppRootState } from "../../../store.ts";
+import { attachmentsChanged } from "../../attachments/public.ts";
 import {
   notebookAccessLost,
   selectResolvedNotebookId,
@@ -173,6 +174,30 @@ export function createActivityMiddleware(): Middleware {
           // The failure shows in the panel's own state; a retry loop would only repeat it.
           return;
         }
+      }
+    },
+  });
+
+  // A file attached to a note makes that note's attachment list out of date.
+  const attachedTo = (
+    state: AppRootState,
+  ): { id: string; noteId: string } | undefined => {
+    const event = selectLatestEvent(state);
+    return event?.type === "dev.keel.notes.attachment.added.v1"
+      ? { id: event.id, noteId: event.subject }
+      : undefined;
+  };
+  listeners.startListening({
+    predicate: (_action, current, original) => {
+      const now = attachedTo(current as AppRootState);
+      return (
+        now !== undefined && now.id !== attachedTo(original as AppRootState)?.id
+      );
+    },
+    effect: (_action, listenerApi) => {
+      const added = attachedTo(listenerApi.getState() as AppRootState);
+      if (added !== undefined) {
+        listenerApi.dispatch(attachmentsChanged(added.noteId));
       }
     },
   });

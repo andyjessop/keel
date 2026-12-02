@@ -1,4 +1,6 @@
 import { describe, expect, it, onTestFinished } from "vitest";
+import { attachmentsApi } from "./modules/attachments/public.ts";
+import { selectAttachmentIds } from "./modules/attachments/redux/catalogue.ts";
 import {
   selectAccessNotice,
   selectNotebookChoices,
@@ -18,6 +20,7 @@ import {
   activityLineOf,
   activityOf,
   apples,
+  attachmentEventOf,
   livePath,
   mel,
   membersOf,
@@ -303,5 +306,52 @@ describe("the activity of the open notebook", () => {
     expect(selectActivityIds(app.getState())).toEqual([]);
     expect(selectLatestEvent(app.getState())).toBeNull();
     expect(app.live.isOpen(SHARED)).toBe(false);
+  });
+});
+
+describe("an attachment another member adds", () => {
+  it("makes the note's attachment list that is on screen load again, and shows the line in the activity", async () => {
+    const app = await inShared();
+    app.http.get("/api/notes/n1/attachments").reply(200, { items: [] });
+    app.dispatch(
+      attachmentsApi.endpoints.listAttachments.initiate({ noteId: "n1" }),
+    );
+    await app.expectState((state) =>
+      expect(selectAttachmentIds(state, "n1")).toEqual([]),
+    );
+
+    const added = attachmentEventOf(E3, "shared-1", 10, "Shopping list", {
+      id: "att-1",
+      fileName: "receipt.pdf",
+      size: 2048,
+    });
+    app.http.get("/api/notes/n1/attachments").reply(200, {
+      items: [
+        {
+          id: "att-1",
+          noteId: "n1",
+          fileName: "receipt.pdf",
+          contentType: "application/pdf",
+          size: 2048,
+          status: "ready",
+        },
+      ],
+    });
+    app.http
+      .get("/api/notebooks/shared-1/activity")
+      .reply(
+        200,
+        activityOf(
+          "shared-1",
+          activityLineOf(E3, "attached", "Shopping list", 10, grace),
+        ),
+      );
+    pushNotebook(app.live, "shared-1", 10, [apples], null, added);
+
+    await app.expectState((state) => {
+      expect(selectLatestEvent(state)).toEqual(added);
+      expect(selectAttachmentIds(state, "n1")).toEqual(["att-1"]);
+      expect(selectActivityItem(state, E3)?.kind).toBe("attached");
+    });
   });
 });

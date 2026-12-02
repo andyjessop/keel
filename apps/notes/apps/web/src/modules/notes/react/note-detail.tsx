@@ -5,6 +5,7 @@ import type { FC } from "react";
 
 import { useAppSelector } from "../../../hooks.ts";
 import { router } from "../../../router.ts";
+import { AttachmentsSection } from "../../attachments/public.ts";
 import { selectSelectedNotebookId } from "../../notebooks/public.ts";
 import {
   selectOpenNoteArchived,
@@ -45,6 +46,7 @@ export const NoteDetail: FC = () => {
       <ArchivedNotice id={id} />
       <NoteTitle id={id} />
       <NoteBody id={id} />
+      <AttachmentsSection noteId={id} />
     </Stack>
   );
 };

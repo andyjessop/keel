@@ -3,6 +3,7 @@ import { createLiveClient, type LiveClient } from "@keel/live/client";
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
 
 import { api } from "./api.ts";
+import { attachmentUploadsReducer } from "./modules/attachments/public.ts";
 import { notebookAccessReducer } from "./modules/notebooks/redux/access.ts";
 import {
   createSharingMiddleware,
@@ -61,6 +62,7 @@ export function createRootReducer(instance: AppRouter) {
     noteSave: noteSaveReducer,
     shareForm: shareForm.reducer,
     sharing: sharingReducer,
+    attachmentUploads: attachmentUploadsReducer,
     notebookAccess: notebookAccessReducer,
     tokenForm: tokenForm.reducer,
     tokenReveal: revealReducer,
