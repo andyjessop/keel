@@ -176,19 +176,24 @@ if (
 ) {
   abandon(`could not clone ${keelUrl} as the keel/ submodule (see above).`);
 }
-// A clone has every branch and tag of the repository, so a commit it lacks is
-// not reachable from this URL, and nobody else cloning the app could get it.
-if (
+// Reachable means some branch or tag of the repository at the URL contains the
+// commit. The object may exist in the clone anyway (a clone from a local path
+// copies every object, reachable or not), but a person cloning the app from
+// the real remote would not get it.
+const reachableFrom =
   attempt(target, "git", [
     "-C",
     "keel",
-    "cat-file",
-    "-e",
-    `${commit}^{commit}`,
-  ]) === undefined
-) {
+    "for-each-ref",
+    "--contains",
+    commit,
+    "--format=%(refname)",
+    "refs/remotes",
+    "refs/tags",
+  ]) ?? "";
+if (reachableFrom === "") {
   abandon(
-    `commit ${commit} is not reachable from ${keelUrl}. The app pins Keel to that commit, so whoever clones the app must be able to fetch it. Push it first (git push), or pass --keel-url with the path or URL of a repository that has it${isLocal ? "" : `, for example this checkout: --keel-url ${keelRoot}`}.`,
+    `commit ${commit} is not reachable from ${keelUrl}: no branch or tag there contains it. The app pins Keel to that commit, so whoever clones the app must be able to fetch it. Push it first (git push), or pass --keel-url with the path or URL of a repository that has it${isLocal ? "" : `, for example this checkout: --keel-url ${keelRoot}`}.`,
   );
 }
 run(target, "git", ["-C", "keel", "checkout", "--quiet", commit]);
