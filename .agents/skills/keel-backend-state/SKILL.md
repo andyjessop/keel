@@ -32,6 +32,8 @@ For focus, controlled-value vetoes or a pending local clipboard write in a UI co
 
 The example proves the decision and the guarded write: that the machine and the SQL agree on every row, that nothing about a hold lives in memory between calls, and that a timer for an older attempt cannot release a hold that has moved on. It is checked on every `npm run check`, so it can't quietly stop working while a skill still teaches it.
 
+It also looks at one record at a time. A rule that counts other rows, such as capacity shared between holds and a waitlist's offers, a transition that changes more than one row, or a second kind of timer, is covered in `transition-table.md`, "When a rule looks at other rows", including when `generation` is needed and when the status alone identifies the period.
+
 It does not include a Worker, command receipts for replay, events or an outbox, a real queue or cron, or a Durable Object. Each has its owner: `../keel-storage/atomic-writes.md` for receipts and the attempt-stamping that stops a write that changed nothing leaving a success receipt, `../keel-events/SKILL.md` for the facts other modules need, and `../keel-verify/SKILL.md` for observing a real Worker, queue and cron, including how to drive them locally. Treat those as the next things to add around the decision, and say in your report which of them you exercised.
 
 ## Notes has no timed lifecycle
