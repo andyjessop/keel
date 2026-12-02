@@ -1,6 +1,7 @@
 // Creates .dev.vars from .dev.vars.example with fresh random secrets, unless
-// it already exists. Local development only: deployed secrets come from
-// `wrangler secret put`.
+// it already exists. Every `NAME_SECRET=replace-with-...` line in the example
+// gets its own random value. Local development only: deployed secrets come
+// from `wrangler secret put`.
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -15,9 +16,10 @@ if (existsSync(target)) {
   );
   writeFileSync(
     target,
-    example
-      .replace(/^BETTER_AUTH_SECRET=.*$/m, `BETTER_AUTH_SECRET=${secret()}`)
-      .replace(/^CSRF_SECRET=.*$/m, `CSRF_SECRET=${secret()}`),
+    example.replace(
+      /^([A-Z][A-Z0-9_]*_SECRET)=replace-with.*$/gm,
+      (_line, name) => `${name}=${secret()}`,
+    ),
   );
   console.log("Created .dev.vars with fresh random secrets.");
 }

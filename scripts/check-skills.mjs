@@ -7,6 +7,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
+import { foundationProblems } from "./foundation.mjs";
+
 const repo = path.resolve(import.meta.dirname, "..");
 const root = path.join(repo, ".agents", "skills");
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -166,6 +168,10 @@ for (const skill of skills) {
     fail(`${skill}: isn't reachable from keel`);
   }
 }
+
+// The starter and Notes share their Worker foundation; the skills teach it as
+// one thing, so a copy that drifts is as wrong as a skill that does.
+problems.push(...foundationProblems());
 
 for (const problem of problems) {
   console.error(problem);

@@ -12,6 +12,7 @@
       "!**/.cursor",
       "!.agents/skills",
       "!docs/audits",
+      "!scripts/with-auth",
       "!**/worker-configuration.d.ts",
       "!**/*.generated.*"
     ]

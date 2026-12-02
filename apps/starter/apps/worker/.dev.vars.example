@@ -1,0 +1,7 @@
+# Copy to .dev.vars (`npm run dev:vars` in this workspace does it for you, and
+# gives every NAME_SECRET=replace-with-... line a fresh random value).
+# .dev.vars is ignored by git. Deployed secrets come from `wrangler secret put`.
+#
+# The starter needs no variables of its own. A module that needs a secret adds
+# a line here, for example:
+#   SIGNING_SECRET=replace-with-at-least-32-random-characters

@@ -1,7 +1,7 @@
 import { defineConfig } from "drizzle-kit";
 
 // Generates the ordered D1 migration history from every module's schema.
-// Run `npm run db:generate -w @keel-notes/worker -- --name <what-changed>`,
+// Run `npm run db:generate -- --name <what-changed>` in this workspace,
 // review the SQL, and commit it. Wrangler applies it; drizzle-kit never
 // connects to a database here.
 export default defineConfig({
