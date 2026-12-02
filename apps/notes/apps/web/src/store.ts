@@ -3,7 +3,10 @@ import { createLiveClient, type LiveClient } from "@keel/live/client";
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
 
 import { api } from "./api.ts";
-import { attachmentUploadsReducer } from "./modules/attachments/public.ts";
+import {
+  attachmentUploadsReducer,
+  createAttachmentsMiddleware,
+} from "./modules/attachments/public.ts";
 import { notebookAccessReducer } from "./modules/notebooks/redux/access.ts";
 import {
   createSharingMiddleware,
@@ -92,6 +95,7 @@ export function createAppStore(options: AppStoreOptions = {}) {
         noteFormTarget.middleware,
         shareFormTarget.middleware,
         tokenFormTarget.middleware,
+        createAttachmentsMiddleware(),
         createNotesMiddleware(),
         createNotebookAccessMiddleware(),
         createActivityMiddleware(),

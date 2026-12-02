@@ -266,6 +266,34 @@ describe("an interruption and a retry", () => {
     expect(finaliseSeen[1]?.key).toBe(finaliseSeen[0]?.key);
   });
 
+  it("drops the failed row once the list shows the attachment, because the lost answer was a success", async () => {
+    const app = await onNote();
+    app.http.get("/api/notes/n1/attachments").reply(200, list());
+    app.dispatch(
+      attachmentsApi.endpoints.listAttachments.initiate({ noteId: "n1" }),
+    );
+    await app.expectState((state) =>
+      expect(selectAttachmentsStatus(state, "n1")).toBe("ready"),
+    );
+    app.http.post("/api/notes/n1/attachments").reply(201, reservation);
+    app.http
+      .put("/api/attachments/att-1/content")
+      .reply(200, { attachmentId: "att-1", size: CONTENT.length, sha256: SHA });
+    // The server committed the finalise, and the answer never arrived.
+    app.http
+      .post("/api/attachments/att-1/finalise")
+      .reply(503, { gateway: "down" });
+    // A failed command still reloads what it may have changed, and the list now has the file.
+    app.http.get("/api/notes/n1/attachments").reply(200, list(ready));
+
+    app.dispatch(attachFile("n1", file()));
+
+    await app.expectState((state) => {
+      expect(selectAttachmentIds(state, "n1")).toEqual(["att-1"]);
+      expect(selectUploadIds(state, "n1")).toEqual([]);
+    });
+  });
+
   it("replays the same reserve command when its answer was lost", async () => {
     const app = await onNote();
     const keys: string[] = [];
@@ -388,18 +416,25 @@ describe("an interruption and a retry", () => {
     expect(finaliseKeys[0]).not.toBe(before?.finaliseCommandId);
   });
 
-  it("never puts an internal code on screen: a server failure with no readable sentence gets the step's own words", async () => {
-    const app = await onNote();
-    app.http
-      .post("/api/notes/n1/attachments")
-      .reply(...problem(500, "internal_error", "INTERNAL_ERROR"));
-    app.dispatch(attachFile("n1", file()));
-    await app.expectState(() => expect(uploadOf(app)?.phase).toBe("failed"));
-    const detail = uploadOf(app)?.failure?.detail ?? "";
-    expect(detail).toBe(
-      "We couldn't confirm that the file was attached. Try again to finish it without attaching it twice.",
-    );
-    expect(detail).not.toContain("INTERNAL");
+  it("tells the person what to do when the outcome is uncertain, whatever the server's own sentence was", async () => {
+    const guidance =
+      "We couldn't confirm that the file was attached. Try again to finish it without attaching it twice.";
+    for (const sentence of [
+      "INTERNAL_ERROR",
+      "The server could not complete the request.",
+    ]) {
+      const app = await onNote();
+      app.http
+        .post("/api/notes/n1/attachments")
+        .reply(...problem(500, "internal_error", sentence));
+      app.dispatch(attachFile("n1", file()));
+      await app.expectState(() => expect(uploadOf(app)?.phase).toBe("failed"));
+      // The reference is kept, so the failure can be quoted.
+      expect(uploadOf(app)?.failure).toMatchObject({
+        detail: guidance,
+        requestId: "req-1",
+      });
+    }
   });
 });
 

@@ -3,8 +3,10 @@ import { newCommandId } from "@keel/core/http";
 import { ATTACHMENT_MAX_BYTES } from "@keel-notes/contracts/attachments";
 import {
   createAsyncThunk,
+  createListenerMiddleware,
   createSelector,
   createSlice,
+  type Middleware,
   type PayloadAction,
   type ThunkAction,
   type UnknownAction,
@@ -216,16 +218,16 @@ type Api = Parameters<
 /** Puts a step's failure in state, in words a person can read. Returns false so a step can `return fail(...)`. */
 function fail(api: Api, id: string, phase: UploadPhase, error: unknown): false {
   const uncertain = isOutcomeUncertain(error);
-  const failure = appFailure(
-    error,
-    uncertain ? UNCERTAIN[phase] : FALLBACKS[phase],
-  );
+  const failure = appFailure(error, FALLBACKS[phase]);
   api.dispatch(
     failed({
       id,
       failure: {
         at: phase,
-        detail: failure.detail,
+        // The server's sentence for a refusal. When the outcome is uncertain a
+        // sentence such as "The server could not complete the request." says
+        // nothing about what to do, so the step's own guidance replaces it.
+        detail: uncertain ? UNCERTAIN[phase] : failure.detail,
         requestId: failure.requestId,
         uncertain,
         retryable: true,
@@ -464,3 +466,34 @@ export const selectUpload = (
   state: Pick<AppRootState, "attachmentUploads">,
   id: string,
 ): Upload | undefined => state.attachmentUploads.byId[id];
+
+/**
+ * What the attachments module does without being asked: when a note's list
+ * arrives and holds the attachment an upload was reserving, that upload has
+ * succeeded whatever its last answer said (a finalise whose reply was lost
+ * committed anyway), so it leaves the list of files on their way, with the
+ * file it was holding. Without this, a person would see the attachment listed
+ * and, beside it, a failure offering to attach it again.
+ */
+export function createAttachmentsMiddleware(): Middleware {
+  const listeners = createListenerMiddleware();
+  listeners.startListening({
+    matcher: attachmentsApi.endpoints.listAttachments.matchFulfilled,
+    effect: (action, listenerApi) => {
+      const uploads = (listenerApi.getState() as AppRootState)
+        .attachmentUploads;
+      for (const id of uploads.ids) {
+        const upload = uploads.byId[id];
+        if (
+          upload?.noteId === action.meta.arg.originalArgs.noteId &&
+          upload.attachmentId !== null &&
+          action.payload.byId[upload.attachmentId] !== undefined
+        ) {
+          pendingFiles.delete(id);
+          listenerApi.dispatch(removed(id));
+        }
+      }
+    },
+  });
+  return listeners.middleware;
+}
