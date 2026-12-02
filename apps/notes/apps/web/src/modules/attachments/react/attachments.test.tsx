@@ -201,3 +201,37 @@ it("starts an upload when a file is chosen, shows why it failed, and lets the pe
   fireEvent.click(within(alert).getByRole("button", { name: "Dismiss" }));
   await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
 });
+
+it("keeps focus on the attach control after a file is chosen, so a keyboard user can attach another", async () => {
+  const { store } = setup({
+    "GET /api/notes/n1/attachments": () => json({ items: [] }),
+    "POST /api/notes/n1/attachments": () => json({ nope: true }, 500),
+  });
+  render(
+    <Provider store={store}>
+      <AttachmentsSection noteId="n1" />
+    </Provider>,
+  );
+  await screen.findByText("Nothing is attached to this note.");
+
+  const first = screen.getByLabelText("Attach a file") as HTMLInputElement;
+  first.focus();
+  expect(document.activeElement).toBe(first);
+  fireEvent.change(first, {
+    target: {
+      files: [new File(["hello"], "hello.txt", { type: "text/plain" })],
+    },
+  });
+
+  // The input is replaced so the same file can be chosen again, and the new one
+  // has the focus the old one had.
+  await waitFor(() => {
+    const next = screen.getByLabelText("Attach a file");
+    expect(next).not.toBe(first);
+    expect(document.activeElement).toBe(next);
+  });
+  // It is a fresh, empty control, ready for another choice.
+  expect(
+    (screen.getByLabelText("Attach a file") as HTMLInputElement).files,
+  ).toHaveLength(0);
+});
