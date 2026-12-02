@@ -2,6 +2,8 @@
 
 This records what the old package `packages/design-system` (`@keel/design-system`) offered, who used it, and what replaced each use when it was deleted. It was deleted in the commit that adds this file. Its history, including the 55-family documentation kit in `docs/component-kit` and the audit in `packages/design-system/docs/baseline-react-audit.md`, stays available with `git show 07f694d:<path>`.
 
+Paths in this record are as they were at the cutover commit. Several have moved since (for example the skills and the Notes and starter app layout), so read them as history, not as current locations.
+
 ## What the old package exported compared with `@keel/ds`
 
 The old package had 128 export-map entries: a root barrel (`.`), `./advanced` and `./extra` barrels, per-widget `./react/*` entries, the stylesheets, and 55 pairs of `./behaviours/<family>` controllers and `./elements/<family>` custom elements. `@keel/ds` has 141 entries and no barrel. Every control has its own subpath, and a name that the old barrels exported is imported from the module that defines it.

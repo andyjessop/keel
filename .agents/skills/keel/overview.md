@@ -4,13 +4,13 @@
 
 If a piece of state would matter to anyone other than the component currently showing it, it lives in the Redux store. That covers form values, open dialogs, the current route, filters, server data and whether a page is ready to show. React components read the small pieces of that state they draw, render them, and send the user's intentions back as actions. They don't own workflow state, fetch data or decide what happens next.
 
-The reason for the split is testability. Because all behaviour lives in the store, the whole application can be tested in Node without a browser. A test builds the real store with the real router, navigates to a route, dispatches the actions a button would dispatch, and checks the resulting state. Keel treats that suite, not React tests and not browser tests, as the main evidence that a feature works.
+The reason for the split is testability. Because the client's behaviour lives in the store, the whole client can be tested in Node without a browser. A test builds the real store with the real router, navigates to a route, dispatches the actions a button would dispatch, and checks the resulting state. Keel treats that suite, not React tests and not browser tests, as the main evidence that the client behaves as designed. It is evidence about the client with controlled replies. For a claim about the product, drive the same store against the running Worker with real HTTP and WebSockets (`../keel-verify/SKILL.md`). A browser supplies rendering and native session behaviour. The authoritative record of every fact lives on the server, in the Worker's storage.
 
 The rest follows from that:
 
 - **The URL is part of the store.** The router keeps the browser's history and a Redux slice in step, and navigation is an action.
 - **What a route needs is declared, not coded.** Each route lists the conditions and data it needs. The framework works out from the store whether the route is ready, still loading, should redirect or has failed, and the app renders from that one answer.
-- **Server data lives in the store.** It arrives through RTK Query, including data pushed over WebSockets.
+- **A client copy of server data lives in the store.** It arrives through RTK Query, including snapshots pushed over WebSockets. The Worker's storage stays authoritative.
 - **Components read the store directly.** A component that needs store data selects it itself, so data is never passed down through components that don't use it.
 - **Styling is CSS custom properties in cascade layers.** A redesign never has to touch Redux.
 

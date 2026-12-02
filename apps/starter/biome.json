@@ -1,5 +1,4 @@
 {
-  "root": false,
   "$schema": "https://biomejs.dev/schemas/2.5.12/schema.json",
   "vcs": {
     "enabled": true,
@@ -179,6 +178,22 @@
       }
     },
     {
+      "includes": [
+        "**/apps/worker/src/env.ts",
+        "**/apps/worker/src/database.ts",
+        "**/apps/worker/src/testing/*.ts",
+        "**/apps/worker/src/*.integration.test.ts",
+        "**/apps/worker/src/modules/*/deps.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "useNamingConvention": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["**/apps/**/*/src/**"],
       "linter": {
         "rules": {
@@ -196,6 +211,8 @@
     {
       "includes": [
         "**/vitest.config.ts",
+        "**/drizzle.config.ts",
+        "**/drizzle.object.config.ts",
         "**/vitest.config.mts",
         "**/vitest.store.config.ts",
         "**/vite.config.ts"

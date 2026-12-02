@@ -80,7 +80,7 @@ R2 is given the reserved SHA-256 in `put` (`bucket.put(key, body, { sha256 })`),
 - A definite refusal through the page (a 422 or a too-large file shown in the UI and the retry that follows it). Store tests and one component test cover the copy and the new command ids; the live run only interrupted with an uncertain failure. A mismatching body can't be made through the page.
 - Several files at once, and the same file chosen twice in a row. The store keeps each choice as its own upload; no browser run did it.
 - Range requests and resumable downloads: not supported.
-- Keyboard use of the file control and focus after choosing a file (the input is replaced after each choice, so focus leaves it). Not examined with a screen reader or by keyboard.
+- Keyboard use of the file control and focus after choosing a file (the input is replaced after each choice, so focus leaves it). Not examined with a screen reader or by keyboard. Follow-up: the component now moves focus to the new input after each choice, and a component test in happy-dom fails without it. That is not a keyboard or screen-reader run in a real browser.
 - Firefox and WebKit, and the browser console beyond the failed-request lines the scripts printed.
 - `FAULT_ATTACHMENT_*` are the Worker's code, not test doubles, and remember which attachments they have fired for in the isolate's memory: a deployment that set one would break its own finalise once for each attachment, and a restart makes them fire again. None must be set outside `.dev.vars` and tests.
 

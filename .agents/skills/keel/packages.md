@@ -26,7 +26,21 @@ The packages ship TypeScript source, not built files, apart from the router and 
 
 ## How an app gets Keel
 
-An app adds the Keel repository as a git submodule at `keel/`, pinned to one commit, and lists `keel/packages/*` in its npm workspaces. The submodule's commit is the app's Keel version. Upgrading Keel means moving the submodule to a new commit and following that commit's skills. There is no package registry involved.
+An app adds the Keel repository as a git submodule at `keel/`, pinned to one commit, and lists `keel/packages/*` in its npm workspaces. The submodule's commit is the app's Keel version. Use that same revision for the starter, the examples and the skills. Upgrading Keel means moving the submodule to a new commit and following that commit's skills. There is no package registry involved.
+
+## Worker and contracts workspaces
+
+The contracts workspace is browser-safe: it exports each feature's Zod values through package subpaths (`@keel-notes/contracts/notes`) and imports only `zod`. The Worker workspace creates the Hono and `@hono/zod-openapi` application and the MCP SDK server in its own composition code, and nowhere else. `keel-lint --runtime worker` and `--runtime contracts` enforce that. Keep Node-only helpers and verification tooling out of both bundles.
+
+| Library | Used in | Used for |
+| --- | --- | --- |
+| Hono 4 and `@hono/zod-openapi` | Worker | Routes whose shared schemas generate the OpenAPI document. |
+| Drizzle ORM and drizzle-kit | Worker | All application SQL on D1 and on a Durable Object's SQLite, and the generated migrations. |
+| Better Auth | Worker | Accounts and sessions over D1. |
+| `@modelcontextprotocol/sdk` | Worker | The MCP server over Streamable HTTP. |
+| Wrangler and `@cloudflare/workers-types` | Worker | Local runtime, bindings (D1, R2, Queues, Durable Objects, cron) and their types. |
+| Zod 4 | Contracts, Worker, web | The one definition of each public shape. |
+| XState 5 | Worker, when a lifecycle needs it | The convention in `../keel-backend-state/SKILL.md`. No app workspace uses it. The repository's root `package.json` has it as a dev dependency (exact version 5.33.4), for the executable example in `keel:.agents/skills/keel-backend-state/examples` that `npm run check:examples` runs. An app that adds a machine pins the same tested version in its Worker. |
 
 ## Third-party libraries
 

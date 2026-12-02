@@ -1,26 +1,13 @@
 ---
 name: keel-refactor
-description: Restructures a Keel application without changing its behaviour, such as splitting or merging slices, moving ownership between modules, fixing module boundary violations, extracting components and renaming, with store tests as the safety net. Use only in a Keel application (one that depends on @keel/core). Not for changes in behaviour (keel-build-feature) or appearance (keel-change-presentation).
+description: "Read this when the task is to reorganise existing Keel code while preserving what users and other callers can do. It shows how to move or split a module behind its public interface, identify affected callers and establish observations you can compare before and after the move. Use it when a structural change must preserve a client interaction, the declared wire format or an operation’s storage guarantees."
 ---
 
-# Refactor
+# Refactor a slice
 
-## When to use this skill
+Read `../keel/SKILL.md` for the application’s pinned conventions.
 
-Use it to change how code is organised while the app behaves exactly as before. A refactor that needs a store test's assertions to change has changed behaviour, so stop and treat it as a feature or a bug.
-
-## Steps
-
-1. **Load `../keel/SKILL.md`.**
-2. **Make sure there is a safety net.** Find the store tests covering the behaviour you will move. If there are none, write them first with `../keel-store-tests/SKILL.md`, and see them pass before you change anything.
-3. **Restructure** with the capability skills for what's moving:
-   - modules, `public.ts`, boundaries, layout: `../keel-modules/SKILL.md`
-   - slices and selectors: `../keel-state/SKILL.md`
-   - components: `../keel-components/SKILL.md`
-4. **Keep the tests' assertions unchanged.** Store tests talk to public actions and selectors, so only their imports should change.
-5. **Run the lint rules** for layout and boundaries with `npm run lint`.
-6. **Verify** with `../keel-verify/SKILL.md`.
-
-## Done
-
-Done when the store tests pass with unchanged assertions, lint passes, and the app behaves as before in the browser.
+1. Identify the responsibility to move, its public entry, consumers and the observable journeys that must stay equivalent. Capture one example through each affected entry before editing.
+2. For module boundaries follow `../keel-modules/SKILL.md`. Keep internal state, SQL and provider details behind the owner. Update all internal consumers together. Change the module and its in-repository callers together. Keep the product promise and its public outcomes observable throughout.
+3. For client splits use `../keel-modules/layout.md` and `../keel-state/SKILL.md`. Keep root composition thin and preserve selector identity and route behaviour. Use client store tests, contract fixtures or integration checks against freshly initialised storage as the safety net relevant to the move.
+4. Run `../keel-verify/SKILL.md` and compare the same product observations. If a promise needs to change, take that decision to `../keel-plan-slice/SKILL.md` before continuing.

@@ -58,7 +58,7 @@ The implementation and its own tests are `keel:packages/test/src/index.ts` and `
 2. Set up the server's responses with `http` (and, in an app with live queries, the live data with `live`).
 3. Navigate to the route the behaviour belongs to, and wait until its resolution is `ready` before going on. The route decides which requirements, data and listeners are active, and the page wouldn't have rendered before then, so data it relies on (such as a CSRF token from the session) may not be in the store yet.
 4. Dispatch the actions the UI would dispatch, once each, outside any wait.
-5. Await the outcome with `expectState`. Synchronous reducer changes can be asserted straight after the dispatch.
+5. Await the outcome with `expectState`. Synchronous reducer changes can be asserted straight after the dispatch. When the action can fail or be refused, a reload usually follows it, so end the test with `await app.settle()` after setting up that reply (`server-responses.md`, "A response the app may not ask for"); otherwise `dispose` fails.
 6. Assert through the production selectors the UI uses.
 
 ```ts

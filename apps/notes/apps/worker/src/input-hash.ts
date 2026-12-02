@@ -17,8 +17,8 @@ function canonical(value: unknown): unknown {
 /**
  * A SHA-256 of the operation and its validated input, without the command
  * id (the id is the key, not part of what the key vouches for). The same
- * intent always hashes the same; any change to the title, body, target note
- * or expected revision changes it.
+ * intent always hashes the same; changing any other field of the input, such
+ * as the target or an expected revision, changes it.
  */
 export async function inputHash(
   operation: string,

@@ -1,8 +1,14 @@
 import { defineConfig } from "vitest/config";
 
+const conditions = ["@workspace/source", "import", "module", "default"];
+
 // Store tests: the production store and router in Node, never a DOM.
 export default defineConfig({
-  resolve: { conditions: ["@workspace/source", "import", "module", "default"] },
+  // Keel's packages export their TypeScript source under the @workspace/source
+  // condition. Vitest runs in Vite's SSR environment, which reads conditions
+  // from ssr.resolve, so both are set: tests then need no prebuilt dist/.
+  resolve: { conditions },
+  ssr: { resolve: { conditions } },
   test: {
     include: ["src/**/*.store.test.ts"],
     environment: "node",
