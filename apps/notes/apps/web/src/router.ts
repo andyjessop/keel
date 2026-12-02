@@ -15,12 +15,20 @@ export const routes = {
   signUp: route("/sign-up", { title: "Create an account" }),
   notes: route("/notes", {
     title: "Notes",
-    query: { sort: q.default(q.enum("updated", "title"), "updated") },
+    query: {
+      sort: q.default(q.enum("updated", "title"), "updated"),
+      // Which notebook's notes to show. Left out, it is the person's own.
+      notebook: q.optional(q.string),
+    },
     children: (child) => ({
       detail: child("/:noteId", { title: "Note" }),
     }),
   }),
-  newNote: route("/new-note", { title: "New note" }),
+  newNote: route("/new-note", {
+    title: "New note",
+    query: { notebook: q.optional(q.string) },
+  }),
+  accessTokens: route("/access-tokens", { title: "Access tokens" }),
   notFound: route("/404", { title: "Not found" }),
 } as const;
 

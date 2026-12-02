@@ -182,6 +182,9 @@
       "includes": [
         "**/apps/worker/src/env.ts",
         "**/apps/worker/src/testing/database.ts",
+        "**/apps/worker/src/database.ts",
+        "**/apps/worker/src/*.integration.test.ts",
+        "**/apps/worker/src/testing/people.ts",
         "**/apps/worker/src/modules/notes/deps.ts"
       ],
       "linter": {
@@ -211,6 +214,7 @@
       "includes": [
         "**/vitest.config.ts",
         "**/drizzle.config.ts",
+        "**/drizzle.object.config.ts",
         "**/vitest.config.mts",
         "**/vitest.store.config.ts",
         "**/vite.config.ts"

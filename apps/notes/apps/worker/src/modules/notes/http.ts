@@ -3,11 +3,13 @@ import {
   archiveFromHttp,
   archiveNoteRoute,
   createFromHttp,
+  createNotebookNoteRoute,
   createNoteRoute,
   createOutcome,
   createReceipt,
   getNoteRoute,
   listFromHttp,
+  listNotebookNotesRoute,
   listNotesRoute,
   listOutcome,
   notePage,
@@ -23,7 +25,9 @@ import type { Context } from "hono";
 
 import type { AppEnv } from "../../env.ts";
 import { declaredProblem } from "../../problem.ts";
+import { personalNotebookId } from "../notebooks/public.ts";
 import { requireSession } from "../session/public.ts";
+import { announceNote, announceNotebook } from "./announce.ts";
 import { archiveNote } from "./archive-note.ts";
 import { createNote } from "./create-note.ts";
 import { type NotesDeps, systemDeps } from "./deps.ts";
@@ -37,7 +41,11 @@ const deps = (c: Context<AppEnv>): NotesDeps => systemDeps(drizzle(c.env.DB));
  * Maps a domain refusal to its public problem. `forbidden` would reveal that
  * a note exists, so it is reported as `not_found` like a missing note.
  */
-function refusal(c: Context<AppEnv>, code: string): never {
+function refusal(
+  c: Context<AppEnv>,
+  code: string,
+  subject: "note" | "notebook" = "note",
+): never {
   switch (code) {
     case "revision_conflict":
       return declaredProblem(
@@ -63,7 +71,12 @@ function refusal(c: Context<AppEnv>, code: string): never {
     case "invalid_cursor":
       return declaredProblem(c, 400, code, "That page cursor is not valid.");
     default:
-      return declaredProblem(c, 404, "not_found", "That note doesn't exist.");
+      return declaredProblem(
+        c,
+        404,
+        "not_found",
+        `That ${subject} doesn't exist.`,
+      );
   }
 }
 
@@ -94,6 +107,22 @@ export function registerNotes(app: OpenAPIHono<AppEnv>): void {
   );
 
   app.openapi(
+    createRoute({ ...listNotebookNotesRoute, middleware: read }),
+    async (c) => {
+      const outcome = listOutcome.parse(
+        await listNotes(
+          deps(c),
+          c.get("actor"),
+          listFromHttp(c.req.valid("query"), c.req.valid("param")),
+        ),
+      );
+      return outcome.ok
+        ? c.json(notePage.parse(outcome.page), 200)
+        : refusal(c, outcome.refusal.code, "notebook");
+    },
+  );
+
+  app.openapi(
     createRoute({ ...createNoteRoute, middleware: write }),
     async (c) => {
       const outcome = createOutcome.parse(
@@ -103,9 +132,33 @@ export function registerNotes(app: OpenAPIHono<AppEnv>): void {
           createFromHttp(c.req.valid("header"), c.req.valid("json")),
         ),
       );
-      return outcome.ok
-        ? c.json(createReceipt.parse(outcome.receipt), 201)
-        : refusal(c, outcome.refusal.code);
+      if (!outcome.ok) {
+        return refusal(c, outcome.refusal.code);
+      }
+      announceNotebook(c, personalNotebookId(c.get("actor")));
+      return c.json(createReceipt.parse(outcome.receipt), 201);
+    },
+  );
+
+  app.openapi(
+    createRoute({ ...createNotebookNoteRoute, middleware: write }),
+    async (c) => {
+      const outcome = createOutcome.parse(
+        await createNote(
+          deps(c),
+          c.get("actor"),
+          createFromHttp(
+            c.req.valid("header"),
+            c.req.valid("json"),
+            c.req.valid("param"),
+          ),
+        ),
+      );
+      if (!outcome.ok) {
+        return refusal(c, outcome.refusal.code, "notebook");
+      }
+      announceNotebook(c, c.req.valid("param").notebookId);
+      return c.json(createReceipt.parse(outcome.receipt), 201);
     },
   );
 
@@ -132,9 +185,11 @@ export function registerNotes(app: OpenAPIHono<AppEnv>): void {
           ),
         ),
       );
-      return outcome.ok
-        ? c.json(receipt.parse(outcome.receipt), 200)
-        : refusal(c, outcome.refusal.code);
+      if (!outcome.ok) {
+        return refusal(c, outcome.refusal.code);
+      }
+      announceNote(c, c.req.valid("param").noteId);
+      return c.json(receipt.parse(outcome.receipt), 200);
     },
   );
 
@@ -152,9 +207,11 @@ export function registerNotes(app: OpenAPIHono<AppEnv>): void {
           ),
         ),
       );
-      return outcome.ok
-        ? c.json(receipt.parse(outcome.receipt), 200)
-        : refusal(c, outcome.refusal.code);
+      if (!outcome.ok) {
+        return refusal(c, outcome.refusal.code);
+      }
+      announceNote(c, c.req.valid("param").noteId);
+      return c.json(receipt.parse(outcome.receipt), 200);
     },
   );
 }

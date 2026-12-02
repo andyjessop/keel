@@ -41,8 +41,10 @@ const title = useAppSelector((state) => selectNoteTitle(state, id));
 Server data is in the API slice. Make the endpoint's selector once, at module level, then look up one field:
 
 ```ts
-const selectNoteList = notesApi.endpoints.listNotes.select(undefined);
+const selectNotebooks = notebooksApi.endpoints.listNotebooks.select();
 ```
+
+When the entry depends on the route, as the notes list does (each notebook has its own cache entry, and the notebook is in the URL), write one function that reads the route and picks the entry's selector, making each selector once and keeping it in a `Map`. This is `selectNoteList` in `keel:apps/notes/apps/web/src/modules/notes/redux/catalogue.ts`: it reads `selectSelectedNotebookId(state)`, a selector the notebooks module exports, and returns `notesApi.endpoints.listNotes.select({ notebookId })(state)`.
 
 Shape the response for lookups by id in the endpoint's `transformResponse` (or `liveQuery`'s `transform`). See `../keel-endpoints/queries.md`.
 

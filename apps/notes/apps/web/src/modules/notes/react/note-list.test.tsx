@@ -72,7 +72,10 @@ it("says it is loading, not that there are no notes, before the list has arrived
       <NoteList />
     </Provider>,
   );
-  expect(screen.getByRole("status").textContent).toContain("Loading notes");
+  const statuses = screen
+    .getAllByRole("status")
+    .map((status) => status.textContent);
+  expect(statuses.some((text) => text?.includes("Loading notes"))).toBe(true);
   expect(screen.queryByRole("heading", { name: "No notes yet" })).toBeNull();
   expect(screen.getByRole("heading", { name: "Notes" })).toBeTruthy();
 });
@@ -131,4 +134,31 @@ it("offers no Retry archive after a definite refusal", () => {
     </Provider>,
   );
   expect(screen.queryByRole("button", { name: "Retry archive" })).toBeNull();
+});
+
+it("shows the revision of a live notebook, and nothing for one that is not", () => {
+  const live = createUnitStore();
+  live.dispatch(
+    notesApi.util.upsertQueryEntries([
+      {
+        endpointName: "listNotes",
+        arg: undefined,
+        value: { ids: [], byId: {}, nextCursor: null, revision: 14 },
+      },
+    ]),
+  );
+  render(
+    <Provider store={live}>
+      <NoteList />
+    </Provider>,
+  );
+  expect(screen.getByText("Live: notebook revision 14")).toBeTruthy();
+  cleanup();
+
+  render(
+    <Provider store={storeWithList({})}>
+      <NoteList />
+    </Provider>,
+  );
+  expect(screen.queryByText(/notebook revision/)).toBeNull();
 });

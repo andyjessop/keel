@@ -1,0 +1,24 @@
+@layer app {
+  .notebooks-share {
+    --ui-stack-gap: var(--ui-space-3);
+    padding-block-start: var(--ui-space-4);
+  }
+
+  .notebooks-members {
+    display: grid;
+    gap: var(--ui-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .notebooks-member {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .notebooks-share-fields {
+    align-items: end;
+  }
+}

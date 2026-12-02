@@ -1,45 +1,12 @@
 import { and, eq, type SQL, sql } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
-import { commandReceipts, notebookMembers, notes } from "./schema.ts";
+import { notebookMembers, notebooks } from "../notebooks/public.ts";
+import { commandReceipts, notes } from "./schema.ts";
 
 export type Operation = "notes.create" | "notes.rename" | "notes.archive";
 
-/** Sorts object keys recursively so equal inputs always serialise equally. */
-function canonical(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map(canonical);
-  }
-  if (value !== null && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value as Record<string, unknown>)
-        .filter(([, member]) => member !== undefined)
-        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-        .map(([key, member]) => [key, canonical(member)]),
-    );
-  }
-  return value;
-}
-
-/**
- * A SHA-256 of the operation and its validated input, without the command
- * id (the id is the key, not part of what the key vouches for). The same
- * intent always hashes the same; any change to the title, body, target note
- * or expected revision changes it.
- */
-export async function inputHash(
-  operation: Operation,
-  input: Record<string, unknown>,
-): Promise<string> {
-  const { commandId: _commandId, ...rest } = input;
-  const bytes = new TextEncoder().encode(
-    JSON.stringify(canonical({ operation, ...rest })),
-  );
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
-}
+export { inputHash } from "../../input-hash.ts";
 
 /** The receipt for one actor's command, if that command committed. */
 export function findReceipt(
@@ -106,4 +73,20 @@ export function receiptFromNote(fields: ReceiptFields): SQL {
            ${notes.id}, ${notes.lastEventId}, ${notes.revision}, ${fields.now}
     FROM ${notes}
     WHERE ${notes.id} = ${fields.noteId} AND ${notes.lastEventId} = ${fields.eventId}`;
+}
+
+/**
+ * Raises the revision of the notebook that holds the note this attempt wrote,
+ * but only if the note carries this attempt's event id. A write that matched
+ * nothing leaves no such note, so nothing is raised. It runs in the same
+ * batch as the write, so the notebook's watermark moves exactly when a change
+ * commits: once per change, never on a refusal, never on a replay.
+ */
+export function bumpNotebook(noteId: string, eventId: string): SQL {
+  return sql`
+    UPDATE ${notebooks}
+    SET revision = revision + 1
+    WHERE ${notebooks.id} = (
+      SELECT ${notes.notebookId} FROM ${notes}
+      WHERE ${notes.id} = ${noteId} AND ${notes.lastEventId} = ${eventId})`;
 }

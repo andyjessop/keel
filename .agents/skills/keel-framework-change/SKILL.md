@@ -22,7 +22,7 @@ Use it when the change is to the Keel repository: a `@keel/*` package, `apps/sta
 | `@keel/form` | `../keel-forms/SKILL.md` |
 | `@keel/core/http` | `../keel-endpoints/SKILL.md` |
 | `@keel/core/errors` | `../keel-errors/SKILL.md` |
-| The Worker and contracts of `apps/notes` and `apps/starter` | `../keel-contracts/SKILL.md`, `../keel-contracts/contract-layout.md`, `../keel-endpoints/worker-http.md`, `../keel-errors/problem-details.md`, `../keel-storage/SKILL.md`, `../keel-auth/SKILL.md`, `../keel-modules/layout-and-domain.md` and `../keel-modules/worker-wiring.md` |
+| The Worker and contracts of `apps/notes` and `apps/starter` | `../keel-contracts/SKILL.md`, `../keel-contracts/contract-layout.md`, `../keel-endpoints/worker-http.md`, `../keel-errors/problem-details.md`, `../keel-storage/SKILL.md`, `../keel-auth/SKILL.md`, `../keel-modules/layout-and-domain.md`, `../keel-modules/worker-wiring.md`, `../keel-events/SKILL.md`, `../keel-events/delivery.md`, `../keel-mcp/SKILL.md` and `../keel-mcp/tool-results.md` |
 | `@keel/core/resolve` | `../keel-requirements/SKILL.md`, `../keel-start-app/SKILL.md` and `apps/starter` |
 | `@keel/live` | `../keel-live/SKILL.md`, `../keel-store-tests/server-responses.md` |
 | `@keel/test` | `../keel-store-tests/SKILL.md`, `../keel-start-app/SKILL.md` and `apps/starter` |

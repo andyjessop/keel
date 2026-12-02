@@ -16,8 +16,31 @@
     color: var(--ui-text-muted);
   }
 
+  .notes-revision {
+    color: var(--ui-text-muted);
+  }
+
   .notes-actions {
     text-align: end;
+  }
+
+  .notes-activity-panel {
+    --ui-stack-gap: var(--ui-space-3);
+  }
+
+  .notes-activity {
+    display: grid;
+    gap: var(--ui-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .notes-activity-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--ui-space-3);
   }
 
   .notes-fields {

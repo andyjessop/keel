@@ -8,6 +8,12 @@ import type { FC } from "react";
 
 import { useAppDispatch, useAppSelector } from "../../../hooks.ts";
 import { router } from "../../../router.ts";
+import {
+  NotebookNotice,
+  NotebookSwitcher,
+  SharePanel,
+  selectSelectedNotebookId,
+} from "../../notebooks/public.ts";
 import { SignOutButton, SignOutError } from "../../session/public.ts";
 import {
   archiveErrorDismissed,
@@ -18,12 +24,14 @@ import {
   selectArchiveError,
   selectHasMoreNotes,
   selectIsLoadingMore,
+  selectLiveRevision,
   selectLoadMoreError,
   selectNoteIds,
   selectNotesLoadError,
   selectNotesStatus,
   selectUncertainArchiveId,
 } from "../redux/catalogue.ts";
+import { ActivityPanel } from "./activity-panel.tsx";
 import { NoteRow } from "./note-row.tsx";
 
 const SortControl: FC = () => {
@@ -126,6 +134,23 @@ const LoadMore: FC = () => {
   );
 };
 
+/**
+ * For a notebook that is watched live, the revision the list was read at. It
+ * rises with every committed change, so two people looking at the same
+ * notebook can see whether they are looking at the same state.
+ */
+const LiveRevision: FC = () => {
+  const revision = useAppSelector(selectLiveRevision);
+  if (revision === null) {
+    return null;
+  }
+  return (
+    <Typography variant="caption" className="notes-revision">
+      Live: notebook revision {revision}
+    </Typography>
+  );
+};
+
 const NotesTable: FC = () => {
   const ids = useAppSelector(selectNoteIds);
   return ids.length === 0 ? (
@@ -177,8 +202,14 @@ const NotesBody: FC = () => {
     <>
       <NotesTable />
       <LoadMore />
+      <LiveRevision />
     </>
   );
+};
+
+const NewNoteLink: FC = () => {
+  const notebook = useAppSelector(selectSelectedNotebookId);
+  return <a href={router.href("newNote", { query: { notebook } })}>New note</a>;
 };
 
 export const NoteList: FC = () => (
@@ -188,12 +219,17 @@ export const NoteList: FC = () => (
         Notes
       </Typography>
       <SortControl />
-      <a href={router.href("newNote")}>New note</a>
+      <NewNoteLink />
+      <a href={router.href("accessTokens")}>Access tokens</a>
       <SignOutButton />
     </Stack>
+    <NotebookNotice />
+    <NotebookSwitcher />
     <SignOutError />
     <ArchiveError />
     <LoadMoreError />
     <NotesBody />
+    <ActivityPanel />
+    <SharePanel />
   </Stack>
 );

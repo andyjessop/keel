@@ -9,3 +9,15 @@ CSRF_SECRET=replace-with-another-32-random-characters
 # server needs its own origin here, because it proxies /api to this Worker but
 # the browser still sends Origin: http://localhost:5173.
 TRUSTED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+
+# Test-only failure switches for watching the event pipeline recover. Leave them
+# unset: nothing deployed has them, and they are never on by default.
+#   FAULT_CRASH_AFTER_SEND=1   the dispatcher stops after its first send of a row, before marking it sent
+#   FAULT_SKIP_LIVE_NOTIFY=1   skip the after-commit notification to the notebook's object
+#   EVENTS_LEASE_MS=3000       shorten the dispatcher's claim lease (default 30000)
+
+# Attachments: how long a reservation lasts, in milliseconds (default 3600000, one hour).
+#   ATTACHMENT_RESERVATION_TTL_MS=5000
+# Test-only: each fires once per attachment, so one upload can be interrupted and retried.
+#   FAULT_ATTACHMENT_FAIL_BEFORE_FINALISE=1   finalise answers 503 after checking the bytes, before D1 is written
+#   FAULT_ATTACHMENT_LOSE_FINALISE_REPLY=1    finalise commits, then answers 503

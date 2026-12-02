@@ -1,7 +1,21 @@
 import type { ReduxRecorder } from "@keel/devtools";
+import { createLiveClient, type LiveClient } from "@keel/live/client";
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
 
 import { api } from "./api.ts";
+import {
+  attachmentUploadsReducer,
+  createAttachmentsMiddleware,
+} from "./modules/attachments/public.ts";
+import { notebookAccessReducer } from "./modules/notebooks/redux/access.ts";
+import {
+  createSharingMiddleware,
+  shareForm,
+  shareFormTarget,
+  sharingReducer,
+} from "./modules/notebooks/redux/sharing.ts";
+import { createNotebookAccessMiddleware } from "./modules/notes/redux/access.ts";
+import { createActivityMiddleware } from "./modules/notes/redux/activity.ts";
 import { notesUiReducer } from "./modules/notes/redux/catalogue.ts";
 import {
   createNotesMiddleware,
@@ -17,6 +31,13 @@ import {
   signUpForm,
   signUpFormTarget,
 } from "./modules/session/redux.ts";
+import {
+  createTokensMiddleware,
+  revealReducer,
+  tokenForm,
+  tokenFormTarget,
+} from "./modules/tokens/redux/creation.ts";
+import { revocationReducer } from "./modules/tokens/redux/revocation.ts";
 import { recorder } from "./recorder.ts";
 import { resolver } from "./requirements.ts";
 import { type AppRouter, router } from "./router.ts";
@@ -25,6 +46,8 @@ export interface AppStoreOptions {
   router?: AppRouter;
   origin?: string;
   fetch?: typeof globalThis.fetch;
+  /** The live socket client. Tests pass a fake; the app opens real WebSockets. */
+  live?: LiveClient;
   /** The test harness passes a recorder per test; the app uses its own otherwise. */
   recorder?: ReduxRecorder;
 }
@@ -40,6 +63,13 @@ export function createRootReducer(instance: AppRouter) {
     notesUi: notesUiReducer,
     noteForm: noteForm.reducer,
     noteSave: noteSaveReducer,
+    shareForm: shareForm.reducer,
+    sharing: sharingReducer,
+    attachmentUploads: attachmentUploadsReducer,
+    notebookAccess: notebookAccessReducer,
+    tokenForm: tokenForm.reducer,
+    tokenReveal: revealReducer,
+    revocation: revocationReducer,
   });
 }
 
@@ -51,6 +81,7 @@ export function createAppStore(options: AppStoreOptions = {}) {
     // No fallback: tests and scripts pass the origin, and the browser has a window.
     origin: options.origin ?? window.location.origin,
     fetch: options.fetch ?? globalThis.fetch.bind(globalThis),
+    live: options.live ?? createLiveClient(globalThis.WebSocket),
   };
   return configureStore({
     reducer: createRootReducer(instance),
@@ -62,7 +93,14 @@ export function createAppStore(options: AppStoreOptions = {}) {
         signInFormTarget.middleware,
         signUpFormTarget.middleware,
         noteFormTarget.middleware,
+        shareFormTarget.middleware,
+        tokenFormTarget.middleware,
+        createAttachmentsMiddleware(),
         createNotesMiddleware(),
+        createNotebookAccessMiddleware(),
+        createActivityMiddleware(),
+        createSharingMiddleware(),
+        createTokensMiddleware(),
         createSessionMiddleware(),
       ),
     enhancers: (getDefault) =>

@@ -6,10 +6,21 @@ import { problem } from "../../problem.ts";
 import { type Auth, createAuth } from "./auth.ts";
 import { csrfTokenFor, isValidCsrfToken } from "./csrf.ts";
 import { allowedOrigins } from "./origin.ts";
+import type { Actor } from "./public.ts";
 
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
-/** Sign-in and sign-up have no session yet, so there is no CSRF token to send. */
-const PUBLIC_UNSAFE = new Set(["/api/session", "/api/session/sign-up"]);
+/**
+ * Paths whose unsafe requests may omit Origin. Sign-in and sign-up have no
+ * session yet, so there is no CSRF token to send. The MCP endpoint is called
+ * by programs, not by browsers, and it is authenticated by a bearer token
+ * that a forged cross-site request can't carry, so it has nothing to forge.
+ * A request to any of them that does name an Origin must name an allowed one.
+ */
+const PUBLIC_UNSAFE = new Set([
+  "/api/session",
+  "/api/session/sign-up",
+  "/api/mcp",
+]);
 
 /** Better Auth for this request. */
 export function authFor(c: Context<AppEnv>): Auth {
@@ -23,9 +34,9 @@ export function authFor(c: Context<AppEnv>): Auth {
 
 /**
  * Same-origin check for every unsafe method. A browser always sends Origin
- * on a POST or DELETE, so a missing or foreign Origin is refused. Sign-in and
- * sign-up may omit it (a command-line client has none) but a foreign one is
- * still refused.
+ * on a POST or DELETE, so a missing or foreign Origin is refused. Sign-in,
+ * sign-up and the MCP endpoint may omit it (a command-line client has none)
+ * but a foreign one is still refused.
  */
 export const sameOriginGuard: MiddlewareHandler<AppEnv> = async (
   c: Context<AppEnv>,
@@ -48,6 +59,23 @@ export const sameOriginGuard: MiddlewareHandler<AppEnv> = async (
   await next();
   return undefined;
 };
+
+/**
+ * The signed-in person for this request, or undefined. Unlike `requireSession`
+ * it answers nothing itself, so a caller that can't use a JSON 401 (a
+ * WebSocket upgrade, which must end with a close code the client understands)
+ * decides how to refuse.
+ */
+export async function sessionActor(
+  c: Context<AppEnv>,
+): Promise<Actor | undefined> {
+  const current = await authFor(c).api.getSession({
+    headers: c.req.raw.headers,
+  });
+  return current
+    ? { userId: current.user.id, name: current.user.name }
+    : undefined;
+}
 
 /**
  * Resolves the signed-in person from the session cookie. With `csrf: true`

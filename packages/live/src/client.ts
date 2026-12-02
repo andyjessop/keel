@@ -10,10 +10,12 @@ export {
   createFakeLiveClient,
   createLiveClient,
   type FakeLiveClient,
+  type LiveAccepts,
   type LiveClient,
   type LiveClose,
   LiveClosedError,
   type LiveHandle,
+  LiveInvalidSnapshotError,
   type LiveSnapshot,
   liveCloseStatus,
 } from "./socket.ts";

@@ -12,11 +12,14 @@ const TITLES: Record<number, string> = {
   401: "Unauthorized",
   403: "Forbidden",
   404: "Not Found",
+  405: "Method Not Allowed",
   409: "Conflict",
+  413: "Content Too Large",
+  422: "Unprocessable Content",
   500: "Internal Server Error",
 };
 
-export type ProblemStatus = 400 | 401 | 403 | 404 | 409 | 500;
+export type ProblemStatus = 400 | 401 | 403 | 404 | 405 | 409 | 413 | 422 | 500;
 
 /**
  * An RFC 9457 response. `code` is public and stable; `detail` is a sentence

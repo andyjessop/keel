@@ -5,8 +5,13 @@ import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 
 import type { AppEnv } from "./env.ts";
+import { registerActivity } from "./modules/activity/public.ts";
+import { registerAttachments } from "./modules/attachments/public.ts";
+import { registerMcp } from "./modules/mcp/public.ts";
+import { registerNotebooks } from "./modules/notebooks/public.ts";
 import { registerNotes } from "./modules/notes/public.ts";
 import { registerSession, sameOriginGuard } from "./modules/session/public.ts";
+import { registerTokens } from "./modules/tokens/public.ts";
 import { problem } from "./problem.ts";
 
 interface ValidationResult {
@@ -62,6 +67,11 @@ export function createApp(): OpenAPIHono<AppEnv> {
 
   registerSession(app);
   registerNotes(app);
+  registerAttachments(app);
+  registerNotebooks(app);
+  registerActivity(app);
+  registerTokens(app);
+  registerMcp(app);
 
   app.openAPIRegistry.registerComponent(
     "securitySchemes",
@@ -75,7 +85,7 @@ export function createApp(): OpenAPIHono<AppEnv> {
       title: "Keel Notes API",
       version: "0.1.0",
       description:
-        "Private notes with real sessions. Unsafe requests carry the session cookie, an x-csrf-token header and a same-origin Origin header; every mutation also carries an idempotency-key header.",
+        "Notes in notebooks you can share, with real sessions. Unsafe requests carry the session cookie, an x-csrf-token header and a same-origin Origin header; every mutation also carries an idempotency-key header.",
     },
   });
 

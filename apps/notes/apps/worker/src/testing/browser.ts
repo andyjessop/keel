@@ -30,6 +30,8 @@ export interface Send {
  */
 export class TestBrowser {
   readonly cookies = new Map<string, string>();
+  /** Work the app handed to `waitUntil`, such as notifications. Await `settled()` to see its effects. */
+  private readonly background: Promise<unknown>[] = [];
   csrfToken: string | null = null;
 
   constructor(
@@ -75,6 +77,13 @@ export class TestBrowser {
           options.json === undefined ? undefined : JSON.stringify(options.json),
       },
       this.env,
+      {
+        waitUntil: (work: Promise<unknown>) => {
+          this.background.push(work);
+        },
+        passThroughOnException: () => undefined,
+        props: {},
+      } as ExecutionContext,
     );
     const setCookies = response.headers.getSetCookie();
     this.storeCookies(setCookies);
@@ -87,6 +96,11 @@ export class TestBrowser {
       body,
       code: (body as { code?: string } | undefined)?.code,
     };
+  }
+
+  /** Waits for everything the app did after responding. */
+  async settled(): Promise<void> {
+    await Promise.allSettled(this.background.splice(0));
   }
 
   /** Keeps cookies the server set and forgets the ones it cleared. */

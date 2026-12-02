@@ -1,7 +1,9 @@
 import type { SQL } from "drizzle-orm";
+import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { SQLiteAsyncDialect } from "drizzle-orm/sqlite-core";
 
-import type { Database } from "./deps.ts";
+/** A Drizzle client over D1, keeping the D1 binding its batches need. */
+export type Database = DrizzleD1Database & { $client: D1Database };
 
 /** A Drizzle query builder (insert, update, delete) or a raw `sql` template. */
 export type Statement = SQL | { toSQL(): { sql: string; params: unknown[] } };

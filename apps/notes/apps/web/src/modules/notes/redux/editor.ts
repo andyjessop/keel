@@ -15,6 +15,7 @@ import {
 
 import { router } from "../../../router.ts";
 import type { AppDispatch } from "../../../store.ts";
+import { selectSelectedNotebookId } from "../../notebooks/public.ts";
 import { signedOut } from "../../session/public.ts";
 import { notesApi } from "./catalogue.ts";
 
@@ -83,6 +84,10 @@ export const noteForm = defineForm<NoteValues>({
   onSubmit: async ({ values, dispatch, rootState, signal }) => {
     const appDispatch = dispatch as AppDispatch;
     const previous = (rootState as { noteSave: NoteSave }).noteSave;
+    // The notebook the URL names, or the person's own when it names none.
+    const notebookId = selectSelectedNotebookId(
+      rootState as Parameters<typeof selectSelectedNotebookId>[0],
+    );
     // Saving an untouched draft again after an uncertain outcome is the same
     // intent, so it keeps its identity. Anything else is a new intent.
     const commandId =
@@ -93,7 +98,11 @@ export const noteForm = defineForm<NoteValues>({
     let noteId: string;
     try {
       const request = appDispatch(
-        notesApi.endpoints.createNote.initiate({ ...values, commandId }),
+        notesApi.endpoints.createNote.initiate({
+          ...values,
+          commandId,
+          notebookId,
+        }),
       );
       signal.addEventListener("abort", () => request.abort(), { once: true });
       noteId = (await request.unwrap()).noteId;
@@ -109,7 +118,12 @@ export const noteForm = defineForm<NoteValues>({
       appDispatch(noteForm.actions.setReadOnly(false));
     }
     // The new note's id is only known here, so the navigation happens here too.
-    await appDispatch(router.navigate("notes.detail", { params: { noteId } }));
+    await appDispatch(
+      router.navigate("notes.detail", {
+        params: { noteId },
+        query: { notebook: notebookId },
+      }),
+    );
     return undefined;
   },
 });

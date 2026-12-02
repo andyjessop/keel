@@ -36,13 +36,17 @@ The request is a `KeelRequest`: `path`, either `schema` (the response has a body
 
 ## Paged lists
 
-A server that pages its list returns a `nextCursor` (null on the last page). The notes list keeps every page it has loaded in one cache entry, so there is one value to select. It gives the query a `serializeQueryArgs` that ignores the arguments, a `forceRefetch` that fires when the cursor changes, and a `merge` that appends a later page and lets a first page (no cursor) replace everything, all in `keel:apps/notes/apps/web/src/modules/notes/redux/catalogue.ts`:
+A server that pages its list returns a `nextCursor` (null on the last page). The notes list keeps every page of one notebook in one cache entry, so there is one value to select, and each notebook has its own entry. It gives the query a `serializeQueryArgs` that keeps the notebook and ignores the cursor, a `forceRefetch` that fires when the cursor changes, and a `merge` that appends a later page and lets a first page (no cursor) replace everything, all in `keel:apps/notes/apps/web/src/modules/notes/redux/catalogue.ts`. With no notebook it asks for `/api/notes`, the person's own; with one it asks for `/api/notebooks/{id}/notes`:
 
 ```ts
 listNotes: build.query<NoteList, ListNotesArg | undefined>({
-  query: (arg) => ({ path: "/api/notes", params: { cursor: arg?.cursor }, schema: notePage }),
+  query: (arg) => ({
+    path: arg?.notebookId === undefined ? "/api/notes" : `/api/notebooks/${encodeURIComponent(arg.notebookId)}/notes`,
+    params: { cursor: arg?.cursor },
+    schema: notePage,
+  }),
   transformResponse: (page) => ({ ids: ..., byId: ..., nextCursor: page.nextCursor }),
-  serializeQueryArgs: ({ endpointName }) => endpointName,
+  serializeQueryArgs: ({ queryArgs }) => listNotesKey(queryArgs?.notebookId), // `listNotes:<notebook>`, so one entry per notebook
   forceRefetch: ({ currentArg, previousArg }) => currentArg?.cursor !== previousArg?.cursor,
   merge: (current, incoming, { arg }) => { /* first page replaces; later pages append */ },
 }),

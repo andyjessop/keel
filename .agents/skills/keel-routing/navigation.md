@@ -20,7 +20,8 @@ Some work needs a whole new document rather than a route change:
 
 - **The signed-in user changed**, after signing in or out, deleting the account, or the server reporting a different account. A fresh document discards the store, every cached response and socket, and any third-party scripts.
 - **The server returned a URL to hand a result to**, such as an OAuth consent result for `claude://…` or an external `https://` address.
-- **A download from another origin**, or **an external page** such as a billing portal.
+- **A download**, from another origin or from this one when the response is a file the browser saves (`Content-Disposition: attachment`) rather than a page. Notes' attachment rows do this: the link keeps the real address, so it can be copied or opened in a new tab, and a plain left-click is prevented and dispatches `router.leave(href)` (`keel:apps/notes/apps/web/src/modules/attachments/react/attachment-row.tsx`); its component test asserts `state.router.departure`. The Worker checks membership again on every request, whichever way the address is followed.
+- **An external page** such as a billing portal.
 
 Dispatch `router.leave` with the URL:
 

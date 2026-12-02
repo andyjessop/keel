@@ -31,6 +31,15 @@ interface KeelRequestBase {
   /** Sent as JSON. */
   readonly body?: unknown;
   /**
+   * Sent as the request's bytes, with `Content-Type: application/octet-stream`
+   * and the length the browser knows for a `Blob` or a `File`, instead of a
+   * JSON body. For an upload to a route that streams its body (`PUT` to
+   * attachment content in Notes). It takes the same CSRF token and
+   * idempotency key as any mutation, and a retry inside the call sends the
+   * same blob again. Use either `body` or `bytes`, not both.
+   */
+  readonly bytes?: Blob;
+  /**
    * The command identity of a mutation, sent as its `idempotency-key`. Leave it
    * out for a new intent: the base query then makes a fresh key for this call.
    * Pass the key of an earlier call only to replay that same intent after its
@@ -223,10 +232,26 @@ function requestHeaders<State>(
       headers.set(options.csrfHeader ?? "x-csrf-token", token);
     }
   }
-  if (request.body !== undefined) {
+  if (request.bytes !== undefined) {
+    headers.set("content-type", "application/octet-stream");
+  } else if (request.body !== undefined) {
     headers.set("content-type", "application/json");
   }
   return headers;
+}
+
+/** What goes in the request's body: the bytes, the JSON, nothing, or the mistake of asking for both. */
+function requestBody(
+  request: KeelRequest,
+): { body?: BodyInit } | { error: RequestError } {
+  if (request.bytes !== undefined) {
+    return request.body === undefined
+      ? { body: request.bytes }
+      : { error: requestError(0, "AMBIGUOUS_BODY") };
+  }
+  return request.body === undefined
+    ? {}
+    : { body: JSON.stringify(request.body) };
 }
 
 async function fetchWithRetries(
@@ -276,8 +301,10 @@ export function keelBaseQuery<State = unknown>(
     if (!(headers instanceof Headers)) {
       return { error: headers };
     }
-    const body =
-      request.body === undefined ? {} : { body: JSON.stringify(request.body) };
+    const body = requestBody(request);
+    if ("error" in body) {
+      return { error: body.error };
+    }
     const response = await fetchWithRetries(
       () =>
         extra.fetch(url, {

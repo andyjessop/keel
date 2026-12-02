@@ -1,7 +1,6 @@
-import type { DrizzleD1Database } from "drizzle-orm/d1";
+import type { Database } from "../../database.ts";
 
-/** A Drizzle client over D1, keeping the D1 binding its batches need. */
-export type Database = DrizzleD1Database & { $client: D1Database };
+export type { Database };
 
 /**
  * What the note operations depend on, supplied where a request begins. The

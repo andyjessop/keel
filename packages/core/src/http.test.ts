@@ -50,6 +50,23 @@ function setup(
           empty: true,
         }),
       }),
+      upload: build.mutation<{ id: string }, { id: string; file: Blob }>({
+        query: ({ id, file }) => ({
+          path: `/api/items/${id}/content`,
+          method: "PUT",
+          bytes: file,
+          schema: z.object({ id: z.string() }),
+        }),
+      }),
+      both: build.mutation<{ id: string }, void>({
+        query: () => ({
+          path: "/api/items/x/content",
+          method: "PUT",
+          body: { name: "a" },
+          bytes: new Blob(["a"]),
+          schema: z.object({ id: z.string() }),
+        }),
+      }),
       replay: build.mutation<
         { id: string },
         { name: string; commandId: string }
@@ -366,5 +383,30 @@ describe("keelBaseQuery", () => {
       code: "UNAUTHENTICATED",
     });
     expect(noToken.calls).toHaveLength(0);
+  });
+
+  it("sends a blob as the request's bytes, with the octet-stream type, the CSRF token and a key", async () => {
+    const { api, store, calls } = setup(() => json(200, { id: "a" }), {
+      csrf: (state) => state.token,
+    });
+    const file = new Blob([new Uint8Array([1, 2, 3, 4])]);
+    const result = await store.dispatch(
+      api.endpoints.upload.initiate({ id: "a", file }),
+    );
+    expect(result.data).toEqual({ id: "a" });
+    const call = calls[0];
+    expect(call?.init.method).toBe("PUT");
+    expect(call?.init.body).toBe(file);
+    const headers = new Headers(call?.init.headers);
+    expect(headers.get("content-type")).toBe("application/octet-stream");
+    expect(headers.get("x-csrf-token")).toBe("tok");
+    expect(headers.get("idempotency-key")).toMatch(/.+/);
+  });
+
+  it("refuses to send a request that has both a JSON body and bytes", async () => {
+    const { api, store, calls } = setup(() => json(200, { id: "a" }));
+    const result = await store.dispatch(api.endpoints.both.initiate());
+    expect(result.error).toMatchObject({ status: 0, code: "AMBIGUOUS_BODY" });
+    expect(calls).toHaveLength(0);
   });
 });

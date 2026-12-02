@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { notebookId } from "../notebooks/model.ts";
 import {
   commandId,
   eventId,
@@ -17,12 +18,19 @@ export const PAGE_SIZE_MAX = 100;
 export const cursor = z.string().min(1).max(512);
 
 export const getInput = z.strictObject({ noteId });
+/**
+ * `notebookId` names the notebook the note goes into. Left out, it means the
+ * signed-in person's own personal notebook.
+ */
 export const createInput = z.strictObject({
   commandId,
+  notebookId: notebookId.optional(),
   title: noteTitle,
   body: noteBody,
 });
+/** `notebookId` left out lists the signed-in person's personal notebook. */
 export const listInput = z.strictObject({
+  notebookId: notebookId.optional(),
   limit: z.int().min(1).max(PAGE_SIZE_MAX),
   cursor: cursor.optional(),
 });
@@ -57,7 +65,7 @@ export const readRefusal = z.strictObject({
   code: refusalCode.extract(["forbidden", "not_found"]),
 });
 export const listRefusal = z.strictObject({
-  code: z.literal("invalid_cursor"),
+  code: z.enum(["invalid_cursor", "not_found"]),
 });
 export const writeRefusal = z.strictObject({ code: refusalCode });
 

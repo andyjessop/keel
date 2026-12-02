@@ -1,8 +1,10 @@
 /**
  * The browser WebSocket client for live resources, and the fake that tests
- * use in its place. Both implement `LiveClient`.
+ * use in its place. Both implement `LiveClient`, and both read server frames
+ * through the same code, so the fake enforces the same wire rules as the
+ * real socket.
  */
-import { encodeLiveMore, LIVE_CLOSE, parseLiveWireFrame } from "./wire.ts";
+import { encodeLiveMore, LIVE_CLOSE, parseLiveServerFrame } from "./wire.ts";
 
 export interface LiveSnapshot {
   readonly revision: number;
@@ -16,7 +18,11 @@ export interface LiveClose {
 
 /** One open live connection. */
 export interface LiveHandle {
-  /** Resolves with the first snapshot, or rejects with `LiveClosedError` if the socket closes first. */
+  /**
+   * Resolves with the first snapshot the feature accepts, rejects with
+   * `LiveClosedError` if the socket closes first, or with
+   * `LiveInvalidSnapshotError` if the first snapshot to arrive is refused.
+   */
   readonly first: Promise<LiveSnapshot>;
   /** Resolves when the socket closes, for any reason. */
   readonly closed: Promise<LiveClose>;
@@ -26,8 +32,15 @@ export interface LiveHandle {
   close(): void;
 }
 
+/**
+ * Says whether a snapshot's data is acceptable to the feature, normally by
+ * checking it against the feature's Zod schema. A snapshot it refuses is
+ * dropped without becoming the latest one.
+ */
+export type LiveAccepts = (data: unknown) => boolean;
+
 export interface LiveClient {
-  connect(path: string, origin: string): LiveHandle;
+  connect(path: string, origin: string, accepts?: LiveAccepts): LiveHandle;
 }
 
 /** Thrown through `first` when a socket closes before its first snapshot. */
@@ -37,6 +50,13 @@ export class LiveClosedError extends Error {
   constructor(code: number) {
     super(`LIVE_SOCKET_CLOSED:${code}`);
     this.code = code;
+  }
+}
+
+/** Thrown through `first` when the first snapshot to arrive is refused by the feature's schema. */
+export class LiveInvalidSnapshotError extends Error {
+  constructor() {
+    super("LIVE_INVALID_SNAPSHOT");
   }
 }
 
@@ -55,9 +75,13 @@ export function liveCloseStatus(code: number): 401 | 403 | 404 | null {
 }
 
 /** Builds a handle around callbacks; shared by the real and fake clients. */
-function createHandle(close: () => void): {
+function createHandle(
+  close: () => void,
+  accepts: LiveAccepts = () => true,
+): {
   handle: LiveHandle;
-  deliver(snapshot: LiveSnapshot): void;
+  /** Reads one frame from the server, as the socket delivered it. */
+  receive(input: unknown): void;
   closedWith(code: number, reason: string): void;
 } {
   const listeners = new Set<(snapshot: LiveSnapshot) => void>();
@@ -97,13 +121,27 @@ function createHandle(close: () => void): {
         }
       },
     },
-    deliver(snapshot) {
-      if (
-        !isOpen ||
-        (latest !== undefined && snapshot.revision < latest.revision)
-      ) {
+    receive(input) {
+      // Parse only what a server may send. Anything else, including an
+      // oversized frame, a frame only a client should send, or one with an
+      // extra field, is dropped without touching state.
+      const frame = parseLiveServerFrame(input);
+      if (!isOpen || frame?.type !== "snapshot") {
         return;
       }
+      if (latest !== undefined && frame.revision < latest.revision) {
+        return;
+      }
+      if (!accepts(frame.data)) {
+        if (latest === undefined) {
+          rejectFirst(new LiveInvalidSnapshotError());
+        }
+        return;
+      }
+      const snapshot: LiveSnapshot = {
+        revision: frame.revision,
+        data: frame.data,
+      };
       latest = snapshot;
       resolveFirst(snapshot);
       for (const listener of [...listeners]) {
@@ -124,20 +162,17 @@ function createHandle(close: () => void): {
 /** The browser client. Pass `globalThis.WebSocket`. */
 export function createLiveClient(socket: typeof WebSocket): LiveClient {
   return {
-    connect(path, origin) {
+    connect(path, origin, accepts) {
       const url = new URL(path, origin);
       url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
       const connection = new socket(url.toString());
-      const parts = createHandle(() => connection.close());
+      const parts = createHandle(() => connection.close(), accepts);
       connection.addEventListener("open", () =>
         connection.send(encodeLiveMore()),
       );
-      connection.addEventListener("message", (event) => {
-        const frame = parseLiveWireFrame(String(event.data));
-        if (frame?.type === "snapshot") {
-          parts.deliver({ revision: frame.revision, data: frame.data });
-        }
-      });
+      connection.addEventListener("message", (event) =>
+        parts.receive(event.data),
+      );
       connection.addEventListener("close", (event) =>
         parts.closedWith(event.code, event.reason),
       );
@@ -148,8 +183,20 @@ export function createLiveClient(socket: typeof WebSocket): LiveClient {
 
 /** A `LiveClient` for tests, driven by `push` and `close`. */
 export interface FakeLiveClient extends LiveClient {
-  /** Sends a snapshot to every open connection for `path`, and to later ones. */
-  push(path: string, data: unknown): void;
+  /**
+   * Sends a snapshot to every open connection for `path`, and to later ones.
+   * The frame goes through the wire format as JSON, as it would from a
+   * server, so `data` must survive `JSON.stringify`. The revision is one
+   * more than the last push, unless `revision` is given; a lower one is
+   * ignored by clients, as a stale snapshot is.
+   */
+  push(path: string, data: unknown, revision?: number): void;
+  /**
+   * Sends `frame` to every open connection for `path` exactly as written,
+   * for testing frames the client must reject: malformed JSON, a wrong
+   * direction, an extra field. It is never kept for later connections.
+   */
+  sendRaw(path: string, frame: string): void;
   /**
    * Closes every open connection for `path` with `code`. A terminal code
    * (4001, 4003, 4004) also refuses later connections until the next `push`.
@@ -161,7 +208,8 @@ export interface FakeLiveClient extends LiveClient {
 
 interface FakePath {
   revision: number;
-  latest: LiveSnapshot | undefined;
+  /** The latest snapshot frame, as text, replayed to new connections. */
+  latest: string | undefined;
   refusedWith: number | null;
   connections: Set<ReturnType<typeof createHandle>>;
 }
@@ -182,12 +230,12 @@ export function createFakeLiveClient(): FakeLiveClient {
     return found;
   };
   return {
-    connect(path) {
+    connect(path, _origin, accepts) {
       const state = entry(path);
       const parts = createHandle(() => {
         state.connections.delete(parts);
         parts.closedWith(1000, "closed by client");
-      });
+      }, accepts);
       if (state.refusedWith !== null) {
         const code = state.refusedWith;
         queueMicrotask(() => parts.closedWith(code, "refused"));
@@ -196,17 +244,26 @@ export function createFakeLiveClient(): FakeLiveClient {
       state.connections.add(parts);
       const latest = state.latest;
       if (latest !== undefined) {
-        queueMicrotask(() => parts.deliver(latest));
+        queueMicrotask(() => parts.receive(latest));
       }
       return parts.handle;
     },
-    push(path, data) {
+    push(path, data, revision) {
       const state = entry(path);
-      state.revision += 1;
+      const next = revision ?? state.revision + 1;
+      const frame = JSON.stringify({ type: "snapshot", revision: next, data });
       state.refusedWith = null;
-      state.latest = { revision: state.revision, data };
+      if (next >= state.revision) {
+        state.revision = next;
+        state.latest = frame;
+      }
       for (const connection of state.connections) {
-        connection.deliver(state.latest);
+        connection.receive(frame);
+      }
+    },
+    sendRaw(path, frame) {
+      for (const connection of entry(path).connections) {
+        connection.receive(frame);
       }
     },
     close(path, code, reason = "closed by test") {

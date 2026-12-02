@@ -16,12 +16,16 @@ export const routes = {
   }),
   notes: route("/notes", {
     title: "Notes",
-    query: { sort: q.default(q.enum("updated", "title"), "updated") },
+    query: {
+      sort: q.default(q.enum("updated", "title"), "updated"),
+      // Which notebook's notes to show. Left out, it is the person's own.
+      notebook: q.optional(q.string),
+    },
     children: (child) => ({
       detail: child("/:noteId", { title: "Note" }),
     }),
   }),
-  newNote: route("/new-note", { title: "New note" }),
+  newNote: route("/new-note", { title: "New note", query: { notebook: q.optional(q.string) } }),
   notFound: route("/404", { title: "Not found" }),
 } as const;
 
@@ -47,7 +51,7 @@ Never attach a component, loader or data to a route. Each route name maps to a p
 | `q.optional(codec)` | The value or `undefined`. |
 | `q.default(codec, value)` | The value, or `value` when absent. A committed route always has it. |
 
-Use codecs to validate query values. Never validate a query value in a guard, because `patchQuery` doesn't run guards.
+Use codecs to validate query values. Never validate a query value in a guard, because `patchQuery` doesn't run guards. The Notes example keeps which notebook is open in the query (`notebook`, left out for the person's own), so a link to a shared notebook can be copied and survives a reload, and every selector reads it from the router instead of keeping a copy.
 
 ## Adding a route
 
