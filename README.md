@@ -149,7 +149,7 @@ The [`keel` skill's overview](.agents/skills/keel/overview.md) walks through thi
 
 An application adds this repository as a git submodule at `keel/`, pinned to one commit, and lists `keel/packages/*` in its npm workspaces. The submodule's commit is the app's Keel version. Upgrading Keel means moving the submodule to a newer commit and following that commit's skills, which sit in the same checkout at `keel/.agents/skills/`.
 
-To start a new app, copy `apps/starter` out of the checkout and follow the [keel-start-app skill](.agents/skills/keel-start-app/SKILL.md).
+To start a new app, run `node scripts/new-app.mjs <directory> --name <app>` from a checkout. It adds Keel as the pinned `keel/` submodule, copies `apps/starter` out of that commit, renames its workspaces and links the app's agent entry to Keel's skills. The [keel-start-app skill](.agents/skills/keel-start-app/SKILL.md) has the whole procedure.
 
 ## The skills
 
