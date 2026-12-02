@@ -130,6 +130,9 @@ test('rejects a stale lookup and a stale queue response, then recovers from tran
     await teams.fill('SEC');
     await expect(page.getByText('Could not load teams.').first()).toBeVisible();
     await page.unroute('**/api/service-desk/teams?*');
+    // The open list sits over the field's error and Retry button, so dismiss it first. Without this, a pointer
+    // click on Retry hits the list and engines recover by scrolling the field out of view, which closes the list.
+    await teams.press('Escape');
     await page.getByRole('button', { name: 'Retry lookup' }).click();
     await expect(page.getByRole('option', { name: 'Security operations' })).toBeVisible();
     await teams.press('Escape');
