@@ -1,28 +1,13 @@
 ---
 name: keel-maintain
-description: Keeps a Keel application healthy, covering failing gates and lint, dependency upgrades including upgrading the @keel/* packages, and keeping the app's own docs and agent instructions in line with its code. Use only in a Keel application (one that depends on @keel/core) for upkeep work. Not for feature, bug or framework work.
+description: "Read this when a Keel application's dependencies, Worker settings, generated bindings or local development checks need attention. It shows how to identify the versions and configuration the project actually uses, refresh the affected files and run a representative journey from a clean install and fresh local state. Use it when the application’s setup needs work. Changes to Keel’s own packages, starter or distributed skills belong to keel-framework-change."
 ---
 
-# Maintain an application
+# Maintain the application’s development setup
 
-## When to use this skill
+Read `../keel/SKILL.md` for the repository’s conventions.
 
-Use it for upkeep: a gate is red, dependencies need upgrading, or the app's docs no longer match its code.
-
-## Steps
-
-1. **Load `../keel/SKILL.md`.**
-2. **For a failing gate,** read the failure in full and find the rule or test it points at:
-   - a `keel-lint` rule: the capability skill that owns it (`module-layout` and `module-boundaries`: `../keel-modules/SKILL.md`; `modular-effects`: `../keel-state/effects.md`; `no-inline-theme-style`: `../keel-styling/tokens-and-layers.md`; `no-internal-ui-labels`: `../keel-errors/SKILL.md`; `no-location-navigation`: `../keel-routing/navigation.md`; `runtime-boundary` and `contracts-imports`: the rule's message names the import to remove, and `../keel/structure.md` says which workspace owns what)
-   - a failing store test: decide whether the test or the code is wrong; if the code, switch to `../keel-fix-bug/SKILL.md`
-   - a type error: fix the types at their source, never with casts or suppressions
-
-   Fix the cause. Never weaken, skip or suppress a check.
-3. **For an upgrade,** upgrade one package or one related group at a time. Read its changelog for breaking changes, run every gate, and run the app.
-4. **For a Keel upgrade,** move the `keel/` submodule to the new commit (`git -C keel fetch && git -C keel checkout <commit>`), then `npm install`. Read the changes between the two commits to `keel/.agents/skills/keel/SKILL.md` (the rules) and to the skills for the parts the app uses: `git -C keel diff <old>..<new> -- .agents/skills`. Those changes say what the app must change. Run every gate, fix what fails, and run the app.
-5. **For docs,** compare the app's README and `.agents/AGENTS.md` with the code, and correct whichever is wrong.
-6. **Verify** with `../keel-verify/SKILL.md`.
-
-## Done
-
-Done when every gate passes, the app runs, and anything you couldn't fix is reported with what's needed.
+1. Identify the affected dependency or binding, its owner, the manifest and lockfile, the Worker compatibility date and the user journey that depends on it. Reproduce the issue or record the intended effect of the change.
+2. Follow `upstream.md` to resolve the upstream instructions for the pinned tooling. Update the manifest and lockfile together. Regenerate binding types or OpenAPI when the changed input affects them. Update the instructions a developer follows to run the app.
+3. Prove a fresh install and build. Initialise empty local storage from the declared schema, start the Worker, and exercise an affected operation through its real entry point. For a persistence change, restart on the same state and read back the write.
+4. Use `../keel-verify/SKILL.md` to report the affected journey, local configuration and observed result. A change that belongs in a shared framework package, the starter or the distributed skills goes to `../keel-framework-change/SKILL.md`.

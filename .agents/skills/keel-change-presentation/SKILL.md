@@ -1,6 +1,6 @@
 ---
 name: keel-change-presentation
-description: Changes how a Keel application looks or is laid out without changing its behaviour, including styling, markup, component structure, layout, restyling to match a design, and moving a workflow between a dialog, drawer and page. Use only in a Keel application (one that depends on @keel/core). Not for changes to what the app does or shows (keel-build-feature) or for bugs in state (keel-fix-bug).
+description: "Read this when the requested Keel change is to how an existing feature looks or is laid out and the user should still be able to do exactly the same things. Moving an editor from a dialog into a drawer is one example. It guides the change across markup, components and styles, then checks the result in the running UI at the relevant sizes and themes. If the design introduces a new action or changes what gets saved, use keel-build-feature for that behaviour."
 ---
 
 # Change presentation
@@ -22,3 +22,5 @@ Use it when only the look, layout or structure of the UI changes, and the store 
 ## Done
 
 Done when the store tests pass unchanged and the screenshots show the intended change and nothing else.
+
+Choose shared components with `../keel-ds-use/SKILL.md`. Exercise focus, native submission, controlled values and the selected theme on the changed screen.

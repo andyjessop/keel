@@ -1,31 +1,14 @@
 ---
 name: keel-fix-bug
-description: Fixes a bug in a Keel application by first reproducing it as a store test that fails because of the bug, then fixing the store until it passes, touching React only if the bug remains. Use only in a Keel application (one that depends on @keel/core) when something behaves wrongly, shows the wrong data or error, or crashes. Not for new behaviour (keel-build-feature), visual mistakes that involve no state (keel-change-presentation) or slowness (keel-fix-performance).
+description: "Read this when an existing Keel feature does the wrong thing and the user wants it fixed. It takes the reported action from a reproducible failure through finding the first component that gives the wrong result, correcting the owning code and repeating the original journey in the running app. It tells you where to add a regression check when the fault could be in the browser, a shared contract, a permission check or a write. If the request ends at a reliable reproduction, use keel-reproduce."
 ---
 
 # Fix a bug
 
-## When to use this skill
+Read `../keel/SKILL.md` for the application’s pinned conventions.
 
-Use it when something in the app is wrong: wrong data, wrong error, wrong page, a redirect that shouldn't happen, a crash. Assume the bug is in the store until the evidence says otherwise, because in Keel almost all behaviour lives there.
-
-## Steps
-
-1. **Load `../keel/SKILL.md`.**
-2. **Classify the bug.** It is presentational only when the store holds the right state and React draws it wrongly: wrong markup, style or layout, a component reading the wrong selector, or a missing dispatch. If you know that already, switch to `../keel-change-presentation/SKILL.md`. Otherwise, treat it as behavioural.
-3. **Reproduce it** with `../keel-reproduce/SKILL.md`. Finish with a store test that fails because of the bug. Don't change any code before this test exists.
-4. **Find the cause.** Use the "Find your way around" paths in `../keel/SKILL.md` to find the owning module and the part of the framework involved. Load the matching capability skill:
-   - wrong loading, not-found or redirect: `../keel-requirements/SKILL.md`
-   - wrong data from the server or wrong handling of a response: `../keel-endpoints/SKILL.md` or `../keel-live/SKILL.md`
-   - wrong state after an action: `../keel-state/SKILL.md`
-   - wrong navigation or query values: `../keel-routing/SKILL.md`
-   - wrong form behaviour: `../keel-forms/SKILL.md`
-   - wrong error message: `../keel-errors/SKILL.md`
-5. **Fix the store** until the test passes. Fix the cause, not the symptom. Never change React to hide wrong state.
-6. **Check nothing else moved.** Run the whole store suite with `../keel-store-tests/SKILL.md`.
-7. **Touch React only if** the bug remains once the store is right (`../keel-components/SKILL.md`).
-8. **Verify** with `../keel-verify/SKILL.md`, following the original report's steps in the running app.
-
-## Done
-
-Done when the reproducing store test failed before the fix and passes after it, the whole suite passes, and the original report no longer reproduces in the running app.
+1. Use `../keel-reproduce/SKILL.md` before editing. Record expected, observed, principal and release.
+2. Locate the first component whose input is correct and output wrong. Use `../keel-contracts/SKILL.md` for a wire failure, `../keel-storage/SKILL.md` for stale or conflicting writes, and `../keel-state/SKILL.md` for a Redux transition. Load the relevant capability when the fault lies elsewhere.
+3. Write the narrowest regression that can distinguish the fault. For a client state bug see it fail in a store test. For a storage race use its real engine. For an access failure repeat with both authorised and excluded actors.
+4. Correct the owner and all affected adapters. Avoid compensating in the UI for a wrong or unauthorised server result.
+5. Run both the focused regression and `../keel-verify/SKILL.md` on the original entry, data and trigger. Report the visible difference and the evidence scope.

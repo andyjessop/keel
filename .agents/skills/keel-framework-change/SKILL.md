@@ -1,43 +1,34 @@
 ---
 name: keel-framework-change
-description: Changes the Keel framework itself, in the Keel repository - one of its packages (@keel/router, form, core, live, test, devtools, lint or ds), its starter or example app, or its skills - together with tests, the example app and every skill that describes the change. Use only when working in the Keel repository, not in an application built on it.
+description: "Read this when the work changes Keel itself in the framework repository, including a shared package, a protocol, the starter, the Notes reference app or the skills distributed to other applications. It explains which implementation, examples, contract checks and instructions must move together so that an application following a published skill gets code from the same Keel revision. Use it when maintaining or preparing a release of the framework. For dependency or configuration work in a generated app, use keel-maintain."
 ---
 
 # Change the framework
 
-## When to use this skill
+Read `../keel/SKILL.md` for the application’s pinned conventions.
 
-Use it when the change is to the Keel repository: a `@keel/*` package, `apps/starter`, `apps/notes`, `apps/ds-catalogue`, or the skills in `.agents/skills`. `apps/starter` and `apps/notes` are application roots, not workspaces: each holds `apps/web`, `apps/worker` and `packages/contracts` (named `@keel-starter/*` and `@keel-notes/*`), and the root `package.json` lists those folders explicitly. Install and run scripts from the repository root, with `-w <workspace name>`. The skills are Keel's documentation and live in the same repository, so a framework change isn't finished until the skills that describe the changed behaviour are updated in the same commit.
+1. Work in the Keel repository. Record the branch and commit you are changing. Identify the promise, owning rule, public exports, affected packages and the starter or Notes journey that demonstrates the change. For a contribution use `../keel-propose-convention/SKILL.md`.
+2. Change the implementation with the smallest reference slice or fixture demonstrating it. Evolve packages, starter and Notes in step where the capability crosses them. Demonstrate the capability through its normal application entry. Exercise the declared wire and stored shapes with valid and invalid examples.
+3. Update root rules without recycling numbers, owning skills, package documents, runnable reference and discovery links in the same revision. Adjust the boundary lint and skill checker for new locations and examples. Ensure the starter builds without importing product code from Notes.
+4. Run the repository's `npm run check`. Verify all skill links and new paths, boot a fresh app and exercise the changed journey against a freshly initialised local Worker. Follow `../keel-maintain/upstream.md` for platform pins; use `../keel-verify/SKILL.md` for live proof.
+5. Publish only supported capabilities from a clean authorised release commit. The publishing step replaces the local marker with the exact source SHA. Ensure the Skillfiles copy actually includes every referenced resource, including nested examples. Check discovery from an installed app. A skill whose reference is incomplete stays in the design bundle until its release gate is met.
 
-## Steps
+## Write a description an agent can choose from
 
-1. **Load `../keel/SKILL.md`**, then read the package's own README and tests.
-2. **Change the package**, with tests in its own suite. `@keel/router` keeps full line, branch and function coverage.
-3. **Change the example app** when the change affects how apps use Keel. A change to `@keel/ds` is also shown in `apps/ds-catalogue` (an example and its browser test) and follows `../keel-ds-contribute/SKILL.md`. `apps/notes` is where every code shape in the skills comes from, so a new or changed shape is written and tested there first, and `apps/starter` holds the root files every app starts with.
-4. **Update the skills that describe the package.** Find them in this table, then change every procedure, code shape and checklist item that the change affects:
+The agent deciding whether to open a skill may have only its name, its description and the user's request. Write for that decision. Use the following procedure when adding a skill or changing what it does.
 
-| Package | Skills to check |
-| --- | --- |
-| `@keel/router` | `../keel-routing/SKILL.md`, `../keel-requirements/concepts.md` |
-| `@keel/form` | `../keel-forms/SKILL.md` |
-| `@keel/core/http` | `../keel-endpoints/SKILL.md` |
-| `@keel/core/errors` | `../keel-errors/SKILL.md` |
-| The Worker and contracts of `apps/notes` and `apps/starter` | `../keel-contracts/SKILL.md`, `../keel-contracts/contract-layout.md`, `../keel-endpoints/worker-http.md`, `../keel-errors/problem-details.md`, `../keel-storage/SKILL.md`, `../keel-auth/SKILL.md`, `../keel-modules/layout-and-domain.md`, `../keel-modules/worker-wiring.md`, `../keel-events/SKILL.md`, `../keel-events/delivery.md`, `../keel-mcp/SKILL.md` and `../keel-mcp/tool-results.md` |
-| `@keel/core/resolve` | `../keel-requirements/SKILL.md`, `../keel-start-app/SKILL.md` and `apps/starter` |
-| `@keel/live` | `../keel-live/SKILL.md`, `../keel-store-tests/server-responses.md` |
-| `@keel/test` | `../keel-store-tests/SKILL.md`, `../keel-start-app/SKILL.md` and `apps/starter` |
-| `@keel/devtools` | `../keel-reproduce/recorder.md`, `../keel-store-tests/SKILL.md` |
-| `@keel/lint` | `../keel-maintain/SKILL.md`, and the skill that owns the changed rule |
-| `@keel/ds` | `../keel-ds-use/SKILL.md`, `../keel-ds-contribute/SKILL.md`, `../keel-ds-state-machines/SKILL.md`, `../keel-styling/SKILL.md`, `../keel-tables/SKILL.md`, `../keel-components/placement.md` |
-| Any public export | `../keel/packages.md` |
+1. **Find the reason to open it.** Read the skill and the part of the parent workflow that calls it. Write down what the agent knows when it arrives, the decision or task these instructions help it complete, and what it should have when it leaves. Check that the body actually delivers that result. For the root skill, identify what the other skills already assume the agent knows.
+2. **Choose two requests that separate it from its nearest neighbour.** Write one in a developer's words that calls for this skill. Change one fact so a different skill becomes the right next choice. Record both expected choices before drafting. For a capability used inside a larger workflow, make clear whether the request is to deliver the whole feature or to solve that particular part.
+3. **Write the description from those answers.** Put the recognisable situation and the Keel scope in the opening sentence. Explain the decision the reader will be able to make or the outcome they can produce. Include a concrete example when the distinction would otherwise be hard to see. Mention a neighbouring skill when the user’s wording could reasonably select either one. Keep going while a sentence adds information the agent needs to choose.
+4. **Try the descriptions without the bodies.** Give another reader the requests and the catalogue of names and descriptions. Ask which skill they would open first, which one they would use next if the root is a prerequisite, and which words made that choice clear. Include an unrelated project using the same technology. For the root skill also ask why it is needed before a specialist, how it applies when the task starts inside the Worker workspace and when the root alone answers the question.
+5. **Correct the precise ambiguity and repeat.** If the reader needs the body to choose, selects the wrong neighbour or cannot say what reading the skill gives them, find the missing condition and rewrite that part. If the body disagrees with the description, correct the claim or explicitly revisit the skill's scope. Rerun the affected pair, parse the frontmatter and check the library's description limit before release.
 
-Each skill's reference files are listed in its `SKILL.md`, so check those too.
+Use [`selection-examples.md`](selection-examples.md) for a set of requests with a separate answer key. When changing one description, start with the requests for it and its nearest neighbour.
 
-   If a rule changes, update its text in `../keel/SKILL.md` and keep its number. Give a new rule the next unused number, and never reuse a removed one. If the change is breaking, raise `keel-version` in `../keel/SKILL.md`.
-5. **Run `npm run check`** at the repository root. It runs every package's and app's lint, typecheck, tests and build, the design-system layer and state-machine checks, and `check:skills`, which validates every skill's frontmatter, every reference between skills, and every `keel:` path.
-6. **Verify** with `../keel-verify/SKILL.md`, running the Notes web client against the real Notes Worker (`npm run dev -w @keel-notes/worker`, then `npm run dev -w @keel-notes/web`, and sign up on the sign-up page) in a browser when the change is visible there.
-7. **Publishing to a skill library** happens from a committed, clean tree: `npm run publish:skills` writes a copy of the skills to `dist/skills/` with `keel-commit` set to the current commit, ready to upload. Never edit `keel-commit` by hand.
+For example, consider the request “Two people can claim the last seat.” If the team has yet to decide what confirmation promises or who owns the claim, read `keel-plan-slice`. If that decision is agreed and the task is to write a transaction that permits one winner, read `keel-storage`. The words “last seat” are identical in both requests. Knowing what has already been decided tells the agent which instructions it needs.
 
-## Done
+## Skillfiles release hand-off
 
-Done when `npm run check` passes, the example app shows the change working, and every skill in step 4's row agrees with the new behaviour.
+Build distribution files recursively at the release SHA. For each skill, send its complete file set through the authorised Skillfiles write path; omitting an existing file removes it from the new version. Include a human-readable reason and use the read version as expected_version when updating. Record the individual skill versions in one release manifest. Check that the root and all linked capabilities correspond to that release before advertising it. Release the routing entry after the dependencies are ready. If a nested file is unavailable from the registry, read it from the same verified Keel commit.
+
+For changes to `@keel/ds`, use `../keel-ds-contribute/SKILL.md`. The catalogue and pilot demonstrate reusable UI behaviour. Starter and Notes demonstrate its use with the application and Worker. Move the relevant example, test, export and skill together.

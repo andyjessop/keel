@@ -1,27 +1,15 @@
 ---
 name: keel-add-tests
-description: Adds store tests to existing behaviour in a Keel application that has none, or replaces tests that prove the wrong thing, checking that each test can fail and reporting coverage honestly. Use only in a Keel application (one that depends on @keel/core) when the task is test coverage itself, not a change in behaviour. Not for testing new work (keel-build-feature includes its tests) or reproducing a bug (keel-fix-bug).
+description: "Read this when existing Keel behaviour needs regression coverage and the task is to add or improve that coverage. It helps you choose the cheapest test that can actually observe the failure, whether it needs the Redux store, a browser, a contract fixture, a database or a backend transition. It then shows how to demonstrate that the test fails for the intended reason. If you already know the regression belongs in a client store test, keel-store-tests gives the harness instructions."
 ---
 
-# Add tests to existing behaviour
+# Add focused regression coverage
 
-## When to use this skill
+Read `../keel/SKILL.md` for the application’s pinned conventions.
 
-Use it when behaviour already exists without store tests, or its tests don't prove what they claim, and the task is to cover it. Don't change behaviour while doing this. If a test shows the behaviour is wrong, stop and report it as a bug, then fix it with `../keel-fix-bug/SKILL.md` if the user agrees.
+1. Name the specific existing behaviour and the regression that should make a check fail. Inspect the nearest existing checks. Choose an observation at the lowest level that includes the failing mechanism.
+2. For client intentions and selectors use `../keel-store-tests/SKILL.md`; for a visible interaction use `../keel-components/SKILL.md`. Use accepted and rejected examples of the shared contract, real SQLite for atomicity, and the transition table for backend lifecycles. Mock external collaborators only outside the claim.
+3. Arrange the relevant state, act through the supported entry and assert the resulting value or refusal. Confirm a deliberate local break fails for the intended reason and restore it. Do not retain a test whose assertion merely mirrors a stub.
+4. Run the affected suite and `../keel-verify/SKILL.md` to the scope of the change. Report what the test would catch and whether the product was independently exercised.
 
-## Steps
-
-1. **Load `../keel/SKILL.md`.**
-2. **List the behaviour.** Read the module's Redux side, its requirements, its endpoints and its forms. Write each journey and each failure as one plain sentence, such as "shows not found for a skill that isn't in the list".
-3. **Load the capability skills** for the parts you're covering, for their testing guidance:
-   - requirements: `../keel-requirements/testing.md`
-   - forms: `../keel-forms/testing.md`
-   - endpoints and live data: `../keel-store-tests/server-responses.md`
-4. **Write the tests** with `../keel-store-tests/SKILL.md`, one per sentence from step 2.
-5. **Check each test can fail.** Break the behaviour on purpose, watch the test fail on its assertion, then restore the code exactly.
-6. **Report coverage honestly.** Say what is covered, and list what is still uncovered and why. Never add coverage-ignore comments.
-7. **Verify** with `../keel-verify/SKILL.md`.
-
-## Done
-
-Done when every sentence from step 2 has a test that has been seen to fail, and what remains uncovered is listed.
+For a DS widget with competing events, follow `../keel-ds-state-machines/SKILL.md`. Assert visible state, submitted value and effects in a browser. Use store or Worker tests separately for the decisions those owners make.
