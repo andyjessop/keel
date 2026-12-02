@@ -10,6 +10,8 @@
     "includes": [
       "**",
       "!**/.cursor",
+      "!.agents/skills",
+      "!docs/audits",
       "!**/worker-configuration.d.ts",
       "!**/*.generated.*"
     ]
