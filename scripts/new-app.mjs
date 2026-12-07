@@ -297,9 +297,7 @@ function addAuth() {
   for (const file of AUTH_FILES) {
     const from = path.join(notes, file);
     if (!existsSync(from)) {
-      fail(
-        `apps/notes/${file} no longer exists; update AUTH_FILES in new-app`,
-      );
+      fail(`apps/notes/${file} no longer exists; update AUTH_FILES in new-app`);
     }
     put(
       file,
@@ -568,15 +566,18 @@ if (withAuth) {
 // own code under packages/keel-<name>. Their package names don't change, so no
 // import changes.
 const keelPackages = new Map(
-  readdirSync(path.join(source, "packages")).map((directory) => {
-    const manifest = JSON.parse(
-      readFileSync(
-        path.join(source, "packages", directory, "package.json"),
-        "utf8",
-      ),
-    );
-    return [manifest.name, { directory, manifest }];
-  }),
+  readdirSync(path.join(source, "packages"), { withFileTypes: true })
+    // The folder also holds the catalogue page, EXAMPLE.md.
+    .filter((entry) => entry.isDirectory())
+    .map(({ name: directory }) => {
+      const manifest = JSON.parse(
+        readFileSync(
+          path.join(source, "packages", directory, "package.json"),
+          "utf8",
+        ),
+      );
+      return [manifest.name, { directory, manifest }];
+    }),
 );
 function keelDependencies(manifest) {
   return Object.keys({

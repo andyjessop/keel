@@ -29,6 +29,7 @@ if (args.length !== 1) {
 }
 // `npm run` moves to the repository root; a relative folder means relative to
 // where the command was typed.
+// biome-ignore lint/style/noProcessEnv: npm sets INIT_CWD to that directory.
 const root = path.resolve(process.env.INIT_CWD ?? process.cwd(), args[0]);
 if (!existsSync(path.join(root, "keel", "SKILL.md"))) {
   console.error(`check-skill-paths: ${root} has no keel/SKILL.md`);
@@ -91,9 +92,7 @@ function checkFrontmatter(skill, skillMd) {
 
 /** References to other skills, written `../name/file.md` or `skill://global/name/file`. */
 function checkSkillReferences(skill, file, text, edges) {
-  const relative = text.matchAll(
-    /\.\.\/([a-z0-9-]+)\/([A-Za-z0-9._-]+\.md)/g,
-  );
+  const relative = text.matchAll(/\.\.\/([a-z0-9-]+)\/([A-Za-z0-9._-]+\.md)/g);
   for (const [, target, ref] of relative) {
     if (!existsSync(path.join(root, target, ref))) {
       fail(`${skill}/${file}: broken reference ../${target}/${ref}`);
@@ -108,7 +107,9 @@ function checkSkillReferences(skill, file, text, edges) {
   );
   for (const [, target, ref] of addressed) {
     if (!existsSync(path.join(root, target, ref))) {
-      fail(`${skill}/${file}: broken reference skill://global/${target}/${ref}`);
+      fail(
+        `${skill}/${file}: broken reference skill://global/${target}/${ref}`,
+      );
     }
     edges.add(target);
   }
@@ -167,7 +168,8 @@ function checkFilesNamed(skill, files, skillMd) {
     const nested = file.includes("/");
     const named = nested
       ? skillMd.includes(`\`${folder}/`)
-      : skillMd.includes(`\`${file}\``) || skillMd.includes(`/${skill}/${file}`);
+      : skillMd.includes(`\`${file}\``) ||
+        skillMd.includes(`/${skill}/${file}`);
     if (!named) {
       fail(
         nested
