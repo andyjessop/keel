@@ -1,6 +1,8 @@
 import { type SQL, sql } from "drizzle-orm";
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
+export { deviceCode } from "./device-code.ts";
+
 // These four tables are the shape Better Auth's Drizzle adapter reads and
 // writes. Keep names and column meanings as Better Auth defines them.
 const now: SQL = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;

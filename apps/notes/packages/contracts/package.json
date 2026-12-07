@@ -13,6 +13,10 @@
       "types": "./src/attachments/public.ts",
       "default": "./src/attachments/public.ts"
     },
+    "./device": {
+      "types": "./src/device/public.ts",
+      "default": "./src/device/public.ts"
+    },
     "./notebooks": {
       "types": "./src/notebooks/public.ts",
       "default": "./src/notebooks/public.ts"

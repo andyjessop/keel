@@ -255,8 +255,13 @@ const AUTH_FILES = [
   "apps/web/src/modules/session/requirements.ts",
   "apps/web/src/modules/session/session.css",
 ];
-// Notes' own files that are about notes, which `scripts/with-auth` replaces.
-const AUTH_NOT_COPIED = ["apps/web/src/modules/session/session.store.test.ts"];
+// Notes' own files about notes or about its command line, which
+// `scripts/with-auth` replaces or the app does without.
+const AUTH_NOT_COPIED = [
+  "apps/web/src/modules/session/session.store.test.ts",
+  "apps/worker/src/modules/session/device-code.ts",
+  "apps/worker/src/modules/session/plugins.ts",
+];
 
 function filesUnder(directory, prefix = "") {
   return readdirSync(path.join(directory, prefix), {
@@ -327,29 +332,30 @@ function addAuth() {
   ]);
   edit("apps/worker/src/modules/session/middleware.ts", [
     [
-      ` * session yet, so there is no CSRF token to send. The MCP endpoint is called
- * by programs, not by browsers, and it is authenticated by a bearer token
- * that a forged cross-site request can't carry, so it has nothing to forge.
- * A request to any of them that does name an Origin must name an allowed one.`,
-      ` * session yet, so there is no CSRF token to send. A request to either of
- * them that does name an Origin must name an allowed one.`,
+      ` * Paths whose unsafe requests may omit Origin. Sign-in, sign-up and the two
+ * requests a command line makes to sign in have no session yet, so there is no
+ * CSRF token to send. The MCP endpoint is called by programs, not by browsers,
+ * and it is authenticated by a bearer token that a forged cross-site request
+ * can't carry, so it has nothing to forge. A request to any of them that does
+ * name an Origin must name an allowed one.`,
+      ` * Paths whose unsafe requests may omit Origin. Sign-in and sign-up have no
+ * session yet, so there is no CSRF token to send. A request to either of them
+ * that does name an Origin must name an allowed one.`,
     ],
     [
       `const PUBLIC_UNSAFE = new Set([
   "/api/session",
   "/api/session/sign-up",
+  "/api/session/device/code",
+  "/api/session/device/token",
   "/api/mcp",
 ]);`,
       `const PUBLIC_UNSAFE = new Set(["/api/session", "/api/session/sign-up"]);`,
     ],
-    [
-      ` * on a POST or DELETE, so a missing or foreign Origin is refused. Sign-in,
- * sign-up and the MCP endpoint may omit it (a command-line client has none)
- * but a foreign one is still refused.`,
-      ` * on a POST or DELETE, so a missing or foreign Origin is refused. Sign-in
- * and sign-up may omit it (a command-line client has none) but a foreign one
- * is still refused.`,
-    ],
+  ]);
+  // The device sign-in table belongs to Notes' command line.
+  edit("apps/worker/src/modules/session/schema.ts", [
+    ['\nexport { deviceCode } from "./device-code.ts";\n', ""],
   ]);
   edit("apps/web/src/modules/session/redux.ts", [
     [

@@ -25,9 +25,10 @@ import { revokeToken } from "./revoke-token.ts";
 const deps = (c: Context<AppEnv>): TokensDeps => systemDeps(drizzle(c.env.DB));
 
 /**
- * Registers the token routes. They are for a signed-in person at the browser:
- * a token can't create or revoke tokens, because these routes accept only the
- * session cookie.
+ * Registers the token routes. They are for a signed-in person, so an access
+ * token can't create or revoke tokens. A session is what they accept, and that
+ * is the browser's cookie or the bearer token of a command line the person
+ * approved, which is a session of theirs with the same powers.
  */
 export function registerTokens(app: OpenAPIHono<AppEnv>): void {
   app.openapi(

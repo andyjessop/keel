@@ -7,6 +7,7 @@ export interface Actor {
 export { csrfTokenFor, isValidCsrfToken } from "./csrf.ts";
 export { registerSession } from "./http.ts";
 export {
+  authFor,
   requireSession,
   sameOriginGuard,
   sessionActor,

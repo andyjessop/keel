@@ -3,6 +3,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
+import { authPlugins } from "./plugins.ts";
 import * as schema from "./schema.ts";
 
 export interface AuthOptions {
@@ -23,8 +24,8 @@ export function isLocalHost(hostname: string): boolean {
 }
 
 /**
- * Better Auth, backed by the app's D1 database through Drizzle. Email and
- * password only. Built per request because the origin and bindings come from
+ * Better Auth, backed by the app's D1 database through Drizzle. Accounts are
+ * email and password; `plugins.ts` says what else is on. Built per request because the origin and bindings come from
  * the request; construction is cheap compared with hashing a password.
  *
  * The session cookie is HttpOnly and SameSite=Lax. It is Secure everywhere
@@ -45,6 +46,7 @@ export function createAuth(options: AuthOptions) {
       transaction: false,
     }),
     emailAndPassword: { enabled: true, autoSignIn: true },
+    plugins: authPlugins(),
     advanced: {
       // A stable cookie name, with no __Secure- prefix, so the OpenAPI
       // document can name it. Secure is set explicitly below instead.
