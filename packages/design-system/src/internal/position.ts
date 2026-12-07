@@ -2,6 +2,14 @@ export interface PositionOptions {
     side?: 'top' | 'bottom' | 'left' | 'right';
     align?: 'start' | 'center' | 'end';
 }
+/**
+ * Restores that a closed popup is still waiting to apply. A popup fades out
+ * after it closes, and has to stay where it was until the fade ends, so the
+ * restore waits for the animation. A popup that opens again first runs the
+ * pending restore, so the new position starts from the author's own styles.
+ */
+const pendingRestore = new WeakMap<HTMLElement, () => void>();
+
 /** Bounded fixed-position fallback; CSS anchors remain an unshipped enhancement. */
 export function positionPopup(
     anchor: HTMLElement,
@@ -11,6 +19,7 @@ export function positionPopup(
 ): () => void {
     const view = anchor.ownerDocument.defaultView;
     if (!view) return () => undefined;
+    pendingRestore.get(popup)?.();
     const win: Window = view;
     let frame = 0;
     let stopped = false;
@@ -109,7 +118,23 @@ export function positionPopup(
         win.removeEventListener('resize', schedule);
         win.visualViewport?.removeEventListener('resize', schedule);
         win.visualViewport?.removeEventListener('scroll', schedule);
-        for (const [key, last] of written)
-            if (popup.style.getPropertyValue(key) === last) popup.style.setProperty(key, original.get(key) ?? '');
+        let restored = false;
+        const restore = (): void => {
+            if (restored) return;
+            restored = true;
+            if (pendingRestore.get(popup) === restore) pendingRestore.delete(popup);
+            for (const [key, last] of written)
+                if (popup.style.getPropertyValue(key) === last)
+                    popup.style.setProperty(key, original.get(key) ?? '');
+        };
+        // Reading the animations forces the style update that starts the exit
+        // transition, so it is already running when we look.
+        const leaving = popup.isConnected ? popup.getAnimations().map((animation) => animation.finished) : [];
+        if (leaving.length === 0) {
+            restore();
+            return;
+        }
+        pendingRestore.set(popup, restore);
+        void Promise.allSettled(leaving).then(restore);
     };
 }
