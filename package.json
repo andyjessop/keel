@@ -7,6 +7,7 @@
   "workspaces": [
     "packages/*",
     "apps/ds-catalogue",
+    "apps/notes/apps/cli",
     "apps/notes/apps/web",
     "apps/notes/apps/worker",
     "apps/starter/apps/web",

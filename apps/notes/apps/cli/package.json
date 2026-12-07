@@ -1,0 +1,36 @@
+{
+  "name": "@keel-notes/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A command-line client for Notes: it signs in with a code approved in the browser and calls the same HTTP API as the web client.",
+  "bin": {
+    "keel-notes": "./bin/run.js"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "oclif": {
+    "bin": "keel-notes",
+    "commands": "./src/commands",
+    "topicSeparator": " ",
+    "topics": {
+      "notes": {
+        "description": "Work with your notes."
+      }
+    }
+  },
+  "scripts": {
+    "cli": "node ./bin/run.js",
+    "format": "biome format --write --no-errors-on-unmatched .",
+    "lint": "biome check --error-on-warnings --no-errors-on-unmatched .",
+    "test": "npm run typecheck && vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@clack/prompts": "1.9.0",
+    "@keel-notes/contracts": "*",
+    "@oclif/core": "4.14.0",
+    "zod": "^4.0.0"
+  }
+}

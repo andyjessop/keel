@@ -7,6 +7,7 @@ import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "./env.ts";
 import { registerActivity } from "./modules/activity/public.ts";
 import { registerAttachments } from "./modules/attachments/public.ts";
+import { registerDevice } from "./modules/device/public.ts";
 import { registerMcp } from "./modules/mcp/public.ts";
 import { registerNotebooks } from "./modules/notebooks/public.ts";
 import { registerNotes } from "./modules/notes/public.ts";
@@ -66,6 +67,7 @@ export function createApp(): OpenAPIHono<AppEnv> {
   app.use("/api/*", sameOriginGuard);
 
   registerSession(app);
+  registerDevice(app);
   registerNotes(app);
   registerAttachments(app);
   registerNotebooks(app);

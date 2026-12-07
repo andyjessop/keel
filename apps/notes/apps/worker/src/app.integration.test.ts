@@ -419,6 +419,11 @@ describe("the OpenAPI document", () => {
       "/api/notes/{noteId}/attachments",
       "/api/notes/{noteId}/rename",
       "/api/session",
+      "/api/session/device/approve",
+      "/api/session/device/check",
+      "/api/session/device/code",
+      "/api/session/device/deny",
+      "/api/session/device/token",
       "/api/session/sign-up",
     ]);
   });

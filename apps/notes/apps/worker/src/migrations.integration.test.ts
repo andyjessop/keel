@@ -31,7 +31,7 @@ describe("migrations on empty storage", () => {
       (value) =>
         typeof value === "object" && value !== null && "getSQL" in value,
     );
-    expect(tables.length).toBe(14);
+    expect(tables.length).toBe(15);
     for (const table of tables) {
       const config = getTableConfig(table as never);
       const info = await database.env.DB.prepare(

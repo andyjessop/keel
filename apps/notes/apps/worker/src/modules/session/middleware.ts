@@ -10,15 +10,18 @@ import type { Actor } from "./public.ts";
 
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 /**
- * Paths whose unsafe requests may omit Origin. Sign-in and sign-up have no
- * session yet, so there is no CSRF token to send. The MCP endpoint is called
- * by programs, not by browsers, and it is authenticated by a bearer token
- * that a forged cross-site request can't carry, so it has nothing to forge.
- * A request to any of them that does name an Origin must name an allowed one.
+ * Paths whose unsafe requests may omit Origin. Sign-in, sign-up and the two
+ * requests a command line makes to sign in have no session yet, so there is no
+ * CSRF token to send. The MCP endpoint is called by programs, not by browsers,
+ * and it is authenticated by a bearer token that a forged cross-site request
+ * can't carry, so it has nothing to forge. A request to any of them that does
+ * name an Origin must name an allowed one.
  */
 const PUBLIC_UNSAFE = new Set([
   "/api/session",
   "/api/session/sign-up",
+  "/api/session/device/code",
+  "/api/session/device/token",
   "/api/mcp",
 ]);
 
@@ -34,9 +37,9 @@ export function authFor(c: Context<AppEnv>): Auth {
 
 /**
  * Same-origin check for every unsafe method. A browser always sends Origin
- * on a POST or DELETE, so a missing or foreign Origin is refused. Sign-in,
- * sign-up and the MCP endpoint may omit it (a command-line client has none)
- * but a foreign one is still refused.
+ * on a POST or DELETE, so a missing or foreign Origin is refused. The paths in
+ * `PUBLIC_UNSAFE` may omit it (a command-line client has none) but a foreign
+ * one is still refused.
  */
 export const sameOriginGuard: MiddlewareHandler<AppEnv> = async (
   c: Context<AppEnv>,

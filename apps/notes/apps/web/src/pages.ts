@@ -1,6 +1,7 @@
 import type { RouteName } from "@keel/router";
 import type { ComponentType } from "react";
 
+import { DevicePage } from "./modules/device/react.tsx";
 import {
   NewNotePage,
   NoteDetailPage,
@@ -18,5 +19,6 @@ export const pages = {
   "notes.detail": NoteDetailPage,
   newNote: NewNotePage,
   accessTokens: AccessTokensPage,
+  device: DevicePage,
   notFound: NotFoundPage,
 } satisfies Record<RouteName<AppRoutes>, ComponentType>;

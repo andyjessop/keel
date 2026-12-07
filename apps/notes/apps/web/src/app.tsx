@@ -6,6 +6,7 @@ import "@keel/ds/themes/default.css";
 // Each module's styles are loaded here, the one place that is only ever bundled
 // for a browser, so the modules themselves import cleanly in Node.
 import "./modules/attachments/attachments.css";
+import "./modules/device/device.css";
 import "./modules/notebooks/notebooks.css";
 import "./modules/notes/notes.css";
 import "./modules/session/session.css";
