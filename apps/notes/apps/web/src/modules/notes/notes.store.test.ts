@@ -119,9 +119,10 @@ describe("the notes list", () => {
       expect(selectNotesLoadError(state)).toBe(
         "The notes could not be loaded.",
       );
+      // The route itself doesn't wait for the list. It does wait for the
+      // session, which is asked for alongside it and may answer later.
+      expect(selectRouteResolution(state)).toEqual(ready);
     });
-    // The route itself doesn't wait for the list.
-    expect(selectRouteResolution(app.getState())).toEqual(ready);
 
     app.http.get("/api/notes").reply(200, notes);
     await app.dispatch(reloadNotes());
