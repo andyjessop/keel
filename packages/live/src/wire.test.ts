@@ -168,29 +168,3 @@ describe("live wire size limit", () => {
     expect(parseLiveFrame(z.string(), '"ok"', 3)).toBeUndefined();
   });
 });
-
-describe("the skill's reference copy of the protocol", () => {
-  it("accepts and rejects the same frames as the package", async () => {
-    const skill = await import(
-      "../../../.agents/skills/keel-live/protocol/wire.ts"
-    );
-    const frames = [
-      refresh,
-      snapshot,
-      error,
-      { ...snapshot, revision: -1 },
-      { ...snapshot, revision: 2.5 },
-      { ...snapshot, privateOwner: "a" },
-      { ...error, code: "" },
-      { type: "more", cursor: "next" },
-    ].map(json);
-    for (const text of [...frames, "", "{", "[]"]) {
-      expect(skill.parseFrame(skill.clientFrame, text)).toEqual(
-        parseLiveClientFrame(text),
-      );
-      expect(skill.parseFrame(skill.serverFrame, text)).toEqual(
-        parseLiveServerFrame(text),
-      );
-    }
-  });
-});

@@ -15,14 +15,14 @@
     "apps/starter/packages/contracts"
   ],
   "scripts": {
-    "check": "npm run lint && npm run typecheck && npm run check:layers && npm run check:state-machines && npm run check:examples && npm run test && npm run build && npm run check:skills",
+    "check": "npm run lint && npm run typecheck && npm run check:layers && npm run check:state-machines && npm run check:examples && npm run check:foundation && npm run test && npm run build",
     "build": "npm run build --workspaces --if-present",
     "format": "biome format --write . && npm run format --workspaces --if-present",
     "lint": "biome check --error-on-warnings biome.json tsconfig.base.json package.json vitest.workspace.ts scripts && npm run lint --workspaces --if-present",
     "test": "npm run build -w @keel/router -w @keel/form && npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "check:skills": "node scripts/check-skills.mjs",
-    "publish:skills": "node scripts/publish-skills.mjs",
+    "check:foundation": "node scripts/check-foundation.mjs",
+    "check:skill-paths": "node scripts/check-skill-paths.mjs",
     "check:layers": "node scripts/check-layers.mjs",
     "check:state-machines": "node scripts/check-state-machines.mjs",
     "check:examples": "node scripts/check-examples.mjs",
