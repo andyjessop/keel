@@ -1,41 +1,34 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import {
-    Button,
-    Combobox,
-    Dialog,
-    Menu,
-    Popover,
-    Tabs,
-    TextField,
-    Theme,
-    Tooltip,
-    ToastViewport,
-    createToastStore,
-} from '../index';
-import type { ToastStore } from './controllers/toast';
-import type { Visibility } from './controllers/dialog';
+import { useRef, useReducer, type ReactNode } from 'react';
+import { Button } from '../presentation/button';
+import { Combobox } from './combobox';
+import { Dialog } from './dialog';
+import { Menu } from './menu';
+import { Popover } from './popover';
+import { Tabs } from './tabs';
+import { TextField } from '../presentation/text-field';
+import { Theme } from '../presentation/theme';
+import { Tooltip } from './tooltip';
+import { ToastViewport } from './toast-viewport';
+import { useToasts } from './use-toasts';
+import type { Visibility } from './dialog';
 
 /** Representative consumer used by interaction tests and the bundle budget. */
 export const ApplicationFixture = (): ReactNode => {
-    const [country, setCountry] = useState<string | null>(null);
-    const [query, setQuery] = useState('');
-    // The store is created and destroyed inside one effect so React Strict Mode (mount, clean up, mount again)
-    // gets a live store each time; a store destroyed by the first cleanup can no longer be subscribed to.
-    const [store, setStore] = useState<ToastStore | null>(null);
+    const [{country, query}, dispatch] = useReducer(
+        (state: {country: string | null; query: string}, event:
+            | {type: 'query'; text: string}
+            | {type: 'choose'; country: string | null; text: string}) =>
+            event.type === 'choose' ? {country: event.country, query: event.text} : {...state, query: event.text},
+        {country: null, query: ''},
+    );
+    const notifications = useToasts();
     const dialog = useRef<Visibility>(null);
-    useEffect(() => {
-        const created = createToastStore();
-        setStore(created);
-        return () => {
-            created.destroy();
-        };
-    }, []);
     return (
         <Theme scheme="light">
             <form
                 onSubmit={(event) => {
                     event.preventDefault();
-                    store?.push({ message: 'Saved' });
+                    notifications.push({ message: 'Saved' });
                 }}
             >
                 <TextField label="Name" name="name" />
@@ -48,11 +41,10 @@ export const ApplicationFixture = (): ReactNode => {
                         .filter((label) => label.toLowerCase().includes(query.toLowerCase()))
                         .map((label) => ({ value: label, label }))}
                     onValueChange={({ value, label }) => {
-                        setCountry(value);
-                        setQuery(label);
+                        dispatch({ type: 'choose', country: value, text: label });
                     }}
                     onInputValueChange={({ value }) => {
-                        setQuery(value);
+                        dispatch({ type: 'query', text: value });
                     }}
                 />
                 <Button type="submit">Save</Button>
@@ -60,7 +52,7 @@ export const ApplicationFixture = (): ReactNode => {
             <Menu
                 label="Actions"
                 items={[{ id: 'notify', label: 'Notify' }]}
-                onAction={() => store?.push({ message: 'Saved' })}
+                onAction={() => notifications.push({ message: 'Saved' })}
             />
             <Button onClick={(event) => dialog.current?.show(event.currentTarget)}>Open dialog</Button>
             <Dialog ref={dialog} title="Edit profile">
@@ -79,7 +71,7 @@ export const ApplicationFixture = (): ReactNode => {
                     { value: 'activity', label: 'Activity', content: 'Recent activity' },
                 ]}
             />
-            {store ? <ToastViewport store={store} /> : null}
+            <ToastViewport notifications={notifications} />
         </Theme>
     );
 };

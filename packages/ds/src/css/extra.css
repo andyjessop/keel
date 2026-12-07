@@ -8,7 +8,7 @@
         display: flex;
         align-items: center;
         gap: var(--ui-control-gap);
-        padding-block: var(--ui-control-padding-block);
+        padding-block: var(--ui-item-padding-block);
     }
     :where(.ui-snackbar-host:has(.ui-snackbar-actions)) {
         position: fixed;
@@ -30,13 +30,61 @@
         display: flex;
         gap: var(--ui-control-gap);
     }
+    :where(.ui-data-table) {
+        display: grid;
+        gap: var(--ui-space-3);
+        min-inline-size: 0;
+    }
+    :where(.ui-data-table caption) {
+        text-align: start;
+        padding: var(--ui-space-3) var(--ui-data-cell-padding-inline);
+        font-weight: var(--ui-font-weight-strong);
+    }
+    :where(.ui-data-table .ui-pagination) {
+        gap: var(--ui-space-3);
+        justify-content: flex-end;
+        color: var(--ui-text-secondary);
+        font-size: var(--ui-caption-size);
+        font-variant-numeric: tabular-nums;
+    }
+    :where(.ui-sort) {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--ui-space-1);
+        min-block-size: 1.5rem;
+        padding: 0;
+        background: transparent;
+        border: 0;
+        color: inherit;
+        font: inherit;
+        text-transform: inherit;
+        letter-spacing: inherit;
+        cursor: pointer;
+    }
+    :where(.ui-sort:hover, .ui-sort:focus-visible) { color: var(--ui-text); }
+    :where(.ui-sort > span) { font-size: var(--ui-caption-size); }
+    :where(.ui-transfer fieldset) {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--ui-space-1);
+    }
+    :where(.ui-transfer fieldset > .ui-button) {
+        align-self: flex-start;
+        margin-block-start: auto;
+    }
+    :where(.ui-transfer legend) {
+        padding-inline: var(--ui-space-1);
+        font-size: var(--ui-caption-size);
+        font-weight: var(--ui-font-weight-strong);
+    }
     :where(.ui-table-scroll) {
         inline-size: 100%;
         overflow: auto;
         border: var(--ui-border-width) var(--ui-border-style) var(--ui-panel-border);
         border-radius: var(--ui-table-frame-radius, var(--ui-panel-radius));
-        background: var(--ui-table-frame-background, var(--ui-panel-background));
-        box-shadow: var(--ui-table-frame-shadow, var(--ui-card-shadow, var(--ui-shadow-sm)));
+        background: var(--ui-table-frame-background, var(--ui-paper-grain, none), var(--ui-table-frame-wash, var(--ui-panel-background)));
+        box-shadow: var(--ui-table-frame-shadow, var(--ui-card-shadow, var(--ui-panel-shadow, none)));
         color: var(--ui-text);
     }
     :where(.ui-tree ul) {
@@ -47,6 +95,8 @@
         padding-inline-start: 0;
     }
     :where(.ui-chart) {
+        display: grid;
+        gap: var(--ui-space-2);
         margin: 0;
     }
     :where(.ui-chart table) {
@@ -59,13 +109,15 @@
         padding-inline-end: var(--ui-space-4);
     }
     :where(.ui-chart td) {
-        inline-size: 70%;
+        padding-block: var(--ui-space-1);
         font-variant-numeric: tabular-nums;
     }
+    :where(.ui-chart td:last-child) { text-align: end; }
+    :where(.ui-chart td:has(svg)) { inline-size: 75%; }
     :where(.ui-chart svg) {
-        inline-size: 80%;
-        block-size: var(--ui-space-4);
-        margin-inline-end: var(--ui-space-2);
+        display: block;
+        inline-size: 100%;
+        block-size: var(--ui-space-3);
     }
     :where(.ui-chart rect) {
         fill: var(--ui-chart-1);

@@ -42,7 +42,7 @@ An agent follows these paths instead of searching ([`keel` skill, "Find your way
 
 ### Strict rules keep every part the same shape
 
-Keel has fifteen numbered rules, K-01 to K-15, in [the root skill](.agents/skills/keel/SKILL.md#the-rules). They are strict on purpose. Strictness is what makes an agent's code look like the code already there, and what makes a review a matter of checking rules instead of weighing taste.
+Keel has twenty-seven numbered rules, K-01 to K-27, in [the root skill](.agents/skills/keel/SKILL.md#the-rules). K-01 to K-15 govern the client. K-16 to K-27 govern the rest of the stack: one outcome across the layers, shared contracts, one owner for each invariant, storage, authentication and revocation, replayable commands, events, HTTP and MCP surfaces, backend state machines and verification in a running environment. They are strict on purpose. Strictness is what makes an agent's code look like the code already there, and what makes a review a matter of checking rules instead of weighing taste.
 
 The rules that can be checked by a machine are: `@keel/lint` fails the build when a module imports another's private files, when modules import each other in a cycle, when a thunk or listener sits outside a module, when a file is misnamed, when a design value is set inline, when an internal error code appears in the UI, or when code navigates through `window.location` (leaving the app for another document goes through `router.leave`). TypeScript enforces more: every route has a page, navigation arguments match the route, and server responses are parsed by a schema rather than cast. What is left for review cites rule numbers, so a finding is "breaks K-02 at `note-list.tsx:14`", not an opinion.
 
@@ -50,19 +50,17 @@ The rules that can be checked by a machine are: `@keel/lint` fails the build whe
 
 All behaviour lives in the store, so the whole application runs in Node. A store test builds the app's production store with its real router, answers HTTP with Nock and live sockets with a fake client, navigates to a route, dispatches what the UI would dispatch, and waits for the state the user should see. There is no browser, no server and no mock store, and a test runs in milliseconds.
 
-That makes an integration test cheap enough to write on the fly. When an agent wants to know what happens if the session expires while a note is open, it doesn't have to reason through the code. It writes the scenario and runs it:
+That makes an integration test cheap enough to write on the fly. When an agent wants to know what happens if a note the user has open stops being readable, it doesn't have to reason through the code. It writes the scenario and runs it:
 
 ```ts
-it("what happens when the note vanishes while it is open?", async () => {
+it("what happens when the server says the note is gone?", async () => {
   const app = createAppTestHarness();
   onTestFinished(() => app.dispose());
   app.http.get("/api/session").reply(200, session);
-  app.live.push("/v1/live/notes", notes);
+  app.http.get("/api/notes").reply(200, notes);
+  app.http.get("/api/notes/n1").reply(...problem(404, "not_found", "That note doesn't exist."));
 
   await app.navigate("notes.detail", { params: { noteId: "n1" } });
-  await app.expectState((state) => expect(selectRouteResolution(state)).toEqual({ status: "ready" }));
-
-  app.live.push("/v1/live/notes", { items: [notes.items[1]] });
 
   await app.expectState((state) =>
     expect(selectRouteResolution(state)).toMatchObject({ status: "failed", reason: "not-found" }),
@@ -111,7 +109,7 @@ The rest follows from that:
 
 - **The URL is part of the store.** The router keeps the browser's history and a Redux slice in step, and navigation is an action.
 - **What a route needs is declared, not coded.** Each route lists its requirements, such as "signed in" or "this note is in the list". The framework works out from the store whether the route is pending, ready, redirecting or failed, and the app renders from that one answer. If the data changes after the page shows, the answer changes with it.
-- **Server data lives in the store.** It arrives through RTK Query, parsed by a schema, including data pushed over WebSockets.
+- **A client copy of server data lives in the store.** It arrives through RTK Query, parsed by a schema, including snapshots pushed over WebSockets. The Worker's storage stays authoritative.
 - **Components read the store directly.** A component that needs store data selects it itself, so data is never passed down through components that don't use it, and a change re-renders only what shows it.
 - **Styling is CSS custom properties in cascade layers,** so a redesign never has to touch Redux.
 
@@ -122,13 +120,14 @@ The rest follows from that:
 | `packages/router` | `@keel/router`: route definitions, typed navigation, query codecs, history, and leaving the app with a full document load. Route state is a Redux slice. | [README](packages/router/README.md) |
 | `packages/form` | `@keel/form`: form state as a slice, per-field selectors, validation and submission in middleware. | [README](packages/form/README.md) |
 | `packages/core` | `@keel/core`: the HTTP base query, the user-facing error gate, route resolution and `RouteView`. | [keel-endpoints](.agents/skills/keel-endpoints/SKILL.md), [keel-errors](.agents/skills/keel-errors/SKILL.md), [keel-requirements](.agents/skills/keel-requirements/SKILL.md) |
-| `packages/live` | `@keel/live`: the live wire format, shared with servers, and `liveQuery`. | [keel-live](.agents/skills/keel-live/SKILL.md) |
-| `packages/design-system` | `@keel/design-system`: CSS-first primitives, the `--ui-*` token contract and the cascade layer order. It also exports 55 framework-independent component families (menus, dialogs, tables, colour pickers and more), each a controller for host markup with an optional custom element, with no React in their graph. | [README](packages/design-system/README.md), [components](packages/design-system/docs/components/), [contracts](packages/design-system/docs/contracts.md), [theme](packages/design-system/docs/theme.md) |
+| `packages/live` | `@keel/live`: the live wire format (`@keel/live/wire`), the publishing helpers for a Worker or Durable Object (`@keel/live/server`) and the client's `liveQuery` (`@keel/live/client`). The Notes example publishes a shared notebook from a Durable Object, removes a member's socket in order with delivery, and carries the newest public note event in each snapshot. | [keel-live](.agents/skills/keel-live/SKILL.md) |
+| `packages/ds` | `@keel/ds`: CSS-first UI for Keel apps. Native HTML styled by CSS, small React components for markup and props, and a few interactive widgets, each imported from its own subpath (`@keel/ds/button`, `@keel/ds/text-field`). It includes the `--ui-*` token contract, the cascade layer order and three named themes. | [README](packages/ds/README.md), [contributing](docs/ds/contributing.md), [keel-ds-use](.agents/skills/keel-ds-use/SKILL.md), [keel-ds-contribute](.agents/skills/keel-ds-contribute/SKILL.md) |
 | `packages/test` | `@keel/test`: the store test harness. | [keel-store-tests](.agents/skills/keel-store-tests/SKILL.md) |
 | `packages/devtools` | `@keel/devtools`: the Redux recorder and the `keel` browser global. | [keel-reproduce](.agents/skills/keel-reproduce/SKILL.md) |
 | `packages/lint` | `@keel/lint`: the `keel-lint` command. | [keel-maintain](.agents/skills/keel-maintain/SKILL.md) |
-| `apps/starter` | Every root file of a Keel app, with no modules. New apps start as a copy of it. | [keel-start-app](.agents/skills/keel-start-app/SKILL.md) |
-| `apps/notes` | A complete example app using every part of the framework, with a development server. Every code shape the skills teach comes from here, and its tests prove them. | — |
+| `apps/starter` | A copyable application root: `apps/web` has every root file of a Keel app with no modules, `apps/worker` is a Cloudflare Worker with the foundation every app needs (request ids, problem responses, a D1 database with an empty migration history, and a test harness), and `packages/contracts` holds the shared Zod shapes. New apps start as a copy of it. | [keel-start-app](.agents/skills/keel-start-app/SKILL.md), [README](apps/starter/README.md) |
+| `apps/notes` | A complete example app in the same shape (`apps/web`, `apps/worker`, `packages/contracts`). The web client uses every part of the framework and has a Vite development server. The Worker is the full stack: Hono and OpenAPI routes, D1 with Drizzle, Better Auth sessions, command receipts, notebooks and sharing, a Durable Object per notebook for live snapshots, a transactional outbox feeding a Queue for activity and live delivery, MCP over Streamable HTTP with personal access tokens, and R2 attachments. Every code shape the skills teach comes from here, and its tests prove them. | [README](apps/notes/README.md), [observed evidence](docs/evidence/) |
+| `apps/ds-catalogue` | The catalogue that renders every `@keel/ds` control with examples, and the Service Desk pilot with its local SQLite fixture. It carries the design system's browser tests. | [README](apps/ds-catalogue/README.md), [design-system records](docs/ds/) |
 | `.agents/skills` | The Keel skills. | [The skills](#the-skills) |
 
 The packages ship TypeScript source, and apps compile them with Vite and Vitest. The router and form also build to `dist/`.
@@ -150,35 +149,64 @@ The [`keel` skill's overview](.agents/skills/keel/overview.md) walks through thi
 
 An application adds this repository as a git submodule at `keel/`, pinned to one commit, and lists `keel/packages/*` in its npm workspaces. The submodule's commit is the app's Keel version. Upgrading Keel means moving the submodule to a newer commit and following that commit's skills, which sit in the same checkout at `keel/.agents/skills/`.
 
-To start a new app, copy `apps/starter` and follow the [keel-start-app skill](.agents/skills/keel-start-app/SKILL.md).
+To start a new app, run the generator from a checkout of this repository, into a directory that is missing or empty and outside the checkout:
+
+```sh
+node scripts/new-app.mjs ../booking --name booking                 # web client, Worker, contracts
+node scripts/new-app.mjs ../booking --name booking --with-auth     # and sign-up, sign-in, sign-out
+```
+
+It runs `git init`, adds this repository as the pinned `keel/` submodule (`--keel-commit`, default this checkout's `HEAD`, which must be reachable from `--keel-url`, default this checkout's `origin`), copies that commit's `apps/starter`, renames the workspaces to the app's namespace, links the app's `AGENTS.md` and `.agents/skills` to Keel's skills, installs dependencies and commits nothing. `--with-auth` also copies the `session` module from Notes in all three runtimes, with its first D1 migration. The generated `AGENTS.md` ends with a "What this app is" placeholder for the app's agent to fill in. The [keel-start-app skill](.agents/skills/keel-start-app/SKILL.md) has the whole procedure, including the first gates to run.
+
+The sign-in flow in a generated app, and in Notes, is the real one: `POST /api/session/sign-up` or `POST /api/session` sets a Better Auth session cookie, and `GET /api/session` returns the public user together with a CSRF token derived from that session. Every other unsafe request must carry the Worker's own origin in its `Origin` header (only sign-up and sign-in accept a request with none) and that token in `x-csrf-token`, and a write also carries an `idempotency-key` that a retry reuses. The browser holds the token as a cache of what the server said, not as a permission ([keel-auth](.agents/skills/keel-auth/SKILL.md)).
 
 ## The skills
 
-The skills are Keel's documentation for agents, and they are written to be read by people too. They are arranged in four layers, and each layer loads skills from the one below:
+The skills are Keel's documentation for agents, and they are written to be read by people too. There are 36, arranged in four layers, and each layer loads skills from the one below:
 
 | Layer | Skills | What they hold |
 | --- | --- | --- |
-| Root | [`keel`](.agents/skills/keel/SKILL.md) | The rules, how to find your way around an app, how to read framework files at the right commit, and which skill fits a task. Every other skill loads it first. |
-| Goals | [`keel-start-app`](.agents/skills/keel-start-app/SKILL.md), [`keel-build-feature`](.agents/skills/keel-build-feature/SKILL.md), [`keel-fix-bug`](.agents/skills/keel-fix-bug/SKILL.md), [`keel-change-presentation`](.agents/skills/keel-change-presentation/SKILL.md), [`keel-add-tests`](.agents/skills/keel-add-tests/SKILL.md), [`keel-refactor`](.agents/skills/keel-refactor/SKILL.md), [`keel-fix-performance`](.agents/skills/keel-fix-performance/SKILL.md), [`keel-review`](.agents/skills/keel-review/SKILL.md), [`keel-maintain`](.agents/skills/keel-maintain/SKILL.md), [`keel-framework-change`](.agents/skills/keel-framework-change/SKILL.md) | One per kind of work. A short sequence of steps, each loading a stage or capability skill. These are what an agent finds when it starts a task. |
+| Root | [`keel`](.agents/skills/keel/SKILL.md) | The rules (K-01 to K-27), how to find your way around an app and its Worker, how to read framework files at the right commit, and which skill fits a task. Every other skill loads it first. |
+| Goals | [`keel-start-app`](.agents/skills/keel-start-app/SKILL.md), [`keel-build-feature`](.agents/skills/keel-build-feature/SKILL.md), [`keel-fix-bug`](.agents/skills/keel-fix-bug/SKILL.md), [`keel-change-presentation`](.agents/skills/keel-change-presentation/SKILL.md), [`keel-add-tests`](.agents/skills/keel-add-tests/SKILL.md), [`keel-refactor`](.agents/skills/keel-refactor/SKILL.md), [`keel-fix-performance`](.agents/skills/keel-fix-performance/SKILL.md), [`keel-review`](.agents/skills/keel-review/SKILL.md), [`keel-maintain`](.agents/skills/keel-maintain/SKILL.md), [`keel-propose-convention`](.agents/skills/keel-propose-convention/SKILL.md), [`keel-framework-change`](.agents/skills/keel-framework-change/SKILL.md) | One per kind of work. A short sequence of steps, each loading a stage or capability skill. These are what an agent finds when it starts a task. |
 | Stages | [`keel-plan-slice`](.agents/skills/keel-plan-slice/SKILL.md), [`keel-store-tests`](.agents/skills/keel-store-tests/SKILL.md), [`keel-reproduce`](.agents/skills/keel-reproduce/SKILL.md), [`keel-verify`](.agents/skills/keel-verify/SKILL.md) | Procedures several goals share, written once so they mean the same thing everywhere. |
-| Capabilities | [`keel-modules`](.agents/skills/keel-modules/SKILL.md), [`keel-state`](.agents/skills/keel-state/SKILL.md), [`keel-routing`](.agents/skills/keel-routing/SKILL.md), [`keel-requirements`](.agents/skills/keel-requirements/SKILL.md), [`keel-endpoints`](.agents/skills/keel-endpoints/SKILL.md), [`keel-live`](.agents/skills/keel-live/SKILL.md), [`keel-forms`](.agents/skills/keel-forms/SKILL.md), [`keel-components`](.agents/skills/keel-components/SKILL.md), [`keel-styling`](.agents/skills/keel-styling/SKILL.md), [`keel-tables`](.agents/skills/keel-tables/SKILL.md), [`keel-errors`](.agents/skills/keel-errors/SKILL.md) | One per part of the framework: the rules that apply, a procedure per task, code shapes, how to test it and a review checklist. |
+| Capabilities | Client: [`keel-state`](.agents/skills/keel-state/SKILL.md), [`keel-routing`](.agents/skills/keel-routing/SKILL.md), [`keel-requirements`](.agents/skills/keel-requirements/SKILL.md), [`keel-forms`](.agents/skills/keel-forms/SKILL.md), [`keel-components`](.agents/skills/keel-components/SKILL.md), [`keel-styling`](.agents/skills/keel-styling/SKILL.md), [`keel-tables`](.agents/skills/keel-tables/SKILL.md). Between client and Worker: [`keel-contracts`](.agents/skills/keel-contracts/SKILL.md), [`keel-endpoints`](.agents/skills/keel-endpoints/SKILL.md), [`keel-errors`](.agents/skills/keel-errors/SKILL.md), [`keel-live`](.agents/skills/keel-live/SKILL.md), [`keel-mcp`](.agents/skills/keel-mcp/SKILL.md). Worker: [`keel-modules`](.agents/skills/keel-modules/SKILL.md), [`keel-storage`](.agents/skills/keel-storage/SKILL.md), [`keel-auth`](.agents/skills/keel-auth/SKILL.md), [`keel-events`](.agents/skills/keel-events/SKILL.md), [`keel-backend-state`](.agents/skills/keel-backend-state/SKILL.md). Design system: [`keel-ds-use`](.agents/skills/keel-ds-use/SKILL.md), [`keel-ds-contribute`](.agents/skills/keel-ds-contribute/SKILL.md), [`keel-ds-state-machines`](.agents/skills/keel-ds-state-machines/SKILL.md). | One per part of the framework: the rules that apply, a procedure per task, code shapes, how to test it and a review checklist. |
 
 **Each skill reads only what it needs.** A skill's `SKILL.md` holds what every use of it needs, and its other files hold what only some tasks need. Adding a route reads `keel-routing/routes.md` and never loads `navigation.md`. The rules live once, in the root skill, and every other skill cites them by number.
 
-**Skills point at the code, not copies of it.** Where a skill needs an exact API or a complete example, it points at the file with a `keel:` path, such as `keel:packages/form/src/index.ts` or `keel:apps/notes/src/store.ts`. A `keel:` path is a file in this repository at one exact commit, which the root skill's `keel-commit` records. In this repository that is `local`: the skills and the code are in the same commit, so they always match. When the skills are published to a skill library, the publish step records the commit they came from, and an agent reads `keel:` files at that commit and no other. Either way, the instructions an agent follows describe exactly the code it is running.
+**Skills point at the code, not copies of it.** Where a skill needs an exact API or a complete example, it points at the file with a `keel:` path, such as `keel:packages/form/src/index.ts` or `keel:apps/notes/apps/web/src/store.ts`. A `keel:` path is a file in this repository at one exact commit, which the root skill's `keel-commit` records. In this repository that is `local`: the skills and the code are in the same commit, so they always match. When the skills are published to a skill library, the publish step records the commit they came from, and an agent reads `keel:` files at that commit and no other. Either way, the instructions an agent follows describe exactly the code it is running.
 
-**The skills are checked like code.** `npm run check:skills` validates every skill's frontmatter, every reference between skills, and every `keel:` path, and confirms that every skill is reachable from the root.
+**The skills are checked like code.** `npm run check:skills` validates every skill's frontmatter, every reference between skills, every `keel:` path and every rule number a skill cites, and confirms that every skill is reachable from the root. `npm run check:examples` runs the executable examples inside skills (the timed-hold lifecycle in `keel-backend-state`, the notes contract in `keel-contracts` and the decision evaluator in `keel-plan-slice`), so a code shape a skill teaches can't quietly stop working.
 
 The skills are in `.agents/skills`, and `.claude/skills` links to them, so Claude Code, Codex and Cursor all find the same set.
 
 ## Working on Keel itself
 
+### Source layout
+
+`packages/*` are the `@keel/*` libraries. `apps/starter` and `apps/notes` are application roots (`apps/web`, `apps/worker`, `packages/contracts`), and `apps/ds-catalogue` is the design-system catalogue. `.agents/skills` holds the skills. `scripts` holds the generator (`new-app.mjs`), the checks (`check-skills.mjs`, `check-examples.mjs`, `check-layers.mjs`, `check-state-machines.mjs`, `foundation.mjs`) and the publisher (`publish-skills.mjs`). `docs/evidence` records what was observed running Notes, `docs/ds` records the design system, and [`docs/release`](docs/release/full-stack-kit.md) records what a release has and hasn't demonstrated.
+
+### Commands
+
 ```sh
 npm install
-npm run check          # lint, typecheck, test and build every package and app, and check the skills
-npm run dev -w @keel/notes-example   # the example app with its development server, at http://localhost:5173
+npm run check          # lint, typecheck, layer and state-machine checks, skills' executable examples, tests (including the design system's browser tests), build every package and app, and check the skills
+npm run test:engines   # the Service Desk workflow and state-conflict audit in Chromium, Firefox and WebKit (CI runs it after check)
+npm run publish:skills # from a clean, committed tree: dist/skills with keel-commit set to HEAD
+npm run dev -w @keel-notes/worker    # the Notes Worker with a local D1 database, at http://127.0.0.1:8787
+npm run dev -w @keel-notes/web       # the Notes web client at http://127.0.0.1:5173, forwarding /api to the Worker
+npm run dev -w @keel/ds-catalogue    # the design-system catalogue, and the Service Desk pilot at /pilot/
 ```
 
-In the example app, sign in with any email and the password `keel`. Its development server keeps everything in memory and speaks the live wire format, so the whole framework can be exercised in a browser.
+### Release checks
+
+A release is `npm ci` and `npm run check` from a clean checkout (Node 22, as in CI), `npm run test:engines`, then two apps generated outside the checkout (with and without `--with-auth`) that each pass their own `npm run check`, and finally `npm run publish:skills`, which stamps the Keel commit into the root skill. Browsers come from `npx playwright install chromium firefox webkit`. `npm run check` runs the catalogue's tests in Chromium; the catalogue's Playwright web server listens on `127.0.0.1:5186` unless `KEEL_PLAYWRIGHT_PORT` says otherwise. [`docs/release/full-stack-kit.md`](docs/release/full-stack-kit.md) is the record for the full-stack kit: the inputs and their checksums, the tested versions, which acceptance journeys were observed, and what wasn't.
+
+### Running Notes locally
+
+The Notes web client talks to the real Notes Worker. Start the Worker first, then the client, and open http://127.0.0.1:5173. Create an account on the sign-up page, or run `npm run seed -w @keel-notes/worker` once (with the Worker running) and sign in as `ada@example.com` with the password `keel-demo-1`. Vite forwards `/api` to the Worker, whose port is `NOTES_WORKER_PORT` (default 8787), and the Worker must list the Vite origin in `TRUSTED_ORIGINS`, which its generated `.dev.vars` does. To check the real single-origin setup, run `npm run build -w @keel-notes/web` and then the Worker alone: `wrangler dev` serves the built client and the API from http://127.0.0.1:8787. The [Notes README](apps/notes/README.md) has the details.
+
+Port 8787 is only the convenient default of `npm run dev`. For evidence, never assume an origin. Start Wrangler on a free port with a private state directory, `wrangler dev --local --ip 127.0.0.1 --port 0 --inspector-port 0 --persist-to <fresh directory>`, and read the origin from its `Ready on` line. Give each run its own `WRANGLER_REGISTRY_PATH` so two runs don't find each other, and stop a Worker by its process id, because other projects on the machine run Wrangler too ([keel-verify](.agents/skills/keel-verify/local-session.md)).
+
+The design system's browser tests need the Playwright engines installed as above. `apps/notes` and `apps/starter` are each an application root with its own `package.json`, but they are not npm workspaces themselves. The framework's root `package.json` lists their `apps/web`, `apps/worker` and `packages/contracts` folders explicitly, so one root `package-lock.json` covers everything. A copied app runs `npm install` and gets its own lockfile; see the app's README.
 
 Agent instructions for this repository are in [`.agents/AGENTS.md`](.agents/AGENTS.md); `AGENTS.md` and `CLAUDE.md` at the root link to it. Changing a package means updating the skills that describe it in the same change ([keel-framework-change](.agents/skills/keel-framework-change/SKILL.md)).

@@ -7,11 +7,35 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
+import { foundationProblems } from "./foundation.mjs";
+
 const repo = path.resolve(import.meta.dirname, "..");
 const root = path.join(repo, ".agents", "skills");
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const problems = [];
 const fail = (message) => problems.push(message);
+
+/**
+ * Every text file under a skill, as paths relative to the skill folder, in
+ * nested folders too (such as keel-contracts/examples). Dependencies and
+ * generated lockfiles are not documentation, so they are skipped.
+ */
+function listFiles(dir, prefix = "") {
+  const found = [];
+  for (const entry of readdirSync(path.join(dir, prefix), {
+    withFileTypes: true,
+  })) {
+    const relative = path.posix.join(prefix, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name !== "node_modules") {
+        found.push(...listFiles(dir, relative));
+      }
+    } else if (entry.isFile() && entry.name !== "package-lock.json") {
+      found.push(relative);
+    }
+  }
+  return found.sort();
+}
 
 const skills = readdirSync(root)
   .filter((name) => statSync(path.join(root, name)).isDirectory())
@@ -27,9 +51,7 @@ const rules = new Set(
 
 for (const skill of skills) {
   const dir = path.join(root, skill);
-  const files = readdirSync(dir).filter((file) =>
-    statSync(path.join(dir, file)).isFile(),
-  );
+  const files = listFiles(dir);
   const skillMd = existsSync(path.join(dir, "SKILL.md"))
     ? readFileSync(path.join(dir, "SKILL.md"), "utf8")
     : null;
@@ -74,13 +96,30 @@ for (const skill of skills) {
       }
       edges.get(skill).add(target);
     }
+    // A backticked file name is relative to the skill folder, or to the
+    // folder the file itself is in when the file is nested.
+    const here = path.dirname(file);
     for (const [, ref] of text.matchAll(/(?<![/\w.:-])`([a-z0-9-]+\.md)`/g)) {
-      if (ref !== "SKILL.md" && !existsSync(path.join(dir, ref))) {
+      if (
+        ref !== "SKILL.md" &&
+        !existsSync(path.join(dir, ref)) &&
+        !existsSync(path.join(dir, here, ref))
+      ) {
         fail(`${skill}/${file}: broken in-skill reference ${ref}`);
       }
     }
+    // A Markdown link to a relative path must resolve from the file.
+    for (const [, ref] of text.matchAll(/\]\(([^)\s#]+)(?:#[^)\s]*)?\)/g)) {
+      if (/^[a-z][a-z0-9+.-]*:/i.test(ref)) {
+        continue;
+      }
+      if (!existsSync(path.resolve(dir, here, ref))) {
+        fail(`${skill}/${file}: broken link ${ref}`);
+      }
+    }
     for (const [, ref] of text.matchAll(
-      /keel:([A-Za-z0-9._/-]*[A-Za-z0-9_/-])/g,
+      // A URN such as `urn:keel:notes` is not a path into this repository.
+      /(?<!urn:)keel:([A-Za-z0-9._/-]*[A-Za-z0-9_/-])/g,
     )) {
       if (!existsSync(path.join(repo, ref))) {
         fail(`${skill}/${file}: keel:${ref} doesn't exist in this repository`);
@@ -95,8 +134,21 @@ for (const skill of skills) {
     }
   }
   for (const file of files) {
-    if (file !== "SKILL.md" && !skillMd.includes(`\`${file}\``)) {
-      fail(`${skill}: ${file} isn't referenced from SKILL.md`);
+    if (file === "SKILL.md") {
+      continue;
+    }
+    // A nested file belongs to the folder it sits in, which SKILL.md names
+    // as `folder/`; a top-level file is named by itself.
+    const [folder] = file.split("/");
+    const named = file.includes("/")
+      ? skillMd.includes(`\`${folder}/`)
+      : skillMd.includes(`\`${file}\``);
+    if (!named) {
+      fail(
+        file.includes("/")
+          ? `${skill}: ${file} is in ${folder}/, which SKILL.md doesn't name as \`${folder}/\``
+          : `${skill}: ${file} isn't referenced from SKILL.md`,
+      );
     }
   }
 }
@@ -116,6 +168,10 @@ for (const skill of skills) {
     fail(`${skill}: isn't reachable from keel`);
   }
 }
+
+// The starter and Notes share their Worker foundation; the skills teach it as
+// one thing, so a copy that drifts is as wrong as a skill that does.
+problems.push(...foundationProblems());
 
 for (const problem of problems) {
   console.error(problem);

@@ -1,0 +1,28 @@
+{
+  "name": "@keel-notes/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The Keel Notes example web client. Every code shape the Keel skills teach is taken from here and proved by its tests.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "format": "biome format --write --no-errors-on-unmatched .",
+    "lint": "biome check --error-on-warnings --no-errors-on-unmatched . && keel-lint --runtime web src",
+    "test": "npm run typecheck && vitest run && vitest run --config vitest.store.config.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@keel-notes/contracts": "*",
+    "@keel/core": "*",
+    "@keel/devtools": "*",
+    "@keel/ds": "*",
+    "@keel/form": "*",
+    "@keel/live": "*",
+    "@keel/router": "*"
+  },
+  "devDependencies": {
+    "@keel/lint": "*",
+    "@keel/test": "*"
+  }
+}

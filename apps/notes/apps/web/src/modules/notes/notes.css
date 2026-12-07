@@ -1,0 +1,49 @@
+@layer app {
+  .notes-page {
+    --notes-page-width: 48rem;
+    max-inline-size: var(--notes-page-width);
+    margin-inline: auto;
+    padding-block: var(--ui-space-6);
+    --ui-stack-gap: var(--ui-space-4);
+  }
+
+  .notes-heading {
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .notes-updated {
+    color: var(--ui-text-muted);
+  }
+
+  .notes-revision {
+    color: var(--ui-text-muted);
+  }
+
+  .notes-actions {
+    text-align: end;
+  }
+
+  .notes-activity-panel {
+    --ui-stack-gap: var(--ui-space-3);
+  }
+
+  .notes-activity {
+    display: grid;
+    gap: var(--ui-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .notes-activity-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--ui-space-3);
+  }
+
+  .notes-fields {
+    --ui-stack-gap: var(--ui-space-4);
+  }
+}

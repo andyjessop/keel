@@ -1,0 +1,44 @@
+@layer ui.components {
+    :where(.ui-accordion) {
+        box-sizing: border-box;
+        inline-size: 100%;
+        min-inline-size: 0;
+        background: var(--ui-panel-background);
+        border-block-end: var(--ui-border-width) solid var(--ui-panel-border);
+    }
+    :where(.ui-accordion > summary) {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--ui-space-3);
+        min-block-size: var(--ui-target-min);
+        border-radius: inherit;
+        cursor: pointer;
+        padding: var(--ui-space-3) var(--ui-panel-padding);
+        font-weight: var(--ui-font-weight-regular);
+    }
+    :where(.ui-accordion > summary:hover) { background: var(--ui-item-hover); }
+    :where(.ui-accordion > summary)::-webkit-details-marker {
+        display: none;
+    }
+    :where(.ui-accordion > summary)::after {
+        content: '';
+        flex: none;
+        inline-size: 0.45em;
+        block-size: 0.45em;
+        margin-inline-end: var(--ui-space-1);
+        border-inline-end: var(--ui-border-width-strong) solid currentColor;
+        border-block-end: var(--ui-border-width-strong) solid currentColor;
+        transform: rotate(45deg);
+    }
+    :where(.ui-accordion[open] > summary)::after {
+        transform: rotate(225deg);
+    }
+    :where(.ui-accordion > summary:focus-visible) {
+        outline: var(--ui-focus-width) solid var(--ui-focus-colour);
+        outline-offset: calc(-1 * var(--ui-focus-width));
+    }
+    :where(.ui-accordion-content) {
+        padding: var(--ui-space-3) var(--ui-panel-padding);
+    }
+}

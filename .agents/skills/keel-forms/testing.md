@@ -1,6 +1,6 @@
 # Testing forms
 
-Use the harness from `../keel-store-tests/SKILL.md`. Navigate to the form's route and wait for it to be ready, then dispatch the same form actions the field components dispatch, and assert through the form's selectors. The tests in `keel:apps/notes/src/modules/session/session.store.test.ts` and `keel:apps/notes/src/modules/notes/notes.store.test.ts` cover each case below.
+Use the harness from `../keel-store-tests/SKILL.md`. Navigate to the form's route and wait for it to be ready, then dispatch the same form actions the field components dispatch, and assert through the form's selectors. The tests in `keel:apps/notes/apps/web/src/modules/session/session.store.test.ts` and `keel:apps/notes/apps/web/src/modules/notes/notes.store.test.ts` cover each case below.
 
 ## Validation
 

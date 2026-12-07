@@ -1,0 +1,35 @@
+{
+  "name": "@keel-notes/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The Notes Cloudflare Worker: Hono routes under /api, real sessions, D1 storage and the built web client as static assets.",
+  "scripts": {
+    "dev": "npm run dev:vars && npm run db:migrate && wrangler dev --local --ip 127.0.0.1 --port 8787",
+    "dev:vars": "node scripts/ensure-dev-vars.mjs",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "wrangler d1 migrations apply DB --local",
+    "seed": "node scripts/seed.mjs",
+    "build": "wrangler deploy --dry-run --outdir dist",
+    "format": "biome format --write --no-errors-on-unmatched .",
+    "lint": "biome check --error-on-warnings --no-errors-on-unmatched . && keel-lint --runtime worker src",
+    "test": "npm run typecheck && vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "db:generate:object": "drizzle-kit generate --config drizzle.object.config.ts && biome check --write --no-errors-on-unmatched src/modules/notebooks/migrations"
+  },
+  "dependencies": {
+    "@hono/zod-openapi": "1.6.3",
+    "@keel-notes/contracts": "*",
+    "@keel/live": "*",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "better-auth": "1.7.29",
+    "drizzle-orm": "0.45.4",
+    "hono": "4.13.23"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261129.1",
+    "@keel/lint": "*",
+    "drizzle-kit": "0.31.11",
+    "wrangler": "4.170.0"
+  }
+}

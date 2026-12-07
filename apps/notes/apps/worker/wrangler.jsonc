@@ -1,0 +1,63 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "keel-notes",
+  "main": "src/index.ts",
+  "send_metrics": false,
+  "compatibility_date": "2026-11-29",
+  "assets": {
+    // The web workspace's build output. Build @keel-notes/web first.
+    "directory": "../web/dist",
+    // A browser deep link gets the app shell; the client router takes over.
+    "not_found_handling": "single-page-application",
+    // API requests reach the Worker before assets are considered.
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "keel-notes",
+      // Local development and tests never read this id. Replace it with the
+      // real database id before deploying.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      // The one ordered migration history for this database.
+      "migrations_dir": "migrations/d1/DB"
+    }
+  ],
+  // The bytes of attachments, under attachments/<attachment id>. D1 decides who
+  // may read them; the bucket is never public. Local development and tests use
+  // Wrangler's local R2; replace the name with the real bucket before deploying.
+  "r2_buckets": [
+    { "binding": "ATTACHMENTS", "bucket_name": "keel-notes-attachments" }
+  ],
+  // One object per notebook, named by the notebook's id. It holds that
+  // notebook's WebSockets and delivers authorised snapshots; notes and
+  // membership stay in D1.
+  "durable_objects": {
+    "bindings": [{ "name": "NOTEBOOK", "class_name": "NotebookObject" }]
+  },
+  // Public note events. The Worker publishes to the queue from the outbox
+  // dispatcher and consumes it in its own `queue` handler (src/queue.ts).
+  // Delivery is at least once, so each consumer ignores a repeat.
+  "queues": {
+    "producers": [{ "binding": "EVENTS", "queue": "keel-notes-events" }],
+    "consumers": [
+      {
+        "queue": "keel-notes-events",
+        "max_batch_size": 10,
+        "max_batch_timeout": 1,
+        // The consumer quarantines a delivery after its own count of attempts
+        // (MAX_DELIVERIES in modules/events/consumer.ts), so the queue's limit
+        // is only a backstop.
+        "max_retries": 10
+      }
+    ]
+  },
+  // Every minute, sweeps the outbox (rows whose after-commit dispatch never
+  // ran or stopped half way, and rows whose send failed and is due again) and
+  // reclaims attachment reservations that ran out, with their stored bytes.
+  "triggers": { "crons": ["* * * * *"] },
+  // The history of Durable Object classes, not of their tables. The tables in
+  // the object's own SQLite are created by the object (src/modules/notebooks/
+  // migrations). Never edit a tag that has been deployed; add a new one.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["NotebookObject"] }]
+}

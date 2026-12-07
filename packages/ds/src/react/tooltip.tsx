@@ -1,23 +1,17 @@
 'use client';
-import { useId, type ReactNode } from 'react';
-import { attachTooltip, type TooltipOptions } from './controllers/tooltip';
-import { useController } from './use-controller';
+import type { ReactNode } from 'react';
+import { TooltipAnchor, type TooltipOptions } from './internal/tooltip-anchor';
 
 export interface TooltipProps extends TooltipOptions {
     label: string;
     children: ReactNode;
 }
-export const Tooltip = ({ label, children, ...options }: TooltipProps): ReactNode => {
-    const id = useId();
-    const { root } = useController(attachTooltip, options);
-    return (
-        <span ref={root} data-ui-root="tooltip">
-            <button type="button" className="ui-button" data-ui-part="trigger" aria-describedby={id}>
+export const Tooltip = ({ label, children, ...options }: TooltipProps): ReactNode => (
+    <TooltipAnchor label={label} options={options}>
+        {(props) => (
+            <button {...props} type="button" className="ui-button" disabled={options.disabled}>
                 {children}
             </button>
-            <span id={id} data-ui-part="popup" role="tooltip" popover="manual" className="ui-tooltip">
-                {label}
-            </span>
-        </span>
-    );
-};
+        )}
+    </TooltipAnchor>
+);

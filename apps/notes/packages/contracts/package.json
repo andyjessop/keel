@@ -1,0 +1,49 @@
+{
+  "name": "@keel-notes/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser-safe Zod shapes that the Notes web client and Worker share: public wire contracts only.",
+  "exports": {
+    "./activity": {
+      "types": "./src/activity/public.ts",
+      "default": "./src/activity/public.ts"
+    },
+    "./attachments": {
+      "types": "./src/attachments/public.ts",
+      "default": "./src/attachments/public.ts"
+    },
+    "./notebooks": {
+      "types": "./src/notebooks/public.ts",
+      "default": "./src/notebooks/public.ts"
+    },
+    "./notes": {
+      "types": "./src/notes/public.ts",
+      "default": "./src/notes/public.ts"
+    },
+    "./problem": {
+      "types": "./src/problem/public.ts",
+      "default": "./src/problem/public.ts"
+    },
+    "./session": {
+      "types": "./src/session/public.ts",
+      "default": "./src/session/public.ts"
+    },
+    "./tokens": {
+      "types": "./src/tokens/public.ts",
+      "default": "./src/tokens/public.ts"
+    }
+  },
+  "scripts": {
+    "format": "biome format --write --no-errors-on-unmatched .",
+    "lint": "biome check --error-on-warnings --no-errors-on-unmatched . && keel-lint --runtime contracts src",
+    "test": "npm run typecheck && vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@keel/lint": "*"
+  }
+}

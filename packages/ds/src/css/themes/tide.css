@@ -1,0 +1,48 @@
+@layer themes {
+    :root[data-app-theme='tide'] {
+        --ui-font-sans: Outfit, system-ui, sans-serif;
+        --ui-radius-unit: 3px;
+
+        --ui-canvas-light: #e1f3f1;
+        --ui-canvas-dark: #112b2d;
+        --ui-surface-light: #f7fffe;
+        --ui-surface-dark: #193739;
+        --ui-surface-raised-light: var(--ui-surface-light);
+        --ui-surface-raised-dark: var(--ui-surface-dark);
+        --ui-surface-sunken-light: color-mix(in srgb, var(--ui-canvas-light) 82%, var(--ui-line-light));
+        --ui-surface-sunken-dark: var(--ui-canvas-dark);
+
+        --ui-text-light: #123d40;
+        --ui-text-dark: #e2f6f1;
+        --ui-text-secondary-light: #426567;
+        --ui-text-secondary-dark: #b1d3cb;
+        --ui-text-muted-light: var(--ui-text-secondary-light);
+        --ui-text-muted-dark: var(--ui-text-secondary-dark);
+        --ui-line-light: #afceca;
+        --ui-line-dark: #395e5d;
+        --ui-line-strong-light: #70948f;
+        --ui-line-strong-dark: #72938e;
+
+        --ui-accent-light: #006b66;
+        --ui-accent-dark: #85ddcc;
+        --ui-on-accent-light: #fff;
+        --ui-on-accent-dark: #113730;
+        --ui-accent-soft-light: #c2e8de;
+        --ui-accent-soft-dark: #254c48;
+        --ui-accent-hover-light: color-mix(in srgb, var(--ui-accent-light) 90%, black);
+        --ui-accent-hover-dark: color-mix(in srgb, var(--ui-accent-dark) 92%, white);
+        --ui-on-info-dark: var(--ui-on-accent-dark);
+        --ui-info-soft-dark: var(--ui-accent-soft-dark);
+        --ui-status-info-line-light: var(--ui-line-light);
+    }
+
+    /* Keel recomputes these roles at every scheme and density boundary. */
+    :where(:root[data-app-theme='tide'], :root[data-app-theme='tide'] :is([data-ui-scope], [data-ui-theme], [data-ui-density])) {
+        --ui-heading-weight: 580;
+        --ui-control-radius: 10px;
+        --ui-panel-radius: 20px;
+        --ui-focus-colour: var(--ui-accent-solid);
+        --ui-accent-bright: var(--ui-focus-colour);
+        --ui-chart-1: var(--ui-accent-solid);
+    }
+}

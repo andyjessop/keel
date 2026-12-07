@@ -9,7 +9,7 @@ src/modules/skills/
   public.ts       what other modules may import
 ```
 
-Add `requirements.ts` when the module offers requirements to routes, `skills.css` for its styles, and `*.store.test.ts` files beside the behaviour they prove. `keel:apps/notes/src/modules/session/` is a module of this shape.
+Add `requirements.ts` when the module offers requirements to routes, `skills.css` for its styles (imported by `src/app.tsx`, not by the module, so the module imports cleanly in Node), and `*.store.test.ts` files beside the behaviour they prove. `keel:apps/notes/apps/web/src/modules/session/` is a module of this shape.
 
 ## Growing a module
 
@@ -30,7 +30,7 @@ src/modules/skills/
   skills.css
 ```
 
-A module with one slice and many components keeps a root `redux.ts` and moves the components into `react/`. `keel:apps/notes/src/modules/notes/` has a `redux/` folder (`catalogue.ts` for the list and archiving, `editor.ts` for the form) and a `react/` folder.
+A module with one slice and many components keeps a root `redux.ts` and moves the components into `react/`. `keel:apps/notes/apps/web/src/modules/notes/` has a `redux/` folder (`catalogue.ts` for the list and archiving, `editor.ts` for the form, `access.ts` for what to drop when a notebook is lost) and a `react/` folder. `keel:apps/notes/apps/web/src/modules/notebooks/` is a second module: the notebooks a person belongs to, which one is open (read from the URL), who belongs to it, and what to do when access ends. The notes module imports it through `public.ts`, never the other way, so a feature that needs both (a store test of losing access) lives at the root, as `keel:apps/notes/apps/web/src/shared-notebooks.store.test.ts` does.
 
 ## Naming rules
 

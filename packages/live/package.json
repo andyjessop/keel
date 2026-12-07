@@ -3,11 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Live queries for Keel: the wire format shared by client and server, and the client runtime.",
+  "description": "Live queries for Keel: the wire format shared by client and server, the helper a Worker publishes with, and the client runtime.",
   "exports": {
     "./wire": {
       "types": "./src/wire.ts",
       "default": "./src/wire.ts"
+    },
+    "./server": {
+      "types": "./src/server.ts",
+      "default": "./src/server.ts"
     },
     "./client": {
       "types": "./src/client.ts",

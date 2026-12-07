@@ -1,0 +1,36 @@
+@layer app {
+  .attachments {
+    --attachments-gap: var(--ui-space-3);
+    --ui-stack-gap: var(--attachments-gap);
+    padding-block-start: var(--ui-space-4);
+  }
+
+  .attachments-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--ui-space-2);
+  }
+
+  .attachments-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ui-space-3);
+  }
+
+  .attachments-name {
+    flex: 1 1 12rem;
+    overflow-wrap: anywhere;
+  }
+
+  .attachments-size,
+  .attachments-empty {
+    color: var(--ui-text-muted);
+  }
+
+  .attachments-failed {
+    display: block;
+  }
+}

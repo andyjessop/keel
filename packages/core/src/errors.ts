@@ -37,6 +37,36 @@ export function isRequestError(value: unknown): value is RequestError {
   );
 }
 
+/** The server gave up (any 5xx) or timed out (408), possibly after doing the work. */
+const isServerFailure = (status: number): boolean =>
+  status === 408 || status >= 500;
+/** Codes for a success response that arrived but could not be read. */
+const UNREADABLE_SUCCESS = new Set(["INVALID_RESPONSE", "EMPTY_RESPONSE"]);
+
+/**
+ * True when a failed mutation may still have been carried out: no reply
+ * arrived, the server failed (any 5xx, or a timeout), or it answered with a
+ * success the client could not read. The caller can't tell "not done" from
+ * "done", so the right move is to keep the user's draft and replay the same
+ * command (same `commandId`), never to start a new one.
+ *
+ * A refusal the app sent with a 4xx is definite, so it is not uncertain. A
+ * 5xx is not: the server may have committed before it failed, and replaying
+ * the same command is safe either way.
+ */
+export function isOutcomeUncertain(error: unknown): boolean {
+  if (!isRequestError(error)) {
+    return false;
+  }
+  if (error.status === 0) {
+    return error.code === "NETWORK";
+  }
+  if (error.status >= 200 && error.status < 300) {
+    return UNREADABLE_SUCCESS.has(error.code);
+  }
+  return isServerFailure(error.status);
+}
+
 const INTERNAL_ALL_CAPS = /^[A-Z][A-Z0-9_]*(?::\d+)?$/;
 const INTERNAL_TOKENS = new Set(["unauthenticated", "Request failed."]);
 

@@ -1,6 +1,6 @@
 ---
 name: keel-components
-description: Writes React components and pages in a Keel application, covering how components read the store themselves instead of receiving data through props, what props may carry, where each kind of component lives, pages, what React may hold locally, wrapping third-party widgets, state panels, keeping re-renders small, and component unit tests. Use only in a Keel application (one that depends on @keel/core) for any work on the React side.
+description: "Read this when writing, splitting or testing a React component or page in a Keel client. It explains which component should read a value from the Redux store, what it may receive as props, when local interaction state is appropriate and where shared presentation components belong. Use it when deciding how a screen is assembled, which component dispatches the user’s action, or how to keep an unrelated store update from redrawing part of the page."
 ---
 
 # Components
@@ -22,7 +22,7 @@ Use the platform `Intl` APIs to format dates and numbers. Don't add an i18n libr
 
 Declare components as `const` arrow functions with `FC` (`export const NoteList: FC = () => ...`). Biome's naming rule requires camelCase function declarations, and constants may be PascalCase.
 
-The design system's components, their props and their parts are documented in `keel:packages/design-system/README.md` and `keel:packages/design-system/docs/contracts.md`; the exact exports are in `keel:packages/design-system/src/index.ts`. Read the part you need before using a component, rather than guessing its props.
+For a shared control, read `../keel-ds-use/SKILL.md`. Look up its subpath in the export map, `keel:packages/ds/package.json`, and read the defining module (`keel:packages/ds/src/presentation/button.tsx` is a typical one) for its props and events. `keel:packages/ds/README.md` explains the layers, and `keel:apps/ds-catalogue` renders every control. Import each component from its own subpath, such as `@keel/ds/button`; the package has no root entry.
 
 ## Tasks
 

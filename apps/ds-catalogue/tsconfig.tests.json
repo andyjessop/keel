@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node", "vitest/globals", "vitest/browser"]
+  },
+  "include": [
+    "tests",
+    "../../packages/ds/src/**/*.spec.ts",
+    "../../packages/ds/src/**/*.spec.tsx",
+    "../../docs/audits/state-conflicts/behaviour.spec.tsx"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "@keel-spec/notes-contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./notes": "./src/notes/public.ts"
+  },
+  "scripts": {
+    "check": "tsc -p tsconfig.json && node --experimental-strip-types check.ts && node --experimental-strip-types check-discovery.mjs"
+  },
+  "dependencies": {
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "typescript": "5.9.3",
+    "@hono/zod-openapi": "1.6.1",
+    "@modelcontextprotocol/sdk": "1.32.2"
+  }
+}

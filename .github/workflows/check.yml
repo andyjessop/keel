@@ -18,11 +18,20 @@ jobs:
       - run: npm ci
       # Browsers pinned by the @playwright/test version in package-lock.json.
       - run: npx playwright install --with-deps chromium firefox webkit
-      # Lint, typecheck, unit and browser tests (all three engines), build and skills.
+      # Lint, typecheck, layer and state-machine checks, unit and browser tests,
+      # build and skills. The catalogue's Playwright suite runs in Chromium here.
       - run: npm run check
+      # The Service Desk workflow and the state-conflict audit in Chromium,
+      # Firefox and WebKit, one worker at a time.
+      - run: npm run test:engines
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: browser-test-results
-          path: packages/design-system/test-results/browser
+          path: |
+            apps/ds-catalogue/test-results
+            apps/ds-catalogue/playwright-report
+            packages/ds/src/**/__screenshots__
+            docs/audits/state-conflicts/__screenshots__
+          if-no-files-found: ignore
           retention-days: 14

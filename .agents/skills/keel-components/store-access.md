@@ -28,7 +28,7 @@ const NoteList: FC = () => {
 };
 ```
 
-This is the row from `keel:apps/notes/src/modules/notes/react/note-row.tsx`:
+This is the row from `keel:apps/notes/apps/web/src/modules/notes/react/note-row.tsx`:
 
 ```tsx
 export const NoteRow: FC<{ id: string }> = memo(function NoteRow({ id }) {

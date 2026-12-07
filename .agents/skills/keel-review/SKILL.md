@@ -1,43 +1,15 @@
 ---
 name: keel-review
-description: Reviews a change or pull request in a Keel application against Keel's rules, running the review checklist of each part of the framework it touches and reporting each finding with the rule it breaks, its consequence and the smallest fix. Use only in a Keel application (one that depends on @keel/core) when asked to review code. Not for making the fixes (use the goal skill that fits each fix).
+description: "Read this when asked to assess a proposed change to a Keel application or a pull request. It shows how to follow the affected user journey across the client, contract and Worker, check it against the agreed behaviour and Keel rules, and assess whether the evidence actually supports the change. Use it to return findings with a location, a concrete consequence and a suggested correction, and to distinguish a demonstrated defect from a behaviour nobody has checked."
 ---
 
 # Review a change
 
-## When to use this skill
+Read `../keel/SKILL.md` for the application’s pinned conventions.
 
-Use it when asked to review a change or pull request in a Keel app. The output is findings, not fixes, unless the user asks for fixes too.
+1. Read the PRD example, diff and claimed verification. Trace each affected journey from caller to contract, owning operation, commit, event and observer. Inspect the unchanged callers whose assumptions the change touches.
+2. Route each touched area through the root skill. For a server change check `../keel-contracts/SKILL.md`, `../keel-modules/SKILL.md` and `../keel-storage/SKILL.md`. Check permission at the resource, atomic invariants, idempotency, durable effects, recovery and validation at the producer and consumer. Use socket/MCP/event guidance for those surfaces.
+3. For client changes inspect the relevant Redux, routing, requirements, endpoints, error, form, layout or styling skill. Check K-01 to K-15 within their client scope and K-16 onwards at shared/server boundaries. Inspect the actual OpenAPI or tool schema when public discovery changed.
+4. Use `../keel-verify/SKILL.md` to assess the evidence per promise. Flag missing runtime proof precisely. Report findings with rule, file/location, user-visible consequence and smallest corrective action. Keep evidence gaps distinct from demonstrated failures.
 
-## Steps
-
-1. **Load `../keel/SKILL.md`.** Its rules are what findings cite.
-2. **Read the change in full**, including tests, and work out which parts of the framework it touches.
-3. **Run each touched part's checklist.** Load each matching capability skill and go through its "Review checklist":
-
-| The change touches | Load |
-| --- | --- |
-| Modules, `public.ts`, root files | `../keel-modules/SKILL.md` |
-| Slices, selectors, thunks, listeners | `../keel-state/SKILL.md` |
-| Routes, navigation, links | `../keel-routing/SKILL.md` |
-| `requirements.ts` or requirement definitions | `../keel-requirements/SKILL.md` |
-| Endpoints | `../keel-endpoints/SKILL.md` |
-| Live queries | `../keel-live/SKILL.md` |
-| Forms | `../keel-forms/SKILL.md` |
-| Components and pages | `../keel-components/SKILL.md` |
-| CSS | `../keel-styling/SKILL.md` |
-| Tables | `../keel-tables/SKILL.md` |
-| Error handling or messages | `../keel-errors/SKILL.md` |
-
-4. **Check the evidence.** A behaviour change needs store tests that prove it and could fail (K-14). Check that any claimed verification matches what was actually run.
-5. **Report the findings**, most consequential first. Each finding gives:
-   - the rule it breaks (K-number), or "correctness" for a bug no rule covers;
-   - where it is, as a file and line;
-   - what goes wrong because of it, concretely;
-   - the smallest fix.
-
-   Leave out style preferences that no rule or lint covers.
-
-## Done
-
-Done when every touched part's checklist has been run and each finding names a rule, a place and a consequence.
+Review shared UI changes with `../keel-ds-contribute/SKILL.md`. For a stateful widget check the decision witness, competing event orders and effects with `../keel-ds-state-machines/SKILL.md`.

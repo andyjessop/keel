@@ -10,7 +10,7 @@ dispatch(router.replace("notes", { query: { sort: "title" } }));        // repla
 dispatch(router.navigateToUrl("/notes?sort=title"));                     // a raw path, as if typed
 ```
 
-`navigate` and `replace` return a promise of `"committed"`, `"blocked"` or `"superseded"`. `navigateToUrl` is for paths you hold as text, such as a `returnTo` value. Check a `returnTo` is a path on this app (it starts with `/` and not `//`) before following it, as `safeReturnTo` in `keel:apps/notes/src/modules/session/redux.ts` does.
+`navigate` and `replace` return a promise of `"committed"`, `"blocked"` or `"superseded"`. `navigateToUrl` is for paths you hold as text, such as a `returnTo` value. Check a `returnTo` is a path on this app (it starts with `/` and not `//`) before following it, as `safeReturnTo` in `keel:apps/notes/apps/web/src/modules/session/redux.ts` does.
 
 Never assign `window.location` or call `location.assign` or `location.replace`. The `no-location-navigation` lint rule fails if you do. Leave the app with `router.leave` instead (below).
 
@@ -20,7 +20,8 @@ Some work needs a whole new document rather than a route change:
 
 - **The signed-in user changed**, after signing in or out, deleting the account, or the server reporting a different account. A fresh document discards the store, every cached response and socket, and any third-party scripts.
 - **The server returned a URL to hand a result to**, such as an OAuth consent result for `claude://…` or an external `https://` address.
-- **A download from another origin**, or **an external page** such as a billing portal.
+- **A download**, from another origin or from this one when the response is a file the browser saves (`Content-Disposition: attachment`) rather than a page. Notes' attachment rows do this: the link keeps the real address, so it can be copied or opened in a new tab, and a plain left-click is prevented and dispatches `router.leave(href)` (`keel:apps/notes/apps/web/src/modules/attachments/react/attachment-row.tsx`); its component test asserts `state.router.departure`. The Worker checks membership again on every request, whichever way the address is followed.
+- **An external page** such as a billing portal.
 
 Dispatch `router.leave` with the URL:
 
@@ -31,7 +32,7 @@ dispatch(router.leave(response.redirectUrl));       // history defaults to "push
 
 Any URL works: absolute, relative (resolved against the document's base URI), or a custom scheme. The router's middleware records it in `state.router.departure` as `{ url, history }`, with the URL as you passed it, then loads it: `"push"` adds a history entry, so Back returns to the app, and `"replace"` doesn't. Use `"replace"` when the page being left shouldn't be returned to, such as after signing out. `leave` doesn't run guards or change the current route. A custom scheme or a download can leave the page in place, so don't treat `departure` as proof that the page has gone.
 
-The notes example signs out this way: `signOut` in `keel:apps/notes/src/modules/session/redux.ts` sends the request, records a failure with `appFailure` if it fails, and otherwise leaves for the sign-in page with `"replace"`.
+The notes example signs out this way: `signOut` in `keel:apps/notes/apps/web/src/modules/session/redux.ts` sends the request, records a failure with `appFailure` if it fails, and otherwise leaves for the sign-in page with `"replace"`.
 
 ## Changing the query on the current route
 
@@ -95,7 +96,7 @@ app.dispatch(router.patchQuery("notes", { sort: "title" }));
 expect(app.getState().router.current?.query).toEqual({ sort: "title" });
 ```
 
-The notes example's "sorts by title when asked" test in `keel:apps/notes/src/modules/notes/notes.store.test.ts` does this end to end.
+The notes example's "sorts by title when asked" test in `keel:apps/notes/apps/web/src/modules/notes/notes.store.test.ts` does this end to end.
 
 The harness's router has no browser, so `router.leave` loads nothing. Assert the departure in state instead; the `@@keel/router/LEAVE` action also shows in `app.actions()`:
 
@@ -106,4 +107,4 @@ await app.expectState((state) => {
 });
 ```
 
-The "signing out" tests in `keel:apps/notes/src/modules/session/session.store.test.ts` prove both the departure and the failure that keeps the user on the page.
+The "signing out" tests in `keel:apps/notes/apps/web/src/modules/session/session.store.test.ts` prove both the departure and the failure that keeps the user on the page.

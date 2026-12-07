@@ -6,17 +6,27 @@
   "description": "Keel: a framework for React single-page apps whose state lives in Redux.",
   "workspaces": [
     "packages/*",
-    "apps/*"
+    "apps/ds-catalogue",
+    "apps/notes/apps/web",
+    "apps/notes/apps/worker",
+    "apps/starter/apps/web",
+    "apps/starter/apps/worker",
+    "apps/notes/packages/contracts",
+    "apps/starter/packages/contracts"
   ],
   "scripts": {
-    "check": "npm run lint && npm run typecheck && npm run test && npm run build && npm run check:skills",
+    "check": "npm run lint && npm run typecheck && npm run check:layers && npm run check:state-machines && npm run check:examples && npm run test && npm run build && npm run check:skills",
     "build": "npm run build --workspaces --if-present",
     "format": "biome format --write . && npm run format --workspaces --if-present",
     "lint": "biome check --error-on-warnings biome.json tsconfig.base.json package.json vitest.workspace.ts scripts && npm run lint --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present",
+    "test": "npm run build -w @keel/router -w @keel/form && npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "check:skills": "node scripts/check-skills.mjs",
-    "publish:skills": "node scripts/publish-skills.mjs"
+    "publish:skills": "node scripts/publish-skills.mjs",
+    "check:layers": "node scripts/check-layers.mjs",
+    "check:state-machines": "node scripts/check-state-machines.mjs",
+    "check:examples": "node scripts/check-examples.mjs",
+    "test:engines": "npm run test:engines -w @keel/ds-catalogue"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.12",
@@ -28,6 +38,8 @@
     "@types/react-dom": "19.3.0",
     "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "5.2.0",
+    "@vitest/browser-playwright": "4.1.11",
+    "axe-core": "^4.14.1",
     "happy-dom": "^20.0.0",
     "nock": "^14.0.0",
     "react": "19.3.0",
@@ -38,7 +50,9 @@
     "uplot": "1.6.32",
     "vite": "8.2.2",
     "vitest": "4.1.11",
+    "vitest-browser-react": "2.3.0",
     "ws": "^8.19.0",
+    "xstate": "5.33.4",
     "zod": "4.6.5"
   }
 }

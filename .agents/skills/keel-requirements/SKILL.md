@@ -1,9 +1,11 @@
 ---
 name: keel-requirements
-description: Declares what a route needs before its page shows in a Keel application, such as signed-in access, loaded data, a resource's existence or a redirect, using route requirements from @keel/core/resolve, and renders the resulting resolution. Use only in a Keel application (one that depends on @keel/core) when a route needs data or access checks, when a page shows the wrong loading, not-found or redirect behaviour, or when testing those outcomes. Not for defining routes themselves (keel-routing).
+description: "Read this when the question is what must be true before a Keel route can display its page. It shows how to declare a required session, loaded data or access to a resource, then render the correct loading, redirect, missing or failure state. Use it when a direct link behaves differently from navigating through a list, particularly when that list is filtered or paginated. For defining the URL or changing how links and browser history work, use keel-routing."
 ---
 
 # Route requirements
+
+Judge absence from a complete authoritative list only. A paged or filtered page, or a stale projection, cannot settle existence: use the authorised detail lookup and its documented 404. A network failure is a separate, retryable outcome and never means "not found".
 
 ## When you need this
 
@@ -14,7 +16,7 @@ Keel has no admission function and no per-route loading code. Each route declare
 ## Rules
 
 - **K-08** Requirements are declared in `src/requirements.ts`, and the app renders from the resolver's `select`. Guards never load data or decide access.
-- **K-09** Existence is judged from the list that contains the resource. A 404 is not found, never a load error.
+- **K-09** A complete authoritative list can settle existence. A partial, paginated or filtered list can't, so use the authorised lookup, whose 404 means missing or deliberately concealed. A network failure is a retryable load failure, never "not found".
 - **K-12** Failure messages are user-facing copy specific to the journey.
 
 ## Tasks

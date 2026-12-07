@@ -8,7 +8,7 @@ The design system declares it in `theme.css`:
 @layer ui.reset, ui.tokens, ui.base, ui.components, ui.utilities, app, themes, ui.preferences;
 ```
 
-Later layers win. Product CSS goes in `@layer app`, so it overrides the design system's components and utilities. Themes go in `@layer themes`, so they override product CSS. `ui.preferences` comes last, so reduced motion and increased contrast always win. Import `@keel/design-system/styles.css` once, in `src/app.tsx`, before the app's own CSS, as `keel:apps/starter/src/app.tsx` does.
+Later layers win. Product CSS goes in `@layer app`, so it overrides the design system's components and utilities. Themes go in `@layer themes`, so they override product CSS. `ui.preferences` comes last, so reduced motion and increased contrast always win. Import `@keel/ds/styles.css` once, in `src/app.tsx`, before the app's own CSS, and import each module's stylesheet there too (the modules themselves import no CSS, so the store graph loads in Node without a bundler), as `keel:apps/starter/apps/web/src/app.tsx` does. The package only paints the page font, text colour and canvas inside a `.ui-theme` boundary, so the app's `<body>` carries that class in `index.html` (`keel:apps/starter/apps/web/index.html`).
 
 ## Using tokens
 
@@ -19,14 +19,14 @@ Use a public `--ui-*` token when its meaning fits:
   .notes-updated {
     color: var(--ui-text-muted);
   }
-  .notes-body-field {
-    display: grid;
-    gap: var(--ui-space-2);
+  .notes-heading {
+    align-items: center;
+    justify-content: space-between;
   }
 }
 ```
 
-These are from `keel:apps/notes/src/modules/notes/notes.css`. Spacing tokens are `--ui-space-1` to `--ui-space-8`, text colours include `--ui-text`, `--ui-text-secondary` and `--ui-text-muted`, surfaces include `--ui-surface`, `--ui-surface-raised` and `--ui-surface-sunken`, and radii are `--ui-radius-sm`, `--ui-radius-md`, `--ui-radius-lg` and `--ui-radius-pill`. `theme.css` has the full list.
+These are from `keel:apps/notes/apps/web/src/modules/notes/notes.css`. Spacing tokens are `--ui-space-1` to `--ui-space-8`, text colours include `--ui-text`, `--ui-text-secondary` and `--ui-text-muted`, surfaces include `--ui-surface`, `--ui-surface-raised` and `--ui-surface-sunken`, and radii are `--ui-radius-sm`, `--ui-radius-md`, `--ui-radius-lg` and `--ui-radius-pill`. `theme.css` has the full list.
 
 Never copy a token's current value (`#1a1b26`, `12px`), and never borrow a token whose meaning doesn't fit because its value happens to match.
 
@@ -61,13 +61,11 @@ Components expose documented hooks named `--ui-<component>-*`. Set them on a cla
 <Stack className="notes-fields" />
 ```
 
-## Styling the component families
+## Styling interactive widgets
 
-The design system also ships framework-independent component families, such as menus, sliders and colour areas. Each one is a controller that attaches to markup the host has already written, and some have a thin custom element around it. A controller never decides how its part looks. It writes state and a few properties that CSS can read, and your theme and product CSS make the appearance. That split is what lets a family be restyled without touching its code.
+Most `@keel/ds` components are native elements with a class: a `Button` is a `<button class="ui-button">`, and its look comes from tokens and `--ui-button-*` hooks. The interactive widgets (menus, comboboxes, dialogs, tabs, trees) add a little state of their own, and they show it through attributes that CSS can read. Typical ones are `data-variant` and `data-tone` for the chosen look, `data-loading` while a button is pending, `data-ui-anchor-side` and `data-ui-anchor-align` for where a popup actually opened, and the ARIA state a screen reader also hears (`aria-expanded`, `aria-selected`, `aria-pressed`, `aria-invalid`, `aria-current`). The widget's own stylesheet in `keel:packages/ds/src/css/` shows which attributes it matches, and the catalogue (`keel:apps/ds-catalogue`) shows each widget in its states.
 
-A family exposes three things for styling. The first is the state of the part, written to `data-ui-state` as space-separated tokens (`disabled`, `open`, `selected`, `invalid` and so on), together with the `data-ui-ready`, `data-ui-activity` and `data-ui-result` attributes. The second is the registered `data-ui-*` extensions, which are separate attributes for things that only some families have, such as the actual side of a positioned popup or the range position of a calendar date. The third is a short list of custom properties that the controller owns and writes, such as `--ui-meter-percentage` on a meter or `--ui-color-area-preview` on a colour area. The full token list and the extension list are in `keel:packages/design-system/src/internal/state.ts`. Each family's consumer doc (`keel:packages/design-system/docs/components/<family>.md`) has a "State for styling" section or equivalent that says which of these that family writes, and which properties it owns.
-
-Style the family with those hooks and nothing else. Match on the state token or the extension in your CSS, inside `@layer app`, and read an owned property with `var()`. Do not write an owned property yourself, because the controller overwrites it. The controller also writes functional geometry inline, meaning `position`, `touch-action` and the position of a thumb or popup, so leave those alone in your CSS and style the surroundings instead. Keep to the same rules as everywhere else: design values are tokens, nothing is unlayered or `!important`, and no design value goes through React's `style`. Families are light DOM, so ordinary product CSS applies to them directly.
+Style a widget with those attributes and the documented hooks, and nothing else. Match the attribute in your CSS, inside `@layer app`, and leave the widget's `--_ui-*` properties and its inline geometry (position, size of a popup) alone. Keep to the same rules as everywhere else: design values are tokens, nothing is unlayered or `!important`, and no design value goes through React's `style`. The components render ordinary DOM, so product CSS applies to them directly.
 
 ## Palette and density in one area
 

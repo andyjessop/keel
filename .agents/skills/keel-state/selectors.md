@@ -1,13 +1,13 @@
 # Selectors
 
-Selectors are the module's public read interface. Components and other modules read state only through them, so the module can change its state's shape without breaking anyone. The selectors in `keel:apps/notes/src/modules/notes/redux/catalogue.ts` show every kind below.
+Selectors are the module's public read interface. Components and other modules read state only through them, so the module can change its state's shape without breaking anyone. The selectors in `keel:apps/notes/apps/web/src/modules/notes/redux/catalogue.ts` show every kind below.
 
 ## Typing the state a selector takes
 
 Type a module's selectors against the part of the state they read, not against `AppRootState`. Importing `AppRootState` into a module's Redux file makes a type cycle, because the root state is built from that file. The notes module declares the slice of state it reads:
 
 ```ts
-type NotesState = Parameters<ReturnType<typeof notesApi.endpoints.liveNotes.select>>[0] & {
+type NotesState = Parameters<ReturnType<typeof notesApi.endpoints.listNotes.select>>[0] & {
   notesUi: NotesUiState;
   router: AppRouterState;
 };
@@ -41,8 +41,10 @@ const title = useAppSelector((state) => selectNoteTitle(state, id));
 Server data is in the API slice. Make the endpoint's selector once, at module level, then look up one field:
 
 ```ts
-const selectNoteList = notesApi.endpoints.liveNotes.select();
+const selectNotebooks = notebooksApi.endpoints.listNotebooks.select();
 ```
+
+When the entry depends on the route, as the notes list does (each notebook has its own cache entry, and the notebook is in the URL), write one function that reads the route and picks the entry's selector, making each selector once and keeping it in a `Map`. This is `selectNoteList` in `keel:apps/notes/apps/web/src/modules/notes/redux/catalogue.ts`: it reads `selectSelectedNotebookId(state)`, a selector the notebooks module exports, and returns `notesApi.endpoints.listNotes.select({ notebookId })(state)`.
 
 Shape the response for lookups by id in the endpoint's `transformResponse` (or `liveQuery`'s `transform`). See `../keel-endpoints/queries.md`.
 

@@ -1,26 +1,13 @@
 ---
 name: keel-reproduce
-description: Turns a bug report, or a recording from the @keel/devtools recorder, into a store test in a Keel application that fails because of the bug. Use only in a Keel application (one that depends on @keel/core) while fixing a bug, before changing any code. Not for writing tests of working behaviour (keel-store-tests).
+description: "Read this when you have a Keel bug report or client recording and need a repeatable demonstration of the failure. It shows how to reconstruct the actor, data and actions, try the same journey in isolation, and identify the first place the actual result differs from the expected one. The result is a set of steps and a focused failing example another developer can use. This is also the investigation step within keel-fix-bug when the user has asked for a repair."
 ---
 
-# Reproduce a bug as a failing store test
+# Reproduce a failure
 
-## When to use this skill
+Read `../keel/SKILL.md` for the application’s pinned conventions.
 
-Use it at the start of a bug fix, before changing code. The fix isn't trusted until a store test has failed because of the bug and then passed because of the fix. Load `../keel/SKILL.md` first if you haven't, and `../keel-store-tests/SKILL.md` for the harness.
-
-## Steps
-
-1. **Restate the bug** in this form: "on route R, after actions A, the store shows X, but it should show Y." If you can't fill in R, A, X and Y from the report, find out before going further, either from the user or by step 2.
-2. **Observe it, if the steps aren't clear.** Run the app in a browser and reproduce the bug. In a development build, read the store's real history from the page with `keel.actions()`, `keel.state()` and `keel.capture()`, for example through your browser tool's JavaScript runner. A person can capture the same thing with Alt+Shift+C. `recorder.md` explains both and how to read a capture. The capture gives you the route, the exact actions in order with their payloads, and the state.
-3. **Write the test.** Translate the restatement into the store-test shape:
-   - the route becomes `app.navigate(...)`;
-   - the server's responses become `app.http` and `app.live` set-up, copied from the capture's state where needed;
-   - the user's actions become `app.dispatch(...)` calls, using the public action creators;
-   - Y, the correct value, becomes the `expectState` assertion.
-4. **Run it and check why it fails.** It must fail on the assertion about Y, showing X. If it fails for another reason, such as an unexpected request or a missing response, fix the test's set-up, not the code. Compare `app.actions()` in the test with the actions from the browser: where they first differ is where the test's set-up doesn't match what really happened.
-5. **If it won't fail,** the bug probably depends on the order of events. Hold responses (see `../keel-store-tests/server-responses.md`) to recreate the order the capture shows. If it still won't fail with the state in the capture, compare the capture's state with what React drew. If the state was right and the screen was wrong, the bug is presentational, so say so and switch to `../keel-change-presentation/SKILL.md`.
-
-## Done
-
-Done when a store test fails on the assertion that captures the bug, and the failure message shows the wrong value the user reported.
+1. Record actor, starting data, build, surface, action and expected versus observed result. Use `recorder.md` for an existing client recording. Sanitise credentials and private data.
+2. Repeat the original journey in an isolated environment with `../keel-verify/SKILL.md`. Capture the earliest wrong observation as the action travels from client intention to wire, domain, persistence and result. For a background bug include queue delivery, restart or elapsed deadline.
+3. Preserve a minimal reproduction at the owner. For client behaviour use `../keel-store-tests/SKILL.md` with deterministic responses and show it fails for the same reason. For a wire-format failure use a captured public fixture and the shared Zod schema. For a racing write use real local storage and two actors. For rendering use the browser.
+4. Give `../keel-fix-bug/SKILL.md` the original live steps, first wrong boundary and focused failing regression. Mark any distinction between a simulated case and the original incident.

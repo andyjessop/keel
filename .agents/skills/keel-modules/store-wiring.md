@@ -1,6 +1,6 @@
 # Wiring a module into the app
 
-A module is invisible until the root files compose it. Each change below adds entries and changes nothing else. `keel:apps/starter/src/store.ts` is the empty shape, and `keel:apps/notes/src/store.ts` is the same file with two modules wired in. Read the second to see every kind of entry.
+A module is invisible until the root files compose it. Each change below adds entries and changes nothing else. `keel:apps/starter/apps/web/src/store.ts` is the empty shape, and `keel:apps/notes/apps/web/src/store.ts` is the same file with two modules wired in. Read the second to see every kind of entry.
 
 ## The store
 
@@ -50,8 +50,8 @@ export const pages = {
 
 // src/requirements.ts
 export const requirements = defineRequirements<AppRoutes, AppRootState>({
-  notes: [signedIn, notesLoaded],
-  "notes.detail": [noteExists],
+  notes: [signedIn, notebooksLoaded, notesLoaded],
+  "notes.detail": [noteLoaded],
 });
 ```
 
@@ -59,4 +59,4 @@ The routes themselves are added in `src/router.ts` (`../keel-routing/routes.md`)
 
 ## Imports that would create a cycle
 
-`src/api.ts` must not import from modules, because modules import `api`. When the API needs something a module owns, such as a CSRF token, read it from state structurally. For example, `keelBaseQuery<{ session: { csrfToken: string | null } }>({ csrf: (state) => state.session.csrfToken })` in `keel:apps/notes/src/api.ts`.
+`src/api.ts` must not import from modules, because modules import `api`. When the API needs something a module owns, such as a CSRF token, read it from state structurally. For example, `keelBaseQuery<{ session: { csrfToken: string | null } }>({ csrf: (state) => state.session.csrfToken })` in `keel:apps/notes/apps/web/src/api.ts`.

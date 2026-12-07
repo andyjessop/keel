@@ -32,7 +32,27 @@ export const skillsApi = api.enhanceEndpoints({ addTagTypes: ["Skill"] }).inject
 });
 ```
 
-The request is a `KeelRequest`: `path`, `schema`, and optionally `method`, `params` (the query string; `undefined` values are left out), `body` (sent as JSON) and `csrf: false`. Its definition is in `keel:packages/core/src/http.ts`. Encode path segments with `encodeURIComponent`. The session module in `keel:apps/notes/src/modules/session/redux.ts` has a real query and mutation.
+The request is a `KeelRequest`: `path`, either `schema` (the response has a body) or `empty: true` (it has none), and optionally `method`, `params` (the query string; `undefined` values are left out), `body` (sent as JSON), `commandId` (a mutation's key, `mutations.md`) and `csrf: false`. Its definition is in `keel:packages/core/src/http.ts`. Encode path segments with `encodeURIComponent`. The session module in `keel:apps/notes/apps/web/src/modules/session/redux.ts` has a real query and mutation.
+
+## Paged lists
+
+A server that pages its list returns a `nextCursor` (null on the last page). The notes list keeps every page of one notebook in one cache entry, so there is one value to select, and each notebook has its own entry. It gives the query a `serializeQueryArgs` that keeps the notebook and ignores the cursor, a `forceRefetch` that fires when the cursor changes, and a `merge` that appends a later page and lets a first page (no cursor) replace everything, all in `keel:apps/notes/apps/web/src/modules/notes/redux/catalogue.ts`. With no notebook it asks for `/api/notes`, the person's own; with one it asks for `/api/notebooks/{id}/notes`:
+
+```ts
+listNotes: build.query<NoteList, ListNotesArg | undefined>({
+  query: (arg) => ({
+    path: arg?.notebookId === undefined ? "/api/notes" : `/api/notebooks/${encodeURIComponent(arg.notebookId)}/notes`,
+    params: { cursor: arg?.cursor },
+    schema: notePage,
+  }),
+  transformResponse: (page) => ({ ids: ..., byId: ..., nextCursor: page.nextCursor }),
+  serializeQueryArgs: ({ queryArgs }) => listNotesKey(queryArgs?.notebookId), // `listNotes:<notebook>`, so one entry per notebook
+  forceRefetch: ({ currentArg, previousArg }) => currentArg?.cursor !== previousArg?.cursor,
+  merge: (current, incoming, { arg }) => { /* first page replaces; later pages append */ },
+}),
+```
+
+A `loadMoreNotes` thunk reads `nextCursor` from the cache and starts the query with `{ cursor }`, and the list shows "Load more notes" while `nextCursor` isn't null. Because the list is partial, it can't say whether a note exists (`../keel-requirements/helpers.md`).
 
 ## Shape lists for lookups
 

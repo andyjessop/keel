@@ -1,7 +1,9 @@
 /**
- * Keel's RTK Query base query. Endpoints describe a request and a Zod schema;
- * this sends it to the app's own origin, parses the response with the schema,
- * and turns every failure into a serialisable `RequestError`.
+ * Keel's RTK Query base query. Endpoints describe a request and what a
+ * success looks like (a Zod schema, or an explicitly empty body); this sends
+ * it to the app's own origin, checks the response against that, and turns every
+ * failure into a serialisable `RequestError`. Failure bodies are read as
+ * RFC 9457 problem documents (`application/problem+json`).
  */
 import type { BaseQueryFn } from "@reduxjs/toolkit/query";
 import { z } from "zod";
@@ -13,8 +15,12 @@ export { isRequestError, requestError } from "./errors.ts";
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
-/** What an endpoint's `query` returns. */
-export interface KeelRequest {
+/** The mutation key a new intent gets. Keep it, and pass it again, only to replay that same intent. */
+export function newCommandId(): string {
+  return crypto.randomUUID();
+}
+
+interface KeelRequestBase {
   /** A path on the app's origin, such as `/api/skills`. Encode segments with `encodeURIComponent`. */
   readonly path: string;
   readonly method?: HttpMethod;
@@ -25,16 +31,47 @@ export interface KeelRequest {
   /** Sent as JSON. */
   readonly body?: unknown;
   /**
-   * Parses the response body. Required whenever the response has a body;
-   * a response that doesn't match fails the request instead of being cast.
+   * Sent as the request's bytes, with `Content-Type: application/octet-stream`
+   * and the length the browser knows for a `Blob` or a `File`, instead of a
+   * JSON body. For an upload to a route that streams its body (`PUT` to
+   * attachment content in Notes). It takes the same CSRF token and
+   * idempotency key as any mutation, and a retry inside the call sends the
+   * same blob again. Use either `body` or `bytes`, not both.
    */
-  readonly schema?: z.ZodType;
+  readonly bytes?: Blob;
+  /**
+   * The command identity of a mutation, sent as its `idempotency-key`. Leave it
+   * out for a new intent: the base query then makes a fresh key for this call.
+   * Pass the key of an earlier call only to replay that same intent after its
+   * outcome was uncertain, so the server can answer with the original result
+   * instead of doing the work twice. Ignored on a GET.
+   */
+  readonly commandId?: string;
   /**
    * Set to false for the few mutations that run before there is a session,
    * such as signing in. Every other mutation must carry the CSRF token.
    */
   readonly csrf?: false;
 }
+
+/** A success that has a body: it is parsed with the schema, and a missing or different body fails. */
+interface ExpectsBody {
+  readonly schema: z.ZodType;
+  readonly empty?: never;
+}
+
+/** A success that has no body, such as a 204: a body that does arrive fails. */
+interface ExpectsNoBody {
+  readonly empty: true;
+  readonly schema?: never;
+}
+
+/**
+ * What an endpoint's `query` returns. Every request says what its success
+ * looks like, either `schema` or `empty: true`, so a body that is missing
+ * and a body that was never expected are different failures.
+ */
+export type KeelRequest = KeelRequestBase & (ExpectsBody | ExpectsNoBody);
 
 /** The part of the store's thunk `extra` that HTTP needs. */
 export interface HttpExtra {
@@ -56,11 +93,27 @@ export interface KeelBaseQueryOptions<State> {
   readonly retryDelayMs?: (attempt: number) => number;
 }
 
-const problemSchema = z.object({
-  code: z.string().optional(),
+const PROBLEM_MEDIA_TYPE = "application/problem+json";
+
+/**
+ * An RFC 9457 problem document as far as the client reads it. Every member is
+ * optional here, because a gateway or a proxy may send a thinner one than the
+ * app's own server; `code` and `requestId` are what Keel apps rely on.
+ */
+const problemSchema = z.looseObject({
+  type: z.string().optional(),
+  title: z.string().optional(),
+  status: z.number().optional(),
   detail: z.string().optional(),
-  requestId: z.string().optional(),
+  instance: z.string().optional(),
+  code: z.string().min(1).optional(),
+  requestId: z.string().min(1).optional(),
 });
+
+function isProblemResponse(response: Response): boolean {
+  const type = response.headers.get("content-type") ?? "";
+  return type.split(";")[0]?.trim().toLowerCase() === PROBLEM_MEDIA_TYPE;
+}
 
 function httpExtra(extra: unknown): HttpExtra {
   const value = extra as Partial<HttpExtra> | undefined;
@@ -95,11 +148,21 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
+/**
+ * Reads a non-2xx response. Only an `application/problem+json` body is
+ * trusted for a code, a sentence and a request id. Any other body (an HTML
+ * error page from a proxy, say) is never read for text a person could see,
+ * so the app shows its own fallback copy.
+ */
 function failedResponse(
   response: Response,
   text: string,
   headerRequestId: string | null,
 ): RequestError {
+  const fallbackCode = `HTTP_${response.status}`;
+  if (!isProblemResponse(response)) {
+    return requestError(response.status, fallbackCode, "", headerRequestId);
+  }
   let body: unknown;
   try {
     body = JSON.parse(text);
@@ -107,12 +170,19 @@ function failedResponse(
     body = undefined;
   }
   const problem = problemSchema.safeParse(body);
-  const parsed = problem.success ? problem.data : {};
+  if (!problem.success) {
+    return requestError(
+      response.status,
+      "INVALID_PROBLEM",
+      "",
+      headerRequestId,
+    );
+  }
   return requestError(
     response.status,
-    parsed.code ?? `HTTP_${response.status}`,
-    parsed.detail ?? "",
-    parsed.requestId ?? headerRequestId,
+    problem.data.code ?? fallbackCode,
+    problem.data.detail ?? "",
+    problem.data.requestId ?? headerRequestId,
   );
 }
 
@@ -122,28 +192,24 @@ function parsedBody(
   text: string,
   requestId: string | null,
 ): { data: unknown } | { error: RequestError } {
-  if (text.length === 0) {
-    return { data: undefined };
-  }
+  const fail = (code: string): { error: RequestError } => ({
+    error: requestError(response.status, code, "", requestId),
+  });
   if (request.schema === undefined) {
-    return {
-      error: requestError(response.status, "NO_SCHEMA", "", requestId),
-    };
+    // The endpoint said the success is empty.
+    return text.length === 0 ? { data: undefined } : fail("UNEXPECTED_BODY");
+  }
+  if (text.length === 0) {
+    return fail("EMPTY_RESPONSE");
   }
   let json: unknown;
   try {
     json = JSON.parse(text);
   } catch {
-    return {
-      error: requestError(response.status, "INVALID_RESPONSE", "", requestId),
-    };
+    return fail("INVALID_RESPONSE");
   }
   const result = request.schema.safeParse(json);
-  return result.success
-    ? { data: result.data }
-    : {
-        error: requestError(response.status, "INVALID_RESPONSE", "", requestId),
-      };
+  return result.success ? { data: result.data } : fail("INVALID_RESPONSE");
 }
 
 function requestHeaders<State>(
@@ -154,8 +220,10 @@ function requestHeaders<State>(
 ): Headers | RequestError {
   const headers = new Headers({ accept: "application/json" });
   if (method !== "GET") {
-    // One key per call; retries reuse it, so the server can tell a retry from a second request.
-    headers.set("idempotency-key", crypto.randomUUID());
+    // A new intent gets a fresh key. Network retries inside this call, and a
+    // replay the caller asks for with `commandId`, reuse the key, so the
+    // server can tell a retry from a second request.
+    headers.set("idempotency-key", request.commandId ?? newCommandId());
     if (options.csrf && request.csrf !== false) {
       const token = options.csrf(state as State);
       if (token === null) {
@@ -164,10 +232,26 @@ function requestHeaders<State>(
       headers.set(options.csrfHeader ?? "x-csrf-token", token);
     }
   }
-  if (request.body !== undefined) {
+  if (request.bytes !== undefined) {
+    headers.set("content-type", "application/octet-stream");
+  } else if (request.body !== undefined) {
     headers.set("content-type", "application/json");
   }
   return headers;
+}
+
+/** What goes in the request's body: the bytes, the JSON, nothing, or the mistake of asking for both. */
+function requestBody(
+  request: KeelRequest,
+): { body?: BodyInit } | { error: RequestError } {
+  if (request.bytes !== undefined) {
+    return request.body === undefined
+      ? { body: request.bytes }
+      : { error: requestError(0, "AMBIGUOUS_BODY") };
+  }
+  return request.body === undefined
+    ? {}
+    : { body: JSON.stringify(request.body) };
 }
 
 async function fetchWithRetries(
@@ -208,13 +292,19 @@ export function keelBaseQuery<State = unknown>(
   return async (request, api) => {
     const extra = httpExtra(api.extra);
     const method = request.method ?? "GET";
+    // Types forbid this, but an endpoint written in JavaScript could still send neither.
+    if (request.schema === undefined && request.empty !== true) {
+      return { error: requestError(0, "NO_SCHEMA") };
+    }
     const url = requestUrl(extra.origin, request);
     const headers = requestHeaders(method, request, options, api.getState());
     if (!(headers instanceof Headers)) {
       return { error: headers };
     }
-    const body =
-      request.body === undefined ? {} : { body: JSON.stringify(request.body) };
+    const body = requestBody(request);
+    if ("error" in body) {
+      return { error: body.error };
+    }
     const response = await fetchWithRetries(
       () =>
         extra.fetch(url, {

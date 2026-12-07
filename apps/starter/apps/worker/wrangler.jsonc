@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "keel-starter",
+  "main": "src/index.ts",
+  "send_metrics": false,
+  "compatibility_date": "2026-11-29",
+  "assets": {
+    // The web workspace's build output. Build @keel-starter/web first.
+    "directory": "../web/dist",
+    // A browser deep link gets the app shell; the client router takes over.
+    "not_found_handling": "single-page-application",
+    // API requests reach the Worker before assets are considered.
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "keel-starter",
+      // Local development and tests never read this id. Replace it with the
+      // real database id before deploying.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      // The one ordered migration history for this database. It starts empty:
+      // the first feature that stores data generates the first migration
+      // (`npm run db:generate`).
+      "migrations_dir": "migrations/d1/DB"
+    }
+  ]
+}
