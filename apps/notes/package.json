@@ -6,8 +6,7 @@
   "description": "The Keel Notes example as a copyable application root: web client, Cloudflare Worker and shared contracts.",
   "workspaces": [
     "apps/*",
-    "packages/*",
-    "keel/packages/*"
+    "packages/*"
   ],
   "scripts": {
     "dev": "npm run dev -w apps/web",

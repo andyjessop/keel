@@ -4,27 +4,23 @@
  *
  *   node scripts/new-app.mjs <directory> --name booking
  *
- * The directory must be missing or empty. The script initialises a git
- * repository there, adds this repository as the `keel/` submodule pinned to
- * one commit, copies that commit's `apps/starter` to the new root (so the app
- * starts from exactly the starter its Keel version describes), gives the
- * workspaces the app's own namespace, links the app's agent entry to Keel's
- * skills, installs dependencies (which writes the app's own lockfile) and
- * formats the renamed files. It never commits; the caller does that.
+ * The directory must be missing or empty. The script copies this checkout's
+ * committed `apps/starter` to the new root and each `@keel/*` package the app
+ * needs to `packages/keel-<name>`, keeping its package name, so the app owns
+ * that code from the first day. It gives the app's workspaces their own
+ * namespace, writes `AGENTS.md` and `README.md` (both record which commit the
+ * app started from), installs dependencies (which writes the app's own
+ * lockfile), formats the renamed files, and makes the first commit of a new git
+ * repository. There is no submodule and no dependency on this repository.
  *
  * Options:
  *   --name <app>        Required. Lowercase letters, digits and hyphens.
  *   --scope <@scope>    npm namespace of the three workspaces. Default: @<app>.
  *   --title <text>      Page title and heading. Default: the name, capitalised.
- *   --keel-url <url>    Where the submodule is cloned from. Default: this
- *                       checkout's `origin` remote, or its path if it has none.
- *   --keel-commit <sha> The Keel commit to pin. Default: this checkout's HEAD.
- *                       It must be reachable from --keel-url; the script stops
- *                       with a message when it isn't (push it first).
  *   --with-auth         Also add sign-up, sign-in and sign-out: the session
  *                       module in all three runtimes and its D1 migration,
- *                       copied from the pinned commit's `apps/notes` and wired
- *                       into the store, router and Worker. Needs the install.
+ *                       copied from `apps/notes` and wired into the store,
+ *                       router and Worker. Needs the install.
  *   --no-install        Skip `npm install` and formatting.
  */
 import { execFileSync } from "node:child_process";
@@ -33,6 +29,7 @@ import {
   existsSync,
   lstatSync,
   mkdirSync,
+  mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
@@ -40,10 +37,13 @@ import {
   unlinkSync,
   writeFileSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
 const keelRoot = path.resolve(import.meta.dirname, "..");
+/** Where the app's provenance line says it came from. */
+const SOURCE_REPOSITORY = "andyjessop/keel";
 
 function fail(message) {
   console.error(`new-app: ${message}`);
@@ -79,8 +79,6 @@ const { values, positionals } = parseArgs({
     name: { type: "string" },
     scope: { type: "string" },
     title: { type: "string" },
-    "keel-url": { type: "string" },
-    "keel-commit": { type: "string" },
     "with-auth": { type: "boolean", default: false },
     "no-install": { type: "boolean", default: false },
   },
@@ -119,100 +117,41 @@ if (`${target}${path.sep}`.startsWith(`${keelRoot}${path.sep}`)) {
   fail("the new app must live outside the Keel checkout");
 }
 
-const commit = attempt(keelRoot, "git", [
-  "rev-parse",
-  "--verify",
-  "--quiet",
-  `${values["keel-commit"] ?? "HEAD"}^{commit}`,
-]);
+const commit = attempt(keelRoot, "git", ["rev-parse", "--verify", "HEAD"]);
 if (commit === undefined) {
-  fail(
-    `--keel-commit "${values["keel-commit"]}" is not a commit in ${keelRoot}.`,
-  );
+  fail(`${keelRoot} is not a git checkout, so there is no commit to copy.`);
 }
+const SOURCES = ["apps/starter", "apps/notes", "packages", "scripts/with-auth"];
 if (
-  values["keel-commit"] === undefined &&
-  run(keelRoot, "git", ["status", "--porcelain", "--", "apps/starter"]).length >
-    0
+  run(keelRoot, "git", ["status", "--porcelain", "--", ...SOURCES]).length > 0
 ) {
   console.warn(
-    "new-app: apps/starter has uncommitted changes. The app is copied from the committed starter at the pinned commit, not from your working tree.",
+    `new-app: ${SOURCES.join(", ")} has uncommitted changes. The app is copied from the commit ${commit}, not from your working tree.`,
   );
 }
-let keelUrl = values["keel-url"];
-if (keelUrl === undefined) {
-  try {
-    keelUrl = run(keelRoot, "git", ["remote", "get-url", "origin"]);
-  } catch {
-    keelUrl = keelRoot;
-  }
-}
-const isLocal = !/^[a-z+]+:\/\/|^[^/]+@[^/]+:/.test(keelUrl);
 
-// 1. Repository, with Keel pinned as the `keel/` submodule.
-const targetExisted = existsSync(target);
-/** The target was missing or empty when we started, so a failed run leaves it that way. */
-function abandon(message) {
-  for (const entry of readdirSync(target)) {
-    rmSync(path.join(target, entry), { recursive: true, force: true });
-  }
-  if (!targetExisted) {
-    rmSync(target, { recursive: true, force: true });
-  }
-  fail(message);
-}
+// 1. What is copied is read from the commit, not the working tree, so the
+// provenance line is true and no build output or `node_modules` comes along.
+const scratch = mkdtempSync(path.join(tmpdir(), "keel-new-app-"));
+process.on("exit", () => rmSync(scratch, { recursive: true, force: true }));
+const archive = path.join(scratch, "source.tar");
+const source = path.join(scratch, "source");
+mkdirSync(source);
+run(keelRoot, "git", [
+  "archive",
+  "--format=tar",
+  "-o",
+  archive,
+  commit,
+  "--",
+  ...SOURCES,
+]);
+run(scratch, "tar", ["-xf", archive, "-C", source]);
 
+// 2. The starter becomes the application root.
 mkdirSync(target, { recursive: true });
 run(target, "git", ["init", "--quiet", "--initial-branch=main"]);
-if (
-  attempt(target, "git", [
-    ...(isLocal ? ["-c", "protocol.file.allow=always"] : []),
-    "submodule",
-    "add",
-    "--quiet",
-    keelUrl,
-    "keel",
-  ]) === undefined
-) {
-  abandon(`could not clone ${keelUrl} as the keel/ submodule (see above).`);
-}
-// Reachable means some branch or tag of the repository at the URL contains the
-// commit. The object may exist in the clone anyway (a clone from a local path
-// copies every object, reachable or not), but a person cloning the app from
-// the real remote would not get it.
-const reachableFrom =
-  attempt(target, "git", [
-    "-C",
-    "keel",
-    "for-each-ref",
-    "--contains",
-    commit,
-    "--format=%(refname)",
-    "refs/remotes",
-    "refs/tags",
-  ]) ?? "";
-if (reachableFrom === "") {
-  abandon(
-    `commit ${commit} is not reachable from ${keelUrl}: no branch or tag there contains it. The app pins Keel to that commit, so whoever clones the app must be able to fetch it. Push it first (git push), or pass --keel-url with the path or URL of a repository that has it${isLocal ? "" : `, for example this checkout: --keel-url ${keelRoot}`}.`,
-  );
-}
-run(target, "git", ["-C", "keel", "checkout", "--quiet", commit]);
-// The submodule was added at the clone's default branch; stage the pin.
-run(target, "git", ["add", "keel"]);
-
-// 2. The starter of that commit becomes the application root.
-const SKIP = new Set(["node_modules", "dist", ".wrangler", "coverage"]);
-cpSync(path.join(target, "keel", "apps", "starter"), target, {
-  recursive: true,
-  filter: (source) => {
-    const base = path.basename(source);
-    return (
-      !SKIP.has(base) &&
-      base !== "package-lock.json" &&
-      !base.endsWith(".tsbuildinfo")
-    );
-  },
-});
+cpSync(path.join(source, "apps", "starter"), target, { recursive: true });
 
 // 3. Names. Every replacement must find its text, so a change to the starter
 // that this script doesn't know about fails here instead of leaving a copy
@@ -242,7 +181,7 @@ function everyTextFile(directory) {
   const found = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const full = path.join(directory, entry.name);
-    if (entry.name === ".git" || entry.name === "keel") {
+    if (entry.name === ".git") {
       continue;
     }
     if (entry.isDirectory()) {
@@ -291,9 +230,8 @@ edit("apps/web/index.html", [
 ]);
 edit("apps/web/src/recorder.ts", [['"app-recorder"', `"${name}-recorder"`]]);
 
-// 3b. Sign-in (--with-auth). The session module is copied from the pinned
-// commit's Notes example, so it is the code Notes' tests prove, renamed to this
-// app. The lists below are the script's own: a file Notes adds to its session
+// 3b. Sign-in (--with-auth). The session module is copied from the Notes
+// example, so it is the code Notes' tests prove, renamed to this app. The lists below are the script's own: a file Notes adds to its session
 // module that is not named here fails the run instead of being left behind.
 const AUTH_FILES = [
   "packages/contracts/src/session/api/session-api.ts",
@@ -329,13 +267,8 @@ function filesUnder(directory, prefix = "") {
 }
 
 function addAuth() {
-  const notes = path.join(target, "keel", "apps", "notes");
-  const templates = path.join(target, "keel", "scripts", "with-auth");
-  if (!existsSync(notes) || !existsSync(templates)) {
-    fail(
-      "the pinned Keel commit has no apps/notes or scripts/with-auth, so it cannot add sign-in. Pin a later commit with --keel-commit.",
-    );
-  }
+  const notes = path.join(source, "apps", "notes");
+  const templates = path.join(source, "scripts", "with-auth");
 
   // Every file of Notes' session module is either copied or deliberately not.
   for (const folder of [
@@ -348,7 +281,7 @@ function addAuth() {
     )) {
       if (!AUTH_FILES.includes(file) && !AUTH_NOT_COPIED.includes(file)) {
         fail(
-          `keel/apps/notes/${file} is new in Notes' session module; add it to AUTH_FILES or AUTH_NOT_COPIED in new-app`,
+          `apps/notes/${file} is new in Notes' session module; add it to AUTH_FILES or AUTH_NOT_COPIED in new-app`,
         );
       }
     }
@@ -363,7 +296,7 @@ function addAuth() {
     const from = path.join(notes, file);
     if (!existsSync(from)) {
       fail(
-        `keel/apps/notes/${file} no longer exists; update AUTH_FILES in new-app`,
+        `apps/notes/${file} no longer exists; update AUTH_FILES in new-app`,
       );
     }
     put(
@@ -629,11 +562,77 @@ if (withAuth) {
   addAuth();
 }
 
+// 4. The Keel packages the app uses, and the ones those use, become the app's
+// own code under packages/keel-<name>. Their package names don't change, so no
+// import changes.
+const keelPackages = new Map(
+  readdirSync(path.join(source, "packages")).map((directory) => {
+    const manifest = JSON.parse(
+      readFileSync(
+        path.join(source, "packages", directory, "package.json"),
+        "utf8",
+      ),
+    );
+    return [manifest.name, { directory, manifest }];
+  }),
+);
+function keelDependencies(manifest) {
+  return Object.keys({
+    ...manifest.dependencies,
+    ...manifest.devDependencies,
+    ...manifest.peerDependencies,
+  }).filter((dependency) => dependency.startsWith("@keel/"));
+}
+const wanted = [
+  "package.json",
+  "apps/web/package.json",
+  "apps/worker/package.json",
+  "packages/contracts/package.json",
+].flatMap((file) =>
+  keelDependencies(JSON.parse(readFileSync(path.join(target, file), "utf8"))),
+);
+const copied = new Map();
+while (wanted.length > 0) {
+  const dependency = wanted.pop();
+  if (copied.has(dependency)) {
+    continue;
+  }
+  const found = keelPackages.get(dependency);
+  if (found === undefined) {
+    fail(`the app depends on ${dependency}, which packages/ doesn't hold`);
+  }
+  copied.set(dependency, `packages/keel-${found.directory}`);
+  cpSync(
+    path.join(source, "packages", found.directory),
+    path.join(target, "packages", `keel-${found.directory}`),
+    { recursive: true },
+  );
+  wanted.push(...keelDependencies(found.manifest));
+}
+// @keel/ds is tested by this repository's catalogue, which the app hasn't got.
+if (copied.has("@keel/ds")) {
+  editJson("packages/keel-ds/package.json", (json) => {
+    delete json.scripts.test;
+  });
+}
+
+// 5. The app's own instructions. Both files say where the app started, which is
+// a record for porting later changes, not a pin.
+const provenance = `Started from ${SOURCE_REPOSITORY} at \`${commit}\` on \`${new Date().toLocaleDateString("en-CA")}\`.`;
+const packageList = [...copied.entries()]
+  .sort(([a], [b]) => a.localeCompare(b))
+  .map(([packageName, directory]) => `${directory.padEnd(24)}${packageName}`)
+  .join("\n");
+
 edit("AGENTS.md", [
   ["# Keel starter agent instructions", `# ${title} agent instructions`],
   [
-    " Inside the Keel framework checkout, where this folder is `apps/starter`, the same skills are at `../../.agents/skills/keel/SKILL.md`.",
-    " `keel/` is the Keel framework as a git submodule, pinned to one commit; that commit is this app's Keel version. `.agents/skills` and `.claude/skills` link to its skills.",
+    "This is a Keel application. Before any task, load the `keel` skill from the Skillfiles library (`skill://global/keel/SKILL.md`) and follow it. In the examples repository, where this folder is `apps/starter`, the `@keel/*` packages are its `packages/`; an app made from this folder owns copies of them. Where an app's code differs from the skills, the app's code wins.",
+    `${provenance}
+
+This is a Keel application. Before any task, load the \`keel\` skill from the Skillfiles library (\`skill://global/keel/SKILL.md\`) and follow it.
+
+This app owns its Keel code. The \`@keel/*\` packages in \`packages/keel-*\` are this repository's own code: change them here like any other. The skills describe current Keel; where this app's code differs from them, the app's code wins.`,
   ],
   ["Run `npm run check` at this folder", "Run `npm run check` at this root"],
 ]);
@@ -641,38 +640,39 @@ const authReadme = withAuth
   ? `
 ## Sign-in
 
-Created with \`--with-auth\`. People can sign up, sign in and sign out. The \`session\` module was copied from Keel's Notes example at the pinned commit into all three runtimes (\`packages/contracts/src/session\`, \`apps/worker/src/modules/session\` and \`apps/web/src/modules/session\`), together with its first D1 migration (the Better Auth tables, \`apps/worker/migrations/d1/DB\`). It is now this app's code: change it here, and read Notes (\`keel/apps/notes\`) and the \`keel-auth\` skill for how the rest of an app builds on it. \`apps/web/src/modules/home\` is a placeholder first screen; replace it with the app's own. The Worker needs the secrets in \`apps/worker/.dev.vars\` (\`npm run dev:vars -w ${scope}/worker\` creates it with random values; \`npm run dev:worker\` does that for you).
+Created with \`--with-auth\`. People can sign up, sign in and sign out. The \`session\` module was copied from the Notes example into all three runtimes (\`packages/contracts/src/session\`, \`apps/worker/src/modules/session\` and \`apps/web/src/modules/session\`), together with its first D1 migration (the Better Auth tables, \`apps/worker/migrations/d1/DB\`). It is now this app's code: change it here, and read \`apps/notes\` in ${SOURCE_REPOSITORY} and the \`keel-auth\` skill for how the rest of an app builds on it. \`apps/web/src/modules/home\` is a placeholder first screen; replace it with the app's own. The Worker needs the secrets in \`apps/worker/.dev.vars\` (\`npm run dev:vars -w ${scope}/worker\` creates it with random values; \`npm run dev:worker\` does that for you).
 `
   : "";
 writeFileSync(
   path.join(target, "README.md"),
   `# ${title}
 
-A Keel application: a React/Redux web client, a Cloudflare Worker and shared contracts, with Keel itself pinned as the \`keel/\` git submodule.
+A Keel application: a React/Redux web client, a Cloudflare Worker and shared contracts. The Keel packages it uses are part of this repository.
+
+${provenance}
 
 \`\`\`text
-package.json          Application root: workspaces apps/*, packages/*, keel/packages/*
+package.json          Application root: workspaces apps/*, packages/*
 tsconfig.base.json    Shared TypeScript settings
 biome.json            Shared Biome settings
-AGENTS.md             Agent instructions; points at Keel's skills in keel/.agents/skills
+AGENTS.md             Agent instructions
 apps/web              ${scope}/web: the Keel client
 apps/worker           ${scope}/worker: Cloudflare Worker (Hono), D1 and wrangler.jsonc
 packages/contracts    ${scope}/contracts: shared, browser-safe Zod shapes
-keel                  The Keel framework (git submodule, pinned)
+${packageList}
 \`\`\`
 
 ## Working here
 
 \`\`\`sh
-git clone --recurse-submodules <this repository>   # or: git submodule update --init
 npm ci
-npm run check            # lint, typecheck, test and build every workspace
+npm run check            # lint, typecheck, test and build the app's three workspaces
 npm run dev:worker       # the Worker, serving the built client and /api from one origin
 \`\`\`
 
 Build the web client first (\`npm run build -w apps/web\`) so the Worker has assets to serve. \`npm run dev\` starts the Vite dev server for the client alone. \`npm run dev:worker\` applies the D1 migrations to a local database before it starts Wrangler.
 ${authReadme}
-This is its own npm project with its own \`package-lock.json\`; commit it. To move to a newer Keel, check out another commit in \`keel/\`, run \`npm install\` and follow that commit's skills (\`keel-maintain\`).
+This is its own npm project with its own \`package-lock.json\`; commit it. \`packages/keel-*\` is the app's code: nothing pins it to Keel, and \`npm run check\` does not run those packages' own tests, which live in ${SOURCE_REPOSITORY}. To bring in a later change from there, follow the \`keel-maintain\` skill, starting from the commit above.
 `,
 );
 if (withAuth) {
@@ -680,15 +680,15 @@ if (withAuth) {
   writeFileSync(
     agents,
     `${readFileSync(agents, "utf8").trimEnd()}
-- Sign-in is the \`session\` module, copied from Keel's Notes example (\`keel/apps/notes\`) in all three runtimes. Routes that need a person use \`requireSession\`; the actor it sets is the only caller identity a handler trusts. \`keel/.agents/skills/keel-auth/SKILL.md\` says how the rest of an app builds on it.
+- Sign-in is the \`session\` module, copied from Keel's Notes example in all three runtimes. Routes that need a person use \`requireSession\`; the actor it sets is the only caller identity a handler trusts. The \`keel-auth\` skill says how the rest of an app builds on it.
 `,
   );
 }
 
-// The app-specific section `keel-start-app` step 9 tells the app's agent to
-// fill in. It is here from the start so the instruction has something to edit,
-// and so an agent reading AGENTS.md sees at once that the app's own purpose is
-// still to be written.
+// The app-specific section `keel-start-app` tells the app's agent to fill in.
+// It is here from the start so the instruction has something to edit, and so
+// an agent reading AGENTS.md sees at once that the app's own purpose is still
+// to be written.
 {
   const agents = path.join(target, "AGENTS.md");
   writeFileSync(
@@ -701,17 +701,12 @@ Not written yet. Replace this paragraph with what ${title} is for and the first 
 `,
   );
 }
-// 4. Agent discovery: one instruction file, and Keel's skills through links.
 symlinkSync("AGENTS.md", path.join(target, "CLAUDE.md"));
-for (const folder of [".agents", ".claude"]) {
-  mkdirSync(path.join(target, folder), { recursive: true });
-  symlinkSync("../keel/.agents/skills", path.join(target, folder, "skills"));
-}
 if (!lstatSync(path.join(target, "CLAUDE.md")).isSymbolicLink()) {
   fail("CLAUDE.md should be a link to AGENTS.md");
 }
 
-// 5. Install: the app's own lockfile. Then apply Biome's own fixes, because a
+// 6. Install: the app's own lockfile. Then apply Biome's own fixes, because a
 // shorter namespace changes where it wraps long import lines and how it sorts
 // them.
 if (!values["no-install"]) {
@@ -745,11 +740,23 @@ if (!values["no-install"]) {
   }
 }
 run(target, "git", ["add", "--all"]);
+if (
+  attempt(target, "git", [
+    "commit",
+    "--quiet",
+    "-m",
+    `Start ${title} from ${SOURCE_REPOSITORY} at ${commit.slice(0, 12)}`,
+  ]) === undefined
+) {
+  fail(
+    `the app is in ${target} with everything staged, but \`git commit\` failed (see above). Fix that, for example by setting user.name and user.email, and commit.`,
+  );
+}
 
 console.log(`Created ${target}
-  Keel pinned at ${commit} (${isLocal ? "local path, replace the url in .gitmodules before sharing" : keelUrl})
+  ${provenance}
   Workspaces ${scope}/web, ${scope}/worker, ${scope}/contracts${withAuth ? "\n  Sign-in: the session module in all three, with its D1 migration" : ""}
+  Keel code ${[...copied.values()].sort().join(", ")}
 
 Next, in ${target}:
-  npm run check     lint, typecheck, test and build
-  git commit        the files, .gitmodules, the keel pin and package-lock.json`);
+  npm run check     lint, typecheck, test and build`);
