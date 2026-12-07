@@ -21,13 +21,13 @@ After copying folders, wire them into your app's root files:
 - **Database:** don't copy `migrations/d1/DB/`. Copy the module's `schema.ts`, then run `npm run db:generate -- --name <what-changed>` in your Worker and read the SQL.
 - **Web:** add the module's reducers and middleware to `src/store.ts`, its routes to `router.ts`, its pages to `pages.ts`, what each page needs to `requirements.ts`, its cache tags to `api.ts`, and its stylesheet to `app.tsx`.
 
-In every copied file, replace `@keel-notes/` with your app's scope.
+In every copied file, replace `@keel-notes/` with your app's scope. Then, and again after every `db:generate`, run `npx --no-install biome check --write` at your app's root: a new scope changes how imports sort, and the JSON Drizzle writes is not in the app's format, so `npm run lint` fails until you do. `npm run format` is not enough, because it doesn't sort imports.
 
 Notes is one connected application, so some modules call others, and each section says which. Where a module you don't want is called, remove the call, and let your app's typecheck show you every place.
 
 The contracts folders import from each other too. Most of it is small shared definitions in `notes/` (`commandId`, `commandHeaders`, `IDEMPOTENCY_HEADER`), which `tokens`, `notebooks` and `attachments` all use. If you take one of those without `notes`, move the definitions it needs into your own contracts.
 
-The tests are wired to Notes too. The Worker's helpers in `apps/worker/src/testing/` create Notes' people, notes and bindings. Start from the starter's smaller helpers and add what your tests need from Notes'.
+The tests are wired to Notes too. The Worker's helpers in `apps/worker/src/testing/` create Notes' people, notes and bindings. Start from the starter's smaller helpers and add what your tests need from Notes'. The web tests import `apps/web/src/test/fixtures.ts`, which a new app doesn't have: write one with the few values your tests use (for tokens and the command line, `session` and `problem`). A section's "Copied tests" bullet, where it has one, says what else to change.
 
 ## Accounts and sign-in
 
@@ -123,7 +123,10 @@ A signed-in person creates a token for a program, chooses what it may do and whe
 
 - **Files:** `tokens/` in contracts, Worker and web.
 - **Needs:** accounts and sign-in.
-- **Rename:** `TOKEN_PREFIX` and the pattern in `tokenSecret` (`tokens/model.ts` in contracts), the prefix in `modules/tokens/deps.ts`, `TOKEN_AUDIENCE`, and the scopes, which are named after notes.
+- **Depends on:** `drizzle-orm`; on the web, `@keel/form` and `@keel/ds`.
+- **Wire in:** in the Worker, `registerTokens(app)` after `registerSession(app)`, then generate the migration. In the web client, the `accessTokens` route, requiring `signedIn` and `tokensLoaded`; its page, `AccessTokensPage`; the `tokenForm` (`tokenForm.reducer`), `tokenReveal` (`revealReducer`) and `revocation` (`revocationReducer`) reducers; `tokenFormTarget.middleware` and `createTokensMiddleware()`; the `Tokens` cache tag in `api.ts`; and `tokens.css`.
+- **Rename:** in contracts, `TOKEN_PREFIX` and the pattern in `tokenSecret` (`tokens/model.ts`), `TOKEN_AUDIENCE`, and the scopes, which are named after notes; in the Worker, the prefix in `modules/tokens/deps.ts`. In the web module, the scopes in `ACCESS_SCOPES` (`redux/creation.ts`), the choices in `react/token-form.tsx`, the label in `react/token-row.tsx`, and the page's sentence about notes and its `router.href("notes")` link (`react.tsx`).
+- **Copied tests:** all four name Notes' scopes and `keel_pat_`: `tokens.test.ts` in contracts, `tokens.integration.test.ts` in the Worker, and `tokens.store.test.ts` and `react/tokens.test.tsx` on the web, the last of which also expects Notes' labels. In `tokens.store.test.ts`, the case that leaves the page goes to the `notes` route and stubs `/api/notebooks` and `/api/notes`: send it to a route of yours and stub what that page loads.
 - **Test:** `npm exec -w @keel-notes/worker -- vitest run src/modules/tokens` and `npm exec -w @keel-notes/web -- vitest run --config vitest.store.config.ts tokens`
 
 ## MCP server
@@ -163,12 +166,14 @@ npm run cli -w @keel-notes/cli -- notes list
 **Before you deploy it.** Put a rate limit on `/api/session/device/code`, `/token` and `/check`. These routes call Better Auth's server API, so Better Auth's own rate limit doesn't apply to them, and nothing in this example adds one. A code that nobody finishes also stays in the `device_code` table until you delete it.
 
 - **Files:** `apps/cli/`; `device/` in contracts, Worker and web; `apps/worker/src/modules/session/plugins.ts` and `device-code.ts`; `apps/worker/src/cli.integration.test.ts`.
-- **Needs:** [accounts and sign-in](#accounts-and-sign-in). The `notes` commands need Notes' API: replace `apps/cli/src/notes.ts` and `src/commands/notes/` with commands for your own. The integration test also uses Notes' seed script.
+- **Needs:** [accounts and sign-in](#accounts-and-sign-in). The `notes` commands need Notes' API: replace `apps/cli/src/notes.ts`, `src/notes.test.ts` and `src/commands/notes/` with commands for your own. The `keel-cli` skill says how to add one, test it and try it.
 - **Depends on:** `@oclif/core`, `@clack/prompts`, and Node 22.18 or later, which runs the TypeScript sources as they are, with no build step. To publish the command line to npm you would have to add a build, because Node doesn't strip types from files under `node_modules`.
 - **Environment:** the command line reads `KEEL_NOTES_URL` (or `--url`) and `KEEL_NOTES_CLI_CONFIG_DIR`. The Worker needs nothing new.
-- **Wire in:** in the Worker, `plugins: authPlugins()` in `session/auth.ts`, the `deviceCode` export in `session/schema.ts` (then generate the migration), the `authFor` export in `session/public.ts`, the two device paths in `PUBLIC_UNSAFE`, and `registerDevice(app)` after `registerSession(app)`. In the web client, the `device` route with its `user_code` query, requiring `signedIn`; its page; the `deviceForm` and `device` reducers; `deviceFormTarget.middleware` and `createDeviceMiddleware()`; and `device.css`. In your root `package.json`, add `-w apps/cli` to the `format`, `lint`, `test` and `typecheck` scripts.
-- **Rename:** `DEVICE_CLIENT_ID` (`device/model.ts` in contracts); in the command line, the `keel-notes` command name (`bin` and `oclif.bin` in `package.json`, and the messages that quote it), the `KEEL_NOTES_` variables, the settings folder name (`src/store.ts`) and `DEFAULT_URL` (`src/server.ts`).
+- **Wire in:** in the Worker, `plugins: authPlugins()` in `session/auth.ts`, the `deviceCode` export in `session/schema.ts` (then generate the migration), the `authFor` export in `session/public.ts`, the two device paths in `PUBLIC_UNSAFE`, and `registerDevice(app)` after `registerSession(app)`. In the web client, the `device` route with its `user_code` query, requiring `signedIn`; its page; the `deviceForm` and `device` reducers; `deviceFormTarget.middleware` and `createDeviceMiddleware()`; and `device.css`. In your root `package.json`, add `-w apps/cli` to the `format`, `lint`, `test` and `typecheck` scripts, and describe `apps/cli` in your `AGENTS.md` and `README.md`.
+- **Rename:** `DEVICE_CLIENT_ID` (`device/model.ts` in contracts); in the command line, the `keel-notes` command name (`bin` and `oclif.bin` in `package.json`, and the messages that quote it), the `KEEL_NOTES_` variables, the settings folder name (`src/store.ts`), `DEFAULT_URL` (`src/server.ts`), the package's `description` and the `notes` entry in `oclif.topics`, the `NotesCommand` class and its `--url` description (`src/command.ts`), and "Sign in to Notes" (`src/commands/login.ts`). In the web client, the `router.href("notes")` link in `device/react.tsx`.
+- **Copied tests:** in the command line, `account.test.ts` expects the client id `keel-notes-cli`, and `local.test.ts` the `keel-notes` folder and `KEEL_NOTES_CLI_CONFIG_DIR`. In the Worker, `device.integration.test.ts` shows that the session can write by posting to `/api/notes` and reading it back: use a write of your own. `cli.integration.test.ts` runs Notes' seed script and notes commands: have it sign up its own account, make its own data through the API and run your commands. On the web, `device.store.test.ts` leaves the page by going to `accessTokens`: without access tokens, go to another route of yours and stub what it loads.
 - **Test:** `npm run test -w @keel-notes/cli`, `npm exec -w @keel-notes/worker -- vitest run src/modules/device src/cli.integration.test.ts` and `npm exec -w @keel-notes/web -- vitest run --config vitest.store.config.ts device`
+- **Try it in your app:** give the command line `--url` with your Worker's origin and set `<APP>_CLI_CONFIG_DIR` to a temporary folder. Without the folder, `login` saves a session in the person's real settings and replaces whatever sign-in was there.
 
 ## Tests
 

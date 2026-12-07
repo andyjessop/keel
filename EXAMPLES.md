@@ -36,7 +36,7 @@ The last column names the skill in the Skillfiles library that explains the meth
 | File uploads | notes | [File uploads](apps/notes/EXAMPLE.md#file-uploads) | `keel-storage` |
 | Tokens for programs | notes | [Access tokens](apps/notes/EXAMPLE.md#access-tokens) | `keel-auth` |
 | MCP server | notes | [MCP server](apps/notes/EXAMPLE.md#mcp-server) | `keel-mcp` |
-| Command line with device sign-in | notes | [CLI and device sign-in](apps/notes/EXAMPLE.md#cli-and-device-sign-in) | `keel-auth` |
+| Command line with device sign-in | notes | [CLI and device sign-in](apps/notes/EXAMPLE.md#cli-and-device-sign-in) | `keel-cli`, `keel-auth` |
 | Tests | notes | [Tests](apps/notes/EXAMPLE.md#tests) | `keel-add-tests`, `keel-store-tests` |
 | UI controls | catalogue | [Controls and form fields](apps/ds-catalogue/EXAMPLE.md#controls-and-form-fields) | `keel-ds-use`, `keel-components` |
 | Layout and overlays | catalogue | [Layout, navigation and overlays](apps/ds-catalogue/EXAMPLE.md#layout-navigation-and-overlays) | `keel-ds-use` |
