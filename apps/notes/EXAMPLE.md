@@ -133,11 +133,15 @@ A signed-in person creates a token for a program, chooses what it may do and whe
 
 `POST /api/mcp` is a Model Context Protocol server (Streamable HTTP, stateless) built on the official SDK. Its tools call the same operations as the HTTP routes, and its callers present an access token, never a cookie.
 
-- **Files:** `apps/worker/src/modules/mcp/`; the tool schemas in `packages/contracts/src/notes/mcp/`.
+Every tool has a `title` and sets `readOnlyHint`, `destructiveHint` and `openWorldHint`, and the server gives its own title, website and icon.
+
+**Making the server public.** As it stands, this server is for a person's own programs: they paste an access token into their client. A server that strangers will find and connect needs more. It needs OAuth sign-in, because OpenAI's plugin directory has no access-token option (December 2026). The `mcp-agent-discovery` skill makes a product and its server findable and checkable by an agent from its own domain, and `mcp-directory-listings` gets it into registries and directories. Notes has none of those files, because it is an example and not a product.
+
+- **Files:** `apps/worker/src/modules/mcp/`; the tool schemas in `packages/contracts/src/notes/mcp/`; the icon, `apps/web/public/icon.svg`.
 - **Needs:** [access tokens](#access-tokens), and operations for the tools to call (here, `notes`).
 - **Depends on:** `@modelcontextprotocol/sdk`.
 - **Wire in:** `registerMcp(app)`, and `"/api/mcp"` in `PUBLIC_UNSAFE` in `session/middleware.ts`. An app generated with `--with-auth` doesn't have that entry, and without it a program that sends no `Origin` header is refused with 403.
-- **Rename:** the tools, the server name and instructions in `server.ts`, and the realm in `http.ts`.
+- **Rename:** the tools, the server name, title, icon and instructions in `server.ts`, and the realm in `http.ts`. Without a web client to serve the icon, leave `icons` out.
 - **Test:** `npm exec -w @keel-notes/worker -- vitest run src/mcp.integration.test.ts`
 
 ## CLI and device sign-in

@@ -47,8 +47,12 @@ export const getTool = {
   requiredScope: "notes:read",
   inputSchema: getInput,
   outputSchema: outputOf(readOutcome),
+  // Every tool sets all three of readOnlyHint, destructiveHint and
+  // openWorldHint. MCP ignores destructiveHint on a read-only tool, but some
+  // directories refuse a server whose tools leave one out.
   annotations: {
     readOnlyHint: true,
+    destructiveHint: false,
     idempotentHint: true,
     openWorldHint: false,
   },
@@ -68,6 +72,7 @@ export const listTool = {
   outputSchema: outputOf(listOutcome),
   annotations: {
     readOnlyHint: true,
+    destructiveHint: false,
     idempotentHint: true,
     openWorldHint: false,
   },
@@ -81,9 +86,10 @@ export const renameTool = {
   requiredScope: "notes:write",
   inputSchema: renameInput,
   outputSchema: outputOf(renameOutcome),
+  // A rename overwrites the old title, so it is not a purely additive change.
   annotations: {
     readOnlyHint: false,
-    destructiveHint: false,
+    destructiveHint: true,
     idempotentHint: true,
     openWorldHint: false,
   },

@@ -63,6 +63,17 @@ describe("the notes tools", () => {
     expect(renameTool.annotations.readOnlyHint).toBe(false);
     expect(getTool.annotations.readOnlyHint).toBe(true);
   });
+
+  it("gives every tool a title and all three hints, as directories require", () => {
+    for (const tool of notesTools) {
+      expect(tool.title.length).toBeGreaterThan(0);
+      expect(tool.annotations).toMatchObject({
+        readOnlyHint: expect.any(Boolean),
+        destructiveHint: expect.any(Boolean),
+        openWorldHint: expect.any(Boolean),
+      });
+    }
+  });
 });
 
 describe("tool results", () => {
