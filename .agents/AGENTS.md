@@ -21,7 +21,7 @@ Follow the `keel-contribute` skill (`skill://global/keel-contribute/SKILL.md`). 
 
 ## Layout
 
-`packages/*` are the `@keel/*` libraries. `apps/starter` and `apps/notes` are each a copyable application root with `apps/web`, `apps/worker` and `packages/contracts` workspaces (`@keel-starter/*` and `@keel-notes/*`); the root `package.json` lists those folders explicitly, and the app roots themselves are not workspaces. `apps/ds-catalogue` is the design-system catalogue. `recipes` holds small self-checking examples. `scripts` holds the app generator and the checks. `docs/evidence`, `docs/ds` and `docs/release` record what was observed.
+`packages/*` are the `@keel/*` libraries. `apps/starter` and `apps/notes` are each a copyable application root with `apps/web`, `apps/worker` and `packages/contracts` workspaces (`@keel-starter/*` and `@keel-notes/*`), and Notes has an `apps/cli` besides; the root `package.json` lists those folders explicitly, and the app roots themselves are not workspaces. `apps/ds-catalogue` is the design-system catalogue. `recipes` holds small self-checking examples. `scripts` holds the app generator and the checks. `docs/evidence`, `docs/ds` and `docs/release` record what was observed.
 
 ## Before saying a change is done
 

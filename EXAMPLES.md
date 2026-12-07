@@ -6,7 +6,7 @@ This repository is a set of working examples to copy from. Find what you need in
 
 **[The starter](apps/starter/EXAMPLE.md)** is a new application with no features: a Redux web client, a Cloudflare Worker with D1, and shared Zod contracts. `scripts/new-app.mjs` turns it into your app, with its own copies of the Keel packages, and can add sign-in.
 
-**[Notes](apps/notes/EXAMPLE.md)** is a complete application built on the same shape: accounts, notes in shared notebooks, live updates, background events, file uploads, access tokens and an MCP endpoint. Most capabilities are copied from here.
+**[Notes](apps/notes/EXAMPLE.md)** is a complete application built on the same shape: accounts, notes in shared notebooks, live updates, background events, file uploads, access tokens, an MCP endpoint and a command line that signs in through the browser. Most capabilities are copied from here.
 
 **[The design-system catalogue](apps/ds-catalogue/EXAMPLE.md)** shows every `@keel/ds` control, and a service-desk screen that uses them together.
 
@@ -36,6 +36,7 @@ The last column names the skill in the Skillfiles library that explains the meth
 | File uploads | notes | [File uploads](apps/notes/EXAMPLE.md#file-uploads) | `keel-storage` |
 | Tokens for programs | notes | [Access tokens](apps/notes/EXAMPLE.md#access-tokens) | `keel-auth` |
 | MCP server | notes | [MCP server](apps/notes/EXAMPLE.md#mcp-server) | `keel-mcp` |
+| Command line with device sign-in | notes | [CLI and device sign-in](apps/notes/EXAMPLE.md#cli-and-device-sign-in) | `keel-auth` |
 | Tests | notes | [Tests](apps/notes/EXAMPLE.md#tests) | `keel-add-tests`, `keel-store-tests` |
 | UI controls | catalogue | [Controls and form fields](apps/ds-catalogue/EXAMPLE.md#controls-and-form-fields) | `keel-ds-use`, `keel-components` |
 | Layout and overlays | catalogue | [Layout, navigation and overlays](apps/ds-catalogue/EXAMPLE.md#layout-navigation-and-overlays) | `keel-ds-use` |
@@ -48,5 +49,3 @@ The last column names the skill in the Skillfiles library that explains the meth
 | Live protocol without the package | recipes | [The live wire format on its own](recipes/EXAMPLE.md#the-live-wire-format-on-its-own) | `keel-live` |
 | Choosing where data lives | recipes | [Choosing a storage design](recipes/EXAMPLE.md#choosing-a-storage-design) | `keel-plan-slice` |
 | One library on its own | packages | [The Keel packages](packages/EXAMPLE.md) | `keel` |
-
-There is no command-line interface example yet.

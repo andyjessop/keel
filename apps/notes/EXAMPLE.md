@@ -2,7 +2,7 @@ You can read this file one section at a time: find the capability you need, and 
 
 # Notes, capability by capability
 
-Notes is a working application: notes in notebooks that people share, with live updates, attachments, access tokens and an MCP endpoint. [README.md](README.md) describes how it behaves.
+Notes is a working application: notes in notebooks that people share, with live updates, attachments, access tokens, an MCP endpoint and a command line. [README.md](README.md) describes how it behaves.
 
 ## How to copy from Notes
 
@@ -34,12 +34,12 @@ The tests are wired to Notes too. The Worker's helpers in `apps/worker/src/testi
 Sign-up, sign-in and sign-out with Better Auth (email and password) on D1, a session cookie, a CSRF token on every unsafe request and an Origin check.
 
 - **Get it:** `node scripts/new-app.mjs <dir> --name <app> --with-auth` does all of the copying and wiring below for a new app. Prefer that.
-- **Files:** `session/` in contracts, Worker and web.
+- **Files:** `session/` in contracts, Worker and web. Of the Worker folder, `plugins.ts` and `device-code.ts` belong to [the command line](#cli-and-device-sign-in): without it, have `authPlugins` return no plugins and drop the `deviceCode` export from `schema.ts`.
 - **Needs:** nothing else from Notes.
 - **Depends on:** `better-auth`, `drizzle-orm`; on the web, `@keel/form`.
 - **Environment:** `BETTER_AUTH_SECRET`, `CSRF_SECRET`, `TRUSTED_ORIGINS` (see `apps/worker/.dev.vars.example`).
 - **Wire in:** `app.use("/api/*", sameOriginGuard)` before any route, `registerSession(app)`, and the security schemes in `src/app.ts`.
-- **Rename:** `SESSION_COOKIE` (`session/api/session-api.ts` in contracts), `appName` (`session/auth.ts`), the CSRF purpose label (`session/csrf.ts`), and `PUBLIC_UNSAFE` (`session/middleware.ts`), which lists `/api/mcp`: remove it if you have no MCP endpoint.
+- **Rename:** `SESSION_COOKIE` (`session/api/session-api.ts` in contracts), `appName` (`session/auth.ts`), the CSRF purpose label (`session/csrf.ts`), and `PUBLIC_UNSAFE` (`session/middleware.ts`), which lists `/api/mcp` and the command line's two `/api/session/device/` paths: remove those you don't have.
 - **Test:** `npm exec -w @keel-notes/worker -- vitest run src/app.integration.test.ts src/modules/session` and `npm exec -w @keel-notes/web -- vitest run --config vitest.store.config.ts session`
 
 ## HTTP API
@@ -137,10 +137,43 @@ A signed-in person creates a token for a program, chooses what it may do and whe
 - **Rename:** the tools, the server name and instructions in `server.ts`, and the realm in `http.ts`.
 - **Test:** `npm exec -w @keel-notes/worker -- vitest run src/mcp.integration.test.ts`
 
+## CLI and device sign-in
+
+`keel-notes` is a command-line client with `login`, `logout`, `whoami`, `notes list` and `notes create`. It signs in with the OAuth device authorisation flow (RFC 8628), through Better Auth, so the person types their password only into the web app.
+
+A sign-in goes like this. `login` asks the Worker for a pair of codes and prints a link to `/device` with the short one. The person opens it, signs in if they need to, checks that the page shows the code their terminal shows, and presses Approve. Meanwhile the command line polls with the long code, which nobody sees, and once the approval is recorded the Worker answers with a new session token. The command line saves it in a file only its owner can read, and sends it as `authorization: Bearer <token>`, only to the server that issued it.
+
+To try it from the Keel repository root, build the web client so that the Worker can serve the approval page, and start the Worker:
+
+```sh
+npm run build -w @keel-notes/web
+npm run dev -w @keel-notes/worker
+```
+
+Then, in a second terminal, add Ada and two notes, and sign in as the command line:
+
+```sh
+npm run seed -w @keel-notes/worker
+npm run cli -w @keel-notes/cli -- login
+npm run cli -w @keel-notes/cli -- notes list
+```
+
+**What a command-line sign-in can do.** It is a full session, not a scoped token. Better Auth's `bearer()` plugin makes every route that reads the session accept the token, so the command line can do whatever the person can, including creating access tokens, sharing notebooks and approving another device. The CSRF and Origin checks still apply to its writes, which is why it reads the CSRF token from `GET /api/session` and sends the server's own origin. Signing out ends the session. Where a program should have less than the whole account, give it an [access token](#access-tokens) instead.
+
+**Before you deploy it.** Put a rate limit on `/api/session/device/code`, `/token` and `/check`. These routes call Better Auth's server API, so Better Auth's own rate limit doesn't apply to them, and nothing in this example adds one. A code that nobody finishes also stays in the `device_code` table until you delete it.
+
+- **Files:** `apps/cli/`; `device/` in contracts, Worker and web; `apps/worker/src/modules/session/plugins.ts` and `device-code.ts`; `apps/worker/src/cli.integration.test.ts`.
+- **Needs:** [accounts and sign-in](#accounts-and-sign-in). The `notes` commands need Notes' API: replace `apps/cli/src/notes.ts` and `src/commands/notes/` with commands for your own. The integration test also uses Notes' seed script.
+- **Depends on:** `@oclif/core`, `@clack/prompts`, and Node 22.18 or later, which runs the TypeScript sources as they are, with no build step. To publish the command line to npm you would have to add a build, because Node doesn't strip types from files under `node_modules`.
+- **Environment:** the command line reads `KEEL_NOTES_URL` (or `--url`) and `KEEL_NOTES_CLI_CONFIG_DIR`. The Worker needs nothing new.
+- **Wire in:** in the Worker, `plugins: authPlugins()` in `session/auth.ts`, the `deviceCode` export in `session/schema.ts` (then generate the migration), the `authFor` export in `session/public.ts`, the two device paths in `PUBLIC_UNSAFE`, and `registerDevice(app)` after `registerSession(app)`. In the web client, the `device` route with its `user_code` query, requiring `signedIn`; its page; the `deviceForm` and `device` reducers; `deviceFormTarget.middleware` and `createDeviceMiddleware()`; and `device.css`. In your root `package.json`, add `-w apps/cli` to the `format`, `lint`, `test` and `typecheck` scripts.
+- **Rename:** `DEVICE_CLIENT_ID` (`device/model.ts` in contracts); in the command line, the `keel-notes` command name (`bin` and `oclif.bin` in `package.json`, and the messages that quote it), the `KEEL_NOTES_` variables, the settings folder name (`src/store.ts`) and `DEFAULT_URL` (`src/server.ts`).
+- **Test:** `npm run test -w @keel-notes/cli`, `npm exec -w @keel-notes/worker -- vitest run src/modules/device src/cli.integration.test.ts` and `npm exec -w @keel-notes/web -- vitest run --config vitest.store.config.ts device`
+
 ## Tests
 
 Three kinds: store tests that run the real client store in Node with scripted replies, component tests, and Worker tests against local D1 or a whole Worker in workerd.
 
 - **Files:** `apps/web/src/test/`, `apps/web/vitest.config.ts` and `vitest.store.config.ts`; `apps/worker/src/testing/` and `vitest.config.ts`.
 - **Depends on:** `@keel/test`.
-- **Test:** `npm run test -w @keel-notes/web -w @keel-notes/worker -w @keel-notes/contracts`
+- **Test:** `npm run test -w @keel-notes/web -w @keel-notes/worker -w @keel-notes/contracts -w @keel-notes/cli`
