@@ -1,28 +1,17 @@
-# Release record: the full-stack kit
+# What was observed: the full-stack kit
 
-This is the record for the first release that joins the new design system, the Notes reference app, the starter and the skills into one matched set. It says what the release contains, which inputs it was built from, which versions were tested and which acceptance journeys were observed. It is deliberately strict. A journey is "observed" only when the whole observation the acceptance guide asks for was made and written down. Everything else is "partly observed" or "unobserved", with the missing part named.
+This is the record of what was observed when the new design system, the Notes reference app, the starter and the skills were first joined into one set. It says what that set contained, which inputs it was built from, which versions were tested and which acceptance journeys were observed. It is deliberately strict. A journey is "observed" only when the whole observation the acceptance guide asks for was made and written down. Everything else is "partly observed" or "unobserved", with the missing part named.
 
 Nothing here was deployed. Every observation ran locally under `wrangler dev --local`, on emulated D1, R2, Queues and Durable Objects.
 
-## What this release is
+It is a record of that time. The skills have since moved to the Skillfiles library, apps now own copies of the Keel code instead of carrying this repository as a submodule, and `check:skills` no longer exists. Where the text below says otherwise, it describes the repository as it was.
+
+## What the set contained
 
 - **The design system.** `@keel/ds` replaces `@keel/design-system`. It is imported from a frozen source snapshot and maintained in this repository from now on, so the components and the skills that teach them share a commit. `docs/ds/legacy-cutover.md` records what the old package offered and what replaced each use.
 - **A full-stack Notes app.** `apps/notes` is a complete app with sign-in, private and shared notes, live notebooks, an outbox and queue, R2 attachments and MCP. Its tests and the records in `docs/evidence` are what the skills teach from.
 - **A starter and a generator.** `apps/starter` carries the Worker foundation (request ids, problem responses, D1 helpers, a test harness). `scripts/new-app.mjs` copies it into a new app outside this checkout, with Keel pinned as a submodule, and `--with-auth` adds the session module from Notes.
 - **36 skills** in `.agents/skills`, a timed-hold example that runs in `npm run check`, and rules K-01 to K-27.
-
-The Keel commit is not written here. `npm run publish:skills` sets `keel-commit` to the commit it is run on, from a clean tree, and that stamped value is the release's source SHA. A record written before that commit exists can't contain it without inventing one.
-
-## The four review branches
-
-They are linear. Each contains the one before, and they are meant to be reviewed and merged in this order.
-
-| Order | Branch | What a reviewer can do when it lands |
-| --- | --- | --- |
-| 1 | `keel/replace-design-system` | Open the catalogue and the Service Desk pilot with the new design system. Notes and the starter use it. The legacy package is deleted. |
-| 2 | `keel/private-notes` | Start from an empty local D1, sign in with two accounts, save a private note, recover a lost acknowledgement and check that only the owner can read it. |
-| 3 | `keel/shared-notes` | Share a notebook, watch it update live and recover after a dropped connection, deliver a committed event through the outbox and queue, attach and download a file, and rename a note over MCP. |
-| 4 | `keel/full-stack-starter` | Generate an app from the starter (with or without sign-in), build a booking feature in it, and find the lifecycle, Worker-test and verification guidance in the skills. |
 
 ## Design-system input
 
@@ -102,8 +91,6 @@ Statuses: **observed** means the whole observation the guide asks for was made a
 - **Platform behaviour the emulator can't show.** Real Queue delivery and delay, cron firing by itself, Durable Object eviction, a real network drop, real R2's checksum refusal text, and Better Auth password hashing under a Worker's CPU limit.
 - **Real clients.** An MCP host rather than the SDK's client, and a person interviewed for row 1.
 - **A third agent** reading the amended `keel-backend-state` guidance on a task of its own.
-- **Publishing.** `npm run publish:skills` has not been run for release, and nothing has been uploaded to Skillfiles. The owner's authorisation is needed for both, and afterwards the root skill's `keel-commit` should resolve to the published commit and a fresh reader should land on the matching source. The Keel SHA belongs in the published copy, not in this file.
-- **Merging** the four review branches in order. `keel/shared-notes` is the largest review (sharing, the notebook object, outbox, MCP with tokens and attachments, four migrations); consider reviewing it commit by commit. One branch 3 defect (attachment file-input focus) is fixed on branch 4 (`de68afd`).
 - **Decisions for the owner, found by the final review and not changed:**
   - Test-only fault switches (`FAULT_*` variables in `.dev.vars`) are read in shipped Worker code paths (the events dispatcher, the notebook live path, attachments) and taught in `keel-events/delivery.md`. They are off unless set, but nothing refuses them outside a local run.
   - Sharing answers `404 not_a_user` for an unknown email, so any signed-in user (every user owns a personal notebook) can probe whether an address has an account.

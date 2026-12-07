@@ -1,6 +1,6 @@
 # Contributing to `@keel/ds`
 
-The design system lives in `packages/ds`, and the catalogue that renders every control lives in `apps/ds-catalogue`. Both are Keel workspaces, so a change to a control and the skills that teach it (`.agents/skills/keel-ds-use`, `keel-ds-contribute` and `keel-ds-state-machines`) land in the same commit.
+The design system lives in `packages/ds`, and the catalogue that renders every control lives in `apps/ds-catalogue`. Both are workspaces of this repository. The skills that teach the controls (`keel-ds-use`, `keel-ds-contribute` and `keel-ds-state-machines`) are in the Skillfiles library; update them after a change to a control is merged.
 
 Run the catalogue with `npm run dev -w @keel/ds-catalogue`. Choose a component in the sidebar, or press `/` to search. Each component has a direct link you can bookmark. The audit records for the components, their compositions, the bundle size, the Service Desk pilot and the theme choice are listed in the [package README](../../packages/ds/README.md) and the neighbouring files in this folder.
 

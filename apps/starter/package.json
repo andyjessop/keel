@@ -6,8 +6,7 @@
   "description": "The Keel starter as a copyable application root: web client, Cloudflare Worker and shared contracts. Copy this folder to start an app.",
   "workspaces": [
     "apps/*",
-    "packages/*",
-    "keel/packages/*"
+    "packages/*"
   ],
   "scripts": {
     "dev": "npm run dev -w apps/web",
@@ -37,5 +36,8 @@
     "vite": "8.2.2",
     "vitest": "4.1.11",
     "zod": "4.6.5"
+  },
+  "overrides": {
+    "vitest": "4.1.11"
   }
 }

@@ -8,8 +8,8 @@
  * the dev-vars script and the Biome and TypeScript settings.
  *
  * `new-app` copies the starter, so a generated app has these files too. This
- * list is checked by `check:skills`; a file that drifts fails the check with
- * the first line that differs.
+ * list is checked by `check:foundation`; a file that drifts fails the check
+ * with the first line that differs.
  */
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";

@@ -10,7 +10,7 @@
     "includes": [
       "**",
       "!**/.cursor",
-      "!.agents/skills",
+      "!recipes",
       "!docs/audits",
       "!scripts/with-auth",
       "!**/worker-configuration.d.ts",

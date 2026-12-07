@@ -11,8 +11,7 @@
       "**",
       "!**/.cursor",
       "!**/worker-configuration.d.ts",
-      "!**/*.generated.*",
-      "!keel"
+      "!**/*.generated.*"
     ]
   },
   "assist": {
