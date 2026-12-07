@@ -18,6 +18,7 @@ export const requirements = defineRequirements<AppRoutes, AppRootState>({
   "notes.detail": [noteLoaded],
   newNote: [signedIn, notebooksLoaded],
   accessTokens: [signedIn, tokensLoaded],
+  device: [signedIn],
 });
 
 export const resolver: Resolver<AppRootState> = createResolver<AppRootState>({

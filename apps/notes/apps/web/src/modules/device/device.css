@@ -1,0 +1,25 @@
+@layer app {
+  .device-page {
+    --device-page-width: 24rem;
+    max-inline-size: var(--device-page-width);
+    margin-inline: auto;
+    padding-block: var(--ui-space-8);
+    --ui-stack-gap: var(--ui-space-4);
+  }
+
+  .device-step {
+    --ui-stack-gap: var(--ui-space-4);
+  }
+
+  /* Large and spaced out, because it is read against a terminal. */
+  .device-code {
+    font-family: var(--ui-font-mono);
+    font-size: var(--ui-font-size-2xl);
+    letter-spacing: 0.15em;
+    text-align: center;
+  }
+
+  .device-actions {
+    --ui-stack-gap: var(--ui-space-3);
+  }
+}

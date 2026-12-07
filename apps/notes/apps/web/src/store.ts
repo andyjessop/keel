@@ -7,6 +7,12 @@ import {
   attachmentUploadsReducer,
   createAttachmentsMiddleware,
 } from "./modules/attachments/public.ts";
+import {
+  createDeviceMiddleware,
+  deviceForm,
+  deviceFormTarget,
+  deviceReducer,
+} from "./modules/device/redux.ts";
 import { notebookAccessReducer } from "./modules/notebooks/redux/access.ts";
 import {
   createSharingMiddleware,
@@ -70,6 +76,8 @@ export function createRootReducer(instance: AppRouter) {
     tokenForm: tokenForm.reducer,
     tokenReveal: revealReducer,
     revocation: revocationReducer,
+    deviceForm: deviceForm.reducer,
+    device: deviceReducer,
   });
 }
 
@@ -95,12 +103,14 @@ export function createAppStore(options: AppStoreOptions = {}) {
         noteFormTarget.middleware,
         shareFormTarget.middleware,
         tokenFormTarget.middleware,
+        deviceFormTarget.middleware,
         createAttachmentsMiddleware(),
         createNotesMiddleware(),
         createNotebookAccessMiddleware(),
         createActivityMiddleware(),
         createSharingMiddleware(),
         createTokensMiddleware(),
+        createDeviceMiddleware(),
         createSessionMiddleware(),
       ),
     enhancers: (getDefault) =>

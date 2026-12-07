@@ -29,6 +29,12 @@ export const routes = {
     query: { notebook: q.optional(q.string) },
   }),
   accessTokens: route("/access-tokens", { title: "Access tokens" }),
+  // Where a command line sends a person to approve its sign-in. The code is in
+  // the link it prints, so the name of the parameter is Better Auth's.
+  device: route("/device", {
+    title: "Connect a command line",
+    query: { user_code: q.optional(q.string) },
+  }),
   notFound: route("/404", { title: "Not found" }),
 } as const;
 
