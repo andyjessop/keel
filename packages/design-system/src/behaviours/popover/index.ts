@@ -61,11 +61,16 @@ export function attachPopover(
         life.attr(popup, 'popover', 'auto');
         life.attr(trigger, 'aria-controls', requireId(popup));
         life.attr(trigger, 'disabled', options.disabled ? '' : null);
-        life.attr(trigger, 'popovertarget', null);
+        // Naming the popup as the trigger's target tells the browser that a press
+        // on the trigger is not a press outside the popup. Without it the press
+        // dismisses an open popup and the click that follows opens it again.
+        life.attr(trigger, 'popovertarget', requireId(popup));
         if (!trigger.isConnected || options.disabled) hide();
         sync();
     }
-    life.listen(trigger, 'click', () => {
+    life.listen(trigger, 'click', (event) => {
+        // The browser would toggle the target itself. show() and hide() own that.
+        event.preventDefault();
         if (enabled(trigger)) {
             if (actual()) hide();
             else show();
