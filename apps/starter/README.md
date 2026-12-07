@@ -3,10 +3,10 @@
 The starting point for a new Keel app, as a copyable application root: every root file of the web client, no feature modules, and the Worker foundation every app needs.
 
 ```text
-package.json          Application root: workspaces apps/*, packages/*, keel/packages/*
+package.json          Application root: workspaces apps/*, packages/*
 tsconfig.base.json    Shared TypeScript settings
 biome.json            Shared Biome settings
-AGENTS.md             Pointer to Keel's skills
+AGENTS.md             What an agent reads first
 apps/web              @keel-starter/web: the Keel client
 apps/worker           @keel-starter/worker: Cloudflare Worker (Hono), D1 and wrangler.jsonc
 packages/contracts    @keel-starter/contracts: shared, browser-safe Zod shapes
@@ -14,7 +14,7 @@ packages/contracts    @keel-starter/contracts: shared, browser-safe Zod shapes
 
 ## What the Worker foundation holds
 
-Everything here is product-neutral, and most of it is the same file as in `apps/notes` (`scripts/foundation.mjs` lists them, and `npm run check:skills` fails if a copy drifts). A feature builds on it without writing it again.
+Everything here is product-neutral, and most of it is the same file as in `apps/notes` (`scripts/foundation.mjs` lists them, and `npm run check:foundation` at the repository root fails if a copy drifts). A feature builds on it without writing it again.
 
 | File | What it gives a feature |
 | --- | --- |
@@ -32,19 +32,21 @@ There is no sign-in. Add it with `--with-auth` (below), or by building it yourse
 
 ## Starting an app from it
 
-Run this from the Keel checkout, giving the new app's name and a directory that is missing or empty and outside the checkout:
+Run this from a clone of [andyjessop/keel](https://github.com/andyjessop/keel), giving the new app's name and a directory that is missing or empty and outside the clone:
 
 ```sh
 node scripts/new-app.mjs ../booking --name booking
 node scripts/new-app.mjs ../booking --name booking --with-auth   # also sign-up, sign-in and sign-out
 ```
 
-The script initialises a git repository there, adds Keel as the `keel/` submodule pinned to the checkout's commit (and stops with a message if that commit isn't reachable from the submodule URL, which happens when it hasn't been pushed), copies this folder from that commit to the new root, renames the `@keel-starter/*` workspaces to the app's namespace (`@booking/*`), links `CLAUDE.md`, `.agents/skills` and `.claude/skills` to the app's agent instructions and Keel's skills, runs `npm install` and applies Biome's fixes. It stages everything and commits nothing. The `keel-start-app` skill has the whole procedure, including the manual equivalent and what `--with-auth` adds.
+The new app gets its own copy of everything it runs, so it needs this repository only while it is being made. The script reads the files from the clone's current commit, so uncommitted changes are left out. It copies this folder to the new root and renames the `@keel-starter/*` workspaces to the app's namespace (`@booking/*`). It copies the `@keel/*` packages the app depends on, and the ones those depend on, to `packages/keel-<name>`, keeping their package names so no import changes. It writes `AGENTS.md` (with `CLAUDE.md` linked to it) and `README.md`, both recording the commit and date the app started from, runs `npm install`, applies Biome's fixes and makes the first commit. `--no-install` skips the install and the fixes.
+
+`--with-auth` also copies the session module from `apps/notes` into the web client, the Worker and the contracts, adds `packages/keel-form`, and generates the app's first D1 migration. [EXAMPLE.md](EXAMPLE.md) describes what is in this folder, capability by capability.
 
 ## Lockfile policy
 
 This folder is not an npm workspace of the Keel repository. The repository's root `package.json` lists `apps/starter/apps/web`, `apps/starter/apps/worker` and `apps/starter/packages/contracts` explicitly, and the repository's one root `package-lock.json` locks them. Don't run `npm install` in this folder inside the Keel checkout: it would create a second lockfile and a nested `node_modules`. Install and run scripts from the repository root, for example `npm run dev -w @keel-starter/web`.
 
-A copied app is its own npm project. Its `npm install` creates the app's own `package-lock.json`, which you commit; CI then uses `npm ci`. The framework's lockfile is never copied. The `devDependencies` in `package.json` repeat the versions the framework root pins, so a copied app starts from the same set.
+A generated app is its own npm project. Its `npm install` creates the app's own `package-lock.json`, which is part of the first commit; CI then uses `npm ci`. The `devDependencies` in `package.json` repeat the versions the repository root pins, so a new app starts from the same set.
 
-Two files differ in a generated app because of where they sit. `biome.json` is the root Biome configuration here too: the workspaces' own `biome.json` files extend it, and it excludes `keel/`. The Vitest configs set resolve conditions for both Vite and its SSR environment, so the store tests read `@keel/*` source from the `keel/` submodule and need no built `dist/` folders.
+The Vitest configs set resolve conditions for both Vite and its SSR environment, so the store tests read the `@keel/*` packages' source and need no built `dist/` folders. That works the same way here, where the packages are the repository's `packages/`, and in a generated app, where they are `packages/keel-*`.
