@@ -152,6 +152,8 @@ run(scratch, "tar", ["-xf", archive, "-C", source]);
 mkdirSync(target, { recursive: true });
 run(target, "git", ["init", "--quiet", "--initial-branch=main"]);
 cpSync(path.join(source, "apps", "starter"), target, { recursive: true });
+// The catalogue page describes the starter to someone browsing the examples.
+rmSync(path.join(target, "EXAMPLE.md"), { force: true });
 
 // 3. Names. Every replacement must find its text, so a change to the starter
 // that this script doesn't know about fails here instead of leaving a copy

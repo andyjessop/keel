@@ -18,8 +18,8 @@ jobs:
       - run: npm ci
       # Browsers pinned by the @playwright/test version in package-lock.json.
       - run: npx playwright install --with-deps chromium firefox webkit
-      # Lint, typecheck, layer and state-machine checks, unit and browser tests,
-      # build and skills. The catalogue's Playwright suite runs in Chromium here.
+      # Lint, typecheck, layer, state-machine, recipe and foundation checks, unit
+      # and browser tests, and build. The Playwright suite runs in Chromium here.
       - run: npm run check
       # The Service Desk workflow and the state-conflict audit in Chromium,
       # Firefox and WebKit, one worker at a time.
@@ -35,3 +35,33 @@ jobs:
             docs/audits/state-conflicts/__screenshots__
           if-no-files-found: ignore
           retention-days: 14
+
+  # An app made from the starter owns copies of the code it needs, so this
+  # repository's own checks can't tell whether it still installs and passes.
+  generated-apps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: plain
+            flags: ""
+          - name: with-auth
+            flags: --with-auth
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # The generator makes the new app's first commit.
+      - run: |
+          git config --global user.name "Keel CI"
+          git config --global user.email "ci@keel.invalid"
+      - run: node scripts/new-app.mjs "$RUNNER_TEMP/app" --name ${{ matrix.name }} ${{ matrix.flags }}
+      - run: |
+          cd "$RUNNER_TEMP/app"
+          test ! -e .gitmodules
+          test ! -e keel
+          npm install
+          npm run check

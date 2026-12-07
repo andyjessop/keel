@@ -1,0 +1,146 @@
+You can read this file one section at a time: find the capability you need, and read the sections it says it needs first.
+
+# Notes, capability by capability
+
+Notes is a working application: notes in notebooks that people share, with live updates, attachments, access tokens and an MCP endpoint. [README.md](README.md) describes how it behaves.
+
+## How to copy from Notes
+
+Start from an app made from the [starter](../starter/EXAMPLE.md), then take one capability at a time. Paths below are inside this folder. A capability usually has a folder in up to three places:
+
+| Part | Folder |
+| --- | --- |
+| Shared shapes | `packages/contracts/src/<name>/` |
+| Server | `apps/worker/src/modules/<name>/` |
+| Web client | `apps/web/src/modules/<name>/` |
+
+After copying folders, wire them into your app's root files:
+
+- **Contracts:** add `"./<name>"` to `exports` in `packages/contracts/package.json`.
+- **Worker:** call the module's `register…(app)` in `src/app.ts`, add its bindings and per-request values to `src/env.ts`, and add its entries to `wrangler.jsonc`.
+- **Database:** don't copy `migrations/d1/DB/`. Copy the module's `schema.ts`, then run `npm run db:generate -- --name <what-changed>` in your Worker and read the SQL.
+- **Web:** add the module's reducers and middleware to `src/store.ts`, its routes to `router.ts`, its pages to `pages.ts`, what each page needs to `requirements.ts`, its cache tags to `api.ts`, and its stylesheet to `app.tsx`.
+
+In every copied file, replace `@keel-notes/` with your app's scope.
+
+Notes is one connected application, so some modules call others, and each section says which. Where a module you don't want is called, remove the call, and let your app's typecheck show you every place.
+
+The contracts folders import from each other too. Most of it is small shared definitions in `notes/` (`commandId`, `commandHeaders`, `IDEMPOTENCY_HEADER`), which `tokens`, `notebooks` and `attachments` all use. If you take one of those without `notes`, move the definitions it needs into your own contracts.
+
+The tests are wired to Notes too. The Worker's helpers in `apps/worker/src/testing/` create Notes' people, notes and bindings. Start from the starter's smaller helpers and add what your tests need from Notes'.
+
+## Accounts and sign-in
+
+Sign-up, sign-in and sign-out with Better Auth (email and password) on D1, a session cookie, a CSRF token on every unsafe request and an Origin check.
+
+- **Get it:** `node scripts/new-app.mjs <dir> --name <app> --with-auth` does all of the copying and wiring below for a new app. Prefer that.
+- **Files:** `session/` in contracts, Worker and web.
+- **Needs:** nothing else from Notes.
+- **Depends on:** `better-auth`, `drizzle-orm`; on the web, `@keel/form`.
+- **Environment:** `BETTER_AUTH_SECRET`, `CSRF_SECRET`, `TRUSTED_ORIGINS` (see `apps/worker/.dev.vars.example`).
+- **Wire in:** `app.use("/api/*", sameOriginGuard)` before any route, `registerSession(app)`, and the security schemes in `src/app.ts`.
+- **Rename:** `SESSION_COOKIE` (`session/api/session-api.ts` in contracts), `appName` (`session/auth.ts`), the CSRF purpose label (`session/csrf.ts`), and `PUBLIC_UNSAFE` (`session/middleware.ts`), which lists `/api/mcp`: remove it if you have no MCP endpoint.
+- **Test:** `npm exec -w @keel-notes/worker -- vitest run src/app.integration.test.ts src/modules/session` and `npm exec -w @keel-notes/web -- vitest run --config vitest.store.config.ts session`
+
+## HTTP API
+
+A feature's whole path: a Zod contract that describes each route, Hono routes generated from it into OpenAPI, domain operations that check permission, and RTK Query endpoints that parse each response.
+
+- **Smallest example:** the `tokens` module (list, create, revoke). It needs only accounts and sign-in, and the command definitions it imports from the `notes` contracts.
+- **Fullest example:** the `notes` module (create, read, list with cursors, rename, archive). Every note belongs to a notebook and every change writes an event, so the Worker module needs [sharing](#sharing-a-resource) and [background events](#background-events). The web module also shows [attachments](#file-uploads) and the notebook's activity feed (`activity/` in contracts).
+- **Files:** `tokens/` or `notes/` in contracts, Worker and web.
+- **Depends on:** the [Worker and HTTP foundation](../starter/EXAMPLE.md#worker-and-http-foundation), `@keel/core`.
+- **Rename:** the paths in the contract's route definitions, and the cache tags.
+- **Test:** `npm exec -w @keel-notes/worker -- vitest run src/modules/tokens src/modules/notes`
+
+## Writes that can be retried
+
+A client sends a command id with each write. The Worker stores a receipt in the same D1 batch as the change, so a repeat returns the original result, and the same id with different input is refused. An expected revision stops two editors overwriting each other.
+
+- **Files:** `apps/worker/src/modules/notes/commit.ts`, `change-note.ts`, `rename-note.ts`, `receipts.ts` and `schema.ts`; `database.ts` and `input-hash.ts` (the starter already has these two); `apps/web/src/modules/notes/redux/editor.ts` for what the client does with a conflict or an uncertain outcome.
+- **Needs:** read these as a pattern; they are written against notes and notebooks.
+- **Test:** `npm exec -w @keel-notes/worker -- vitest run src/modules/notes/notes.integration.test.ts` and `npm exec -w @keel-notes/web -- vitest run --config vitest.store.config.ts notes.store`
+
+## Pages and what they need
+
+Typed routes, and for each one a list of things that must be true before it renders: a signed-in person, loaded data, access to the thing in the URL. The page shows loading, redirect, not-found or failure states without each component handling them.
+
+- **Files:** `apps/web/src/router.ts`, `requirements.ts`, `pages.ts`, `app.tsx`, and each module's `requirements.ts`.
+- **Depends on:** `@keel/router`, `@keel/core/resolve` and `@keel/core/react`.
+- **Test:** `npm exec -w @keel-notes/web -- vitest run --config vitest.store.config.ts not-found session`
+
+## Forms
+
+Field values, errors and submission as Redux state with `@keel/form`.
+
+- **Files:** `apps/web/src/modules/session/redux.ts` and `react.tsx` (the simplest), `tokens/redux/creation.ts` with `tokens/react/token-form.tsx`, `notes/redux/editor.ts` with `notes/react/note-editor.tsx` (editing something that already exists).
+- **Depends on:** `@keel/form`, `@keel/ds`.
+- **Test:** `npm exec -w @keel-notes/web -- vitest run src/modules/session src/modules/notes/react/note-editor`
+
+## Sharing a resource
+
+An owner shares a notebook with another account by email, sees the members and removes one. Membership is checked in D1 on every request, so a removed member gets 404 at once.
+
+- **Files:** `notebooks/` in contracts, Worker and web.
+- **Needs:** accounts and sign-in. The Worker module as it stands also holds the [live updates](#live-updates) object and a queue consumer, so it needs [background events](#background-events). To take sharing alone, leave out `object.ts`, `object-schema.ts`, `coordinator.ts`, `live.ts`, `queue.ts` and `migrations/`. Then in `http.ts` drop `registerLive` and `publishChange` and call `removeMember` where it calls `removeMemberInOrder`, and in `public.ts` drop `publishChange` and `liveConsumer`. This trimmed form has not been built or tested.
+- **Rename:** "notebook" is the shared thing; rename it to yours throughout.
+- **Test:** `npm exec -w @keel-notes/worker -- vitest run src/shared-notebooks.integration.test.ts` and `npm exec -w @keel-notes/web -- vitest run --config vitest.store.config.ts shared-notebooks`
+
+## Live updates
+
+An open page sees other people's changes without reloading. One Durable Object per notebook holds the WebSockets and sends the revision and first page of notes to members only. A removed member's socket is closed.
+
+- **Files:** `apps/worker/src/modules/notebooks/object.ts`, `object-schema.ts`, `coordinator.ts`, `live.ts` and `migrations/`; `drizzle.object.config.ts`; the `NotebookObject` class in `apps/worker/src/index.ts`; the `liveNotebook` schema and path in `packages/contracts/src/notebooks/operations.ts`; `liveQuery` in `apps/web/src/modules/notes/redux/catalogue.ts`; the `live` client in `apps/web/src/store.ts`.
+- **Needs:** sharing, and something to send (Notes supplies `firstPageProjection` from the notes module).
+- **Depends on:** `@keel/live`.
+- **Environment:** in `wrangler.jsonc`, `durable_objects` and `migrations` (the class history). In Vite's proxy, `ws: true`.
+- **Rename:** the class and binding names, and the socket path.
+- **Test:** `npm exec -w @keel-notes/worker -- vitest run src/modules/notebooks src/notebook-object.integration.test.ts src/live-notifications.integration.test.ts` and `npm exec -w @keel-notes/web -- vitest run --config vitest.store.config.ts live-notebooks`
+
+## Background events
+
+A change and its public CloudEvent are committed together to an outbox table. A dispatcher sends the rows to a Cloudflare Queue, straight after the commit and from a cron sweep. Consumers ignore a repeated delivery, and a delivery that keeps failing is quarantined.
+
+- **Files:** `apps/worker/src/modules/events/`, `src/queue.ts`, the `queue` and `scheduled` handlers in `src/index.ts`; for what publishes and consumes, `modules/notes/events.ts` and `modules/activity/`; the event schemas in `packages/contracts/src/notes/events/`.
+- **Needs:** `events/` calls no other module, but it parses Notes' event schema (`publicNoteEvent`), which you replace with yours. The activity consumer needs sharing.
+- **Environment:** `queues` and `triggers` in `wrangler.jsonc`; the `EVENTS` binding; `EVENTS_LEASE_MS` is optional.
+- **Rename:** the queue name, the event source `urn:keel:notes` and the event types `dev.keel.notes.*`.
+- **Test:** `npm exec -w @keel-notes/worker -- vitest run src/outbox.integration.test.ts src/dispatcher.integration.test.ts src/note-events.integration.test.ts`
+
+## File uploads
+
+A file is attached to a note in three requests: reserve, send the bytes, finalise. R2 holds the bytes and checks their hash; D1 decides who may read them. Unfinished reservations are swept up.
+
+- **Files:** `attachments/` in contracts, Worker and web; `reclaimAttachments` in `src/queue.ts`'s `scheduled`.
+- **Needs:** accounts and sign-in, plus something to attach to. Here that is a note, so the module calls `notes`, and it publishes an event through `events`.
+- **Environment:** the `ATTACHMENTS` R2 binding and a cron trigger; `ATTACHMENT_RESERVATION_TTL_MS` is optional.
+- **Rename:** the bucket name; the note in paths and schema becomes your own record.
+- **Test:** `npm exec -w @keel-notes/worker -- vitest run src/attachments.integration.test.ts` and `npm exec -w @keel-notes/web -- vitest run attachments` and `npm exec -w @keel-notes/web -- vitest run --config vitest.store.config.ts attachments`
+
+## Access tokens
+
+A signed-in person creates a token for a program, chooses what it may do and when it expires, and can revoke it. The secret is shown once and D1 keeps only its hash.
+
+- **Files:** `tokens/` in contracts, Worker and web.
+- **Needs:** accounts and sign-in.
+- **Rename:** `TOKEN_PREFIX` and the pattern in `tokenSecret` (`tokens/model.ts` in contracts), the prefix in `modules/tokens/deps.ts`, `TOKEN_AUDIENCE`, and the scopes, which are named after notes.
+- **Test:** `npm exec -w @keel-notes/worker -- vitest run src/modules/tokens` and `npm exec -w @keel-notes/web -- vitest run --config vitest.store.config.ts tokens`
+
+## MCP server
+
+`POST /api/mcp` is a Model Context Protocol server (Streamable HTTP, stateless) built on the official SDK. Its tools call the same operations as the HTTP routes, and its callers present an access token, never a cookie.
+
+- **Files:** `apps/worker/src/modules/mcp/`; the tool schemas in `packages/contracts/src/notes/mcp/`.
+- **Needs:** [access tokens](#access-tokens), and operations for the tools to call (here, `notes`).
+- **Depends on:** `@modelcontextprotocol/sdk`.
+- **Wire in:** `registerMcp(app)`, and `"/api/mcp"` in `PUBLIC_UNSAFE` in `session/middleware.ts`. An app generated with `--with-auth` doesn't have that entry, and without it a program that sends no `Origin` header is refused with 403.
+- **Rename:** the tools, the server name and instructions in `server.ts`, and the realm in `http.ts`.
+- **Test:** `npm exec -w @keel-notes/worker -- vitest run src/mcp.integration.test.ts`
+
+## Tests
+
+Three kinds: store tests that run the real client store in Node with scripted replies, component tests, and Worker tests against local D1 or a whole Worker in workerd.
+
+- **Files:** `apps/web/src/test/`, `apps/web/vitest.config.ts` and `vitest.store.config.ts`; `apps/worker/src/testing/` and `vitest.config.ts`.
+- **Depends on:** `@keel/test`.
+- **Test:** `npm run test -w @keel-notes/web -w @keel-notes/worker -w @keel-notes/contracts`
