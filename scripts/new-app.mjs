@@ -714,6 +714,10 @@ if (!lstatSync(path.join(target, "CLAUDE.md")).isSymbolicLink()) {
 // them.
 if (!values["no-install"]) {
   run(target, "npm", ["install", "--no-audit", "--no-fund"]);
+  // Twice: npm 10's first lockfile for this tree puts the wrong esbuild at the
+  // root, which `npm ci` then refuses. The second run settles it, and does
+  // nothing on npm versions that get it right the first time.
+  run(target, "npm", ["install", "--no-audit", "--no-fund"]);
   if (withAuth) {
     // The session tables' migration, from the copied schema, as the first
     // entry of the ordered D1 history (and its snapshot for later changes).

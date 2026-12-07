@@ -65,3 +65,6 @@ jobs:
           test ! -e keel
           npm install
           npm run check
+          # The app's own CI installs from the committed lockfile.
+          git diff --exit-code
+          npm ci
