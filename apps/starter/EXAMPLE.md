@@ -35,7 +35,7 @@ For a service that is only an HTTP API or an MCP server, delete `apps/web` after
 1. In the root `package.json`, take `-w apps/web` out of every script and `npm run build -w apps/web &&` out of `build`, and delete the `dev` script.
 2. In `apps/worker/wrangler.jsonc`, delete the `assets` block.
 3. Delete `packages/keel-core`, `keel-router`, `keel-devtools`, `keel-ds`, `keel-test` and `keel-live` (and `keel-form`, if you used `--with-auth`). Keep `keel-lint`.
-4. Remove the web-only entries from the root `devDependencies` (React and React Redux and their types, Redux and Redux Toolkit, Vite and its React plugin, testing-library, happy-dom and uplot), then run `npm install` and `npm run check`.
+4. Remove the web-only entries from the root `devDependencies` (React and React Redux and their types, Redux and Redux Toolkit, Vite and its React plugin, testing-library, happy-dom and uplot), then run `npm install` and `npm run check`. Keep `vitest` and the `overrides` entry.
 
 These steps were followed on an app generated without sign-in, which then passed `npm run check`. With `--with-auth` the Worker keeps the sign-in routes, but that case has not been tried. To add [live updates](../notes/EXAMPLE.md#live-updates) later, put back `keel-live`, `keel-core` and `keel-router`.
 

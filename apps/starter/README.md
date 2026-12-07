@@ -49,4 +49,6 @@ This folder is not an npm workspace of the Keel repository. The repository's roo
 
 A generated app is its own npm project. Its `npm install` creates the app's own `package-lock.json`, which is part of the first commit; CI then uses `npm ci`. The `devDependencies` in `package.json` repeat the versions the repository root pins, so a new app starts from the same set.
 
+Keep the `overrides` entry in `package.json`, and change it together with the `vitest` version above it. Vite's optional developer tools ask for any version of Vitest. Without the override, npm 10 (the one bundled with Node 22) resolves the newest one for them and `npm install` fails with `Cannot read properties of null (reading 'edgesOut')`.
+
 The Vitest configs set resolve conditions for both Vite and its SSR environment, so the store tests read the `@keel/*` packages' source and need no built `dist/` folders. That works the same way here, where the packages are the repository's `packages/`, and in a generated app, where they are `packages/keel-*`.
