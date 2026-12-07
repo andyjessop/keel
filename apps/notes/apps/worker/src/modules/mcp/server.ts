@@ -75,8 +75,23 @@ export function createNotesMcpServer(
   c: Context<AppEnv>,
   caller: TokenCaller,
 ): McpServer {
+  // A client may show the title, website and icon beside the server's name.
+  // A product with a public site of its own would give that address instead.
+  const { origin } = new URL(c.req.url);
   const server = new McpServer(
-    { name: "keel-notes", version: "0.1.0" },
+    {
+      name: "keel-notes",
+      title: "Keel Notes",
+      version: "0.1.0",
+      websiteUrl: origin,
+      icons: [
+        {
+          src: `${origin}/icon.svg`,
+          mimeType: "image/svg+xml",
+          sizes: ["any"],
+        },
+      ],
+    },
     { instructions: INSTRUCTIONS },
   );
 

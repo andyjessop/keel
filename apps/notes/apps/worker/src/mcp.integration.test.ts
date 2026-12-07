@@ -131,7 +131,12 @@ describe("discovery", () => {
     const { token } = await tokened("Ada");
     const client = await connect(token);
 
-    expect(client.getServerVersion()).toMatchObject({ name: "keel-notes" });
+    expect(client.getServerVersion()).toMatchObject({
+      name: "keel-notes",
+      title: "Keel Notes",
+      websiteUrl: expect.stringMatching(/^https?:\/\/[^/]+$/),
+      icons: [{ src: expect.stringMatching(/\/icon\.svg$/) }],
+    });
     expect(client.getServerCapabilities()).toHaveProperty("tools");
     expect(client.getInstructions()).toContain("notes_get");
 
@@ -157,11 +162,17 @@ describe("discovery", () => {
     ]);
     expect(rename?.annotations).toMatchObject({
       readOnlyHint: false,
+      destructiveHint: true,
       idempotentHint: true,
+      openWorldHint: false,
     });
     expect(
       tools.find((tool) => tool.name === "notes_get")?.annotations,
-    ).toMatchObject({ readOnlyHint: true });
+    ).toMatchObject({
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    });
     // The result is the operation's own outcome, inside one object.
     expect(Object.keys(rename?.outputSchema?.properties ?? {})).toEqual([
       "result",
