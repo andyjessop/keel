@@ -1,11 +1,28 @@
 import { setTimeout as wait } from "node:timers/promises";
 
-import { intro, outro, spinner } from "@clack/prompts";
+import { intro, log, outro, spinner } from "@clack/prompts";
 
 import { finishLogin, startLogin } from "../account.ts";
 import { NotesCommand } from "../command.ts";
 import { printable } from "../errors.ts";
 import { DEFAULT_URL } from "../server.ts";
+
+/**
+ * What to show while waiting. A spinner redraws its line, which only a terminal
+ * can do, so piped output gets one line at each end instead.
+ */
+function progress(): Pick<
+  ReturnType<typeof spinner>,
+  "start" | "stop" | "error"
+> {
+  return process.stdout.isTTY
+    ? spinner()
+    : {
+        start: (message?: string): void => log.step(message ?? ""),
+        stop: (message?: string): void => log.success(message ?? ""),
+        error: (message?: string): void => log.error(message ?? ""),
+      };
+}
 
 export default class Login extends NotesCommand {
   static override description = "Sign in with a code you approve in a browser.";
@@ -20,7 +37,7 @@ export default class Login extends NotesCommand {
     this.log(`Open ${printable(codes.verificationUriComplete)}`);
     this.log(`Check that it shows the code ${printable(codes.userCode)}`);
 
-    const waiting = spinner();
+    const waiting = progress();
     waiting.start("Waiting for you to approve it");
     try {
       const name = await finishLogin(server, this.store, codes, (ms) =>
