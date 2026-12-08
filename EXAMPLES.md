@@ -16,7 +16,7 @@ This repository is a set of working examples to copy from. Find what you need in
 
 ## Find a capability
 
-The last column names the skill in the Skillfiles library that explains the method and the rules. Load it from `skill://global/<name>/SKILL.md`.
+The last column names the skill that explains the method and the rules. [The skills](README.md#the-skills) says how to get them.
 
 | Capability | Example | Section | Skill |
 | --- | --- | --- | --- |
