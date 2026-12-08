@@ -7,6 +7,7 @@ import {
   requirement,
 } from "@keel/core/resolve";
 
+import { copy } from "../../copy.ts";
 import { router } from "../../router.ts";
 import { sessionApi } from "./redux.ts";
 
@@ -23,7 +24,7 @@ export const signedIn = requirement({
     if (result.isError) {
       return isRequestError(result.error) && result.error.status === 401
         ? redirect(router.replace("signIn", { query: { returnTo: route.url } }))
-        : failed("error", "Your session could not be checked.");
+        : failed("error", copy.session.check.failed);
     }
     return pending();
   },

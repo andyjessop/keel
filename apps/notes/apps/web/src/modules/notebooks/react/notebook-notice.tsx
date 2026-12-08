@@ -2,6 +2,7 @@ import { Alert } from "@keel/ds/alert";
 import { Button } from "@keel/ds/button";
 import type { FC } from "react";
 
+import { copy } from "../../../copy.ts";
 import { useAppDispatch, useAppSelector } from "../../../hooks.ts";
 import { noticeDismissed, selectAccessNotice } from "../redux/access.ts";
 
@@ -18,7 +19,7 @@ export const NotebookNotice: FC = () => {
       role="alert"
       action={
         <Button variant="ghost" onClick={() => dispatch(noticeDismissed())}>
-          Dismiss
+          {copy.notebooks.notice.dismissButton}
         </Button>
       }
     >

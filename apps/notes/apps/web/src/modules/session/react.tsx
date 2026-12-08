@@ -5,6 +5,7 @@ import { TextField } from "@keel/ds/text-field";
 import { Typography } from "@keel/ds/typography";
 import type { FC } from "react";
 
+import { copy } from "../../copy.ts";
 import { useAppDispatch, useAppSelector } from "../../hooks.ts";
 import { router } from "../../router.ts";
 import {
@@ -24,7 +25,7 @@ const EmailField: FC = () => {
   const touched = useAppSelector(signInFormTarget.selectors.touched("email"));
   return (
     <TextField
-      label="Email"
+      label={copy.session.fields.email}
       name="email"
       type="email"
       autoComplete="username"
@@ -49,7 +50,7 @@ const PasswordField: FC = () => {
   );
   return (
     <TextField
-      label="Password"
+      label={copy.session.fields.password}
       name="password"
       type="password"
       autoComplete="current-password"
@@ -84,7 +85,7 @@ const NameField: FC = () => {
   const touched = useAppSelector(signUpFormTarget.selectors.touched("name"));
   return (
     <TextField
-      label="Name"
+      label={copy.session.fields.name}
       name="name"
       autoComplete="name"
       value={value}
@@ -106,7 +107,7 @@ const SignUpEmailField: FC = () => {
   const touched = useAppSelector(signUpFormTarget.selectors.touched("email"));
   return (
     <TextField
-      label="Email"
+      label={copy.session.fields.email}
       name="email"
       type="email"
       autoComplete="username"
@@ -131,7 +132,7 @@ const NewPasswordField: FC = () => {
   );
   return (
     <TextField
-      label="Password"
+      label={copy.session.fields.password}
       name="password"
       type="password"
       autoComplete="new-password"
@@ -166,7 +167,7 @@ export const SignUpPage: FC = () => {
   return (
     <Stack className="session-sign-in">
       <Typography as="h1" variant="heading">
-        Create an account
+        {copy.session.signUp.heading}
       </Typography>
       <form
         noValidate
@@ -181,11 +182,11 @@ export const SignUpPage: FC = () => {
           <NewPasswordField />
           <SignUpError />
           <Button type="submit" loading={submitting} disabled={!canSubmit}>
-            Create account
+            {copy.session.signUp.submitButton}
           </Button>
         </Stack>
       </form>
-      <a href={router.href("signIn")}>Already have an account? Sign in</a>
+      <a href={router.href("signIn")}>{copy.session.signUp.signInLink}</a>
     </Stack>
   );
 };
@@ -197,7 +198,7 @@ export const SignInPage: FC = () => {
   return (
     <Stack className="session-sign-in">
       <Typography as="h1" variant="heading">
-        Sign in
+        {copy.session.signIn.heading}
       </Typography>
       <form
         noValidate
@@ -211,11 +212,11 @@ export const SignInPage: FC = () => {
           <PasswordField />
           <SubmitError />
           <Button type="submit" loading={submitting} disabled={!canSubmit}>
-            Sign in
+            {copy.session.signIn.submitButton}
           </Button>
         </Stack>
       </form>
-      <a href={router.href("signUp")}>Create an account</a>
+      <a href={router.href("signUp")}>{copy.session.signIn.signUpLink}</a>
     </Stack>
   );
 };
@@ -229,7 +230,7 @@ export const SignOutButton: FC = () => {
       disabled={signingOut}
       onClick={() => dispatch(signOut())}
     >
-      Sign out
+      {copy.session.signOut.button}
     </Button>
   );
 };

@@ -5,6 +5,7 @@ import { Stack } from "@keel/ds/stack";
 import { Typography } from "@keel/ds/typography";
 import type { FC } from "react";
 
+import { copy } from "../../../copy.ts";
 import { useAppDispatch, useAppSelector } from "../../../hooks.ts";
 import { revealDismissed, selectRevealedToken } from "../redux/creation.ts";
 
@@ -25,15 +26,18 @@ export const RevealedToken: FC = () => {
       role="status"
       action={
         <Button variant="ghost" onClick={() => dispatch(revealDismissed())}>
-          I have copied it
+          {copy.tokens.reveal.doneButton}
         </Button>
       }
     >
       <Stack className="tokens-reveal">
         <Typography as="p" variant="label">
-          Copy “{created.name}” now. It won't be shown again.
+          {copy.tokens.reveal.copyNow(created.name)}
         </Typography>
-        <CopyableCode value={created.token} label="Copy the token" />
+        <CopyableCode
+          value={created.token}
+          label={copy.tokens.reveal.copyLabel}
+        />
       </Stack>
     </Alert>
   );

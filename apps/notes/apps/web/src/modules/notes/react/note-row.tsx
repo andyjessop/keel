@@ -1,6 +1,7 @@
 import { IconButton } from "@keel/ds/icon-button";
 import { type FC, memo } from "react";
 
+import { copy } from "../../../copy.ts";
 import { useAppDispatch, useAppSelector } from "../../../hooks.ts";
 import { router } from "../../../router.ts";
 import { selectSelectedNotebookId } from "../../notebooks/public.ts";
@@ -39,7 +40,7 @@ export const NoteRow: FC<{ id: string }> = memo(function noteRow({ id }) {
         <IconButton
           variant="outline"
           tone="danger"
-          aria-label={`Archive ${title}`}
+          aria-label={copy.notes.archive.label(title)}
           disabled={archiving}
           onClick={() => void dispatch(archiveNote(id))}
         >

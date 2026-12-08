@@ -6,6 +6,7 @@ import { Table } from "@keel/ds/table";
 import { Typography } from "@keel/ds/typography";
 import type { FC } from "react";
 
+import { copy } from "../../../copy.ts";
 import { useAppDispatch, useAppSelector } from "../../../hooks.ts";
 import { router } from "../../../router.ts";
 import {
@@ -47,7 +48,7 @@ const SortControl: FC = () => {
       variant="ghost"
       onClick={() => dispatch(router.patchQuery("notes", { sort: next }))}
     >
-      Sort by {next === "title" ? "title" : "last updated"}
+      {copy.notes.list.sortBy[next]}
     </Button>
   );
 };
@@ -75,14 +76,14 @@ const ArchiveError: FC = () => {
               variant="ghost"
               onClick={() => void dispatch(archiveNote(retryId))}
             >
-              Retry archive
+              {copy.notes.archive.retryButton}
             </Button>
           )}
           <Button
             variant="ghost"
             onClick={() => dispatch(archiveErrorDismissed())}
           >
-            Dismiss
+            {copy.notes.archive.dismissButton}
           </Button>
         </>
       }
@@ -107,7 +108,7 @@ const LoadMoreError: FC = () => {
           variant="ghost"
           onClick={() => dispatch(loadMoreErrorDismissed())}
         >
-          Dismiss
+          {copy.notes.list.dismissButton}
         </Button>
       }
     >
@@ -129,7 +130,7 @@ const LoadMore: FC = () => {
       loading={loading}
       onClick={() => void dispatch(loadMoreNotes())}
     >
-      Load more notes
+      {copy.notes.list.loadMoreButton}
     </Button>
   );
 };
@@ -146,7 +147,7 @@ const LiveRevision: FC = () => {
   }
   return (
     <Typography variant="caption" className="notes-revision">
-      Live: notebook revision {revision}
+      {copy.notes.list.liveRevision(revision)}
     </Typography>
   );
 };
@@ -154,14 +155,17 @@ const LiveRevision: FC = () => {
 const NotesTable: FC = () => {
   const ids = useAppSelector(selectNoteIds);
   return ids.length === 0 ? (
-    <Empty title="No notes yet" description="Notes you write appear here." />
+    <Empty
+      title={copy.notes.list.emptyTitle}
+      description={copy.notes.list.emptyDescription}
+    />
   ) : (
     <Table className="notes-table">
       <thead>
         <tr>
-          <th>Title</th>
-          <th>Updated</th>
-          <th className="notes-actions">Actions</th>
+          <th>{copy.notes.list.columns.title}</th>
+          <th>{copy.notes.list.columns.updated}</th>
+          <th className="notes-actions">{copy.notes.list.columns.actions}</th>
         </tr>
       </thead>
       <tbody>
@@ -179,20 +183,20 @@ const NotesBody: FC = () => {
   const status = useAppSelector(selectNotesStatus);
   const error = useAppSelector(selectNotesLoadError);
   if (status === "loading") {
-    return <Empty role="status" title="Loading notes" />;
+    return <Empty role="status" title={copy.notes.list.loading} />;
   }
   if (status === "failed") {
     return (
       <Empty
         role="alert"
-        title="Something went wrong"
+        title={copy.notes.list.failedTitle}
         description={error ?? undefined}
         action={
           <Button
             variant="outline"
             onClick={() => void dispatch(reloadNotes())}
           >
-            Try again
+            {copy.notes.list.retryButton}
           </Button>
         }
       />
@@ -209,18 +213,24 @@ const NotesBody: FC = () => {
 
 const NewNoteLink: FC = () => {
   const notebook = useAppSelector(selectSelectedNotebookId);
-  return <a href={router.href("newNote", { query: { notebook } })}>New note</a>;
+  return (
+    <a href={router.href("newNote", { query: { notebook } })}>
+      {copy.notes.list.newNoteLink}
+    </a>
+  );
 };
 
 export const NoteList: FC = () => (
   <Stack className="notes-page">
     <Stack direction="row" className="notes-heading">
       <Typography as="h1" variant="heading">
-        Notes
+        {copy.notes.list.heading}
       </Typography>
       <SortControl />
       <NewNoteLink />
-      <a href={router.href("accessTokens")}>Access tokens</a>
+      <a href={router.href("accessTokens")}>
+        {copy.notes.list.accessTokensLink}
+      </a>
       <SignOutButton />
     </Stack>
     <NotebookNotice />

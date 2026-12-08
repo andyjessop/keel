@@ -2,6 +2,7 @@ import { appFailure, isOutcomeUncertain } from "@keel/core/errors";
 import { newCommandId } from "@keel/core/http";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 
+import { copy } from "../../../copy.ts";
 import type { AppRootState } from "../../../store.ts";
 import { signedOut } from "../../session/public.ts";
 import { tokensApi } from "./catalogue.ts";
@@ -25,10 +26,6 @@ export interface RevocationState {
 
 const initialState: RevocationState = { revoke: { status: "idle" } };
 
-const REVOKE_FAILED = "The token could not be revoked.";
-const REVOKE_UNCERTAIN =
-  "We couldn't confirm that it was revoked. Revoke it again to make sure.";
-
 export const revokeToken = createAsyncThunk<
   void,
   string,
@@ -43,7 +40,7 @@ export const revokeToken = createAsyncThunk<
     const current = thunkApi.getState().revocation.revoke;
     if (current.status !== "running") {
       return thunkApi.rejectWithValue({
-        detail: REVOKE_FAILED,
+        detail: copy.tokens.revoke.failed,
         uncertain: false,
       });
     }
@@ -59,8 +56,10 @@ export const revokeToken = createAsyncThunk<
     } catch (error) {
       const uncertain = isOutcomeUncertain(error);
       return thunkApi.rejectWithValue({
-        detail: appFailure(error, uncertain ? REVOKE_UNCERTAIN : REVOKE_FAILED)
-          .detail,
+        detail: appFailure(
+          error,
+          uncertain ? copy.tokens.revoke.uncertain : copy.tokens.revoke.failed,
+        ).detail,
         uncertain,
       });
     }
@@ -102,7 +101,7 @@ const revocation = createSlice({
     });
     builder.addCase(revokeToken.rejected, (state, action) => {
       const running = state.revoke;
-      const detail = action.payload?.detail ?? REVOKE_FAILED;
+      const detail = action.payload?.detail ?? copy.tokens.revoke.failed;
       state.revoke =
         action.payload?.uncertain && running.status === "running"
           ? {

@@ -7,6 +7,7 @@ import { Textarea } from "@keel/ds/textarea";
 import { Typography } from "@keel/ds/typography";
 import type { FC } from "react";
 
+import { copy } from "../../../copy.ts";
 import { useAppDispatch, useAppSelector } from "../../../hooks.ts";
 import {
   noteForm,
@@ -23,7 +24,7 @@ const TitleField: FC = () => {
   const readOnly = useAppSelector(noteFormTarget.selectors.readOnly);
   return (
     <TextField
-      label="Title"
+      label={copy.notes.editor.titleLabel}
       name="title"
       value={value}
       readOnly={readOnly}
@@ -45,7 +46,7 @@ const BodyField: FC = () => {
   const readOnly = useAppSelector(noteFormTarget.selectors.readOnly);
   return (
     <Field
-      label="Note"
+      label={copy.notes.editor.bodyLabel}
       error={error ? <span role="alert">{error}</span> : undefined}
     >
       {(field) => (
@@ -84,7 +85,7 @@ const SubmitError: FC = () => {
             variant="ghost"
             onClick={() => dispatch(noteForm.actions.submit())}
           >
-            Retry save
+            {copy.notes.editor.retryButton}
           </Button>
         ) : undefined
       }
@@ -109,13 +110,13 @@ export const NoteEditor: FC = () => {
     >
       <Stack className="notes-fields">
         <Typography as="h1" variant="heading">
-          New note
+          {copy.notes.editor.heading}
         </Typography>
         <TitleField />
         <BodyField />
         <SubmitError />
         <Button type="submit" loading={saving} disabled={!canSubmit}>
-          Save
+          {copy.notes.editor.saveButton}
         </Button>
       </Stack>
     </form>

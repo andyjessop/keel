@@ -22,8 +22,8 @@ import {
   createSelector,
   createSlice,
 } from "@reduxjs/toolkit";
-
 import { api } from "../../../api.ts";
+import { copy } from "../../../copy.ts";
 import type { AppRouterState } from "../../../router.ts";
 import {
   loadPersonalNotebookId,
@@ -312,10 +312,6 @@ function selectNoteList(state: NotesState) {
   return selector(state);
 }
 
-const ARCHIVE_FAILED = "The note could not be archived.";
-const ARCHIVE_UNCERTAIN =
-  "We couldn't confirm that the note was archived. Retry archive to finish it without a conflict.";
-
 /**
  * Archives a note from the list. The request names the revision the list
  * showed, so the server refuses it if the note has changed since. Archiving a
@@ -341,7 +337,7 @@ export const archiveNote = createAsyncThunk<
     const current = thunkApi.getState().notesUi.archive;
     if (current.status !== "running" || current.expectedRevision === null) {
       return thunkApi.rejectWithValue({
-        ...appFailure(null, ARCHIVE_FAILED),
+        ...appFailure(null, copy.notes.archive.failed),
         uncertain: false,
       });
     }
@@ -359,7 +355,9 @@ export const archiveNote = createAsyncThunk<
       return thunkApi.rejectWithValue({
         ...appFailure(
           error,
-          isOutcomeUncertain(error) ? ARCHIVE_UNCERTAIN : ARCHIVE_FAILED,
+          isOutcomeUncertain(error)
+            ? copy.notes.archive.uncertain
+            : copy.notes.archive.failed,
         ),
         uncertain: isOutcomeUncertain(error),
       });
@@ -416,7 +414,7 @@ export const loadMoreNotes = createAsyncThunk<
       .unwrap();
   } catch (error) {
     return thunkApi.rejectWithValue({
-      detail: appFailure(error, "More notes could not be loaded.").detail,
+      detail: appFailure(error, copy.notes.list.loadMoreFailed).detail,
     });
   }
 });
@@ -446,7 +444,7 @@ const notesUi = createSlice({
     });
     builder.addCase(archiveNote.rejected, (state, action) => {
       const running = state.archive;
-      const detail = action.payload?.detail ?? ARCHIVE_FAILED;
+      const detail = action.payload?.detail ?? copy.notes.archive.failed;
       const requestId = action.payload?.requestId ?? null;
       state.archive =
         action.payload?.uncertain &&
@@ -471,7 +469,7 @@ const notesUi = createSlice({
     builder.addCase(loadMoreNotes.rejected, (state, action) => {
       state.loadMore = {
         status: "failed",
-        detail: action.payload?.detail ?? "More notes could not be loaded.",
+        detail: action.payload?.detail ?? copy.notes.list.loadMoreFailed,
       };
     });
     // Nothing the UI remembers about one person's notes may outlive their session.
@@ -551,7 +549,7 @@ export const selectNotesStatus = (state: NotesState): NotesStatus => {
 export const selectNotesLoadError = (state: NotesState): string | null => {
   const result = selectNoteList(state);
   return result.data === undefined && result.isError
-    ? appFailure(result.error, "The notes could not be loaded.").detail
+    ? appFailure(result.error, copy.notes.list.loadFailed).detail
     : null;
 };
 

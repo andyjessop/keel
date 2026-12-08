@@ -2,6 +2,7 @@ import { Stack } from "@keel/ds/stack";
 import { Typography } from "@keel/ds/typography";
 import type { FC } from "react";
 
+import { copy } from "../../copy.ts";
 import { useAppSelector } from "../../hooks.ts";
 import {
   SignOutButton,
@@ -18,7 +19,7 @@ export const HomePage: FC = () => {
   return (
     <Stack>
       <Typography as="h1" variant="heading">
-        {name ? `Welcome, ${name}` : "Welcome"}
+        {copy.home.welcome(name)}
       </Typography>
       <SignOutButton />
       <SignOutError />

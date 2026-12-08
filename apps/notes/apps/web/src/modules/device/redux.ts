@@ -12,16 +12,12 @@ import {
   type Middleware,
   type PayloadAction,
 } from "@reduxjs/toolkit";
-
 import { api } from "../../api.ts";
+import { copy } from "../../copy.ts";
 import type { AppDispatch, AppRootState } from "../../store.ts";
 import { signedOut } from "../session/public.ts";
 
 export type DeviceDecision = "approve" | "deny";
-
-const CODE_MISSING = "Enter the code shown in your terminal.";
-const CHECK_FAILED = "The code could not be checked.";
-const DECIDE_FAILED = "Your answer could not be sent. Try again.";
 
 export const deviceApi = api.injectEndpoints({
   endpoints: (build) => ({
@@ -69,7 +65,8 @@ export const deviceForm = defineForm<UserCodeInput>({
   initialValues: { userCode: "" },
   validateOn: ["submit"],
   fields: {
-    userCode: (value) => (value.trim() === "" ? CODE_MISSING : undefined),
+    userCode: (value) =>
+      value.trim() === "" ? copy.device.enter.codeMissing : undefined,
   },
   onSubmit: async ({ values, dispatch, signal }) => {
     const appDispatch = dispatch as AppDispatch;
@@ -87,7 +84,9 @@ export const deviceForm = defineForm<UserCodeInput>({
         appDispatch(codeChecked(found));
       }
     } catch (error) {
-      return { submitError: appFailure(error, CHECK_FAILED).detail };
+      return {
+        submitError: appFailure(error, copy.device.enter.checkFailed).detail,
+      };
     }
     return undefined;
   },
@@ -106,7 +105,7 @@ export const decideDevice = createAsyncThunk<
   async (decision, thunkApi) => {
     const current = thunkApi.getState().device;
     if (current.status !== "confirming") {
-      return thunkApi.rejectWithValue({ detail: DECIDE_FAILED });
+      return thunkApi.rejectWithValue({ detail: copy.device.confirm.failed });
     }
     try {
       await thunkApi
@@ -119,7 +118,7 @@ export const decideDevice = createAsyncThunk<
         .unwrap();
     } catch (error) {
       return thunkApi.rejectWithValue({
-        detail: appFailure(error, DECIDE_FAILED).detail,
+        detail: appFailure(error, copy.device.confirm.failed).detail,
       });
     }
   },
@@ -163,7 +162,7 @@ const device = createSlice({
     builder.addCase(decideDevice.rejected, (state, action) => {
       if (state.status === "confirming" && !action.meta.condition) {
         state.sending = null;
-        state.error = action.payload?.detail ?? DECIDE_FAILED;
+        state.error = action.payload?.detail ?? copy.device.confirm.failed;
       }
     });
     builder.addCase(signedOut, () => initialState);

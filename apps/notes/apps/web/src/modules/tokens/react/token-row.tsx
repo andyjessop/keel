@@ -1,6 +1,7 @@
 import { Button } from "@keel/ds/button";
 import { type FC, memo } from "react";
 
+import { copy } from "../../../copy.ts";
 import { useAppDispatch, useAppSelector } from "../../../hooks.ts";
 import { selectToken } from "../redux/catalogue.ts";
 import { revokeToken, selectIsRevoking } from "../redux/revocation.ts";
@@ -19,23 +20,25 @@ export const TokenRow: FC<{ id: string }> = memo(function tokenRow({ id }) {
     <tr>
       <td>{token.name}</td>
       <td>
-        {token.scopes.includes("notes:write") ? "Read and write" : "Read only"}
+        {token.scopes.includes("notes:write")
+          ? copy.tokens.row.readAndWrite
+          : copy.tokens.row.readOnly}
       </td>
       <td className="tokens-hint">…{token.hint}</td>
       <td className="tokens-expiry">
         {token.status === "expired"
-          ? "Expired"
-          : `Expires ${when.format(new Date(token.expiresAt))}`}
+          ? copy.tokens.row.expired
+          : copy.tokens.row.expires(when.format(new Date(token.expiresAt)))}
       </td>
       <td className="tokens-actions">
         <Button
           variant="outline"
           tone="danger"
-          aria-label={`Revoke ${token.name}`}
+          aria-label={copy.tokens.row.revokeLabel(token.name)}
           loading={revoking}
           onClick={() => void dispatch(revokeToken(id))}
         >
-          Revoke
+          {copy.tokens.row.revokeButton}
         </Button>
       </td>
     </tr>

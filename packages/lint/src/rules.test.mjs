@@ -21,7 +21,9 @@ const clean = {
   "modules/notes/redux.ts":
     'import { createAsyncThunk } from "@reduxjs/toolkit";\nimport { selectUser } from "../session/public.ts";\nexport const load = createAsyncThunk("x", () => selectUser);\nexport const notesReducer = 1;\n',
   "modules/notes/react.tsx":
-    'export const Page = () => <p className="notes">Notes could not be loaded.</p>;\n',
+    'import { copy } from "../../copy.ts";\nexport const Page = () => <p className="notes">{copy.notes.failed}</p>;\n',
+  "copy.ts":
+    'export const copy = { notes: { failed: "Notes could not be loaded." } };\n',
   "modules/notes/react/note-row.tsx": "export const Row = () => null;\n",
   "modules/session/public.ts": 'export { selectUser } from "./redux.ts";\n',
   "modules/session/redux.ts": "export const selectUser = 1;\n",
@@ -123,6 +125,93 @@ describe("keel-lint", () => {
     expect(
       await check({
         "a.ts": "const o = window.location.origin; if (location.href === o) {}",
+      }),
+    ).toEqual([]);
+  });
+
+  it("copy-in-one-file refuses words written in a component", async () => {
+    const check = rule("copy-in-one-file");
+    const words = async (source) =>
+      (await check({ "a.tsx": source })).map(
+        (message) => /words (".*") in src/.exec(message)?.[1],
+      );
+
+    expect(await words("<p>\n  Save your note\n</p>")).toEqual([
+      '"Save your note"',
+    ]);
+    expect(await words('<p>{"Save"}</p>')).toEqual(['"Save"']);
+    expect(await words('<>{busy ? "Saving" : copy.save}</>')).toEqual([
+      '"Saving"',
+    ]);
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the source under test.
+    expect(await words("<p>{name && `Welcome, ${name}`}</p>")).toEqual([
+      '"Welcome,"',
+    ]);
+    expect(await words('<p>{copy.name ?? "Someone"}</p>')).toEqual([
+      '"Someone"',
+    ]);
+    for (const attribute of [
+      "title",
+      "description",
+      "label",
+      "aria-label",
+      "placeholder",
+      "alt",
+    ]) {
+      expect(await words(`<X ${attribute}="Notes" />`), attribute).toEqual([
+        '"Notes"',
+      ]);
+      expect(
+        await words(`<X ${attribute}={\`Archive \${title}\`} />`),
+        attribute,
+      ).toEqual(['"Archive"']);
+    }
+    // Words inside an element passed as a prop are found too.
+    expect(await words("<X action={<a href={h}>Your notes</a>} />")).toEqual([
+      '"Your notes"',
+    ]);
+  });
+
+  it("copy-in-one-file names the line the words are on", async () => {
+    const violations = await rules["copy-in-one-file"](
+      await app({
+        "a.tsx": "export const A = () => (\n  <p>\n    Hello\n  </p>\n);",
+      }),
+    );
+    expect(violations).toEqual([
+      expect.objectContaining({ file: "a.tsx", line: 3 }),
+    ]);
+  });
+
+  it("copy-in-one-file allows copy, code values and punctuation", async () => {
+    const check = rule("copy-in-one-file");
+    expect(
+      await check({
+        "a.tsx": [
+          '<Stack className="notes-page" role="region" aria-label={copy.a}>',
+          '  <input type="email" autoComplete="username" name="email" />',
+          '  <span aria-hidden="true">×</span>&nbsp;…: {copy.b(name)} “{title}”',
+          '  {status === "loading" ? copy.c : copy.labels["not-found"]}',
+          '  <img alt="" src="/icon.svg" />',
+          "</Stack>",
+        ].join("\n"),
+        "a.test.tsx": "<p>Written in a test</p>",
+        "redux.ts": 'export const kind = "created";',
+      }),
+    ).toEqual([]);
+  });
+
+  it("copy-in-one-file refuses a literal route title", async () => {
+    const check = rule("copy-in-one-file");
+    expect(
+      await check({
+        "router.ts": 'route("/notes", { title: "Notes" });',
+      }),
+    ).toEqual([expect.stringContaining('"Notes"')]);
+    expect(
+      await check({
+        "router.ts": 'route("/notes", { title: copy.app.title.notes });',
+        "modules/a/redux.ts": 'export const wire = { title: "untitled" };',
       }),
     ).toEqual([]);
   });

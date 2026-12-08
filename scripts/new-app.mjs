@@ -309,8 +309,9 @@ function addAuth() {
       readFileSync(from, "utf8").split("@keel-notes/").join(`${scope}/`),
     );
   }
-  // The screen after sign-in, the tests that go with this app's routes, and
-  // the Worker's example variables with the session secrets.
+  // The screen after sign-in, the web client's copy.ts (the starter's words,
+  // the session module's and that screen's), the tests that go with this app's
+  // routes, and the Worker's example variables with the session secrets.
   for (const file of filesUnder(templates)) {
     put(
       file,
@@ -394,12 +395,12 @@ function addAuth() {
     [
       "export const routes = {\n",
       `export const routes = {
-  home: route("/", { title: "Home" }),
+  home: route("/", { title: copy.app.title.home }),
   signIn: route("/sign-in", {
-    title: "Sign in",
+    title: copy.app.title.signIn,
     query: { returnTo: q.optional(q.string) },
   }),
-  signUp: route("/sign-up", { title: "Create an account" }),
+  signUp: route("/sign-up", { title: copy.app.title.signUp }),
 `,
     ],
   ]);
@@ -670,6 +671,8 @@ apps/worker           ${scope}/worker: Cloudflare Worker (Hono), D1 and wrangler
 packages/contracts    ${scope}/contracts: shared, browser-safe Zod shapes
 ${packageList}
 \`\`\`
+
+Every word a person reads in the web client is in \`apps/web/src/copy.ts\`.
 
 ## Working here
 

@@ -3,6 +3,7 @@ import { Stack } from "@keel/ds/stack";
 import { Typography } from "@keel/ds/typography";
 import type { FC } from "react";
 
+import { copy } from "../../../copy.ts";
 import { useAppSelector } from "../../../hooks.ts";
 import { router } from "../../../router.ts";
 import { AttachmentsSection } from "../../attachments/public.ts";
@@ -29,7 +30,9 @@ const NoteBody: FC<{ id: string }> = ({ id }) => {
 
 const ArchivedNotice: FC<{ id: string }> = ({ id }) => {
   const archived = useAppSelector((state) => selectOpenNoteArchived(state, id));
-  return archived ? <Alert tone="info">This note is archived.</Alert> : null;
+  return archived ? (
+    <Alert tone="info">{copy.notes.detail.archived}</Alert>
+  ) : null;
 };
 
 /** The page shows only when the route is ready, so the server has returned this note. */
@@ -42,7 +45,9 @@ export const NoteDetail: FC = () => {
   const notebook = useAppSelector(selectSelectedNotebookId);
   return (
     <Stack className="notes-page">
-      <a href={router.href("notes", { query: { notebook } })}>All notes</a>
+      <a href={router.href("notes", { query: { notebook } })}>
+        {copy.notes.detail.allNotesLink}
+      </a>
       <ArchivedNotice id={id} />
       <NoteTitle id={id} />
       <NoteBody id={id} />

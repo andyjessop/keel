@@ -10,8 +10,8 @@ import {
   type Uploaded,
   uploaded,
 } from "@keel-notes/contracts/attachments";
-
 import { api } from "../../../api.ts";
+import { copy } from "../../../copy.ts";
 
 /** The cache key of one note's attachments. Written once so the code that clears an entry uses it too. */
 export const attachmentsKey = (noteId: string): string =>
@@ -150,7 +150,7 @@ export const selectAttachmentsLoadError = (
 ): string | null => {
   const result = selectList(state, noteId);
   return result.data === undefined && result.isError
-    ? appFailure(result.error, "The attachments could not be loaded.").detail
+    ? appFailure(result.error, copy.attachments.section.loadFailed).detail
     : null;
 };
 

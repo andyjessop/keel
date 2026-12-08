@@ -13,6 +13,7 @@ import {
   type PayloadAction,
 } from "@reduxjs/toolkit";
 
+import { copy } from "../../../copy.ts";
 import { router } from "../../../router.ts";
 import type { AppDispatch } from "../../../store.ts";
 import { selectSelectedNotebookId } from "../../notebooks/public.ts";
@@ -43,23 +44,17 @@ export type NoteSave =
   | { status: "saving"; commandId: string }
   | { status: "uncertain"; commandId: string };
 
-/** Copy for a save whose outcome is unknown. The server never wrote this: there was no reply to read. */
-const UNCERTAIN_COPY =
-  "We couldn't confirm that your note was saved. Your draft is still here. Retry to save it without making a duplicate.";
-const REFUSED_COPY = "The note could not be saved.";
-const INVALID_COPY =
-  "The note could not be saved. Check the title and text, then try again.";
-
 /** What to tell the user about a save that failed. */
 function saveFailure(error: unknown): string {
   if (isOutcomeUncertain(error)) {
-    return appFailure(error, UNCERTAIN_COPY).detail;
+    return appFailure(error, copy.notes.editor.uncertain).detail;
   }
   if (isRequestError(error) && error.code === "invalid_request") {
     // The server describes invalid input in terms of fields and limits, for developers.
-    return appFailure({ ...error, detail: "" }, INVALID_COPY).detail;
+    return appFailure({ ...error, detail: "" }, copy.notes.editor.invalid)
+      .detail;
   }
-  return appFailure(error, REFUSED_COPY).detail;
+  return appFailure(error, copy.notes.editor.failed).detail;
 }
 
 export const noteForm = defineForm<NoteValues>({
@@ -72,13 +67,13 @@ export const noteForm = defineForm<NoteValues>({
   fields: {
     title: (value) => {
       if (value.trim() === "") {
-        return "Enter a title.";
+        return copy.notes.editor.titleMissing;
       }
-      return value.length > 80 ? "Use 80 characters or fewer." : undefined;
+      return value.length > 80 ? copy.notes.editor.titleTooLong : undefined;
     },
     body: (value) =>
       value.length > NOTE_BODY_MAX
-        ? `Use ${NOTE_BODY_MAX.toLocaleString("en-GB")} characters or fewer.`
+        ? copy.notes.editor.bodyTooLong(NOTE_BODY_MAX)
         : undefined,
   },
   onSubmit: async ({ values, dispatch, rootState, signal }) => {

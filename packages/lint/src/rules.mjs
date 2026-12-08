@@ -4,6 +4,7 @@
  */
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import ts from "typescript";
 
 /** @typedef {{ rule: string, file: string, line?: number, message: string }} Violation */
 
@@ -311,6 +312,142 @@ export async function noLocationNavigation(src) {
   return violations;
 }
 
+const TEXT_ATTRIBUTES = new Set([
+  "title",
+  "description",
+  "label",
+  "aria-label",
+  "placeholder",
+  "alt",
+]);
+const LETTER = /\p{L}/u;
+const ENTITY = /&#?[a-z0-9]+;/gi;
+
+/**
+ * The literal text an expression can evaluate to. It looks through brackets,
+ * casts, both arms of a choice and string joining, but not into calls or
+ * property lookups, which is where `copy` is read.
+ * @param {ts.Expression} node
+ * @returns {{ node: ts.Node, text: string }[]}
+ */
+function literalsOf(node) {
+  if (ts.isStringLiteralLike(node)) {
+    return [{ node, text: node.text }];
+  }
+  if (ts.isTemplateExpression(node)) {
+    const text = [
+      node.head.text,
+      ...node.templateSpans.map((span) => span.literal.text),
+    ].join(" ");
+    return [
+      { node, text },
+      ...node.templateSpans.flatMap((span) => literalsOf(span.expression)),
+    ];
+  }
+  if (
+    ts.isParenthesizedExpression(node) ||
+    ts.isAsExpression(node) ||
+    ts.isSatisfiesExpression(node) ||
+    ts.isNonNullExpression(node)
+  ) {
+    return literalsOf(node.expression);
+  }
+  if (ts.isConditionalExpression(node)) {
+    return [...literalsOf(node.whenTrue), ...literalsOf(node.whenFalse)];
+  }
+  if (ts.isBinaryExpression(node)) {
+    const operator = node.operatorToken.kind;
+    if (operator === ts.SyntaxKind.AmpersandAmpersandToken) {
+      return literalsOf(node.right);
+    }
+    if (
+      operator === ts.SyntaxKind.BarBarToken ||
+      operator === ts.SyntaxKind.QuestionQuestionToken ||
+      operator === ts.SyntaxKind.PlusToken
+    ) {
+      return [...literalsOf(node.left), ...literalsOf(node.right)];
+    }
+  }
+  return [];
+}
+
+/**
+ * The words a person reads in the web client live in `src/copy.ts` (K-28). In
+ * components, JSX text, literal children and literal text attributes are
+ * refused, and so is a literal route title in `router.ts`. Text that reaches
+ * the screen another way, such as a Redux message, is left to review.
+ */
+export async function copyInOneFile(src) {
+  /** @type {Violation[]} */
+  const violations = [];
+  for (const { relative, source } of await sources(src)) {
+    const router = relative === "router.ts";
+    if (TEST.test(relative) || !(router || relative.endsWith(".tsx"))) {
+      continue;
+    }
+    const file = ts.createSourceFile(
+      relative,
+      source,
+      ts.ScriptTarget.Latest,
+      true,
+      router ? ts.ScriptKind.TS : ts.ScriptKind.TSX,
+    );
+    /** @param {number} position @param {string} text */
+    const report = (position, text) => {
+      if (LETTER.test(text)) {
+        violations.push({
+          rule: "copy-in-one-file",
+          file: relative,
+          line: file.getLineAndCharacterOfPosition(position).line + 1,
+          message: `Put the words ${JSON.stringify(text.trim().replace(/\s+/g, " "))} in src/copy.ts and read them as copy.<area>.<key>.`,
+        });
+      }
+    };
+    /** @param {ts.Expression | undefined} expression */
+    const check = (expression) => {
+      for (const literal of expression ? literalsOf(expression) : []) {
+        report(literal.node.getStart(), literal.text);
+      }
+    };
+    /** @param {ts.Node} node */
+    const visit = (node) => {
+      if (router) {
+        if (
+          ts.isPropertyAssignment(node) &&
+          (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) &&
+          node.name.text === "title"
+        ) {
+          check(node.initializer);
+        }
+      } else if (ts.isJsxText(node)) {
+        // The node starts at the line break before the words.
+        report(
+          node.pos + Math.max(0, node.text.search(/\S/)),
+          node.text.replace(ENTITY, ""),
+        );
+      } else if (
+        ts.isJsxExpression(node) &&
+        (ts.isJsxElement(node.parent) || ts.isJsxFragment(node.parent))
+      ) {
+        check(node.expression);
+      } else if (
+        ts.isJsxAttribute(node) &&
+        TEXT_ATTRIBUTES.has(node.name.getText()) &&
+        node.initializer
+      ) {
+        if (ts.isStringLiteral(node.initializer)) {
+          check(node.initializer);
+        } else if (ts.isJsxExpression(node.initializer)) {
+          check(node.initializer.expression);
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(file);
+  }
+  return violations;
+}
+
 /** @param {string} specifier @param {readonly string[]} roots */
 function isPackage(specifier, roots) {
   return roots.some(
@@ -470,6 +607,7 @@ export const rules = {
   "no-inline-theme-style": noInlineThemeStyle,
   "no-internal-ui-labels": noInternalUiLabels,
   "no-location-navigation": noLocationNavigation,
+  "copy-in-one-file": copyInOneFile,
   "runtime-boundary": (/** @type {string} */ src) =>
     runtimeBoundary(src, "web"),
 };

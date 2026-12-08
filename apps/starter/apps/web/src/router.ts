@@ -6,8 +6,10 @@ import {
   type TypedRouter,
 } from "@keel/router";
 
+import { copy } from "./copy.ts";
+
 export const routes = {
-  notFound: route("/404", { title: "Not found" }),
+  notFound: route("/404", { title: copy.app.title.notFound }),
 } as const;
 
 export type AppRoutes = typeof routes;

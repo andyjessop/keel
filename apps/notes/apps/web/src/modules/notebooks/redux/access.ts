@@ -1,12 +1,9 @@
 import { createAction, createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 
+import { copy } from "../../../copy.ts";
 import { router } from "../../../router.ts";
 import { signedOut } from "../../session/public.ts";
 import { notebooksApi, selectSelectedNotebookId } from "./catalogue.ts";
-
-/** What the person is told when a notebook they had open stops being theirs. */
-const LOST_COPY =
-  "You no longer have access to that notebook. You're back in your own notes.";
 
 /**
  * The person no longer belongs to this notebook, as the server has just
@@ -84,7 +81,7 @@ const notebookAccess = createSlice({
       state.verifying.push(action.meta.arg);
     });
     builder.addCase(notebookAccessLost, (state) => {
-      state.notice = LOST_COPY;
+      state.notice = copy.notebooks.notice.accessLost;
     });
     // Nothing the app remembers about one person's notebooks may outlive their session.
     builder.addCase(signedOut, () => initialState);
