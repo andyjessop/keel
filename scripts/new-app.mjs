@@ -637,10 +637,10 @@ const packageList = [...copied.entries()]
 edit("AGENTS.md", [
   ["# Keel starter agent instructions", `# ${title} agent instructions`],
   [
-    "This is a Keel application. Before any task, load the `keel` skill from the Skillfiles library (`skill://global/keel/SKILL.md`) and follow it. In the examples repository, where this folder is `apps/starter`, the `@keel/*` packages are its `packages/`; an app made from this folder owns copies of them. Where an app's code differs from the skills, the app's code wins.",
+    "This is a Keel application. Before any task, load the `keel` skill and follow it. It is installed with the other Keel skills (https://app.skillfiles.dev/dashboard/public/5ee8e72d-2192-40ff-b3bd-89ea2b5e688e), or is `skill://global/keel/SKILL.md` in a Skillfiles library. In the examples repository, where this folder is `apps/starter`, the `@keel/*` packages are its `packages/`; an app made from this folder owns copies of them. Where an app's code differs from the skills, the app's code wins.",
     `${provenance}
 
-This is a Keel application. Before any task, load the \`keel\` skill from the Skillfiles library (\`skill://global/keel/SKILL.md\`) and follow it.
+This is a Keel application. Before any task, load the \`keel\` skill and follow it. It is installed with the other Keel skills (https://app.skillfiles.dev/dashboard/public/5ee8e72d-2192-40ff-b3bd-89ea2b5e688e), or is \`skill://global/keel/SKILL.md\` in a Skillfiles library.
 
 This app owns its Keel code. The \`@keel/*\` packages in \`packages/keel-*\` are this repository's own code: change them here like any other. The skills describe current Keel; where this app's code differs from them, the app's code wins.`,
   ],

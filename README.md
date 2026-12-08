@@ -2,7 +2,7 @@
 
 Keel is a framework for building single-page React applications in which the Redux store holds everything the application knows, and React only draws it. It is built for AI agents to work in as much as for people: an agent can find where anything lives, change it in the one right place, and prove the change works, without guessing.
 
-**This repository is the Keel examples.** It holds working code to copy from, indexed by capability in [EXAMPLES.md](EXAMPLES.md). An app takes its own copy of the code and owns it from then on. The skills that explain how to build with Keel are in the Skillfiles library, starting at `skill://global/keel/SKILL.md`.
+**This repository is the Keel examples.** It holds working code to copy from, indexed by capability in [EXAMPLES.md](EXAMPLES.md). An app takes its own copy of the code and owns it from then on. The framework is free and open source under the [MIT licence](LICENSE). The agent skills that explain how to build with it are hosted on Skillfiles: [download them](https://app.skillfiles.dev/dashboard/public/5ee8e72d-2192-40ff-b3bd-89ea2b5e688e) (see [The skills](#the-skills)).
 
 This README explains the ideas and how the parts fit together.
 
@@ -167,7 +167,11 @@ The sign-in flow in a generated app, and in Notes, is the real one: `POST /api/s
 
 ## The skills
 
-The skills are Keel's documentation for agents, and they are written to be read by people too. They are kept in the Skillfiles library, not in this repository. `keel` holds the rules and routes a task to the skill that owns it; [EXAMPLES.md](EXAMPLES.md) names the skill that goes with each capability.
+The skills are Keel's documentation for agents, and they are written to be read by people too. They aren't in this repository. They're hosted on [Skillfiles](https://skillfiles.dev), made by the author of Keel.
+
+**[Download the Keel skills](https://app.skillfiles.dev/dashboard/public/5ee8e72d-2192-40ff-b3bd-89ea2b5e688e).** You need a Skillfiles account, and a free one will do. The zip holds one folder for each skill. Unzip it into your app's `.claude/skills` folder for Claude Code, or `.agents/skills` for Codex. A download is a copy of the skills as they are that day, so download them again to get later changes.
+
+`keel` holds the rules and routes a task to the skill that owns it; [EXAMPLES.md](EXAMPLES.md) names the skill that goes with each capability.
 
 Skills point at the code instead of copying it. A `keel:` path such as `keel:packages/form/src/index.ts` is a file on this repository's `main` branch, so moving a file here can break a skill. `npm run check:skill-paths -- <folder holding the skills>` checks a copy of the skills against this checkout: frontmatter, links between skills, every `keel:` path and the rule numbers.
 
