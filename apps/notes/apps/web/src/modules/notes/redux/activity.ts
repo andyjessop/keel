@@ -6,8 +6,8 @@ import {
 } from "@keel-notes/contracts/activity";
 import { createListenerMiddleware, type Middleware } from "@reduxjs/toolkit";
 import type { QueryCacheKey } from "@reduxjs/toolkit/query";
-
 import { api } from "../../../api.ts";
+import { copy } from "../../../copy.ts";
 import type { AppRootState } from "../../../store.ts";
 import { attachmentsChanged } from "../../attachments/public.ts";
 import {
@@ -83,7 +83,7 @@ export const selectActivityStatus = (state: ActivityState): ActivityStatus => {
 export const selectActivityError = (state: ActivityState): string | null => {
   const result = selectOpenActivity(state);
   return result?.data === undefined && result?.isError
-    ? appFailure(result.error, "The activity could not be loaded.").detail
+    ? appFailure(result.error, copy.notes.activity.loadFailed).detail
     : null;
 };
 

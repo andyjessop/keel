@@ -5,6 +5,7 @@ import { TextField } from "@keel/ds/text-field";
 import { Typography } from "@keel/ds/typography";
 import type { FC } from "react";
 
+import { copy } from "../../copy.ts";
 import { useAppDispatch, useAppSelector } from "../../hooks.ts";
 import { router } from "../../router.ts";
 import { selectUserName } from "../session/public.ts";
@@ -25,7 +26,7 @@ const CodeField: FC = () => {
   const error = useAppSelector(deviceFormTarget.selectors.error("userCode"));
   return (
     <TextField
-      label="Code"
+      label={copy.device.enter.codeLabel}
       name="userCode"
       autoComplete="off"
       spellCheck={false}
@@ -65,14 +66,11 @@ const EnterCode: FC = () => {
       }}
     >
       <Stack className="device-step">
-        <Typography as="p">
-          Enter the code your terminal is showing, to sign that command line in
-          to your account.
-        </Typography>
+        <Typography as="p">{copy.device.enter.intro}</Typography>
         <CodeField />
         <CheckError />
         <Button type="submit" loading={checking} disabled={!canSubmit}>
-          Check code
+          {copy.device.enter.checkButton}
         </Button>
       </Stack>
     </form>
@@ -98,11 +96,7 @@ const Confirm: FC = () => {
       <Typography as="p" className="device-code">
         {code}
       </Typography>
-      <Alert tone="warning">
-        Approve only if you started this sign-in yourself and your terminal
-        shows the same code. The command line will be able to do anything you
-        can do, as {name}, until it signs out.
-      </Alert>
+      <Alert tone="warning">{copy.device.confirm.warning(name)}</Alert>
       <DecisionError />
       <Stack direction="row" className="device-actions">
         <Button
@@ -110,7 +104,7 @@ const Confirm: FC = () => {
           disabled={sending !== null}
           onClick={() => dispatch(decideDevice("approve"))}
         >
-          Approve
+          {copy.device.confirm.approveButton}
         </Button>
         <Button
           variant="outline"
@@ -118,7 +112,7 @@ const Confirm: FC = () => {
           disabled={sending !== null}
           onClick={() => dispatch(decideDevice("deny"))}
         >
-          Deny
+          {copy.device.confirm.denyButton}
         </Button>
       </Stack>
     </Stack>
@@ -130,11 +124,9 @@ const Done: FC = () => {
   return (
     <Stack className="device-step">
       <Alert tone={decision === "approve" ? "success" : "info"} role="status">
-        {decision === "approve"
-          ? "Command line approved. Return to your terminal."
-          : "Sign-in refused. The command line gets no access."}
+        {copy.device.done[decision === "approve" ? "approve" : "deny"]}
       </Alert>
-      <a href={router.href("notes")}>Your notes</a>
+      <a href={router.href("notes")}>{copy.device.page.notesLink}</a>
     </Stack>
   );
 };
@@ -147,7 +139,7 @@ export const DevicePage: FC = () => {
   return (
     <Stack className="device-page">
       <Typography as="h1" variant="heading">
-        Connect a command line
+        {copy.device.page.heading}
       </Typography>
       <Step />
     </Stack>

@@ -5,8 +5,8 @@ import { Stack } from "@keel/ds/stack";
 import { Table } from "@keel/ds/table";
 import { Typography } from "@keel/ds/typography";
 import type { FC } from "react";
-
 import { api } from "../../api.ts";
+import { copy } from "../../copy.ts";
 import { useAppDispatch, useAppSelector } from "../../hooks.ts";
 import { router } from "../../router.ts";
 import { SignOutButton, SignOutError } from "../session/public.ts";
@@ -35,7 +35,7 @@ const RevokeError: FC = () => {
           variant="ghost"
           onClick={() => dispatch(revokeErrorDismissed())}
         >
-          Dismiss
+          {copy.tokens.revoke.dismissButton}
         </Button>
       }
     >
@@ -48,18 +48,18 @@ const TokensTable: FC = () => {
   const ids = useAppSelector(selectTokenIds);
   return ids.length === 0 ? (
     <Empty
-      title="No access tokens"
-      description="A token you create appears here, without its secret."
+      title={copy.tokens.list.emptyTitle}
+      description={copy.tokens.list.emptyDescription}
     />
   ) : (
-    <Table className="tokens-table" aria-label="Your access tokens">
+    <Table className="tokens-table" aria-label={copy.tokens.list.label}>
       <thead>
         <tr>
-          <th>Name</th>
-          <th>Access</th>
-          <th>Ends with</th>
-          <th>Expiry</th>
-          <th className="tokens-actions">Actions</th>
+          <th>{copy.tokens.list.columns.name}</th>
+          <th>{copy.tokens.list.columns.access}</th>
+          <th>{copy.tokens.list.columns.hint}</th>
+          <th>{copy.tokens.list.columns.expiry}</th>
+          <th className="tokens-actions">{copy.tokens.list.columns.actions}</th>
         </tr>
       </thead>
       <tbody>
@@ -77,20 +77,20 @@ const TokensBody: FC = () => {
   const status = useAppSelector(selectTokensStatus);
   const error = useAppSelector(selectTokensLoadError);
   if (status === "loading") {
-    return <Empty role="status" title="Loading access tokens" />;
+    return <Empty role="status" title={copy.tokens.list.loading} />;
   }
   if (status === "failed") {
     return (
       <Empty
         role="alert"
-        title="Something went wrong"
+        title={copy.tokens.list.failedTitle}
         description={error ?? undefined}
         action={
           <Button
             variant="outline"
             onClick={() => dispatch(api.util.invalidateTags(["Tokens"]))}
           >
-            Try again
+            {copy.tokens.list.retryButton}
           </Button>
         }
       />
@@ -108,16 +108,12 @@ export const AccessTokensPage: FC = () => (
   <Stack className="tokens-page">
     <Stack direction="row" className="tokens-heading">
       <Typography as="h1" variant="heading">
-        Access tokens
+        {copy.tokens.page.heading}
       </Typography>
-      <a href={router.href("notes")}>Notes</a>
+      <a href={router.href("notes")}>{copy.tokens.page.notesLink}</a>
       <SignOutButton />
     </Stack>
-    <Typography as="p">
-      A token lets a program, such as an MCP client, read or rename your notes
-      as you. It works only at /api/mcp, stops at its expiry, and stops the
-      moment you revoke it.
-    </Typography>
+    <Typography as="p">{copy.tokens.page.intro}</Typography>
     <SignOutError />
     <RevealedToken />
     <TokenForm />

@@ -16,7 +16,8 @@ Follow the `keel-contribute` skill (`skill://global/keel-contribute/SKILL.md`).
 - Update the library skills that describe what you changed after the change is merged. Before writing to them, run `npm run check:skill-paths -- <folder holding the skills>`, which checks that every `keel:` path they cite still exists here.
 - Library skills cite paths into this repository, so don't move or rename a file without updating the skills that point at it.
 - Keep each `EXAMPLE.md` true: a change to the files a capability needs changes its section, and a new capability gets a section and a row in `EXAMPLES.md`.
-- Rule numbers (K-01 to K-27) never change meaning and are never reused.
+- Rule numbers (K-01 to K-28) never change meaning and are never reused.
+- K-28: the words a person reads in the web client live in `src/copy.ts`. `apps/starter`, `apps/notes` and `scripts/with-auth` each have one; `scripts/with-auth`'s is the whole file an app generated with sign-in gets, so a change to the wording in `copy.session` is made in Notes' file and there.
 - Use npm and Biome. Don't add a second package manager, formatter or framework dependency without a stated reason.
 
 ## Layout

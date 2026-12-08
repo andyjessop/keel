@@ -3,6 +3,7 @@ import { Stack } from "@keel/ds/stack";
 import { Typography } from "@keel/ds/typography";
 import { type FC, memo } from "react";
 
+import { copy } from "../../../copy.ts";
 import { useAppSelector } from "../../../hooks.ts";
 import {
   selectActivityError,
@@ -10,13 +11,6 @@ import {
   selectActivityItem,
   selectActivityStatus,
 } from "../redux/activity.ts";
-
-const VERBS = {
-  created: "created",
-  renamed: "renamed",
-  archived: "archived",
-  attached: "attached a file to",
-} as const;
 
 const when = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
@@ -34,7 +28,7 @@ const ActivityRow: FC<{ eventId: string }> = memo(function activityRow({
   return (
     <li className="notes-activity-line">
       <span>
-        {item.actor.name} {VERBS[item.kind]} “{item.title}”
+        {copy.notes.activity.line[item.kind](item.actor.name, item.title)}
       </span>
       <time className="notes-updated" dateTime={item.occurredAt}>
         {when.format(new Date(item.occurredAt))}
@@ -48,13 +42,13 @@ const Lines: FC = () => {
   const status = useAppSelector(selectActivityStatus);
   const error = useAppSelector(selectActivityError);
   if (status === "loading") {
-    return <Empty role="status" title="Loading activity" />;
+    return <Empty role="status" title={copy.notes.activity.loading} />;
   }
   if (status === "failed") {
     return (
       <Empty
         role="alert"
-        title="The activity could not be loaded"
+        title={copy.notes.activity.failedTitle}
         description={error ?? undefined}
       />
     );
@@ -62,7 +56,7 @@ const Lines: FC = () => {
   if (ids.length === 0) {
     return (
       <Typography variant="caption" className="notes-updated">
-        Nothing has happened in this notebook since activity began.
+        {copy.notes.activity.empty}
       </Typography>
     );
   }
@@ -81,9 +75,13 @@ const Lines: FC = () => {
  * event, so a line appears a moment after the page's live revision moves.
  */
 export const ActivityPanel: FC = () => (
-  <Stack className="notes-activity-panel" aria-label="Activity" role="region">
+  <Stack
+    className="notes-activity-panel"
+    aria-label={copy.notes.activity.label}
+    role="region"
+  >
     <Typography as="h2" variant="label">
-      Activity
+      {copy.notes.activity.heading}
     </Typography>
     <Lines />
   </Stack>

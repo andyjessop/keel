@@ -12,6 +12,7 @@ import {
   type UnknownAction,
 } from "@reduxjs/toolkit";
 
+import { copy } from "../../../copy.ts";
 import type { AppRootState } from "../../../store.ts";
 import { signedOut } from "../../session/public.ts";
 import { attachmentsApi } from "./catalogue.ts";
@@ -73,25 +74,6 @@ const initialState: UploadsState = { ids: [], byId: {} };
 
 /** The files people chose, by upload id. Not state: a `File` can't be serialised. */
 const pendingFiles = new Map<string, File>();
-
-const FALLBACKS: Record<UploadPhase, string> = {
-  hashing: "The file could not be read.",
-  reserving: "The file could not be attached.",
-  uploading: "The file could not be uploaded.",
-  finalising: "The file could not be attached.",
-};
-const UNCERTAIN: Record<UploadPhase, string> = {
-  hashing: FALLBACKS.hashing,
-  reserving:
-    "We couldn't confirm that the file was attached. Try again to finish it without attaching it twice.",
-  uploading: "The upload was interrupted. Try again to send the file.",
-  finalising:
-    "We couldn't confirm that the file was attached. Try again to finish it without attaching it twice.",
-};
-const TOO_LARGE =
-  "That file is larger than 10 MiB, the most an attachment can be.";
-const EMPTY = "That file is empty.";
-const FILE_GONE = "The file is no longer available. Choose it again.";
 
 /** The SHA-256 of a file's bytes as 64 lowercase hex characters, from the browser's own crypto. */
 async function sha256Of(file: Blob): Promise<string> {
@@ -218,7 +200,7 @@ type Api = Parameters<
 /** Puts a step's failure in state, in words a person can read. Returns false so a step can `return fail(...)`. */
 function fail(api: Api, id: string, phase: UploadPhase, error: unknown): false {
   const uncertain = isOutcomeUncertain(error);
-  const failure = appFailure(error, FALLBACKS[phase]);
+  const failure = appFailure(error, copy.attachments.upload.failed[phase]);
   api.dispatch(
     failed({
       id,
@@ -227,7 +209,9 @@ function fail(api: Api, id: string, phase: UploadPhase, error: unknown): false {
         // The server's sentence for a refusal. When the outcome is uncertain a
         // sentence such as "The server could not complete the request." says
         // nothing about what to do, so the step's own guidance replaces it.
-        detail: uncertain ? UNCERTAIN[phase] : failure.detail,
+        detail: uncertain
+          ? copy.attachments.upload.uncertain[phase]
+          : failure.detail,
         requestId: failure.requestId,
         uncertain,
         retryable: true,
@@ -351,7 +335,7 @@ export const runUpload = createAsyncThunk<void, string, Thunk>(
           id,
           failure: {
             at: "hashing",
-            detail: FILE_GONE,
+            detail: copy.attachments.upload.fileGone,
             requestId: null,
             uncertain: false,
             retryable: false,
@@ -407,7 +391,10 @@ export const attachFile =
           id,
           failure: {
             at: "hashing",
-            detail: file.size === 0 ? EMPTY : TOO_LARGE,
+            detail:
+              file.size === 0
+                ? copy.attachments.upload.emptyFile
+                : copy.attachments.upload.tooLarge,
             requestId: null,
             uncertain: false,
             retryable: false,

@@ -9,8 +9,8 @@ import {
   revocation,
   type TokenScope,
 } from "@keel-notes/contracts/tokens";
-
 import { api } from "../../../api.ts";
+import { copy } from "../../../copy.ts";
 
 /** My tokens, newest first, shaped for lookups by id. A token's secret is never in here. */
 export interface Tokens {
@@ -88,6 +88,6 @@ export const selectTokensStatus = (
 export const selectTokensLoadError = (state: TokensState): string | null => {
   const result = selectTokens(state);
   return result.data === undefined && result.isError
-    ? appFailure(result.error, "Your access tokens could not be loaded.").detail
+    ? appFailure(result.error, copy.tokens.list.loadFailed).detail
     : null;
 };

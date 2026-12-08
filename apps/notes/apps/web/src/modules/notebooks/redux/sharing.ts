@@ -14,6 +14,7 @@ import {
 } from "@reduxjs/toolkit";
 import type { QueryCacheKey } from "@reduxjs/toolkit/query";
 
+import { copy } from "../../../copy.ts";
 import type { AppDispatch, AppRootState } from "../../../store.ts";
 import { signedOut } from "../../session/public.ts";
 import { notebookAccessLost, verifyNotebookAccess } from "./access.ts";
@@ -52,25 +53,19 @@ export type ShareSave =
       email: string;
     };
 
-const SHARE_UNCERTAIN =
-  "We couldn't confirm that they were added. Retry to add them without a conflict.";
-const SHARE_FAILED = "They could not be added to this notebook.";
-const SHARE_NOT_LOADED =
-  "The member list hasn't loaded yet. Try again in a moment.";
-const SHARE_INVALID = "Enter the email address they signed up with.";
-
 const EMAIL_SHAPE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 /** What to tell the user about an add that failed. */
 function shareFailure(error: unknown): string {
   if (isOutcomeUncertain(error)) {
-    return appFailure(error, SHARE_UNCERTAIN).detail;
+    return appFailure(error, copy.notebooks.share.uncertain).detail;
   }
   if (isRequestError(error) && error.code === "invalid_request") {
     // The server describes invalid input in terms of fields, for developers.
-    return appFailure({ ...error, detail: "" }, SHARE_INVALID).detail;
+    return appFailure({ ...error, detail: "" }, copy.notebooks.share.invalid)
+      .detail;
   }
-  return appFailure(error, SHARE_FAILED).detail;
+  return appFailure(error, copy.notebooks.share.failed).detail;
 }
 
 export const shareForm = defineForm<ShareValues>({
@@ -79,7 +74,7 @@ export const shareForm = defineForm<ShareValues>({
   validateOn: ["blur", "submit"],
   fields: {
     email: (value) =>
-      EMAIL_SHAPE.test(value.trim()) ? undefined : SHARE_INVALID,
+      EMAIL_SHAPE.test(value.trim()) ? undefined : copy.notebooks.share.invalid,
   },
   onSubmit: async ({ values, dispatch, rootState }) => {
     const appDispatch = dispatch as AppDispatch;
@@ -87,7 +82,7 @@ export const shareForm = defineForm<ShareValues>({
     const notebookId = selectResolvedNotebookId(state);
     const revision = selectMembersRevision(state);
     if (notebookId === undefined || revision === null) {
-      return { submitError: SHARE_NOT_LOADED };
+      return { submitError: copy.notebooks.share.notLoaded };
     }
     const email = values.email.trim();
     const previous = state.sharing.add;
@@ -172,10 +167,6 @@ const initialState: SharingState = {
   remove: { status: "idle" },
 };
 
-const REMOVE_FAILED = "They could not be removed from this notebook.";
-const REMOVE_UNCERTAIN =
-  "We couldn't confirm that they were removed. Retry remove to finish it without a conflict.";
-
 type SharingRoot = AppRootState;
 
 /**
@@ -209,7 +200,7 @@ export const removeMember = createAsyncThunk<
       current.notebookId === ""
     ) {
       return thunkApi.rejectWithValue({
-        ...appFailure(null, REMOVE_FAILED),
+        ...appFailure(null, copy.notebooks.remove.failed),
         uncertain: false,
       });
     }
@@ -228,7 +219,9 @@ export const removeMember = createAsyncThunk<
       return thunkApi.rejectWithValue({
         ...appFailure(
           error,
-          isOutcomeUncertain(error) ? REMOVE_UNCERTAIN : REMOVE_FAILED,
+          isOutcomeUncertain(error)
+            ? copy.notebooks.remove.uncertain
+            : copy.notebooks.remove.failed,
         ),
         uncertain: isOutcomeUncertain(error),
       });
@@ -298,7 +291,7 @@ const sharing = createSlice({
     });
     builder.addCase(removeMember.rejected, (state, action) => {
       const running = state.remove;
-      const detail = action.payload?.detail ?? REMOVE_FAILED;
+      const detail = action.payload?.detail ?? copy.notebooks.remove.failed;
       state.remove =
         action.payload?.uncertain &&
         running.status === "running" &&

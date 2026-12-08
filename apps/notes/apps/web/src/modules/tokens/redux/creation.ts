@@ -16,6 +16,7 @@ import {
   type PayloadAction,
 } from "@reduxjs/toolkit";
 
+import { copy } from "../../../copy.ts";
 import type { AppDispatch, AppRootState } from "../../../store.ts";
 import { signedOut } from "../../session/public.ts";
 import { tokensApi } from "./catalogue.ts";
@@ -34,26 +35,19 @@ export interface TokenValues {
   days: string;
 }
 
-const NAME_MISSING = "Name the token, so you can tell it apart later.";
-const NAME_TOO_LONG = "Use 80 characters or fewer.";
-const CREATE_FAILED = "The token could not be created.";
-const CREATE_UNCERTAIN =
-  "We couldn't confirm that the token was created. If it appears in the list below, revoke it and create another: its secret can't be shown again.";
-const TOO_MANY = "You already hold the most tokens allowed. Revoke one first.";
-
 /** What to tell the user about a create that failed. */
 function createFailure(error: unknown): string {
   if (isOutcomeUncertain(error)) {
-    return appFailure(error, CREATE_UNCERTAIN).detail;
+    return appFailure(error, copy.tokens.form.uncertain).detail;
   }
   if (isRequestError(error) && error.code === "invalid_request") {
     // The server describes invalid input in terms of fields, for developers.
-    return appFailure({ ...error, detail: "" }, CREATE_FAILED).detail;
+    return appFailure({ ...error, detail: "" }, copy.tokens.form.failed).detail;
   }
   if (isRequestError(error) && error.code === "too_many_tokens") {
-    return TOO_MANY;
+    return copy.tokens.form.tooMany;
   }
-  return appFailure(error, CREATE_FAILED).detail;
+  return appFailure(error, copy.tokens.form.failed).detail;
 }
 
 /**
@@ -74,9 +68,11 @@ export const tokenForm = defineForm<TokenValues>({
   fields: {
     name: (value) => {
       if (value.trim() === "") {
-        return NAME_MISSING;
+        return copy.tokens.form.nameMissing;
       }
-      return value.trim().length > 80 ? NAME_TOO_LONG : undefined;
+      return value.trim().length > 80
+        ? copy.tokens.form.nameTooLong
+        : undefined;
     },
   },
   onSubmit: async ({ values, dispatch }) => {

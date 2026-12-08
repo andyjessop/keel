@@ -1,5 +1,6 @@
 import { prefetch, query } from "@keel/core/resolve";
 
+import { copy } from "../../copy.ts";
 import { notesApi } from "./redux/catalogue.ts";
 
 /**
@@ -27,5 +28,5 @@ export const notesLoaded = prefetch(notesApi.endpoints.listNotes, {
  */
 export const noteLoaded = query(notesApi.endpoints.getNote, {
   arg: (route) => ({ noteId: route.params.noteId ?? "" }),
-  message: "The note could not be loaded.",
+  message: copy.notes.detail.loadFailed,
 });

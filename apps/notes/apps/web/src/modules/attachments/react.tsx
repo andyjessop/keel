@@ -4,6 +4,7 @@ import { Stack } from "@keel/ds/stack";
 import { Typography } from "@keel/ds/typography";
 import { type FC, useEffect } from "react";
 
+import { copy } from "../../copy.ts";
 import { useAppDispatch, useAppSelector } from "../../hooks.ts";
 import { AttachFile } from "./react/attach-file.tsx";
 import { AttachmentRow } from "./react/attachment-row.tsx";
@@ -27,13 +28,13 @@ const Attached: FC<{ noteId: string }> = ({ noteId }) => {
   const ids = useAppSelector((state) => selectAttachmentIds(state, noteId));
   const uploading = useAppSelector((state) => selectUploadIds(state, noteId));
   if (status === "loading") {
-    return <Empty role="status" title="Loading attachments" />;
+    return <Empty role="status" title={copy.attachments.section.loading} />;
   }
   if (status === "failed") {
     return (
       <Empty
         role="alert"
-        title="The attachments could not be loaded"
+        title={copy.attachments.section.failedTitle}
         description={error ?? undefined}
         action={
           <Button
@@ -47,7 +48,7 @@ const Attached: FC<{ noteId: string }> = ({ noteId }) => {
               )
             }
           >
-            Try again
+            {copy.attachments.section.retryButton}
           </Button>
         }
       />
@@ -56,12 +57,15 @@ const Attached: FC<{ noteId: string }> = ({ noteId }) => {
   if (ids.length === 0 && uploading.length === 0) {
     return (
       <Typography variant="caption" className="attachments-empty">
-        Nothing is attached to this note.
+        {copy.attachments.section.empty}
       </Typography>
     );
   }
   return (
-    <ul className="attachments-list" aria-label="Attachments">
+    <ul
+      className="attachments-list"
+      aria-label={copy.attachments.section.listLabel}
+    >
       {ids.map((id) => (
         <AttachmentRow key={id} noteId={noteId} id={id} />
       ))}
@@ -88,9 +92,13 @@ export const AttachmentsSection: FC<{ noteId: string }> = ({ noteId }) => {
     return () => subscription.unsubscribe();
   }, [dispatch, noteId]);
   return (
-    <Stack role="region" className="attachments" aria-label="Note attachments">
+    <Stack
+      role="region"
+      className="attachments"
+      aria-label={copy.attachments.section.label}
+    >
       <Typography as="h2" variant="label">
-        Attachments
+        {copy.attachments.section.heading}
       </Typography>
       <Attached noteId={noteId} />
       <AttachFile noteId={noteId} />

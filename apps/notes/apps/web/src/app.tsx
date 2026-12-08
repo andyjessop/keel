@@ -13,19 +13,14 @@ import "./modules/session/session.css";
 import "./modules/tokens/tokens.css";
 import { Button } from "@keel/ds/button";
 import type { FC } from "react";
-
 import { api } from "./api.ts";
+import { copy } from "./copy.ts";
 import { useAppDispatch } from "./hooks.ts";
 import { pages } from "./pages.ts";
 import { resolver } from "./requirements.ts";
 import { router } from "./router.ts";
 
-const titles: Record<FailureReason, string> = {
-  "not-found": "Not found",
-  forbidden: "No access",
-  unavailable: "Unavailable",
-  error: "Something went wrong",
-};
+const titles: Record<FailureReason, string> = copy.app.failure;
 
 /**
  * "Try again" restarts what the route needs. It is offered when the failure
@@ -39,7 +34,7 @@ const RetryAction: FC = () => {
       variant="outline"
       onClick={() => dispatch(api.util.resetApiState())}
     >
-      Try again
+      {copy.app.retryButton}
     </Button>
   );
 };
@@ -55,10 +50,11 @@ const FailedPanel: FC<{ reason: FailureReason; message: string }> = ({
     action={
       reason === "error" || reason === "unavailable" ? (
         <>
-          <RetryAction /> <a href={router.href("notes")}>Your notes</a>
+          <RetryAction />{" "}
+          <a href={router.href("notes")}>{copy.app.notesLink}</a>
         </>
       ) : (
-        <a href={router.href("notes")}>Your notes</a>
+        <a href={router.href("notes")}>{copy.app.notesLink}</a>
       )
     }
   />
@@ -68,7 +64,7 @@ export const App: FC = () => (
   <RouteView
     resolver={resolver}
     pages={pages}
-    pending={<Empty role="status" title="Loading" />}
+    pending={<Empty role="status" title={copy.app.loading} />}
     failed={FailedPanel}
   />
 );

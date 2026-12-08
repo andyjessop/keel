@@ -7,6 +7,7 @@ import { TextField } from "@keel/ds/text-field";
 import { Typography } from "@keel/ds/typography";
 import type { FC } from "react";
 
+import { copy } from "../../../copy.ts";
 import { useAppDispatch, useAppSelector } from "../../../hooks.ts";
 import {
   type Access,
@@ -23,7 +24,7 @@ const NameField: FC = () => {
   const readOnly = useAppSelector(tokenFormTarget.selectors.readOnly);
   return (
     <TextField
-      label="Name"
+      label={copy.tokens.form.nameLabel}
       name="name"
       autoComplete="off"
       value={value}
@@ -44,7 +45,7 @@ const AccessField: FC = () => {
   const value = useAppSelector(tokenFormTarget.selectors.value("access"));
   const readOnly = useAppSelector(tokenFormTarget.selectors.readOnly);
   return (
-    <Field label="Access">
+    <Field label={copy.tokens.form.accessLabel}>
       {(field) => (
         <NativeSelect
           {...field}
@@ -60,8 +61,8 @@ const AccessField: FC = () => {
             )
           }
         >
-          <option value="read">Read notes</option>
-          <option value="write">Read and rename notes</option>
+          <option value="read">{copy.tokens.form.access.read}</option>
+          <option value="write">{copy.tokens.form.access.write}</option>
         </NativeSelect>
       )}
     </Field>
@@ -73,7 +74,7 @@ const ExpiryField: FC = () => {
   const value = useAppSelector(tokenFormTarget.selectors.value("days"));
   const readOnly = useAppSelector(tokenFormTarget.selectors.readOnly);
   return (
-    <Field label="Expires after">
+    <Field label={copy.tokens.form.expiryLabel}>
       {(field) => (
         <NativeSelect
           {...field}
@@ -88,7 +89,7 @@ const ExpiryField: FC = () => {
         >
           {EXPIRY_CHOICES.map((days) => (
             <option key={days} value={days}>
-              {days} days
+              {copy.tokens.form.days(days)}
             </option>
           ))}
         </NativeSelect>
@@ -114,7 +115,7 @@ export const TokenForm: FC = () => {
   return (
     <form
       noValidate
-      aria-label="Create a token"
+      aria-label={copy.tokens.form.label}
       onSubmit={(event) => {
         event.preventDefault();
         dispatch(tokenForm.actions.submit());
@@ -122,14 +123,14 @@ export const TokenForm: FC = () => {
     >
       <Stack className="tokens-form">
         <Typography as="h2" variant="label">
-          New token
+          {copy.tokens.form.heading}
         </Typography>
         <Stack direction="row" className="tokens-fields">
           <NameField />
           <AccessField />
           <ExpiryField />
           <Button type="submit" loading={saving} disabled={!canSubmit}>
-            Create token
+            {copy.tokens.form.submitButton}
           </Button>
         </Stack>
         <CreateError />

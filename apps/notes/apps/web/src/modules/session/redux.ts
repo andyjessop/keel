@@ -12,8 +12,8 @@ import {
   createSlice,
   type Middleware,
 } from "@reduxjs/toolkit";
-
 import { api } from "../../api.ts";
+import { copy } from "../../copy.ts";
 import { router } from "../../router.ts";
 import type { AppDispatch } from "../../store.ts";
 
@@ -82,7 +82,7 @@ export const signOut = createAsyncThunk<
     await thunkApi.dispatch(sessionApi.endpoints.signOut.initiate()).unwrap();
   } catch (error) {
     return thunkApi.rejectWithValue(
-      appFailure(error, "You could not be signed out."),
+      appFailure(error, copy.session.signOut.failed),
     );
   }
   await thunkApi.dispatch(router.replace("signIn"));
@@ -107,7 +107,7 @@ const sessionSlice = createSlice({
     builder.addCase(signOut.rejected, (state, action) => {
       state.signOut = {
         status: "failed",
-        detail: action.payload?.detail ?? "You could not be signed out.",
+        detail: action.payload?.detail ?? copy.session.signOut.failed,
       };
     });
     builder.addMatcher(
@@ -157,9 +157,9 @@ export const signInForm = defineForm<SignInValues>({
   validateOn: ["blur", "submit"],
   fields: {
     email: (value) =>
-      value.includes("@") ? undefined : "Enter your email address.",
+      value.includes("@") ? undefined : copy.session.validation.emailMissing,
     password: (value) =>
-      value.length > 0 ? undefined : "Enter your password.",
+      value.length > 0 ? undefined : copy.session.validation.passwordMissing,
   },
   onSubmit: async ({ values, dispatch, signal }) => {
     const request = (dispatch as AppDispatch)(
@@ -170,7 +170,7 @@ export const signInForm = defineForm<SignInValues>({
       await request.unwrap();
     } catch (error) {
       return {
-        submitError: appFailure(error, "You could not be signed in.").detail,
+        submitError: appFailure(error, copy.session.signIn.failed).detail,
       };
     }
     return undefined;
@@ -188,12 +188,13 @@ export const signUpForm = defineForm<SignUpValues>({
   initialValues: { name: "", email: "", password: "" },
   validateOn: ["blur", "submit"],
   fields: {
-    name: (value) => (value.trim() === "" ? "Enter your name." : undefined),
+    name: (value) =>
+      value.trim() === "" ? copy.session.validation.nameMissing : undefined,
     email: (value) =>
-      value.includes("@") ? undefined : "Enter your email address.",
+      value.includes("@") ? undefined : copy.session.validation.emailMissing,
     // The server needs at least eight characters (signUpInput in the contracts).
     password: (value) =>
-      value.length >= 8 ? undefined : "Use at least 8 characters.",
+      value.length >= 8 ? undefined : copy.session.validation.passwordTooShort,
   },
   onSubmit: async ({ values, dispatch, signal }) => {
     const request = (dispatch as AppDispatch)(
@@ -204,8 +205,7 @@ export const signUpForm = defineForm<SignUpValues>({
       await request.unwrap();
     } catch (error) {
       return {
-        submitError: appFailure(error, "Your account could not be created.")
-          .detail,
+        submitError: appFailure(error, copy.session.signUp.failed).detail,
       };
     }
     return undefined;

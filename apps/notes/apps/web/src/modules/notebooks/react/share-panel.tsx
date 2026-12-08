@@ -7,6 +7,7 @@ import { TextField } from "@keel/ds/text-field";
 import { Typography } from "@keel/ds/typography";
 import { type FC, memo } from "react";
 
+import { copy } from "../../../copy.ts";
 import { useAppDispatch, useAppSelector } from "../../../hooks.ts";
 import {
   selectCanManageMembers,
@@ -42,7 +43,7 @@ const MemberRow: FC<{ userId: string }> = memo(function memberRow({ userId }) {
         <IconButton
           variant="outline"
           tone="danger"
-          aria-label={`Remove ${name}`}
+          aria-label={copy.notebooks.remove.label(name)}
           disabled={removing}
           onClick={() => void dispatch(removeMember(userId))}
         >
@@ -71,14 +72,14 @@ const RemoveError: FC = () => {
               variant="ghost"
               onClick={() => void dispatch(removeMember(retryId))}
             >
-              Retry remove
+              {copy.notebooks.remove.retryButton}
             </Button>
           )}
           <Button
             variant="ghost"
             onClick={() => dispatch(removeErrorDismissed())}
           >
-            Dismiss
+            {copy.notebooks.remove.dismissButton}
           </Button>
         </>
       }
@@ -92,10 +93,10 @@ const Members: FC = () => {
   const ids = useAppSelector(selectMemberIds);
   const status = useAppSelector(selectMembersStatus);
   if (status === "loading") {
-    return <Empty role="status" title="Loading members" />;
+    return <Empty role="status" title={copy.notebooks.members.loading} />;
   }
   if (status === "failed") {
-    return <Empty role="alert" title="The members could not be loaded" />;
+    return <Empty role="alert" title={copy.notebooks.members.failedTitle} />;
   }
   return (
     <ul className="notebooks-members">
@@ -114,7 +115,7 @@ const EmailField: FC = () => {
   const readOnly = useAppSelector(shareFormTarget.selectors.readOnly);
   return (
     <TextField
-      label="Email address"
+      label={copy.notebooks.share.emailLabel}
       name="email"
       type="email"
       autoComplete="off"
@@ -145,7 +146,7 @@ const ShareError: FC = () => {
             variant="ghost"
             onClick={() => dispatch(shareForm.actions.submit())}
           >
-            Retry
+            {copy.notebooks.share.retryButton}
           </Button>
         ) : undefined
       }
@@ -170,7 +171,7 @@ const ShareForm: FC = () => {
       <Stack direction="row" className="notebooks-share-fields">
         <EmailField />
         <Button type="submit" loading={saving} disabled={!canSubmit}>
-          Share
+          {copy.notebooks.share.submitButton}
         </Button>
       </Stack>
       <ShareError />
@@ -189,9 +190,13 @@ export const SharePanel: FC = () => {
     return null;
   }
   return (
-    <Stack className="notebooks-share" aria-label="Sharing" role="region">
+    <Stack
+      className="notebooks-share"
+      aria-label={copy.notebooks.members.label}
+      role="region"
+    >
       <Typography as="h2" variant="label">
-        Members
+        {copy.notebooks.members.heading}
       </Typography>
       <RemoveError />
       <Members />

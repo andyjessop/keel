@@ -7,35 +7,37 @@ import {
   type TypedRouter,
 } from "@keel/router";
 
+import { copy } from "./copy.ts";
+
 export const routes = {
   signIn: route("/sign-in", {
-    title: "Sign in",
+    title: copy.app.title.signIn,
     query: { returnTo: q.optional(q.string) },
   }),
-  signUp: route("/sign-up", { title: "Create an account" }),
+  signUp: route("/sign-up", { title: copy.app.title.signUp }),
   notes: route("/notes", {
-    title: "Notes",
+    title: copy.app.title.notes,
     query: {
       sort: q.default(q.enum("updated", "title"), "updated"),
       // Which notebook's notes to show. Left out, it is the person's own.
       notebook: q.optional(q.string),
     },
     children: (child) => ({
-      detail: child("/:noteId", { title: "Note" }),
+      detail: child("/:noteId", { title: copy.app.title.noteDetail }),
     }),
   }),
   newNote: route("/new-note", {
-    title: "New note",
+    title: copy.app.title.newNote,
     query: { notebook: q.optional(q.string) },
   }),
-  accessTokens: route("/access-tokens", { title: "Access tokens" }),
+  accessTokens: route("/access-tokens", { title: copy.app.title.accessTokens }),
   // Where a command line sends a person to approve its sign-in. The code is in
   // the link it prints, so the name of the parameter is Better Auth's.
   device: route("/device", {
-    title: "Connect a command line",
+    title: copy.app.title.device,
     query: { user_code: q.optional(q.string) },
   }),
-  notFound: route("/404", { title: "Not found" }),
+  notFound: route("/404", { title: copy.app.title.notFound }),
 } as const;
 
 export type AppRoutes = typeof routes;

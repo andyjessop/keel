@@ -12,6 +12,10 @@ apps/worker           @keel-starter/worker: Cloudflare Worker (Hono), D1 and wra
 packages/contracts    @keel-starter/contracts: shared, browser-safe Zod shapes
 ```
 
+## Where the words are
+
+`apps/web/src/copy.ts` holds every word a person reads in the web client, except the page title in `index.html`. Each module adds an area to it, and components, Redux messages, requirements and route titles read `copy.<area>.<key>` (rule K-28).
+
 ## What the Worker foundation holds
 
 Everything here is product-neutral, and most of it is the same file as in `apps/notes` (`scripts/foundation.mjs` lists them, and `npm run check:foundation` at the repository root fails if a copy drifts). A feature builds on it without writing it again.

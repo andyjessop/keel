@@ -2,6 +2,7 @@ import { Field } from "@keel/ds/field";
 import { NativeSelect } from "@keel/ds/native-select";
 import type { FC } from "react";
 
+import { copy } from "../../../copy.ts";
 import { useAppDispatch, useAppSelector } from "../../../hooks.ts";
 import { router } from "../../../router.ts";
 import {
@@ -22,7 +23,7 @@ export const NotebookSwitcher: FC = () => {
     return null;
   }
   return (
-    <Field label="Notebook">
+    <Field label={copy.notebooks.switcher.label}>
       {(field) => (
         <NativeSelect
           {...field}

@@ -9,7 +9,7 @@
  * written back. It holds one folder per skill; only `keel` and `keel-*` are
  * read. The checks are frontmatter, references between skills, files within a
  * skill, every `keel:` path existing in this checkout, rule numbers K-01 to
- * K-27 defined once, and every skill being reachable from `keel`.
+ * K-28 defined once, and every skill being reachable from `keel`.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -18,7 +18,7 @@ const repo = path.resolve(import.meta.dirname, "..");
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const KEEL_SKILL = /^keel(-|$)/;
 const RULES = Array.from(
-  { length: 27 },
+  { length: 28 },
   (_, index) => `K-${String(index + 1).padStart(2, "0")}`,
 );
 
@@ -154,7 +154,7 @@ function checkKeelPaths(skill, file, text) {
 function checkCitedRules(skill, file, text) {
   for (const [rule] of text.matchAll(/K-\d{2}/g)) {
     if (!RULES.includes(rule)) {
-      fail(`${skill}/${file}: cites ${rule}, which isn't one of K-01 to K-27`);
+      fail(`${skill}/${file}: cites ${rule}, which isn't one of K-01 to K-28`);
     }
   }
 }

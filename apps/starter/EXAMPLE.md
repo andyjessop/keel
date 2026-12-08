@@ -21,11 +21,11 @@ The generator copies this folder and the `@keel/*` packages it needs into an emp
 
 ## Web client
 
-A React single-page app whose state lives in Redux: the store, the typed router, one RTK Query `api`, route requirements, a not-found page and the Redux recorder.
+A React single-page app whose state lives in Redux: the store, the typed router, one RTK Query `api`, route requirements, a not-found page, the Redux recorder, and `src/copy.ts`, which holds every word a person reads.
 
-- **Files:** `apps/web/`. The ones a feature touches are `src/store.ts`, `router.ts`, `pages.ts`, `requirements.ts`, `api.ts` and `app.tsx`; features go in `src/modules/<name>/`.
+- **Files:** `apps/web/`. The ones a feature touches are `src/store.ts`, `router.ts`, `pages.ts`, `requirements.ts`, `api.ts`, `copy.ts` and `app.tsx`; features go in `src/modules/<name>/`.
 - **Depends on:** `@keel/core`, `router`, `live`, `devtools`, `ds`, with `lint` and `test` for development.
-- **Rename:** the title in `index.html`.
+- **Rename:** the title in `index.html`, and the words in `src/copy.ts`.
 - **Test:** `npm run test -w @keel-starter/web`
 
 ### An app with no web client

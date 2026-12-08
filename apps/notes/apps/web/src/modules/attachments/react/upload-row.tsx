@@ -2,20 +2,9 @@ import { Alert } from "@keel/ds/alert";
 import { Button } from "@keel/ds/button";
 import { type FC, memo } from "react";
 
+import { copy } from "../../../copy.ts";
 import { useAppDispatch, useAppSelector } from "../../../hooks.ts";
-import {
-  dismissUpload,
-  retryUpload,
-  selectUpload,
-  type UploadPhase,
-} from "../redux/uploads.ts";
-
-const PROGRESS: Record<UploadPhase, string> = {
-  hashing: "Reading",
-  reserving: "Preparing",
-  uploading: "Uploading",
-  finalising: "Finishing",
-};
+import { dismissUpload, retryUpload, selectUpload } from "../redux/uploads.ts";
 
 /**
  * A file on its way, or one that stopped. It receives only the upload's id.
@@ -32,7 +21,7 @@ export const UploadRow: FC<{ id: string }> = memo(function uploadRow({ id }) {
   if (upload.phase !== "failed") {
     return (
       <li className="attachments-row" role="status">
-        {PROGRESS[upload.phase]} {upload.fileName}…
+        {copy.attachments.upload.progress[upload.phase](upload.fileName)}
       </li>
     );
   }
@@ -49,17 +38,19 @@ export const UploadRow: FC<{ id: string }> = memo(function uploadRow({ id }) {
                 variant="outline"
                 onClick={() => dispatch(retryUpload(id))}
               >
-                Try again
+                {copy.attachments.upload.retryButton}
               </Button>
             )}
             <Button variant="ghost" onClick={() => dispatch(dismissUpload(id))}>
-              Dismiss
+              {copy.attachments.upload.dismissButton}
             </Button>
           </>
         }
       >
         <strong>{upload.fileName}</strong>: {failure?.detail}
-        {failure?.requestId ? ` Reference: ${failure.requestId}` : null}
+        {failure?.requestId
+          ? copy.attachments.upload.reference(failure.requestId)
+          : null}
       </Alert>
     </li>
   );

@@ -1,6 +1,7 @@
 import { FileInput } from "@keel/ds/file-input";
 import { type FC, useEffect, useRef, useState } from "react";
 
+import { copy } from "../../../copy.ts";
 import { useAppDispatch } from "../../../hooks.ts";
 import { attachFile } from "../redux/uploads.ts";
 
@@ -31,8 +32,8 @@ export const AttachFile: FC<{ noteId: string }> = ({ noteId }) => {
     <FileInput
       key={choice}
       ref={input}
-      label="Attach a file"
-      hint="Up to 10 MiB."
+      label={copy.attachments.chooser.label}
+      hint={copy.attachments.chooser.hint}
       clearable={false}
       onChange={(event) => {
         const file = event.currentTarget.files?.[0];

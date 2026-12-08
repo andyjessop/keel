@@ -66,7 +66,7 @@ The harness for store tests: the app's real store and router in Node, with scrip
 
 ## lint
 
-The `keel-lint` command. It checks the import boundaries and Keel rules of a `web`, `worker` or `contracts` workspace.
+The `keel-lint` command. It checks the import boundaries and Keel rules of a `web`, `worker` or `contracts` workspace. For a web client that includes `copy-in-one-file`, which refuses words written in a component or a route title instead of `src/copy.ts`.
 
-- **Needs:** nothing.
+- **Needs:** no other Keel package. Dependency: `typescript`, which reads the source.
 - **Test:** `npm run test -w @keel/lint`

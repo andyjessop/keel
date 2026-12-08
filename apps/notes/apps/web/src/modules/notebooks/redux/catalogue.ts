@@ -9,8 +9,8 @@ import {
   notebookList,
 } from "@keel-notes/contracts/notebooks";
 import { createSelector } from "@reduxjs/toolkit";
-
 import { api } from "../../../api.ts";
+import { copy } from "../../../copy.ts";
 import type { AppRouterState } from "../../../router.ts";
 
 /** The notebooks I belong to, in the server's order (my personal one first), shaped for lookups by id. */
@@ -160,7 +160,7 @@ export const selectNotebookChoices = createSelector(
               value: item.personal ? "" : item.id,
               label:
                 item.role === "member"
-                  ? `${item.name} (shared with you)`
+                  ? copy.notebooks.switcher.sharedWithYou(item.name)
                   : item.name,
             },
           ];
@@ -191,7 +191,7 @@ export const selectNotebooksLoadError = (
 ): string | null => {
   const result = selectNotebooks(state);
   return result.data === undefined && result.isError
-    ? appFailure(result.error, "Your notebooks could not be loaded.").detail
+    ? appFailure(result.error, copy.notebooks.load.failed).detail
     : null;
 };
 

@@ -1,6 +1,7 @@
 import { attachmentContentPath } from "@keel-notes/contracts/attachments";
 import { type FC, memo } from "react";
 
+import { copy } from "../../../copy.ts";
 import { useAppDispatch, useAppSelector } from "../../../hooks.ts";
 import { router } from "../../../router.ts";
 import { selectAttachment } from "../redux/catalogue.ts";
@@ -29,7 +30,7 @@ export const AttachmentRow: FC<{ noteId: string; id: string }> = memo(
         <span className="attachments-size">{formatBytes(attachment.size)}</span>
         <a
           href={href}
-          aria-label={`Download ${attachment.fileName}`}
+          aria-label={copy.attachments.row.downloadLabel(attachment.fileName)}
           onClick={(event) => {
             if (event.button === 0 && !event.metaKey && !event.ctrlKey) {
               event.preventDefault();
@@ -37,7 +38,7 @@ export const AttachmentRow: FC<{ noteId: string; id: string }> = memo(
             }
           }}
         >
-          Download
+          {copy.attachments.row.downloadLink}
         </a>
       </li>
     );
