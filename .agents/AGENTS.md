@@ -2,7 +2,7 @@
 
 This is the Keel examples repository. It holds working code to copy from: the `@keel/*` packages, a starter app, a complete example app, a design-system catalogue and a few recipes. [EXAMPLES.md](../EXAMPLES.md) is the index. `AGENTS.md` and `CLAUDE.md` at the root link to this file.
 
-The skills that explain Keel are not here. They are in the Skillfiles library: start every task by loading `keel` (`skill://global/keel/SKILL.md`).
+The skills that explain Keel are not here. They are in the Skillfiles library: start every task by loading `keel` (`skill://global/keel/SKILL.md`). Without that library, get them from [the public page](https://app.skillfiles.dev/dashboard/public/5ee8e72d-2192-40ff-b3bd-89ea2b5e688e) ([The skills](../README.md#the-skills) says how).
 
 ## Copying from this repository into an app
 

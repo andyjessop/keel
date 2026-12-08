@@ -169,7 +169,11 @@ The sign-in flow in a generated app, and in Notes, is the real one: `POST /api/s
 
 The skills are Keel's documentation for agents, and they are written to be read by people too. They aren't in this repository. They're hosted on [Skillfiles](https://skillfiles.dev), made by the author of Keel.
 
-**[Download the Keel skills](https://app.skillfiles.dev/dashboard/public/5ee8e72d-2192-40ff-b3bd-89ea2b5e688e).** You need a Skillfiles account, and a free one will do. The zip holds one folder for each skill. Unzip it into your app's `.claude/skills` folder for Claude Code, or `.agents/skills` for Codex. A download is a copy of the skills as they are that day, so download them again to get later changes.
+**[Download the Keel skills](https://app.skillfiles.dev/dashboard/public/5ee8e72d-2192-40ff-b3bd-89ea2b5e688e).** You need a Skillfiles account, and a free one will do. The zip holds one folder for each skill: `keel`, the `keel-*` skills, and the two MCP publishing skills they link to. Unzip it into your app's `.claude/skills` folder for Claude Code, or `.agents/skills` for Codex.
+
+If your agent is already connected to your own Skillfiles library, you can press **Clone** on the same page instead, which copies the whole set into your global skills as private copies. There are about 40 of them, which is more than the 25 skills a free library holds, so cloning needs a paid plan.
+
+Either way you get the skills as they are that day. To get later changes, download them again, or delete your clones and clone again.
 
 `keel` holds the rules and routes a task to the skill that owns it; [EXAMPLES.md](EXAMPLES.md) names the skill that goes with each capability.
 
