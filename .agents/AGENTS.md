@@ -10,7 +10,7 @@ Read the one `EXAMPLE.md` section for the capability you need, copy the files it
 
 ## Changing this repository
 
-Follow the `keel-contribute` skill (`skill://global/keel-contribute/SKILL.md`). If the library doesn't have it yet, use `keel-framework-change` for which skills describe which package, and ignore its publishing steps.
+Follow the `keel-contribute` skill (`skill://global/keel-contribute/SKILL.md`).
 
 - Every code shape a skill teaches is proved here, by `apps/notes`, `apps/starter` or a recipe and its tests. Write and test a new shape here before a skill teaches it.
 - Update the library skills that describe what you changed after the change is merged. Before writing to them, run `npm run check:skill-paths -- <folder holding the skills>`, which checks that every `keel:` path they cite still exists here.
