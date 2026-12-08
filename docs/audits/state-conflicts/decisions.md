@@ -1,6 +1,6 @@
 # State-machine decisions for the DS package
 
-Apply the [contributor rule](../../../README.md#when-does-a-component-need-a-state-machine) to the owner of each behaviour. The [source index](source-index.md) maps public entry points and internal files to this review. Groups below share the same reasoning. A Yes means at least one responsibility in that file needs explicit transitions. Read the reason to find that responsibility. Other exports or operations in the file may be ordinary data transformations.
+Apply the [contributor rule](../../ds/contributing.md#when-does-a-component-need-a-state-machine) to the owner of each behaviour. The [source index](source-index.md) maps public entry points and internal files to this review. Groups below share the same reasoning. A Yes means at least one responsibility in that file needs explicit transitions. Read the reason to find that responsibility. Other exports or operations in the file may be ordinary data transformations.
 
 **How to read the action.** Keep means the current mechanism expresses the required distinction or there is no local workflow. Change identifies a concrete correction. Delegate means the named owner supplies the decision. Decide identifies a contract choice to settle before changing the implementation. A passing inventory check establishes coverage of the recorded source. Browser evidence for particular orderings is recorded in the [conflict audit](../../ds/state-conflict-audit.md).
 
